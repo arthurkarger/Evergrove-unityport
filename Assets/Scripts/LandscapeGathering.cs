@@ -92,12 +92,7 @@ namespace Evergrove {
    GatherPrimitive(PrimitiveType.Cylinder,pickVisual,new Vector3(0,0,.18f),new Vector3(.052f,.25f,.052f),Quaternion.Euler(90,0,0),"a36e44");
    for(int s=-1;s<=1;s+=2)GatherPrimitive(PrimitiveType.Cube,pickVisual,new Vector3(s*.075f,0,.39f),new Vector3(.18f,.075f,.075f),Quaternion.Euler(0,s*25,0),"a4b5af");
    SelectGatherTool(0);
-   foreach(var entry in GatheringArt.Png){
-    var tex=new Texture2D(2,2,TextureFormat.RGBA32,false);
-    if(tex.LoadImage(Convert.FromBase64String(entry.Value),true)){tex.filterMode=FilterMode.Bilinear;tex.wrapMode=TextureWrapMode.Clamp;gatherIcons.Add(entry.Key,tex);owned.Add(tex);}
-    else Destroy(tex);
-   }
-   InitRootsArt();
+   InitRootsArt(); // Loads gathering, roots and wildlife icons once, with alpha bounds.
    gatherAudio=SoundSource("Gathering effects",false,.45f);
    woodHit=GatherClip("Wood chop",160,false);rockHit=GatherClip("Rock strike",440,false);pickupClip=GatherClip("Pickup",790,true);
   }

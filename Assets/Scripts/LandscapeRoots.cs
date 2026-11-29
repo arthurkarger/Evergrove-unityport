@@ -68,7 +68,7 @@ namespace Evergrove {
     if(t.LoadImage(Convert.FromBase64String(entry.Value),false)){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;gatherIcons[entry.Key]=t;owned.Add(t);}else Destroy(t);
    }
    foreach(var entry in WildlifeArt.Png){var t=new Texture2D(2,2,TextureFormat.RGBA32,false);if(t.LoadImage(Convert.FromBase64String(entry.Value),false)){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;gatherIcons[entry.Key]=t;owned.Add(t);}else Destroy(t);}
-   // Existing imported icons were previously non-readable; decode once for alpha bounds.
+   // Decode gathering icons once for alpha bounds.
    foreach(var entry in GatheringArt.Png){
     var t=new Texture2D(2,2,TextureFormat.RGBA32,false);
     if(t.LoadImage(Convert.FromBase64String(entry.Value),false)){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;gatherIcons[entry.Key]=t;owned.Add(t);}else Destroy(t);
@@ -78,6 +78,7 @@ namespace Evergrove {
     var t=entry.Value;var px=t.GetPixels32();int left=t.width,bottom=t.height,right=-1,top=-1;
     for(int y=0;y<t.height;y++)for(int x=0;x<t.width;x++)if(px[y*t.width+x].a>18){left=Mathf.Min(left,x);right=Mathf.Max(right,x);bottom=Mathf.Min(bottom,y);top=Mathf.Max(top,y);}
     if(right>=left)iconUV[entry.Key]=new Rect((float)left/t.width,(float)bottom/t.height,(float)(right-left+1)/t.width,(float)(top-bottom+1)/t.height);
+    t.Apply(false,true); // Release CPU copy after measuring alpha; pixels and UVs are unchanged.
    }
    for(int i=0;i<3;i++){
     var t=Pivot("Equipped "+recipeIcons[i],rightArm,new Vector3(0,-.32f,.055f));rootToolModels[i]=t;
@@ -308,11 +309,14 @@ namespace Evergrove {
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<3)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
    SyncBag();var s=new RootsSave{mapId=worldMap,bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
-   PlayerPrefs.SetString(RootsSaveKey,JsonUtility.ToJson(s));PlayerPrefs.Save();
+   string next=JsonUtility.ToJson(s);string previous=PlayerPrefs.GetString(RootsSaveKey,"");
+   if(next==previous)return;
+   var old=ParseAlphaSave(previous);if(old!=null&&old.mapId==worldMap)PlayerPrefs.SetString(AlphaBackupKey(currentWorldSlot),previous);
+   PlayerPrefs.SetString(RootsSaveKey,next);PlayerPrefs.Save();
   }
   bool LoadRoots(){rootsReady=false;try{
-   if(!PlayerPrefs.HasKey(RootsSaveKey)){rootsReady=true;return true;}
-   var s=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(RootsSaveKey));if(s==null||s.mapId!=worldMap)throw new InvalidOperationException("Invalid world save or island identifier");
+   if(!PlayerPrefs.HasKey(RootsSaveKey)&&!PlayerPrefs.HasKey(AlphaBackupKey(currentWorldSlot))){rootsReady=true;return true;}
+   var s=ReadAlphaSave(currentWorldSlot);if(s==null||s.mapId!=worldMap)throw new InvalidOperationException("Invalid world save or island identifier");
    if(s.resources!=null)Array.Copy(s.resources,gathered,Math.Min(s.resources.Length,gathered.Length));
    if(s.items!=null)Array.Copy(s.items,extraItems,Math.Min(s.items.Length,extraItems.Length));
    if(s.tools!=null)Array.Copy(s.tools,rootTools,Math.Min(s.tools.Length,rootTools.Length));

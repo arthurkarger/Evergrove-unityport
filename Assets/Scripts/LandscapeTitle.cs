@@ -26,6 +26,7 @@ namespace Evergrove {
   void InitTitle(){
    titleError=pendingTitleError;pendingTitleError="";
    titleQuality=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.quality",2),0,3);
+   alphaFrameMode=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.alpha.fps",0),0,2);
    masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("evergrove.master",.8f));
    titleVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("evergrove.titlemusic",.45f));
    titleWash=new Texture2D(128,1,TextureFormat.RGBA32,false);titleWash.wrapMode=TextureWrapMode.Clamp;titleWash.filterMode=FilterMode.Bilinear;
@@ -46,12 +47,14 @@ namespace Evergrove {
    for(int i=0;i<duration*AudioRate;i++){float t=i/(float)AudioRate,env=Mathf.Min(t/.025f,1)*Mathf.Exp(-t*3.5f)*Mathf.Clamp01((duration-t)/.12f);buffer[(start+i)%buffer.Length]+=(Mathf.Sin(t*freq*2*Mathf.PI)+.22f*Mathf.Sin(t*freq*4*Mathf.PI))*env*volume;}
   }
   void ApplyTitleSettings(){
+   ApplyAlphaFrameRate();
    AudioListener.volume=masterVolume;
    if(titleMusic!=null)titleMusic.volume=titleVolume*.65f;
    if(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipe){pipe.renderScale=new[]{.65f,.82f,1f,1.1f}[titleQuality];pipe.msaaSampleCount=titleQuality==3?4:titleQuality==2?2:1;pipe.shadowDistance=new[]{0f,20f,36f,48f}[titleQuality];}
    if(RenderSettings.sun!=null)RenderSettings.sun.shadows=titleQuality==0?LightShadows.None:LightShadows.Soft;
   }
   void SaveTitleSettings(){
+   PlayerPrefs.SetInt("evergrove.alpha.fps",alphaFrameMode);
    PlayerPrefs.SetInt("evergrove.quality",titleQuality);PlayerPrefs.SetFloat("evergrove.master",masterVolume);PlayerPrefs.SetFloat("evergrove.titlemusic",titleVolume);PlayerPrefs.Save();ApplyTitleSettings();
   }
   void TitleCamera(){
@@ -60,9 +63,9 @@ namespace Evergrove {
   }
   void StartWorld(int slot){
    titleError="";
-   if(!PlayerPrefs.HasKey(SlotKey(slot))){newMapSlot=slot;selectedMap=1;titlePage=4;EnsureMapPreviews();return;}
+   if(!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot))){newMapSlot=slot;selectedMap=1;titlePage=4;EnsureMapPreviews();return;}
    int map=0;
-   try{var data=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(SlotKey(slot)));if(data==null||data.mapId<0||data.mapId>4)throw new InvalidOperationException("Invalid save");map=data.mapId;}catch(Exception ex){Debug.LogWarning(ex.Message);titleError="Não foi possível ler este save. Ele foi preservado.";return;}
+   try{var data=ReadAlphaSave(slot);if(data==null)throw new InvalidOperationException("Invalid save");map=data.mapId;}catch(Exception ex){Debug.LogWarning(ex.Message);titleError="Não foi possível ler este save. Ele foi preservado.";return;}
    if(map==worldMap){EnterWorld(slot);return;}
    LoadSelectedMap(slot,map);
   }
@@ -74,6 +77,7 @@ namespace Evergrove {
   }
   void EnterWorld(int slot){
    currentWorldSlot=slot;
+   bool fresh=!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot));
    if(!LoadRoots()){
     pendingTitleError="Não foi possível carregar o save. Ele foi preservado.";
     var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
@@ -81,7 +85,7 @@ namespace Evergrove {
     else titleError=pendingTitleError;
     return;
    }
-   InitWeather();SaveRoots();
+   InitWeather();InitAlphaGuide(fresh);SaveRoots();
    titleOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;
    if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);
   }
@@ -98,11 +102,11 @@ namespace Evergrove {
   Rect SlotButton(Rect p,int i)=>new Rect(p.x,p.y+84+i*91,p.width-58,75);
   Rect SlotTrash(Rect p,int i)=>new Rect(p.xMax-50,p.y+84+i*91,50,75);
   Rect OptionsQuality(Rect p,int i)=>new Rect(p.x+(i%2)*(p.width+8)/2,p.y+95+(i/2)*55,(p.width-8)/2,47);
-  Rect OptionsVolume(Rect p,int i)=>new Rect(p.x,p.y+250+i*77,p.width,30);
+  Rect OptionsVolume(Rect p,int i)=>new Rect(p.x,p.y+267+i*77,p.width,30);
   Rect TitleBack(Rect p)=>new Rect(p.x,p.y+407,p.width,49);
   string SlotCaption(int i){
-   if(!PlayerPrefs.HasKey(SlotKey(i)))return "Novo mundo";
-   try{var save=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(SlotKey(i)));if(save!=null)return (save.mapId>=1&&save.mapId<=4?mapNames[save.mapId-1]:"Ilha original")+" • Dia "+Mathf.Max(1,save.day);}catch{}
+   if(!PlayerPrefs.HasKey(SlotKey(i))&&!PlayerPrefs.HasKey(AlphaBackupKey(i)))return "Novo mundo";
+   try{var save=ReadAlphaSave(i);if(save!=null)return (save.mapId>=1&&save.mapId<=4?mapNames[save.mapId-1]:"Ilha original")+" • Dia "+Mathf.Max(1,save.day);}catch{}
    return "Save existente";
   }
   void TitleInput(Vector2 p){
@@ -114,11 +118,12 @@ namespace Evergrove {
    }else if(titlePage==1){
     for(int i=0;i<3;i++){
      if(SlotButton(r,i).Contains(p)){StartWorld(i);return;}
-     if(SlotTrash(r,i).Contains(p)&&PlayerPrefs.HasKey(SlotKey(i))){deleteSlot=i;titlePage=3;return;}
+     if(SlotTrash(r,i).Contains(p)&&(PlayerPrefs.HasKey(SlotKey(i))||PlayerPrefs.HasKey(AlphaBackupKey(i)))){deleteSlot=i;titlePage=3;return;}
     }
     if(TitleBack(r).Contains(p))titlePage=0;
    }else if(titlePage==2){
     for(int i=0;i<4;i++)if(OptionsQuality(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
+    for(int i=0;i<3;i++)if(AlphaFpsButton(r,i).Contains(p)){alphaFrameMode=i;SaveTitleSettings();return;}
     for(int i=0;i<2;i++){Rect v=OptionsVolume(r,i);if(new Rect(v.x,v.y-8,v.width,v.height+16).Contains(p)){float value=Mathf.Clamp01((p.x-v.x)/v.width);if(i==0)masterVolume=value;else titleVolume=value;SaveTitleSettings();return;}}
     if(TitleBack(r).Contains(p))titlePage=0;
    }else if(titlePage==4){
@@ -127,7 +132,7 @@ namespace Evergrove {
     if(MapConfirm().Contains(p)&&newMapSlot>=0){LoadSelectedMap(newMapSlot,selectedMap);return;}
     if(MapBack().Contains(p)){newMapSlot=-1;titlePage=1;}
    }else if(titlePage==3){
-    if(TitleMainButton(r,0).Contains(p)&&deleteSlot>=0){PlayerPrefs.DeleteKey(SlotKey(deleteSlot));PlayerPrefs.Save();deleteSlot=-1;titlePage=1;}
+    if(TitleMainButton(r,0).Contains(p)&&deleteSlot>=0){PlayerPrefs.DeleteKey(SlotKey(deleteSlot));PlayerPrefs.DeleteKey(AlphaBackupKey(deleteSlot));PlayerPrefs.DeleteKey(AlphaGuideKey(deleteSlot));PlayerPrefs.Save();deleteSlot=-1;titlePage=1;}
     else if(TitleMainButton(r,1).Contains(p)){deleteSlot=-1;titlePage=1;}
    }
   }
@@ -209,13 +214,14 @@ namespace Evergrove {
     UiLabel(new Rect(p.x,p.y,p.width,50),"Escolha seu mundo",titleHeading);
     UiLabel(new Rect(p.x,p.y+50,p.width,28),"Três espaços para suas histórias.",titleText);
     for(int i=0;i<3;i++){
-     bool exists=PlayerPrefs.HasKey(SlotKey(i));TitleBtn(SlotButton(p,i),"Mundo "+(i+1)+"  •  "+SlotCaption(i),!exists);
+     bool exists=PlayerPrefs.HasKey(SlotKey(i))||PlayerPrefs.HasKey(AlphaBackupKey(i));TitleBtn(SlotButton(p,i),"Mundo "+(i+1)+"  •  "+SlotCaption(i),!exists);
      if(exists)TitleBtn(SlotTrash(p,i),"×");
     }
     TitleBtn(TitleBack(p),"Voltar");
    }else if(titlePage==2){
     UiLabel(new Rect(p.x,p.y,p.width,52),"Opções",titleHeading);UiLabel(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
     for(int i=0;i<4;i++)TitleBtn(OptionsQuality(p,i),qualityNames[i],titleQuality==i);
+    for(int i=0;i<3;i++)TitleBtn(AlphaFpsButton(p,i),alphaFpsNames[i],alphaFrameMode==i);
     for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;UiLabel(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(value>0)UiBox(new Rect(v.x,v.center.y-6,v.width*value,12),UiAccentColor,6);Circle(new Vector2(v.x+value*v.width,v.center.y),10,UiAccentColor);}
     TitleBtn(TitleBack(p),"Voltar");
    }else if(titlePage==4){DrawMapSelection();}
@@ -225,8 +231,76 @@ namespace Evergrove {
     TitleBtn(TitleMainButton(p,0),"Apagar definitivamente",true);TitleBtn(TitleMainButton(p,1),"Cancelar");
    }
    if(titleError!=""){var error=new Rect(a.x+20,a.yMax-50,Mathf.Min(a.width-150,620),38);UiBox(error,UiPanelColor,10);UiLabel(new Rect(error.x+10,error.y,error.width-20,error.height),titleError,uiSecondary);}
-   UiLabel(new Rect(a.xMax-115,a.yMax-42,110,32),"v0.5.5",titleText);
+   UiLabel(new Rect(a.xMax-200,a.yMax-42,195,32),"v0.5.6 • ALPHA",titleText);
    if(titleFade>0)FillRect(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(.08f,.18f,.14f,titleFade));
   }
+
+  // Alpha readiness: keep the chosen URP profile intact; adapt frame pacing, not art.
+  int alphaFrameMode;
+  readonly string[] alphaFpsNames={"Auto FPS","30 FPS","60 FPS"};
+  string alphaMetrics="-- FPS";
+  float alphaMetricsClock,alphaGuideClock;
+  int alphaGuideStage=6;
+  static string AlphaBackupKey(int slot)=>SlotKey(slot)+".backup";
+  static string AlphaGuideKey(int slot)=>SlotKey(slot)+".guide";
+  static RootsSave ParseAlphaSave(string json){
+   if(string.IsNullOrEmpty(json))return null;
+   try{var s=JsonUtility.FromJson<RootsSave>(json);return s!=null&&s.mapId>=0&&s.mapId<=4&&s.day>=1&&s.resources!=null&&s.items!=null?s:null;}catch{return null;}
+  }
+  static RootsSave ReadAlphaSave(int slot){
+   var primary=ParseAlphaSave(PlayerPrefs.GetString(SlotKey(slot),""));
+   if(primary!=null)return primary;
+   var backup=ParseAlphaSave(PlayerPrefs.GetString(AlphaBackupKey(slot),""));
+   if(backup!=null)Debug.LogWarning("Evergrove: recovered previous save snapshot for slot "+slot);
+   return backup;
+  }
+  void ApplyAlphaFrameRate(){
+   int target=60;
+   if(alphaFrameMode==1)target=30;
+   else if(alphaFrameMode==0&&Application.isMobilePlatform){
+    string gpu=(SystemInfo.graphicsDeviceName??"").ToLowerInvariant();
+    // Conservative first-run target for known entry/midrange Adreno and low RAM.
+    if(SystemInfo.systemMemorySize<5000||gpu.Contains("adreno (tm) 610")||gpu.Contains("adreno (tm) 619")||gpu.Contains("adreno 610")||gpu.Contains("adreno 619"))target=30;
+   }
+   Application.targetFrameRate=target;
+  }
+  Rect AlphaFpsButton(Rect p,int i){float w=(p.width-12)/3;return new Rect(p.x+i*(w+6),p.y+203,w,29);}
+  void UpdateAlphaMetrics(){
+   float dt=Time.unscaledDeltaTime;
+   if(dt>0)fps=fps<=0?1f/dt:Mathf.Lerp(fps,1f/dt,1-Mathf.Exp(-dt*3));
+   alphaMetricsClock+=dt;if(alphaMetricsClock<.75f)return;alphaMetricsClock=0;
+   long mb=UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/(1024L*1024L);
+   alphaMetrics=Mathf.RoundToInt(fps)+" FPS"+(mb>0?"  •  "+mb+" MB":"");
+  }
+  readonly string[] alphaGuideTips={
+   "Use o controle de movimento e explore a ilha.",
+   "Recolha galhos do chão usando o botão de coleta.",
+   "Use machado e picareta para obter troncos e pedras.",
+   "Abra o crafting e fabrique sua bancada com os recursos.",
+   "Posicione a bancada no modo construção e interaja com ela.",
+   "Na bancada, fabrique ferramentas para plantar e pescar."
+  };
+  void InitAlphaGuide(bool fresh){
+   alphaGuideStage=Mathf.Clamp(PlayerPrefs.GetInt(AlphaGuideKey(currentWorldSlot),fresh?0:alphaGuideTips.Length),0,alphaGuideTips.Length);
+   alphaGuideClock=0;PlayerPrefs.SetInt(AlphaGuideKey(currentWorldSlot),alphaGuideStage);
+  }
+  void UpdateAlphaGuide(){
+   if(alphaGuideStage>=alphaGuideTips.Length||inventoryOpen||craftOpen||journalOpen||buildOpen||fishingState>0)return;
+   alphaGuideClock+=Mathf.Min(Time.unscaledDeltaTime,.1f);
+   bool completed=alphaGuideStage==0&&stick.sqrMagnitude>.1f&&alphaGuideClock>4f
+    ||alphaGuideStage==1&&gathered[1]>0||alphaGuideStage==2&&gathered[0]>0&&gathered[2]>0
+    ||alphaGuideStage==3&&(ItemCount(11)>0||benchPoints.Count>0)||alphaGuideStage==4&&benchPoints.Count>0;
+   if(alphaGuideClock<3f||(!completed&&alphaGuideClock<16f))return;
+   alphaGuideStage++;alphaGuideClock=0;PlayerPrefs.SetInt(AlphaGuideKey(currentWorldSlot),alphaGuideStage);PlayerPrefs.Save();
+  }
+  void DrawAlphaGuide(){
+   if(alphaGuideStage>=alphaGuideTips.Length)return;
+   Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(570,safe.width/k-30),top=(Screen.height-safe.yMax)/k;
+   Rect box=new Rect(safe.center.x/k-w/2,top+140,w,52);
+   UiBox(box,new Color(.13f,.23f,.19f,.86f),12);
+   UiLabel(new Rect(box.x+12,box.y+2,w-24,20),"PRIMEIROS PASSOS  "+(alphaGuideStage+1)+"/"+alphaGuideTips.Length,uiSmall);
+   UiLabel(new Rect(box.x+12,box.y+22,w-24,26),alphaGuideTips[alphaGuideStage],uiSecondary);
+  }
+
  }
 }

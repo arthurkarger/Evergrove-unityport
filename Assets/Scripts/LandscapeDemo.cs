@@ -87,9 +87,11 @@ namespace Evergrove {
    var m=Copy("LandscapeWater");m.SetColor("_Deep",C("216d94"));m.SetColor("_Shallow",C("77d2bf"));m.SetTexture("_BankTex",BankMap());m.SetFloat("_MapExtent",Extent);
    var o=MeshObject("Ocean, river and lake",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   }
+  readonly Dictionary<string,GameObject> artPrefabCache=new Dictionary<string,GameObject>();
   GameObject ArtPrefab(string id){
+   if(artPrefabCache.TryGetValue(id,out var cached))return cached;
    var upgraded=Resources.Load<GameObject>("Visual012/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual011/"+id);
-   return upgraded!=null?upgraded:Resources.Load<GameObject>("Generated/"+id+"/"+id);
+   var prefab=upgraded!=null?upgraded:Resources.Load<GameObject>("Generated/"+id+"/"+id);artPrefabCache[id]=prefab;return prefab;
   }
   Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
    bool plant=key.StartsWith("Leaf")||key.StartsWith("Needles");
@@ -328,7 +330,9 @@ namespace Evergrove {
   }
   void Update(){
    if(player==null||cam==null)return;
+   UpdateAlphaMetrics();
    if(titleOpen){UpdateTitle();return;}
+   UpdateAlphaGuide();
    if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);UpdateLivingWorld(step);return;}
    ReadTouch();
    if(Input.GetKeyDown(KeyCode.B)||!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&BuildEntryPointer(Input.mousePosition)){if(!buildOpen)OpenBuild();return;}
@@ -348,10 +352,10 @@ namespace Evergrove {
    AnimateLivingPlayer(moved,dt);
    UpdateGathering(dt);UpdateWeather(dt);UpdateRoots(dt);UpdateWildlife(dt);
    UpdateLivingWorld(dt);
-   fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.05f);
+
   }
   void LateUpdate(){if(player!=null&&cam!=null){if(!titleOpen)CameraPose(false);RenderToolkit();}}
-  void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;}}
+  void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    float k=UiScale;
    if(titleOpen){DrawTitle();return;}
@@ -360,7 +364,7 @@ namespace Evergrove {
    var status=new Rect(x,y,204,76);
    UiBox(status,new Color(.13f,.23f,.19f,.88f),14);
    UiLabel(new Rect(x+14,y+5,176,28),"Dia "+day,uiHeading);
-   UiLabel(new Rect(x+14,y+37,176,26),Mathf.RoundToInt(fps)+" FPS",uiSecondary);
+   UiLabel(new Rect(x+14,y+37,176,26),alphaMetrics,uiSecondary);
    Vector2 sound=GatherGuiPoint(SoundCenter());
    UiControl(sound,32,"sound",33,!soundMuted);
    if(soundMuted)UiLabel(new Rect(sound.x-35,sound.y+15,70,19),"Mudo",uiSmall);
@@ -372,7 +376,7 @@ namespace Evergrove {
     UiControl(b,52,"run",46,running);
    }else UiLabel(new Rect(x,y+83,600,25),"WASD • Shift • E: usar • I: mochila • C: criar • J: diário",uiSecondary);
    WeatherHUD();GatherHUD();
-   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0)DrawBuildEntry();
+   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){DrawBuildEntry();DrawAlphaGuide();}
   }
 
   // Construction blueprint — Figma 4:2. Screen layout uses the shared dark-green UI tokens.
@@ -564,7 +568,7 @@ namespace Evergrove {
    var ok=BuildConfirm(p);bool valid=BuildCanPlace();UiTile(ok,valid);UiLabel(ok,"Colocar",valid?uiDarkCenter:uiSmall);
    if(buildSelected>=0){var pt=cam.WorldToScreenPoint(CellPoint(buildCell)+Vector3.up*.9f);if(pt.z>0){var gp=GatherGuiPoint(pt);var rr=new Rect(gp.x-64,gp.y-35,128,25);UiBox(rr,UiPanelColor,8);UiLabel(rr,valid?"Local disponível":"Local ocupado",uiSmall);}}
   }
-  void OnApplicationPause(bool paused){if(paused&&player!=null)SaveRoots();}
+  void OnApplicationPause(bool paused){if(paused&&player!=null){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
   void OnDestroy(){DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
