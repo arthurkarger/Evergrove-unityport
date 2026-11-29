@@ -1,29 +1,65 @@
-name: Build Unity prototype
+name: Build Evergrove (Android / PC)
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Platform to build (Android produces a test APK)
+        type: choice
+        options:
+          - Android
+          - StandaloneWindows64
+        default: Android
+        required: true
 permissions:
   contents: read
+concurrency:
+  group: evergrove-build-${{ github.ref }}-${{ inputs.target }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [Android, StandaloneWindows64]
+    timeout-minutes: 90
     steps:
+      - name: Check Unity license secrets
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          for key in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing repository secret: $key"
+              exit 1
+            fi
+          done
       - uses: actions/checkout@v4
-      - uses: game-ci/unity-builder@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Build with Unity 6
+        uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          targetPlatform: ${{ matrix.target }}
+          targetPlatform: ${{ inputs.target }}
           unityVersion: 6000.0.60f1
           buildMethod: Evergrove.Editor.PrototypeBuilder.Build
           versioning: None
+          androidExportType: androidPackage
+      - name: Check output
+        shell: bash
+        run: |
+          if [[ "${{ inputs.target }}" == "Android" ]]; then
+            test -s build/Android/Evergrove.apk
+          else
+            test -s build/StandaloneWindows64/Evergrove.exe
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Evergrove-Unity-${{ matrix.target }}
-          path: build/${{ matrix.target }}/
+          name: Evergrove-${{ inputs.target }}
+          path: build/${{ inputs.target }}/
           if-no-files-found: error
+          retention-days: 7
