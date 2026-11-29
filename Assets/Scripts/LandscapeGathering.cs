@@ -157,6 +157,7 @@ namespace Evergrove {
   bool GatherPointer(Vector2 p){
    float k=UiScale;
    if(inventoryOpen)return true;
+   if(craftOpen)return RootsPointer(p);
    if(WildPointer(p))return true;
    if(RootsPointer(p))return true;
    if(Vector2.Distance(p,GatherBagCenter())<43*k){inventoryOpen=!inventoryOpen;CancelFishing();return true;}
