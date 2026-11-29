@@ -66,42 +66,83 @@ namespace Evergrove {
   SwimmingFish NewSwimmingFish(Vector3 p){
    p.y=WaterY;return new SwimmingFish{position=p,home=p,angle=UnityEngine.Random.Range(0f,360f),phase=UnityEngine.Random.Range(0f,6.28f),kind=ChooseFish(p)};
   }
-  void SelectSwimmingFish(){
+  int SwimmingFishLimit=>Stormy?4:Rainy?3:2;
+  float SwimmingFishInterval=>(Stormy?2.8f:Rainy?4f:6f)*(worldMap==2?.8f:1f);
+  // A two-world-unit margin protects the entire shadow and the camera's
+  // next-frame movement, not merely the projected center of the fish.
+  bool FishOutsideView(Vector3 p){
+   if(cam==null)return false;
+   p.y=WaterY;
+   Vector3 v=cam.WorldToViewportPoint(p);
+   float my=2f/Mathf.Max(.01f,2f*cam.orthographicSize);
+   float mx=my/Mathf.Max(.01f,cam.aspect);
+   return v.z<cam.nearClipPlane-2f||v.z>cam.farClipPlane+2f||
+    v.x< -mx||v.x>1f+mx||v.y< -my||v.y>1f+my;
+  }
+  bool FishSpawnPoint(Vector3 p){
+   if(!FishWater(p)||Bank(p.x,p.z)<-5f)return false;
+   foreach(var other in swimmingFish)if(other!=null&&GatherDistance(other.position,p)<4f)return false;
+   return true;
+  }
+  bool SpawnSwimmingFish(int slot,bool initial){
+   for(int n=0;n<96;n++){
+    float a=UnityEngine.Random.Range(0f,Mathf.PI*2f);
+    float d=UnityEngine.Random.Range(initial?3f:7f,initial?14f:25f);
+    Vector3 p=player.position+new Vector3(Mathf.Cos(a)*d,0,Mathf.Sin(a)*d);p.y=WaterY;
+    if(!FishSpawnPoint(p)||(!initial&&!FishOutsideView(p)))continue;
+    var f=NewSwimmingFish(p);
+    if(!initial){
+     // Gradually swim toward the shore when the water route is unobstructed.
+     Vector3 dir=player.position-p;dir.y=0;dir=dir.normalized;
+     Vector3 home=p;
+     for(int j=1;j<=16;j++){Vector3 q=p+dir*(j*.5f);if(!FishWater(q))break;home=q;}
+     f.home=home;
+    }
+    swimmingFish[slot]=f;return true;
+   }
+   return false;
+  }
+  void SeedSwimmingFish(){
+   // Called before the first rendered gameplay frame, never during exploration.
+   CancelFishing();Array.Clear(swimmingFish,0,swimmingFish.Length);Array.Clear(fishShaderData,0,fishShaderData.Length);
+   for(int i=0;i<SwimmingFishLimit;i++)SpawnSwimmingFish(i,true);
+   for(int i=0;i<swimmingFish.Length;i++){
+    var f=swimmingFish[i];if(f==null)continue;
+    float angle=f.angle*Mathf.Deg2Rad,inv=1/FishLength(f.kind);
+    fishShaderData[i]=new Vector4(f.position.x,f.position.z,Mathf.Cos(angle)*inv,Mathf.Sin(angle)*inv);
+   }
+   Shader.SetGlobalVectorArray("_EvergroveFish",fishShaderData);
+   fishSpawnClock=SwimmingFishInterval;
+  }
+  bool SelectSwimmingFish(){
    targetFish=-1;float best=4.2f;
    for(int i=0;i<swimmingFish.Length;i++){
     var f=swimmingFish[i];if(f==null)continue;float d=GatherDistance(f.position,castPoint);
-    if(d<best){best=d;targetFish=i;}
+    if(d>=best)continue;
+    // Reject fish separated from the bobber by land.
+    bool connected=true;
+    int steps=Mathf.Max(1,Mathf.CeilToInt(d/.35f));
+    for(int j=1;j<=steps;j++)if(!FishWater(Vector3.Lerp(f.position,castPoint,(float)j/steps))){connected=false;break;}
+    if(connected){best=d;targetFish=i;}
    }
-   if(targetFish<0){
-    int slot=0;float far=-1;
-    for(int i=0;i<swimmingFish.Length;i++){
-     if(swimmingFish[i]==null){slot=i;break;}
-     float d=GatherDistance(swimmingFish[i].position,player.position);if(d>far){far=d;slot=i;}
-    }
-    Vector3 p=castPoint;for(int n=0;n<16;n++){
-     Vector2 offset=UnityEngine.Random.insideUnitCircle.normalized*UnityEngine.Random.Range(1.2f,2.7f);
-     Vector3 q=castPoint+new Vector3(offset.x,0,offset.y);if(FishWater(q)){p=q;break;}
-    }
-    swimmingFish[slot]=NewSwimmingFish(p);targetFish=slot;
-   }
-   fishKind=swimmingFish[targetFish].kind;
+   if(targetFish<0)return false;
+   fishKind=swimmingFish[targetFish].kind;return true;
   }
   void UpdateSwimmingFish(float dt){
    fishSpawnClock-=dt;
    if(fishSpawnClock<=0){
-    fishSpawnClock=(Stormy ? .16f : Rainy ? .24f : .45f)*(worldMap==2 ? .75f : 1f);
+    fishSpawnClock=SwimmingFishInterval*UnityEngine.Random.Range(.85f,1.25f);
+    int count=0;
+    for(int i=0;i<swimmingFish.Length;i++)if(swimmingFish[i]!=null)count++;
     for(int i=0;i<swimmingFish.Length;i++){
-     if(i==targetFish)continue;
-     var f=swimmingFish[i];if(f!=null&&GatherDistance(f.position,player.position)>23f)swimmingFish[i]=null;
-     if(swimmingFish[i]!=null)continue;
-     for(int n=0;n<42;n++){
-      Vector2 offset=UnityEngine.Random.insideUnitCircle*14f;if(offset.sqrMagnitude<9f)continue;
-      Vector3 p=player.position+new Vector3(offset.x,0,offset.y);
-      if(!FishWater(p)||Bank(p.x,p.z)<-5f)continue;
-      bool close=false;foreach(var other in swimmingFish){if(other!=null&&GatherDistance(other.position,p)<2.4f){close=true;break;}}
-      if(!close){swimmingFish[i]=NewSwimmingFish(p);break;}
+     var f=swimmingFish[i];if(f==null||i==targetFish)continue;
+     // Never despawn a fish that is visible, even when weather changes.
+     if(FishOutsideView(f.position)&&(GatherDistance(f.position,player.position)>27f||count>SwimmingFishLimit)){
+      swimmingFish[i]=null;count--;
      }
-     break;
+    }
+    if(count<SwimmingFishLimit){
+     for(int i=0;i<swimmingFish.Length;i++)if(swimmingFish[i]==null){SpawnSwimmingFish(i,false);break;}
     }
    }
    for(int i=0;i<swimmingFish.Length;i++){
@@ -207,7 +248,7 @@ namespace Evergrove {
    }
    if(fishingState==0){
     if(!CastLocation(out castPoint)){NotifyGather("Vire-se para a água e aproxime-se da margem");return;}
-    SelectSwimmingFish();ApplyBaitToCast();fishingState=3;castElapsed=0;castReleased=false;
+    if(!SelectSwimmingFish()){NotifyGather("Não há peixes perto da linha. Procure uma sombra na água.");gatherCooldown=.35f;return;}ApplyBaitToCast();fishingState=3;castElapsed=0;castReleased=false;
     waitDuration=UnityEngine.Random.Range(2.8f,5.8f)*(Stormy?.72f:Rainy?.88f:1f);
     Vector3 face=castPoint-player.position;face.y=0;if(face.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(face);
     bobber.position=RodTip();bobber.gameObject.SetActive(true);fishLine.enabled=true;

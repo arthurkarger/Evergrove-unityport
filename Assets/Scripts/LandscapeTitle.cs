@@ -88,7 +88,7 @@ namespace Evergrove {
    InitWeather();InitAlphaGuide(fresh);SaveRoots();
    titleOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;
    CheckVillageProgress();
-   if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);
+   if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);SeedSwimmingFish();
   }
   Rect TitleArea(){
    Rect s=Screen.safeArea;float k=UiScale;
