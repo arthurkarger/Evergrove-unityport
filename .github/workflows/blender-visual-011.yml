@@ -1,0 +1,43 @@
+name: Blender visual assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_visual_011.py
+      - .github/workflows/blender-visual-011.yml
+permissions:
+  contents: write
+concurrency:
+  group: blender-visual-011
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y blender
+          blender --version
+      - name: Generate optimized FBX models
+        run: |
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_visual_011.py
+          test "$(find Assets/Resources/Visual011 -name '*.fbx' | wc -l)" -eq 7
+          du -sh Assets/Resources/Visual011
+      - name: Publish models to repository
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/Visual011
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Generate Evergrove 0.1.1 Blender models"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-blender-visual-011
+          path: Assets/Resources/Visual011/*.fbx
