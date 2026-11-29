@@ -29,9 +29,9 @@ namespace Evergrove {
   }
   void ScatterGatherables(){
    // Mineable boulders are sparse; decorative river pebbles remain separate.
-   const int rockLimit=10,branchLimit=66;
-   const float rockSpacing=6f;
-   var rockRng=new System.Random(9021);
+   int rockLimit=worldMap==4?18:10,branchLimit=worldMap==1?92:worldMap==3?48:66;
+   float rockSpacing=worldMap==4?4.8f:6f;
+   var rockRng=new System.Random(9021+worldMap*311);
    var rockPositions=new List<Vector2>();
    for(int i=0;i<900&&rockPositions.Count<rockLimit;i++){
     float x=(float)rockRng.NextDouble()*70-35,z=(float)rockRng.NextDouble()*52-26;
@@ -52,7 +52,7 @@ namespace Evergrove {
     }
    }
    // Branches retain their own population and initial village-area bias.
-   var rng=new System.Random(9021);
+   var rng=new System.Random(9021+worldMap*311);
    int branches=0;
    for(int i=0;i<900&&branches<branchLimit;i++){
     float x=(float)rng.NextDouble()*70-35,z=(float)rng.NextDouble()*52-26;
