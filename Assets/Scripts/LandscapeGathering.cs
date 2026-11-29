@@ -28,19 +28,38 @@ namespace Evergrove {
    gatherNodes.Add(new GatherNode{root=t,obstacle=obstacle,tree=tree,rotation=t.rotation});
   }
   void ScatterGatherables(){
+   // Mineable boulders are sparse; decorative river pebbles remain separate.
+   const int rockLimit=10,branchLimit=66;
+   const float rockSpacing=6f;
+   var rockRng=new System.Random(9021);
+   var rockPositions=new List<Vector2>();
+   for(int i=0;i<900&&rockPositions.Count<rockLimit;i++){
+    float x=(float)rockRng.NextDouble()*70-35,z=(float)rockRng.NextDouble()*52-26;
+    var p=new Vector2(x,z);
+    if(!Free(p,2.4f)||Bank(x,z)<4f||PathDistance(x,z)<2.8f||
+       Vector2.Distance(p,new Vector2(-3,-1))<4f)continue;
+    bool clear=true;
+    foreach(var q in rockPositions)if((q-p).sqrMagnitude<rockSpacing*rockSpacing){clear=false;break;}
+    if(!clear)continue;
+    // Keep the entire visible rock cluster away from building footprints and obstacles.
+    foreach(var obstacle in blockers){
+     if(x>=obstacle.min.x-1.5f&&x<=obstacle.max.x+1.5f&&
+        z>=obstacle.min.z-1.5f&&z<=obstacle.max.z+1.5f){clear=false;break;}
+    }
+    if(!clear)continue;
+    if(Model("mineable_rock",p,.83f+(float)rockRng.NextDouble()*.36f,rockRng.Next(360))){
+     occupied.Add(p);rockPositions.Add(p);
+    }
+   }
+   // Branches retain their own population and initial village-area bias.
    var rng=new System.Random(9021);
-   // Existing decorative river stones remain unchanged. Mineable boulders are separate.
-   int rocks=0,branches=0;
-   for(int i=0;i<550&&(rocks<34||branches<66);i++){
+   int branches=0;
+   for(int i=0;i<900&&branches<branchLimit;i++){
     float x=(float)rng.NextDouble()*70-35,z=(float)rng.NextDouble()*52-26;
     if(i<100){x=(float)rng.NextDouble()*22-14;z=(float)rng.NextDouble()*20-9;}
     var p=new Vector2(x,z);
     if(!Free(p,1.75f)||Vector2.Distance(p,new Vector2(-3,-1))<1.5f)continue;
-    if(rocks<34&&(i%3==0||branches>=66)){
-     if(Model("mineable_rock",p,.83f+(float)rng.NextDouble()*.36f,rng.Next(360))){occupied.Add(p);rocks++;}
-    }else if(branches<66){
-     SpawnGatherDrop(1,new Vector3(x,Ground(x,z),z));occupied.Add(p);branches++;
-    }
+    SpawnGatherDrop(1,new Vector3(x,Ground(x,z),z));occupied.Add(p);branches++;
    }
   }
   Transform GatherPrimitive(PrimitiveType type,Transform parent,Vector3 local,Vector3 size,Quaternion rot,string color){
