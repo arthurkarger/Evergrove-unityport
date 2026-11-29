@@ -71,8 +71,7 @@ namespace Evergrove {
    SaveRoots();
   }
   void DrawVillageWallet(float x,float y){
-   var rect=new Rect(x,y+84,204,36);UiBox(rect,UiPanelColor,10);
-   UiLabel(new Rect(rect.x+14,rect.y+2,rect.width-28,32),"Folhas  •  "+leaves,uiLabel);
+   UiLabel(new Rect(x+14,y+49,176,23),"Folhas  •  "+leaves,uiLabel);
   }
   bool DrawVillageProgress(){
    if(day<3||!travelerHint||HasNpc(FisherId))return false;

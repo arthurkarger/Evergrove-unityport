@@ -369,8 +369,8 @@ namespace Evergrove {
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
    var status=new Rect(x,y,204,76);
    UiBox(status,new Color(.13f,.23f,.19f,.88f),14);
-   UiLabel(new Rect(x+14,y+5,176,28),"Dia "+day,uiHeading);
-   UiLabel(new Rect(x+14,y+37,176,26),alphaMetrics,uiSecondary);
+   UiLabel(new Rect(x+14,y+2,176,27),"Dia "+day,uiHeading);
+   UiLabel(new Rect(x+14,y+29,176,19),alphaMetrics,uiSecondary);
    DrawVillageWallet(x,y);
    Vector2 sound=GatherGuiPoint(SoundCenter());
    UiControl(sound,32,"sound",33,!soundMuted);
