@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed class LandscapeDemo : MonoBehaviour {
-  const int N=192;const float Extent=49f;const float WaterY=.10f;
+  const int N=320;const float Extent=49f;const float WaterY=.115f;
   readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
   readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
   readonly List<Vector2> occupied=new List<Vector2>();
@@ -21,31 +21,61 @@ namespace Evergrove {
   static float Bank(float x,float z)=>Mathf.Min(Coast(x,z),Inland(x,z));
   static float Hill(float x,float z){float g=Mathf.Exp(-((x+22)*(x+22)+(z-10)*(z-10))/160)*3.1f;float h=Mathf.Exp(-((x-22)*(x-22)+(z-18)*(z-18))/130)*2.5f;return g+h;}
   static float Ground(float x,float z){float d=Bank(x,z);if(d<0)return Mathf.Max(-1.4f,d*.48f);return .10f+Smooth(0,3,d)*(.69f+Hill(x,z)+.22f*Mathf.PerlinNoise(x*.15f+50,z*.15f+50));}
-  static bool Path(float x,float z)=>Mathf.Abs(x+3)<.95f&&z>-19&&z<16 || Mathf.Abs(z-2)<.9f&&x>-22&&x<7;
-  static Color TerrainColor(float x,float z){float d=Bank(x,z);float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cdb88a"),C("e1cda1"),noise);Color green=Color.Lerp(C("648b4c"),C("87a75e"),noise);float mix=Smooth(1.1f,2.9f,d);Color c=Color.Lerp(sand,green,mix);if(Path(x,z)&&d>2.9f){c=Color.Lerp(c,C("c9b58d"),.82f);mix=0;}c=c.linear;c.a=mix;return c;}
+  static float PathDistance(float x,float z){
+   float zz=Mathf.Clamp(z,-19,16),xx=Mathf.Clamp(x,-22,7);
+   return Mathf.Min(Vector2.Distance(new Vector2(x,z),new Vector2(-3+.75f*Mathf.Sin((zz+1)*.17f),zz)),Vector2.Distance(new Vector2(x,z),new Vector2(xx,2+.65f*Mathf.Sin((xx+3)*.23f))));
+  }
+  static bool Path(float x,float z)=>PathDistance(x,z)<1.24f;
+  static Color TerrainColor(float x,float z){float d=Bank(x,z);float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=Color.Lerp(C("648c42"),C("91b665"),noise);float mix=Smooth(.8f,2.45f,d);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
   void Start(){
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
-   Lighting();Terrain();Water();Populate();
+   Lighting();Terrain();Water();Populate();Grass();
    SpawnPlayer();
-   cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=4.65f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("9dc3c8");cam.gameObject.AddComponent<AudioListener>();
+   cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
-   Debug.Log("Evergrove 0.1.0: playable scene initialized");
+   Debug.Log("Evergrove 0.1.1: visual overhaul initialized");
   }
-  void Lighting(){RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=C("aab6a3");RenderSettings.ambientEquatorColor=C("839581");RenderSettings.ambientGroundColor=C("596b52");var sun=new GameObject("Soft afternoon sun").AddComponent<Light>();sun.type=LightType.Directional;sun.color=C("fff0d7");sun.intensity=1.05f;sun.shadows=LightShadows.Soft;sun.shadowStrength=.68f;sun.transform.rotation=Quaternion.Euler(48,-32,0);RenderSettings.sun=sun;}
+  void Lighting(){
+   RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
+   RenderSettings.ambientSkyColor=C("c7dcf0");RenderSettings.ambientEquatorColor=C("a1b39c");RenderSettings.ambientGroundColor=C("697b5d");RenderSettings.ambientIntensity=1f;
+   var sun=new GameObject("Warm morning sun").AddComponent<Light>();sun.type=LightType.Directional;sun.color=C("fff2de");sun.intensity=1.28f;sun.shadows=LightShadows.Soft;sun.shadowStrength=.86f;sun.shadowBias=.045f;sun.shadowNormalBias=.28f;sun.transform.rotation=Quaternion.Euler(43,-34,0);RenderSettings.sun=sun;
+  }
   GameObject MeshObject(string name,Mesh mesh,Material mat){owned.Add(mesh);var o=new GameObject(name);o.transform.SetParent(landscape,false);o.AddComponent<MeshFilter>().sharedMesh=mesh;var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=mat;return o;}
   void Terrain(){var verts=new Vector3[(N+1)*(N+1)];var colors=new Color[verts.Length];var indices=new int[N*N*6];int k=0;
    for(int z=0;z<=N;z++)for(int x=0;x<=N;x++){float a=-Extent+2*Extent*x/N,b=-Extent+2*Extent*z/N;int i=z*(N+1)+x;verts[i]=new Vector3(a,Ground(a,b),b);colors[i]=TerrainColor(a,b);}
    for(int z=0;z<N;z++)for(int x=0;x<N;x++){int i=z*(N+1)+x,j=i+N+1;indices[k++]=i;indices[k++]=j;indices[k++]=i+1;indices[k++]=i+1;indices[k++]=j;indices[k++]=j+1;}
-   var mesh=new Mesh{name="Island height field"};mesh.vertices=verts;mesh.colors=colors;mesh.triangles=indices;mesh.RecalculateNormals();mesh.RecalculateBounds();var m=Copy("LandscapeTerrain");var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);MeshObject("Island terrain",mesh,m);
+   var mesh=new Mesh{name="Island height field",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=verts;mesh.colors=colors;mesh.triangles=indices;mesh.RecalculateNormals();mesh.RecalculateBounds();var m=Copy("LandscapeTerrain");var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);MeshObject("Island terrain",mesh,m);
   }
-  void Water(){var mesh=new Mesh{name="Connected water surface"};float s=Extent;mesh.vertices=new[]{new Vector3(-s,WaterY,-s),new Vector3(-s,WaterY,s),new Vector3(s,WaterY,-s),new Vector3(s,WaterY,s)};mesh.triangles=new[]{0,1,2,2,1,3};mesh.RecalculateNormals();mesh.RecalculateBounds();var m=Copy("LandscapeWater");m.SetColor("_Deep",C("32788e"));m.SetColor("_Shallow",C("62a9b3"));var o=MeshObject("Ocean, river and lake",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;}
-  Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";string[] names={"LeafLight","Leaf","Needles0","Needles1","Needles2","Wood","Roof","Plaster","Glass","Stone","Apple","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
-   var mat=Copy("LandscapeLit");Texture texture=null;if(key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");if(texture==null&&original!=null&&original.HasProperty("_MainTex"))texture=original.GetTexture("_MainTex");
-   Color tint=key=="LeafLight"?C("9bbb62"):key=="Leaf"?C("6f994c"):key.StartsWith("Needles")?C("688f59"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?C("648b96"):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="Stone"?C("9a9b92"):key=="Apple"?C("ca7650"):C("9ca77a");
-   mat.SetColor("_BaseColor",texture!=null?Color.white:tint);if(texture!=null)mat.SetTexture("_BaseMap",texture);mat.SetFloat("_Smoothness",.13f);mat.SetFloat("_Metallic",0);mat.enableInstancing=true;materials[cache]=mat;return mat;
+  Texture2D BankMap(){
+   const int size=768;
+   var tex=new Texture2D(size,size,TextureFormat.RGBA32,false,true);tex.name="Analytic shoreline distance";tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Bilinear;
+   var pixels=new Color32[size*size];for(int z=0;z<size;z++)for(int x=0;x<size;x++){
+    float a=((x+.5f)/size*2-1)*Extent,b=((z+.5f)/size*2-1)*Extent;
+    byte v=(byte)Mathf.RoundToInt(Mathf.Clamp01(Bank(a,b)/16+.5f)*255);pixels[z*size+x]=new Color32(v,v,v,255);
+   }
+   tex.SetPixels32(pixels);tex.Apply(false,true);owned.Add(tex);return tex;
   }
-  bool Model(string id,Vector2 p,float height,float angle){var prefab=Resources.Load<GameObject>("Generated/"+id+"/"+id);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
+  void Water(){
+   var mesh=new Mesh{name="Connected water surface"};float s=Extent;
+   mesh.vertices=new[]{new Vector3(-s,WaterY,-s),new Vector3(-s,WaterY,s),new Vector3(s,WaterY,-s),new Vector3(s,WaterY,s)};mesh.triangles=new[]{0,1,2,2,1,3};mesh.RecalculateNormals();mesh.RecalculateBounds();
+   var m=Copy("LandscapeWater");m.SetColor("_Deep",C("246c8c"));m.SetColor("_Shallow",C("68c9bf"));m.SetTexture("_BankTex",BankMap());m.SetFloat("_MapExtent",Extent);
+   var o=MeshObject("Ocean, river and lake",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+  }
+  GameObject ArtPrefab(string id){
+   var upgraded=Resources.Load<GameObject>("Visual011/"+id);
+   return upgraded!=null?upgraded:Resources.Load<GameObject>("Generated/"+id+"/"+id);
+  }
+  Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";string[] names={"LeafLight","Leaf","Needles0","Needles1","Needles2","Wood","Roof","Plaster","Glass","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
+   bool plant=key.StartsWith("Leaf")||key.StartsWith("Needles");
+   var mat=Copy(plant?"LandscapeFoliage":"LandscapeLit");Texture texture=null;if(key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");if(texture==null&&original!=null&&original.HasProperty("_MainTex"))texture=original.GetTexture("_MainTex");
+   Color tint=key=="LeafLight"?C("a2bf65"):key=="Leaf"?C("76a04f"):key.StartsWith("Needles")?C("689659"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?C("648b96"):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
+   mat.SetColor("_BaseColor",texture!=null?Color.white:tint);if(texture!=null)mat.SetTexture("_BaseMap",texture);
+   if(plant){mat.SetFloat("_Wind",id=="wildflowers"||id=="shrub"?.035f:.055f);mat.SetFloat("_GrassMode",0);}
+   else{mat.SetFloat("_Smoothness",key=="Glass"?.55f:key=="Apple"?.35f:.22f);mat.SetFloat("_Metallic",0);}
+   mat.enableInstancing=true;materials[cache]=mat;return mat;
+  }
+  bool Model(string id,Vector2 p,float height,float angle){var prefab=ArtPrefab(id);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
    var anchor=new GameObject(id);anchor.transform.SetParent(landscape,false);var content=new GameObject("Scale normalization").transform;content.SetParent(anchor.transform,false);
    var imported=Instantiate(prefab,content,false);var renderers=imported.GetComponentsInChildren<MeshRenderer>(true);
    if(renderers.Length==0){Destroy(anchor);Debug.LogError("No mesh "+id);return false;}
@@ -66,11 +96,60 @@ namespace Evergrove {
    return true;
   }
   bool Free(Vector2 p,float radius){if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
-  void Populate(){var rng=new System.Random(731);void Add(string id,float x,float z,float h){var p=new Vector2(x,z);if(Model(id,p,h,rng.Next(0,360)))occupied.Add(p);}
-   Add("house_628693",-9,5,3.7f);Add("house_b76349",-13,-2,3.5f);Add("house_577453",1,8,3.6f);Add("bench",-5,4,.75f);Add("bench",-1,-4,.75f);
-   for(int i=0;i<260;i++){float x=(float)(rng.NextDouble()*76-38),z=(float)(rng.NextDouble()*60-30);var p=new Vector2(x,z);if(p.magnitude<7||!Free(p,3.4f))continue;Add(z>12&&x<0?"pine":i%5==0?"fruit_tree":"tree",x,z,2.7f+(float)rng.NextDouble()*.9f);}
-   for(int i=0;i<150;i++){float x=(float)(rng.NextDouble()*65-32.5),z=(float)(rng.NextDouble()*49-24.5);var p=new Vector2(x,z);if(!Free(p,1.1f))continue;Model("wildflowers",p,.26f+(float)rng.NextDouble()*.14f,rng.Next(0,360));}
-   for(int i=0;i<40;i++){float z=-30+i*1.2f;float x=RiverX(z)+(i%2==0?2.35f:-2.35f);if(Coast(x,z)>2&&Inland(x,z)>.1f)Model("river_stones",new Vector2(x,z),.27f,rng.Next(0,360));}
+  void Populate(){
+   var rng=new System.Random(731);
+   void Add(string id,float x,float z,float h,float angle){var p=new Vector2(x,z);if(Model(id,p,h,angle))occupied.Add(p);}
+   Add("house_628693",-9,5,3.7f,180);Add("house_b76349",-13,-2,3.5f,0);Add("house_577453",1,8,3.6f,180);
+   Add("bench",-5,4,.75f,180);Add("bench",-1,-4,.75f,90);
+   for(int i=0;i<410;i++){
+    float x=(float)(rng.NextDouble()*76-38),z=(float)(rng.NextDouble()*60-30);var p=new Vector2(x,z);
+    float density=Mathf.PerlinNoise(x*.065f+12,z*.065f+9);
+    if(p.magnitude<5.8f||!Free(p,3.1f)||rng.NextDouble()>density+.19f)continue;
+    Add(z>12&&x<0?"pine":i%5==0?"fruit_tree":"tree",x,z,2.6f+(float)rng.NextDouble()*1.3f,rng.Next(0,360));
+   }
+   // Small flower groups along the village trails and in clearings, rather than evenly scattered single plants.
+   for(int i=0;i<115;i++){
+    float x=(float)(rng.NextDouble()*65-32.5),z=(float)(rng.NextDouble()*49-24.5);var p=new Vector2(x,z);
+    if(!Free(p,1.2f)||Mathf.PerlinNoise(x*.14f+15,z*.14f+28)<.42f)continue;
+    int count=2+rng.Next(3);for(int j=0;j<count;j++){
+     var q=p+new Vector2((float)rng.NextDouble()-.5f,(float)rng.NextDouble()-.5f)*1.3f;
+     if(Free(q,.9f))Model("wildflowers",q,.24f+(float)rng.NextDouble()*.17f,rng.Next(0,360));
+    }
+   }
+   // Blender-made shrub variants are optional until the art workflow has completed.
+   if(ArtPrefab("shrub")!=null)for(int i=0;i<105;i++){
+    float x=(float)(rng.NextDouble()*65-32.5),z=(float)(rng.NextDouble()*49-24.5);
+    if(Free(new Vector2(x,z),1.8f)&&Mathf.PerlinNoise(x*.18f+50,z*.18f+24)>.58f)Add("shrub",x,z,.65f+(float)rng.NextDouble()*.35f,rng.Next(0,360));
+   }
+   for(int i=0;i<56;i++){
+    float z=-30+i*.81f;float x=RiverX(z)+(i%2==0?2.3f:-2.3f)+((float)rng.NextDouble()-.5f)*.6f;
+    if(Coast(x,z)>2&&Inland(x,z)>.32f&&rng.NextDouble()>.27)Model("river_stones",new Vector2(x,z),.18f+(float)rng.NextDouble()*.25f,rng.Next(0,360));
+   }
+  }
+  void Grass(){
+   // Chunked single-material geometry: no per-blade game objects, no per-frame CPU wind.
+   var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",Color.white);m.SetFloat("_GrassMode",1);m.SetFloat("_Wind",.065f);
+   var rng=new System.Random(1801);
+   for(int cz=-4;cz<4;cz++)for(int cx=-5;cx<5;cx++){
+    var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
+    for(int j=0;j<90;j++){
+     float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
+     if(Bank(x,z)<2.7f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<.39f)continue;
+     var p=new Vector2(x,z);bool near=false;foreach(var q in occupied){if((q-p).sqrMagnitude<.8f){near=true;break;}}if(near)continue;
+     for(int blade=0;blade<3;blade++){
+      float a=(float)rng.NextDouble()*Mathf.PI*2,w=.022f+(float)rng.NextDouble()*.023f,h=.09f+(float)rng.NextDouble()*.17f;
+      float bx=x+((float)rng.NextDouble()-.5f)*.22f,bz=z+((float)rng.NextDouble()-.5f)*.22f;
+      float y=Ground(bx,bz)+.016f;var basePos=new Vector3(bx,y,bz);var right=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*w;var bend=new Vector3(-right.z,0,right.x)*1.4f;
+      int k=v.Count;v.Add(basePos-right);v.Add(basePos+right);v.Add(basePos+Vector3.up*h+bend);
+      u.Add(Vector2.zero);u.Add(Vector2.right);u.Add(new Vector2(.5f,1));
+      var root=C("55783c").linear;var tip=Color.Lerp(C("82a74c"),C("b1c46b"),(float)rng.NextDouble()).linear;c.Add(root);c.Add(root);c.Add(tip);
+      t.Add(k);t.Add(k+2);t.Add(k+1);
+     }
+    }
+    if(v.Count==0)continue;var mesh=new Mesh{name="Grass chunk"};mesh.SetVertices(v);mesh.SetUVs(0,u);mesh.SetColors(c);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+    var bounds=mesh.bounds;bounds.Expand(.2f);mesh.bounds=bounds;
+    var o=MeshObject("Meadow detail",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   }
   }
   Material AvatarMaterial(string color){
    if(materials.TryGetValue("avatar/"+color,out var existing))return existing;
@@ -82,7 +161,7 @@ namespace Evergrove {
   // Fit each existing Blender part to a known local size and center, independently of its imported units.
   void Part(string id,Transform parent,Vector3 center,Vector3 size,string color){
    var anchor=Pivot(id,parent,center);var fit=Pivot("Fit",anchor,Vector3.zero);
-   var prefab=Resources.Load<GameObject>("Generated/"+id+"/"+id);
+   var prefab=ArtPrefab(id);
    GameObject instance=null;
    if(prefab!=null)instance=Instantiate(prefab,fit,false);
    var rs=instance!=null?instance.GetComponentsInChildren<Renderer>(true):new Renderer[0];
@@ -111,14 +190,18 @@ namespace Evergrove {
    fallback.GetComponent<Renderer>().sharedMaterial=AvatarMaterial(color);fallback.GetComponent<Collider>().enabled=false;
   }
   void Eye(float x){
-   Part("eye",avatar,new Vector3(x,1.29f,.355f),new Vector3(.065f,.092f,.038f),"302c28");
+   Part("eye",avatar,new Vector3(x,1.31f,.355f),new Vector3(.083f,.105f,.042f),"302c28");
   }
   void SpawnPlayer(){
    player=Pivot("Player",transform,Vector3.zero);player.position=new Vector3(-3,Ground(-3,-1)+.025f,-1);
    avatar=Pivot("Character visual",player,Vector3.zero);
    Part("character_head",avatar,new Vector3(0,1.30f,0),new Vector3(.76f,.72f,.72f),"e9b58c");
-   Part("character_hair",avatar,new Vector3(0,1.59f,-.055f),new Vector3(.79f,.36f,.73f),"624332");
+   Part("character_hair",avatar,new Vector3(0,1.57f,-.045f),new Vector3(.82f,.45f,.76f),"624332");
    Eye(-.15f);Eye(.15f);
+   Part("eye_highlight",avatar,new Vector3(-.162f,1.333f,.376f),new Vector3(.023f,.023f,.018f),"ffffff");
+   Part("eye_highlight",avatar,new Vector3(.138f,1.333f,.376f),new Vector3(.023f,.023f,.018f),"ffffff");
+   Part("cheek",avatar,new Vector3(-.232f,1.23f,.303f),new Vector3(.08f,.045f,.025f),"d6957e");
+   Part("cheek",avatar,new Vector3(.232f,1.23f,.303f),new Vector3(.08f,.045f,.025f),"d6957e");
    Part("nose",avatar,new Vector3(0,1.19f,.36f),new Vector3(.09f,.075f,.075f),"d99c79");
    Part("character_garment_shirt",avatar,new Vector3(0,.72f,0),new Vector3(.50f,.53f,.34f),"438b81");
    Part("character_garment_shorts",avatar,new Vector3(0,.43f,0),new Vector3(.43f,.27f,.30f),"415b6c");
@@ -171,7 +254,7 @@ namespace Evergrove {
    Vector3 target=player.position+Vector3.up*.75f;
    float blend=immediate?1:1-Mathf.Exp(-Time.deltaTime*12);
    focus=Vector3.Lerp(focus,target,blend);
-   cam.transform.position=focus+new Vector3(0,7.6f,-10.4f);
+   cam.transform.position=focus+new Vector3(0,8.4f,-15.8f);
    cam.transform.rotation=Quaternion.LookRotation(focus-cam.transform.position,Vector3.up);
   }
   void Update(){
@@ -213,13 +296,13 @@ namespace Evergrove {
    if(player==null||Event.current.type!=EventType.Repaint)return;InitUI();
    var old=GUI.matrix;float k=UiScale;GUI.matrix=Matrix4x4.Scale(new Vector3(k,k,1));
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
-   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.1.0",uiLabel);
+   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.1.1",uiLabel);
    GUI.Label(new Rect(x,y+30,190,25),Mathf.RoundToInt(fps)+" FPS",uiLabel);
    if(Application.isMobilePlatform){
     Vector2 a=MoveCenter(),b=RunCenter();a=new Vector2(a.x,Screen.height-a.y)/k;b=new Vector2(b.x,Screen.height-b.y)/k;
-    Circle(a,82,new Color(.10f,.19f,.15f,.48f));Circle(a,77,new Color(.92f,.94f,.86f,.12f));
-    Circle(a+new Vector2(stick.x,-stick.y)*51,32,new Color(.95f,.97f,.91f,.80f));
-    Circle(b,57,new Color(.10f,.19f,.15f,.55f));Circle(b,51,running?new Color(.45f,.68f,.48f,.94f):new Color(.90f,.94f,.87f,.24f));
+    Circle(a,74,new Color(.10f,.19f,.15f,.34f));Circle(a,70,new Color(.92f,.94f,.86f,.10f));
+    Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.83f));
+    Circle(b,52,new Color(.10f,.19f,.15f,.40f));Circle(b,48,running?new Color(.45f,.68f,.48f,.94f):new Color(.90f,.94f,.87f,.24f));
     GUI.Label(new Rect(b.x-54,b.y-18,108,36),"CORRER",uiRun);
    }else GUI.Label(new Rect(x,y+57,430,26),"WASD / setas   |   Shift: correr",uiLabel);
    GUI.matrix=old;
