@@ -363,7 +363,8 @@ namespace Evergrove {
   bool buildDragged;
   Vector3 buildFocus;
   Vector2Int buildCell,buildGridCenter=new Vector2Int(int.MinValue,int.MinValue);
-  GameObject buildGrid,buildPreview;
+  GameObject buildGrid,buildPreview,buildGhost;
+  int buildGhostId=-1;
   Mesh buildGridMesh,buildPreviewMesh;
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
@@ -390,14 +391,11 @@ namespace Evergrove {
    if(buildSelected<0)foreach(int id in buildItemIds)if(ItemCount(id)>0){buildSelected=id;break;}
    InitBuildVisuals();RefreshBuildVisuals();
   }
-  void CloseBuild(){buildOpen=false;buildFinger=-999;buildGesture=0;buildGrid.SetActive(false);buildPreview.SetActive(false);SaveRoots();}
+  void CloseBuild(){buildOpen=false;buildFinger=-999;buildGesture=0;buildGrid.SetActive(false);buildPreview.SetActive(false);if(buildGhost!=null)buildGhost.SetActive(false);SaveRoots();}
   Material BuildMaterial(string hex){
-   Shader shader=Shader.Find("Universal Render Pipeline/Unlit");
-   if(shader==null)shader=Shader.Find("Unlit/Color");
-   if(shader==null)shader=Shader.Find("Universal Render Pipeline/Lit");
-   var m=new Material(shader);m.name="Blueprint "+hex;var color=C(hex);
+   var m=Copy("LandscapeLit");m.name="Blueprint "+hex;var color=C(hex);
    if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",color);if(m.HasProperty("_Color"))m.SetColor("_Color",color);
-   owned.Add(m);return m;
+   return m;
   }
   void InitBuildVisuals(){
    if(buildGrid==null){
@@ -421,8 +419,10 @@ namespace Evergrove {
     buildGridMesh.Clear();buildGridMesh.SetVertices(verts);buildGridMesh.SetIndices(indices,MeshTopology.Lines,0);buildGridMesh.RecalculateBounds();
    }
    buildPreview.SetActive(buildSelected>=0&&ItemCount(buildSelected)>0);
-   if(buildSelected<0)return;
-   float x0=buildCell.x-.5f,z0=buildCell.y-.5f,x1=x0+1,z1=z0+1;
+   if(buildSelected<0){if(buildGhost!=null)buildGhost.SetActive(false);return;}
+   RefreshBuildGhost();
+   float hx=buildSelected==11&&buildRotation%2==0 ? .55f : .5f,hz=buildSelected==11&&buildRotation%2!=0 ? .55f : .5f;
+   float x0=buildCell.x-hx,z0=buildCell.y-hz,x1=buildCell.x+hx,z1=buildCell.y+hz;
    var v=new List<Vector3>();var tri=new List<int>();
    // Outline and translucent-looking footprint without a costly transparent material.
    Action<float,float,float,float> strip=(a,b,c,d)=>{int i=v.Count;v.Add(GridPoint(a,b,.075f));v.Add(GridPoint(a,d,.075f));v.Add(GridPoint(c,b,.075f));v.Add(GridPoint(c,d,.075f));tri.AddRange(new[]{i,i+1,i+2,i+2,i+1,i+3});};
@@ -430,6 +430,31 @@ namespace Evergrove {
    float cx=buildCell.x,cz=buildCell.y;strip(cx-.12f,cz-.12f,cx+.12f,cz+.12f);
    if(buildRotation%2==0)strip(cx-.025f,cz+.1f,cx+.025f,cz+.41f);else strip(cx+.1f,cz-.025f,cx+.41f,cz+.025f);
    buildPreviewMesh.Clear();buildPreviewMesh.SetVertices(v);buildPreviewMesh.SetTriangles(tri,0);buildPreviewMesh.RecalculateBounds();buildPreview.GetComponent<MeshRenderer>().sharedMaterial=BuildCanPlace()?buildValidMaterial:buildInvalidMaterial;
+  }
+  void RefreshBuildGhost(){
+   if(buildGhost==null||buildGhostId!=buildSelected){
+    if(buildGhost!=null)Destroy(buildGhost);
+    buildGhost=new GameObject("Construction object preview");buildGhost.transform.SetParent(landscape,false);buildGhostId=buildSelected;
+    Action<Vector3,Vector3> piece=(pos,size)=>{
+     var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.transform.SetParent(buildGhost.transform,false);o.transform.localPosition=pos;o.transform.localScale=size;
+     var col=o.GetComponent<Collider>();if(col!=null)col.enabled=false;var r=o.GetComponent<MeshRenderer>();r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
+    };
+    if(buildSelected==11||buildSelected==34){
+     bool bench=buildSelected==11;float h=bench ? .7f : .48f,w=bench ? 1.05f : .7f;
+     piece(new Vector3(0,h,0),new Vector3(w,.13f,.6f));
+     for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)piece(new Vector3(x*w*.37f,h*.45f,z*.21f),new Vector3(.11f,h*.9f,.11f));
+    }else if(buildSelected==35){
+     piece(new Vector3(0,.17f,0),new Vector3(.72f,.34f,.54f));
+     for(int i=-1;i<=1;i++)piece(new Vector3(i*.19f,.42f,0),new Vector3(.12f,.24f,.12f));
+    }else if(buildSelected==36){
+     for(int i=-1;i<=1;i+=2)piece(new Vector3(i*.38f,.43f,0),new Vector3(.13f,.86f,.15f));
+     for(int i=0;i<2;i++)piece(new Vector3(0,.28f+i*.34f,0),new Vector3(.9f,.12f,.11f));
+    }
+   }
+   buildGhost.SetActive(ItemCount(buildSelected)>0);
+   buildGhost.transform.position=CellPoint(buildCell);buildGhost.transform.localRotation=Quaternion.Euler(0,90*buildRotation,0);
+   var mat=BuildCanPlace()?buildValidMaterial:buildInvalidMaterial;
+   foreach(var r in buildGhost.GetComponentsInChildren<MeshRenderer>())r.sharedMaterial=mat;
   }
   bool BuildCanPlace(){
    if(!BuildItem(buildSelected)||ItemCount(buildSelected)<=0||farm.ContainsKey(buildCell)||!SoilValid(buildCell))return false;
@@ -517,7 +542,7 @@ namespace Evergrove {
    UiLabel(new Rect(p.center.x,p.yMax-25,p.width*.48f,21),"← Arraste para ver mais →",uiSmall);
    var rot=BuildRotate(p);UiTile(rot);UiLabel(rot,"Girar",uiRun);
    var ok=BuildConfirm(p);bool valid=BuildCanPlace();UiTile(ok,valid);UiLabel(ok,"Colocar",valid?uiDarkCenter:uiSmall);
-   if(buildSelected>=0){var pt=cam.WorldToScreenPoint(CellPoint(buildCell)+Vector3.up*.65f);if(pt.z>0){var gp=GatherGuiPoint(pt);var rr=new Rect(gp.x-29,gp.y-57,58,58);UiBox(rr,new Color(.13f,.23f,.19f,.72f),10);GatherIcon(StackIcon(buildSelected),rr.center,46);}}
+   if(buildSelected>=0){var pt=cam.WorldToScreenPoint(CellPoint(buildCell)+Vector3.up*.9f);if(pt.z>0){var gp=GatherGuiPoint(pt);var rr=new Rect(gp.x-64,gp.y-35,128,25);UiBox(rr,UiPanelColor,8);UiLabel(rr,valid?"Local disponível":"Local ocupado",uiSmall);}}
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null)SaveRoots();}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
