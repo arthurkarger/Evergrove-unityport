@@ -81,8 +81,9 @@ Shader "Evergrove/Water" {
    float2 cell=floor(p*2.5),uv=frac(p*2.5);
    float h=hash21(cell),age=frac(_Time.y*(1.5+rain*.55)+h);
    float2 center=float2(.25+.5*hash21(cell+4),.25+.5*hash21(cell+9));
-   float ring=(1-smoothstep(.025,.075,abs(length(uv-center)-age*.34)))*(1-age);
-   c+=half3(.16,.20,.21)*ring*rain*smoothstep(.15,.48,h);
+   float radius=age*.27;
+   float ring=(1-smoothstep(.012,.045,abs(length(uv-center)-radius)))*smoothstep(0,.12,age)*(1-age)*(1-age);
+   c+=half3(.10,.14,.17)*ring*rain*smoothstep(.15,.48,h);
   }
   c*=lerp(.46,1,_EvergroveWeather.z)*lerp(1,.78,rain);
   c+=_EvergroveWeather.w*.17;

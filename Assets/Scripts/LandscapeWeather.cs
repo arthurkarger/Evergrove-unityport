@@ -41,11 +41,11 @@ namespace Evergrove {
    obj.transform.rotation=Quaternion.Euler(leaves?65:90,leaves?65:0,0);
    var ps=obj.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
    var main=ps.main;main.loop=true;main.playOnAwake=false;main.simulationSpace=ParticleSystemSimulationSpace.World;
-   main.maxParticles=leaves?32:320;main.startLifetime=new ParticleSystem.MinMaxCurve(leaves?2.2f:.65f,leaves?3.5f:1.0f);
-   main.startSpeed=new ParticleSystem.MinMaxCurve(leaves?1.7f:9f,leaves?3.2f:13f);
-   main.startSize=new ParticleSystem.MinMaxCurve(leaves?.13f:.043f,leaves?.23f:.070f);
-   main.startRotation=new ParticleSystem.MinMaxCurve(0f,6.28f);
-   var shape=ps.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(19,16,.25f);
+   main.maxParticles=leaves?32:560;main.startLifetime=new ParticleSystem.MinMaxCurve(leaves?2.2f:.72f,leaves?3.5f:1.12f);
+   main.startSpeed=new ParticleSystem.MinMaxCurve(leaves?1.7f:11f,leaves?3.2f:16f);
+   main.startSize=new ParticleSystem.MinMaxCurve(leaves?.13f:.020f,leaves?.23f:.040f);
+   main.startRotation=leaves?new ParticleSystem.MinMaxCurve(0f,6.28f):new ParticleSystem.MinMaxCurve(0f);
+   var shape=ps.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=leaves?new Vector3(19,16,.25f):new Vector3(29,28,1.2f);
    var emission=ps.emission;emission.rateOverTime=0;
    var velocity=ps.velocityOverLifetime;velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.World;
    velocity.x=new ParticleSystem.MinMaxCurve(leaves?1.8f:.45f);velocity.y=new ParticleSystem.MinMaxCurve(0f);velocity.z=new ParticleSystem.MinMaxCurve(leaves?.7f:.15f);
@@ -56,8 +56,18 @@ namespace Evergrove {
     rend.renderMode=ParticleSystemRenderMode.Mesh;rend.mesh=mesh;rend.sharedMaterial=AvatarMaterial("9aaf58");
     var rotation=ps.rotationOverLifetime;rotation.enabled=true;rotation.z=new ParticleSystem.MinMaxCurve(-2.5f,2.5f);
    }else{
-    var material=Copy("LandscapeMote");material.SetColor("_MoteColor",new Color(.72f,.85f,.94f,.65f));
-    rend.sharedMaterial=material;rend.renderMode=ParticleSystemRenderMode.Stretch;rend.lengthScale=3f;rend.velocityScale=.055f;
+    // Fine translucent streaks in world space; no screen-space rain overlay.
+    var material=Copy("LandscapeRain");
+    rend.sharedMaterial=material;rend.renderMode=ParticleSystemRenderMode.Stretch;rend.lengthScale=4.8f;rend.velocityScale=.035f;
+    rend.minParticleSize=0;rend.maxParticleSize=.12f;
+    rend.SetActiveVertexStreams(new System.Collections.Generic.List<ParticleSystemVertexStream>{
+     ParticleSystemVertexStream.Position,ParticleSystemVertexStream.Color,ParticleSystemVertexStream.UV});
+    main.startColor=new ParticleSystem.MinMaxGradient(new Color(.80f,.88f,.96f,.32f),new Color(.90f,.95f,1f,.68f));
+    var fade=ps.colorOverLifetime;fade.enabled=true;
+    var gradient=new Gradient();
+    gradient.SetKeys(new[]{new GradientColorKey(Color.white,0),new GradientColorKey(Color.white,1)},
+     new[]{new GradientAlphaKey(0,0),new GradientAlphaKey(1,.12f),new GradientAlphaKey(.85f,.78f),new GradientAlphaKey(0,1)});
+    fade.color=new ParticleSystem.MinMaxGradient(gradient);
    }
    ps.Play();return ps;
   }
@@ -74,7 +84,7 @@ namespace Evergrove {
   }
   void UpdateWeather(float dt){
    if(lastWeatherDay!=day){lastWeatherDay=day;weatherKind=WeatherForDay(day);thunderClock=UnityEngine.Random.Range(10f,22f);}
-   float blend=1-Mathf.Exp(-dt*.65f);
+   float blend=dt==0?1f:1-Mathf.Exp(-dt*.65f);
    weatherRain=Mathf.Lerp(weatherRain,Rainy?(Stormy?1f:.62f):0f,blend);
    weatherWind=Mathf.Lerp(weatherWind,Stormy?1f:Windy?.85f:Rainy?.32f:.18f,blend);
    // Day lasts two minutes in this version. Sunrise at the day boundary, evening then night.
@@ -99,9 +109,14 @@ namespace Evergrove {
    cam.backgroundColor=Color.Lerp(Color.Lerp(C("32486b"),C("b0d3dc"),weatherDaylight),C("8396aa"),weatherRain*.8f);
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(weatherRain,weatherWind,weatherDaylight,weatherFlash));
    if(rainParticles!=null){
-    rainParticles.transform.position=player.position+Vector3.up*7;
-    rainParticles.transform.rotation=Quaternion.Euler(90-weatherWind*14,65,0);
-    var emission=rainParticles.emission;emission.rateOverTime=weatherRain*235f;
+    Vector3 rainFocus=buildOpen?buildFocus:player.position;
+    rainParticles.transform.position=rainFocus+Vector3.up*9.5f;
+    // Constant downward velocity, with a coherent wind-driven slant.
+    rainParticles.transform.rotation=Quaternion.Euler(90,0,0);
+    var drift=rainParticles.velocityOverLifetime;
+    drift.x=new ParticleSystem.MinMaxCurve(.30f+weatherWind*3.2f);
+    drift.z=new ParticleSystem.MinMaxCurve(.12f+weatherWind*.9f);
+    var emission=rainParticles.emission;emission.rateOverTime=weatherRain*410f;
    }
    if(leafParticles!=null){leafParticles.transform.position=player.position+Vector3.up*2.8f;var emission=leafParticles.emission;emission.rateOverTime=Mathf.Max(0,weatherWind-.35f)*12f*(1-weatherRain*.65f);}
    if(rainAudio!=null){rainAudio.mute=soundMuted;rainAudio.volume=weatherRain*.55f;}

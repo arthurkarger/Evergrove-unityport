@@ -53,10 +53,7 @@ Shader "Evergrove/Terrain" {
   half3 lighting=half3(.44,.49,.50)+l.color*diff*l.distanceAttenuation*lerp(.22,.77,l.shadowAttenuation);
   float rain=_EvergroveWeather.x;
   baseColor*=lerp(1,.76,rain);
-  // Wet paths collect shallow stylized puddles in irregular, stable depressions.
-  float pools=smoothstep(.62,.80,macro)*path*rain*smoothstep(.91,.99,n.y);
-  float puddleWave=sin(p.x*18+p.y*15-_Time.y*8)*.014;
-  baseColor=lerp(baseColor,half3(.22,.33,.37)+puddleWave,pools*.68);
+  // Rain darkens the existing ground without creating standing water.
   lighting*=lerp(.48,1,_EvergroveWeather.z);
   return half4(baseColor*lighting+baseColor*_EvergroveWeather.w*.28,1);
  }
