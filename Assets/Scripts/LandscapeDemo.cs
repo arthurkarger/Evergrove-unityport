@@ -56,7 +56,7 @@ namespace Evergrove {
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
-   InitLivingWorld();InitGathering();InitWildlife();FitApprovedTools();InitTitle();
+   InitLivingWorld();InitGathering();InitWildlife();FitApprovedTools();InitTitle();LoadPauseSettings();
    if(resumeSlot>=0)EnterWorld(resumeSlot);
    Debug.Log("Evergrove: island template "+worldMap);
   }
@@ -296,11 +296,11 @@ namespace Evergrove {
   float UiScale=>Mathf.Max(.1f,Screen.height/720f);
   Vector2 MoveCenter(){
    Rect safe=Screen.safeArea;float k=UiScale;
-   return new Vector2(safe.xMin+112*k,safe.yMin+112*k);
+   return TouchCenter(0);
   }
   Vector2 RunCenter(){
    Rect safe=Screen.safeArea;float k=UiScale;
-   return new Vector2(safe.xMax-95*k,safe.yMin+106*k);
+   return TouchCenter(1);
   }
   void ReadTouch(){
    stick=Vector2.zero;running=false;bool moveSeen=false,runSeen=false;float k=UiScale;
@@ -311,10 +311,10 @@ namespace Evergrove {
      if(Vector2.Distance(t.position,SoundCenter())<38*k){ToggleSound();continue;}
      if(BuildEntryPointer(t.position))return;
      if(GatherPointer(t.position)){if(npcDialogue!=null||fishingShopOpen)return;continue;}
-     if(moveFinger<0&&Vector2.Distance(t.position,MoveCenter())<105*k)moveFinger=t.fingerId;
+     if(moveFinger<0&&CanStartMove(t.position)){moveFinger=t.fingerId;dynamicOrigin=t.position;}
      else if(runFinger<0&&Vector2.Distance(t.position,RunCenter())<70*k)runFinger=t.fingerId;
     }
-    if(t.fingerId==moveFinger){moveSeen=true;stick=Vector2.ClampMagnitude((t.position-MoveCenter())/(62*k),1);}
+    if(t.fingerId==moveFinger){moveSeen=true;stick=Vector2.ClampMagnitude((t.position-ActiveMoveCenter())/(62*k),1);}
     if(t.fingerId==runFinger){runSeen=true;running=true;}
    }
    if(!moveSeen)moveFinger=-1;if(!runSeen)runFinger=-1;
@@ -333,6 +333,7 @@ namespace Evergrove {
    if(player==null||cam==null)return;
    UpdateAlphaMetrics();
    if(titleOpen){UpdateTitle();return;}
+    if(UpdatePauseInput())return;
    if(fishingShopOpen){UpdateFishingShop();return;}
    if(npcDialogue!=null){UpdateNpcDialogue();return;}
    TickVillageProgress();
@@ -359,11 +360,12 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(!titleOpen)CameraPose(false);RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(!titleOpen&&pausePage==0)CameraPose(false);RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    float k=UiScale;
    if(titleOpen){DrawTitle();return;}
+    if(pausePage!=0){DrawPauseUI();return;}
    if(buildOpen){DrawBuildHUD();return;}
    if(fishingShopOpen){DrawFishingShop();return;}
    if(npcDialogue!=null){DrawNpcDialogue();return;}
@@ -377,13 +379,13 @@ namespace Evergrove {
    UiControl(sound,32,"sound",33,!soundMuted);
    if(soundMuted)UiLabel(new Rect(sound.x-35,sound.y+15,70,19),"Mudo",uiSmall);
    if(Application.isMobilePlatform){
-    Vector2 a=GatherGuiPoint(MoveCenter()),b=GatherGuiPoint(RunCenter());
-    Circle(a,74,new Color(.10f,.19f,.15f,.25f));
+    Vector2 a=GatherGuiPoint(ActiveMoveCenter()),b=GatherGuiPoint(RunCenter());
+    if(!dynamicStick||moveFinger>=0){Circle(a,74,new Color(.10f,.19f,.15f,.25f));
     Circle(a,70,new Color(.92f,.94f,.86f,.09f));
     Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));
-    UiControl(b,52,"run",46,running);
+    }UiControl(b,52,"run",46,running);
    }else UiLabel(new Rect(x,y+83,600,25),"WASD • Shift • E: usar • I: mochila • C: criar • J: diário",uiSecondary);
-   WeatherHUD();GatherHUD();
+   WeatherHUD();GatherHUD();DrawPauseEntry();
    if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawNpcPrompt();}
   }
 
@@ -404,7 +406,7 @@ namespace Evergrove {
   readonly int[] buildItemIds={34,35,36,11,HouseLotId};
   bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId;
   int BuildItemCategory(int id)=>id==34?1:id==35?2:id==36||id==HouseLotId?3:4;
-  Vector2 BuildEntryCenter()=>new Vector2(Screen.safeArea.xMin+112*UiScale,Screen.safeArea.yMax-128*UiScale);
+  Vector2 BuildEntryCenter()=>TouchCenter(6);
   bool BuildEntryPointer(Vector2 p){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return false;
    if(Vector2.Distance(p,BuildEntryCenter())>40*UiScale)return false;
@@ -581,6 +583,6 @@ namespace Evergrove {
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
-  void OnDestroy(){DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
+  void OnDestroy(){RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
 }

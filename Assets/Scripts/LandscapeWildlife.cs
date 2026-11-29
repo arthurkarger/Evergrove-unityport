@@ -279,7 +279,7 @@ namespace Evergrove {
     b.root.position=p;if(b.left!=null){float flap=Mathf.Sin(t*19)*48;b.left.localRotation=Quaternion.Euler(0,0,flap);b.right.localRotation=Quaternion.Euler(0,0,-flap);}
    }
   }
-  Vector2 JournalCenter()=>GatherBagCenter()+new Vector2(-192*UiScale,0);
+  Vector2 JournalCenter()=>TouchCenter(5);
   Vector2 PageCenter()=>GatherSlotCenter(5)+new Vector2(68*UiScale,0);
   void ToggleJournal(){journalOpen=!journalOpen;inventoryOpen=false;craftOpen=false;CancelFishing();}
   Rect FishPanel(){var safe=Screen.safeArea;float k=UiScale;return new Rect(safe.center.x/k-220,(Screen.height-safe.yMax)/k+130,440,135);}

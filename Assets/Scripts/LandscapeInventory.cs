@@ -124,7 +124,7 @@ namespace Evergrove {
    if(!AddItem(drop.kind==3?IronId:drop.kind,1)){NotifyGather("Mochila cheia");return true;}
    Destroy(drop.root.gameObject);gatherDrops.Remove(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
   }
-  Vector2 PickupCenter()=>GatherActionCenter()+new Vector2(0,205*UiScale);
+  Vector2 PickupCenter()=>TouchCenter(7);
   bool ToolActionVisible()=>pendingBench||pendingCraft>=34||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell());
   void PickupHUD(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return;

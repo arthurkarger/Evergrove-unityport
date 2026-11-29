@@ -29,7 +29,7 @@ namespace Evergrove {
   string StackIcon(int id)=>id>=32?addedIcons[id-32]:itemIcons[id];
   bool AdvancedRecipe(int r)=>r<3||r==8||r==9||r>=12;
   bool BenchNearby(){if(player==null)return false;foreach(var p in benchPoints)if(GatherDistance(p,player.position)<=2.3f)return true;return false;}
-  Vector2 BenchInteractCenter()=>GatherActionCenter()+new Vector2(-106*UiScale,0);
+  Vector2 BenchInteractCenter()=>TouchCenter(8);
   void OpenCraft(bool atBench){craftOpen=true;craftAtBench=atBench&&BenchNearby();inventoryOpen=false;journalOpen=false;craftCategory=0;craftSelected=-1;craftFeedback="";CancelFishing();}
   bool InteractBench(){if(inventoryOpen||craftOpen||journalOpen||!BenchNearby())return false;OpenCraft(true);return true;}
   bool RecipeOwned(int r)=>r<3&&rootTools[r]||r>=8&&r<=9&&wildTools[r-8];
@@ -343,7 +343,7 @@ namespace Evergrove {
    ApplyRodUpgrade();RestoreNpcState(s.npcs);AssignResidentHouses();
    rootsReady=true;return true;
   }catch(Exception ex){Debug.LogWarning("Could not load Roots save: "+ex.Message);rootsReady=false;return false;}}
-  Vector2 CraftCenter()=>GatherBagCenter()+new Vector2(-96*UiScale,0);
+  Vector2 CraftCenter()=>TouchCenter(4);
   Rect RootsPanel(){var s=Screen.safeArea;float k=UiScale,w=Mathf.Min(790,s.width/k-28),h=Mathf.Min(500,s.height/k-30);return new Rect(s.center.x/k-w/2,(Screen.height-s.center.y)/k-h/2,w,h);}
   Rect CraftTab(Rect p,int i){float w=(p.width-32)/6;return new Rect(p.x+16+i*w,p.y+51,w-4,60);}
   float CraftListWidth(Rect p)=>p.width*.52f;

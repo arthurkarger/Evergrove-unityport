@@ -157,8 +157,8 @@ namespace Evergrove {
    }
   }
   Vector2 GatherSlotCenter(int i){var s=Screen.safeArea;return new Vector2(s.center.x+(i-2.5f)*72*UiScale,s.yMin+49*UiScale);}
-  Vector2 GatherActionCenter()=>RunCenter()+new Vector2(-112*UiScale,0);
-  Vector2 GatherBagCenter()=>RunCenter()+new Vector2(0,107*UiScale);
+  Vector2 GatherActionCenter()=>TouchCenter(2);
+  Vector2 GatherBagCenter()=>TouchCenter(3);
   bool GatherPointer(Vector2 p){
    float k=UiScale;
    if(inventoryOpen)return true;
