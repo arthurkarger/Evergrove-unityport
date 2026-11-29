@@ -107,20 +107,20 @@ namespace Evergrove {
   readonly Dictionary<string,GameObject> artPrefabCache=new Dictionary<string,GameObject>();
   GameObject ArtPrefab(string id){
    if(artPrefabCache.TryGetValue(id,out var cached))return cached;
-   var upgraded=Resources.Load<GameObject>("Visual012/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual011/"+id);
+   var upgraded=Resources.Load<GameObject>("VisualRocks/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual012/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual011/"+id);
    var prefab=upgraded!=null?upgraded:Resources.Load<GameObject>("Generated/"+id+"/"+id);artPrefabCache[id]=prefab;return prefab;
   }
-  Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
+  Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","StoneIron","StoneDark","StoneLight","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
    bool plant=key.StartsWith("Leaf")||key.StartsWith("Needles");
-   var mat=Copy(plant?"LandscapeFoliage":"LandscapeLit");Texture texture=null;bool art012=Resources.Load<GameObject>("Visual012/"+id)!=null;bool newArt=art012||Resources.Load<GameObject>("Visual011/"+id)!=null;
+   var mat=Copy(plant?"LandscapeFoliage":"LandscapeLit");Texture texture=null;bool rockArt=id.StartsWith("rock_");bool art012=rockArt||Resources.Load<GameObject>("Visual012/"+id)!=null;bool newArt=art012||Resources.Load<GameObject>("Visual011/"+id)!=null;
    if(!newArt&&key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");
    if(!newArt&&texture==null&&original!=null&&original.HasProperty("_MainTex"))texture=original.GetTexture("_MainTex");
    if(texture==Texture2D.whiteTexture)texture=null;
-   Color tint=key=="LeafLight"?C("8fb65b"):key=="LeafDark"?C("46773d"):key=="Leaf"?C("679d4a"):key=="Needles0"?C("426e45"):key=="Needles1"?C("608a4e"):key=="Needles2"?C("84a85b"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?(id=="house_628693"?C("54889c"):id=="house_b76349"?C("a46449"):C("608564")):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
+   Color tint=key=="LeafLight"?C("8fb65b"):key=="LeafDark"?C("46773d"):key=="Leaf"?C("679d4a"):key=="Needles0"?C("426e45"):key=="Needles1"?C("608a4e"):key=="Needles2"?C("84a85b"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?(id=="house_628693"?C("54889c"):id=="house_b76349"?C("a46449"):C("608564")):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="StoneIron"?C("a9b3be"):key=="StoneDark"?C("858980"):key=="StoneLight"?C("b4b5ab"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
    if(art012&&!plant&&(key=="Wood"||key=="Roof"||key=="Plaster"||key=="Stone"||key=="Support"))texture=SurfaceTexture(key);
    mat.SetColor("_BaseColor",texture!=null&&!art012?Color.white:tint);if(texture!=null)mat.SetTexture("_BaseMap",texture);
    if(plant){mat.SetFloat("_Wind",(id=="wildflowers"||id=="shrub") ? .035f : .055f);mat.SetFloat("_GrassMode",0);}
-   else{mat.SetFloat("_Smoothness",key=="Glass" ? .55f : key=="Apple" ? .35f : .22f);mat.SetFloat("_Metallic",0);}
+   else{mat.SetFloat("_Smoothness",key=="Glass" ? .55f : key=="Apple" ? .35f : key=="StoneIron" ? .40f : .22f);mat.SetFloat("_Metallic",key=="StoneIron"?.25f:0);}
    mat.enableInstancing=true;materials[cache]=mat;return mat;
   }
   readonly Dictionary<string,Texture2D> surfaceTextures=new Dictionary<string,Texture2D>();
@@ -141,7 +141,14 @@ namespace Evergrove {
    }
    tex.SetPixels32(px);tex.Apply(true,true);surfaceTextures[key]=tex;owned.Add(tex);return tex;
   }
-  bool Model(string id,Vector2 p,float height,float angle){var prefab=ArtPrefab(id=="mineable_rock"?"river_stones":id);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
+  bool Model(string id,Vector2 p,float height,float angle){string artId=id=="mineable_rock"?"river_stones":id;bool bakedOre=false;
+    if(id=="mineable_rock"||id=="river_stones"){
+     int variant=Mathf.Abs(Mathf.RoundToInt(p.x*37+p.y*61))%3;
+     bool iron=false;if(id=="mineable_rock"){int index=0;foreach(var node in gatherNodes)if(!node.tree)index++;iron=index%2==0;}
+     string candidate=id=="river_stones"?"rock_pebbles_"+variant:iron?"rock_iron_"+variant:"rock_boulder_"+variant;
+     if(ArtPrefab(candidate)!=null){artId=candidate;bakedOre=iron;}
+    }
+    var prefab=ArtPrefab(artId);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
    var anchor=new GameObject(id);anchor.transform.SetParent(landscape,false);var content=new GameObject("Scale normalization").transform;content.SetParent(anchor.transform,false);
    var imported=Instantiate(prefab,content,false);var renderers=imported.GetComponentsInChildren<MeshRenderer>(true);
    if(renderers.Length==0){Destroy(anchor);Debug.LogError("No mesh "+id);return false;}
@@ -150,14 +157,14 @@ namespace Evergrove {
    float factor=height/bounds.size.y;Vector3 bottom=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
    content.localScale=Vector3.one*factor;content.localPosition=-bottom*factor;
    anchor.transform.position=new Vector3(p.x,Ground(p.x,p.y),p.y);anchor.transform.rotation=Quaternion.Euler(0,angle,0);
-   foreach(var r in renderers){var old=r.sharedMaterials;var replacement=new Material[old.Length];for(int i=0;i<old.Length;i++)replacement[i]=ModelMaterial(id,old[i],i);r.sharedMaterials=replacement;r.enabled=true;}
+   foreach(var r in renderers){var old=r.sharedMaterials;var replacement=new Material[old.Length];for(int i=0;i<old.Length;i++)replacement[i]=ModelMaterial(artId,old[i],i);r.sharedMaterials=replacement;r.enabled=true;}
    if(id.StartsWith("house_")||id=="bench"){
     Bounds world=renderers[0].bounds;foreach(var rr in renderers)world.Encapsulate(rr.bounds);
     blockers.Add(world);
    }else if(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree"){
     var obstacle=new Bounds(anchor.transform.position+Vector3.up,new Vector3(.65f,2,.65f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,true);
    }else if(id=="mineable_rock"){
-    var obstacle=new Bounds(anchor.transform.position+Vector3.up*.4f,new Vector3(.90f,.80f,.90f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,false);
+    var obstacle=new Bounds(anchor.transform.position+Vector3.up*.4f,new Vector3(.90f,.80f,.90f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,false,bakedOre);
    }else if(id=="river_stones"){
     blockers.Add(new Bounds(anchor.transform.position, new Vector3(.55f,.4f,.55f)));
    }

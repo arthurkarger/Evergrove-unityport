@@ -24,12 +24,12 @@ namespace Evergrove {
   bool inventoryOpen,actionQueued;
   AudioSource gatherAudio; AudioClip woodHit,rockHit,pickupClip;
   const float GatherRange=1.95f, PickupRange=1.25f;
-  void RegisterGatherNode(Transform t,Bounds obstacle,bool tree){
+  void RegisterGatherNode(Transform t,Bounds obstacle,bool tree,bool bakedOre=false){
    var node=new GatherNode{root=t,obstacle=obstacle,tree=tree,rotation=t.rotation};
    if(!tree){
     int index=0;foreach(var existing in gatherNodes)if(!existing.tree)index++;
     node.iron=index%2==0;
-    if(node.iron)for(int k=0;k<3;k++)GatherPrimitive(PrimitiveType.Sphere,t,new Vector3((k-1)*.19f,.32f+k%2*.12f,.36f),new Vector3(.22f,.18f,.17f),Quaternion.Euler(0,k*30,0),"a6aab7");
+    if(node.iron&&!bakedOre)for(int k=0;k<3;k++)GatherPrimitive(PrimitiveType.Sphere,t,new Vector3((k-1)*.19f,.32f+k%2*.12f,.36f),new Vector3(.22f,.18f,.17f),Quaternion.Euler(0,k*30,0),"a6aab7");
    }
    gatherNodes.Add(node);
   }
@@ -85,6 +85,7 @@ namespace Evergrove {
    }else if(kind==1){
     GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(0,.05f,0),new Vector3(.075f,.26f,.075f),Quaternion.Euler(0,0,90),"a57a4f");
     GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(.055f,.05f,.08f),new Vector3(.05f,.14f,.05f),Quaternion.Euler(80,0,35),"8f603e");
+   }else if((kind==2||kind==3)&&TryRockDrop(root,kind==3)){
    }else if(kind==3){
     GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(0,.10f,0),new Vector3(.30f,.22f,.29f),Quaternion.identity,"656a73");
     GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(.07f,.19f,.025f),new Vector3(.15f,.12f,.13f),Quaternion.identity,"bdc4cb");
@@ -92,6 +93,13 @@ namespace Evergrove {
     GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(0,.10f,0),new Vector3(.26f,.20f,.32f),Quaternion.Euler(10,0,20),"989d91");
    }
    gatherDrops.Add(new GatherDrop{root=root,kind=kind,point=p});
+  }
+  bool TryRockDrop(Transform root,bool iron){
+   string id=iron?"rock_ore_drop":"rock_stone_drop";var prefab=ArtPrefab(id);if(prefab==null)return false;
+   var obj=Instantiate(prefab,root,false);obj.transform.localPosition=Vector3.zero;obj.transform.localRotation=Quaternion.identity;
+   foreach(var col in obj.GetComponentsInChildren<Collider>(true))col.enabled=false;
+   foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>(true)){var ms=rr.sharedMaterials;for(int i=0;i<ms.Length;i++)ms[i]=ModelMaterial(id,ms[i],i);rr.sharedMaterials=ms;}
+   return true;
   }
   void InitGathering(){
    axeVisual=Pivot("Equipped axe",rightArm,new Vector3(0,-.32f,.055f));
