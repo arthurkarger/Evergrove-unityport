@@ -129,7 +129,8 @@ namespace Evergrove {
   void GatherAction(){
    if(inventoryOpen||craftOpen||journalOpen||gatherCooldown>0)return;
    if(gatherTool==GatherTool.Rod||gatherTool==GatherTool.Net){WildAction();return;}
-   if((int)gatherTool>=3||pendingBench||pendingCraft>=34){RootsAction();return;}
+   if(pendingBench||pendingCraft>=34){OpenBuild(pendingBench?11:pendingCraft);return;}
+   if((int)gatherTool>=3){RootsAction();return;}
    if(gatherTool==GatherTool.Hand&&RootsAction())return;
    var node=NearestGatherNode();
    if(node==null){NotifyGather("Aproxime-se de um recurso");return;}
