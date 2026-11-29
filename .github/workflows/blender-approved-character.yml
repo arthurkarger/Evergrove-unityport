@@ -1,0 +1,41 @@
+name: Generate approved Blender villager
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_approved_character.py
+      - .github/workflows/blender-approved-character.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: approved-blender-character
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y blender python3-numpy
+      - name: Generate continuous skinned character
+        run: |
+          blender -b -t 4 --python-exit-code 1 --python tools/blender_approved_character.py
+          test -s Assets/Resources/CharacterApproved/villager.bytes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: approved-villager
+          path: Assets/Resources/CharacterApproved/villager.bytes
+      - name: Publish model to Unity
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/CharacterApproved/villager.bytes
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish approved continuous Blender villager"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -56,7 +56,7 @@ namespace Evergrove {
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
-   InitLivingWorld();InitGathering();InitWildlife();InitTitle();
+   InitLivingWorld();InitGathering();InitWildlife();FitApprovedTools();InitTitle();
    if(resumeSlot>=0)EnterWorld(resumeSlot);
    Debug.Log("Evergrove: island template "+worldMap);
   }
@@ -256,6 +256,7 @@ namespace Evergrove {
   void SpawnPlayer(){
    player=Pivot("Player",transform,Vector3.zero);player.position=new Vector3(-3,Ground(-3,-1)+.025f,-1);
    avatar=Pivot("Character visual",player,Vector3.zero);
+   if(TryApprovedCharacter()){player.rotation=Quaternion.Euler(0,180,0);return;}
    Part("character_head",avatar,new Vector3(0,1.30f,0),new Vector3(.76f,.72f,.72f),"e9b58c");
    Part("character_hair",avatar,new Vector3(0,1.57f,-.045f),new Vector3(.82f,.45f,.76f),"624332");
    eyeLeft=Eye(-.15f);eyeRight=Eye(.15f);
