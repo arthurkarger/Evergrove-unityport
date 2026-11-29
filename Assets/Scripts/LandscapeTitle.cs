@@ -6,6 +6,12 @@ using UnityEngine.Rendering.Universal;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   bool titleOpen=true;
+  static int pendingMapSlot=-1,pendingMapId;
+  int newMapSlot=-1,selectedMap=1;
+  bool loadingMap;
+  readonly Texture2D[] mapPreviews=new Texture2D[4];
+  readonly string[] mapNames={"Bosque Verde","Lagos Serenos","Planície Dourada","Colinas de Pedra"};
+  readonly string[] mapAdvantages={"Mais árvores e madeira","Mais água e oportunidades de pesca","Mais terreno plano para construir","Mais rochas e terreno elevado"};
   int titlePage, currentWorldSlot, deleteSlot=-1;
   float titleTime,titleFade=1,masterVolume=.8f,titleVolume=.45f;
   int titleQuality=2;
@@ -49,6 +55,19 @@ namespace Evergrove {
    cam.orthographicSize=11.5f;cam.transform.position=target+new Vector3(11+Mathf.Sin(titleTime*.10f)*1.8f,15,19);cam.transform.LookAt(target);
   }
   void StartWorld(int slot){
+   if(!PlayerPrefs.HasKey(SlotKey(slot))){newMapSlot=slot;selectedMap=1;titlePage=4;EnsureMapPreviews();return;}
+   int map=0;
+   try{var data=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(SlotKey(slot)));if(data!=null)map=Mathf.Clamp(data.mapId,0,4);}catch{}
+   if(map==worldMap){EnterWorld(slot);return;}
+   LoadSelectedMap(slot,map);
+  }
+  void LoadSelectedMap(int slot,int map){
+   if(loadingMap)return;
+   loadingMap=true;pendingMapSlot=slot;pendingMapId=Mathf.Clamp(map,0,4);
+   var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+   UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex);
+  }
+  void EnterWorld(int slot){
    currentWorldSlot=slot;LoadRoots();InitWeather();SaveRoots();
    titleOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;
    if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);
@@ -70,7 +89,7 @@ namespace Evergrove {
   Rect TitleBack(Rect p)=>new Rect(p.x,p.y+407,p.width,49);
   string SlotCaption(int i){
    if(!PlayerPrefs.HasKey(SlotKey(i)))return "Novo mundo";
-   try{var save=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(SlotKey(i)));if(save!=null)return "Continuar • Dia "+Mathf.Max(1,save.day);}catch{}
+   try{var save=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(SlotKey(i)));if(save!=null)return (save.mapId>=1&&save.mapId<=4?mapNames[save.mapId-1]:"Ilha original")+" • Dia "+Mathf.Max(1,save.day);}catch{}
    return "Save existente";
   }
   void TitleInput(Vector2 p){
@@ -89,6 +108,11 @@ namespace Evergrove {
     for(int i=0;i<4;i++)if(OptionsQuality(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
     for(int i=0;i<2;i++){Rect v=OptionsVolume(r,i);if(new Rect(v.x,v.y-8,v.width,v.height+16).Contains(p)){float value=Mathf.Clamp01((p.x-v.x)/v.width);if(i==0)masterVolume=value;else titleVolume=value;SaveTitleSettings();return;}}
     if(TitleBack(r).Contains(p))titlePage=0;
+   }else if(titlePage==4){
+    if(loadingMap)return;
+    for(int i=0;i<4;i++)if(MapCard(i).Contains(p)){selectedMap=i+1;return;}
+    if(MapConfirm().Contains(p)&&newMapSlot>=0){LoadSelectedMap(newMapSlot,selectedMap);return;}
+    if(MapBack().Contains(p)){newMapSlot=-1;titlePage=1;}
    }else if(titlePage==3){
     if(TitleMainButton(r,0).Contains(p)&&deleteSlot>=0){PlayerPrefs.DeleteKey(SlotKey(deleteSlot));PlayerPrefs.Save();deleteSlot=-1;titlePage=1;}
     else if(TitleMainButton(r,1).Contains(p)){deleteSlot=-1;titlePage=1;}
@@ -96,10 +120,53 @@ namespace Evergrove {
   }
   void UpdateTitle(){
    titleTime+=Time.unscaledDeltaTime;titleFade=Mathf.MoveTowards(titleFade,0,Time.unscaledDeltaTime*1.6f);TitleCamera();
-   if(Input.GetKeyDown(KeyCode.Escape)){if(titlePage==3){deleteSlot=-1;titlePage=1;}else titlePage=0;}
+   if(loadingMap)return;
+   if(Input.GetKeyDown(KeyCode.Escape)){if(titlePage==3||titlePage==4){deleteSlot=-1;newMapSlot=-1;titlePage=1;}else titlePage=0;}
+   if(Input.GetKeyDown(KeyCode.Return)&&titlePage==4&&newMapSlot>=0){LoadSelectedMap(newMapSlot,selectedMap);return;}
    if(Input.GetKeyDown(KeyCode.Return)&&titlePage==0)titlePage=1;
    if(Application.isMobilePlatform){for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){TitleInput(GatherGuiPoint(t.position));break;}}}
    else if(Input.GetMouseButtonDown(0))TitleInput(GatherGuiPoint(Input.mousePosition));
+  }
+  void EnsureMapPreviews(){
+   int previous=worldMap;
+   try{
+    for(int i=0;i<4;i++){
+     if(mapPreviews[i]!=null)continue;
+     worldMap=i+1;const int w=180,h=128;
+     var tex=new Texture2D(w,h,TextureFormat.RGBA32,false);tex.name="Island preview "+mapNames[i];tex.filterMode=FilterMode.Bilinear;tex.wrapMode=TextureWrapMode.Clamp;
+     var colors=new Color32[w*h];
+     for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+      float wx=(x+.5f)/w*98-49,wz=(y+.5f)/h*78-39;
+      float coast=Coast(wx,wz),bank=Bank(wx,wz);
+      Color col=bank<-.55f?C(coast<0?"397f99":"68aeb6"):bank<2.6f?C("e5cb94"):Color.Lerp(C(i==0?"47794c":"659551"),C(i==2?"a3c078":"89ad69"),Mathf.Clamp01(Ground(wx,wz)*.42f));
+      if(bank>3&&i==0&&Mathf.PerlinNoise(wx*.19f+3,wz*.19f+10)>.60f)col=Color.Lerp(col,C("386a43"),.5f);
+      if(bank>4&&i==3&&Mathf.PerlinNoise(wx*.24f+8,wz*.24f+13)>.64f)col=Color.Lerp(col,C("a7a79b"),.55f);
+      if(bank>2.6f&&Mathf.Abs(wx+3)<.65f&&Mathf.Abs(wz+1)<.65f)col=C("fff2d5");
+      colors[y*w+x]=col;
+     }
+     tex.SetPixels32(colors);tex.Apply(false,true);mapPreviews[i]=tex;owned.Add(tex);
+    }
+   }finally{worldMap=previous;}
+  }
+  Rect MapPanel(){var a=TitleArea();float w=Mathf.Min(1080,a.width-36),h=Mathf.Min(594,a.height-36);return new Rect(a.center.x-w/2,a.center.y-h/2,w,h);}
+  Rect MapCard(int i){var p=MapPanel();float gap=14,w=(p.width-54)/2,h=(p.height-159)/2;return new Rect(p.x+20+(i%2)*(w+gap),p.y+76+(i/2)*(h+gap),w,h);}
+  Rect MapBack(){var p=MapPanel();return new Rect(p.x+20,p.yMax-56,155,40);}
+  Rect MapConfirm(){var p=MapPanel();return new Rect(p.xMax-230,p.yMax-56,210,40);}
+  void DrawMapSelection(){
+   EnsureMapPreviews();var p=MapPanel();UiScrim();UiPanel(p);
+   UiLabel(new Rect(p.x+20,p.y+9,p.width-40,38),"Escolha sua ilha",uiHeading);
+   UiLabel(new Rect(p.x+20,p.y+46,p.width-40,23),"Cada ilha tem vantagens diferentes. Você começa sem uma vila pronta.",uiSecondary);
+   for(int i=0;i<4;i++){
+    var r=MapCard(i);bool active=selectedMap==i+1;UiTile(r,active);
+    float tw=Mathf.Min(r.width*.52f,(r.height-16)*180/128f),th=tw*128/180f;
+    UiImage(new Rect(r.x+8,r.center.y-th/2,tw,th),mapPreviews[i],new Rect(0,0,1,1));
+    float x=r.x+tw+20,w=r.xMax-x-10;
+    var main=new UiTextStyle(uiLabel){color=active?UiPanelColor:C("f5eddb"),fontSize=19};
+    var sub=new UiTextStyle(uiSecondary){color=active?UiPanelColor:C("b7c8af")};
+    UiLabel(new Rect(x,r.y+12,w,35),mapNames[i],main);
+    UiLabel(new Rect(x,r.y+53,w,r.height-63),mapAdvantages[i],sub);
+   }
+   TitleBtn(MapBack(),"Voltar");TitleBtn(MapConfirm(),loadingMap?"Carregando...":"Criar mundo",true);
   }
   void InitTitleStyles(){
    if(titleLogo!=null)return;
@@ -137,12 +204,13 @@ namespace Evergrove {
     for(int i=0;i<4;i++)TitleBtn(OptionsQuality(p,i),qualityNames[i],titleQuality==i);
     for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;UiLabel(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(value>0)UiBox(new Rect(v.x,v.center.y-6,v.width*value,12),UiAccentColor,6);Circle(new Vector2(v.x+value*v.width,v.center.y),10,UiAccentColor);}
     TitleBtn(TitleBack(p),"Voltar");
-   }else{
+   }else if(titlePage==4){DrawMapSelection();}
+   else{
     UiLabel(new Rect(p.x,p.y+30,p.width,60),"Apagar mundo "+(deleteSlot+1)+"?",titleHeading);
     UiLabel(new Rect(p.x,p.y+105,p.width,40),"Esta ação não pode ser desfeita.",titleText);
     TitleBtn(TitleMainButton(p,0),"Apagar definitivamente",true);TitleBtn(TitleMainButton(p,1),"Cancelar");
    }
-   UiLabel(new Rect(a.xMax-115,a.yMax-42,110,32),"v0.5.4",titleText);
+   UiLabel(new Rect(a.xMax-115,a.yMax-42,110,32),"v0.5.5",titleText);
    if(titleFade>0)FillRect(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(.08f,.18f,.14f,titleFade));
   }
  }
