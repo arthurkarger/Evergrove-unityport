@@ -1,5 +1,5 @@
 Shader "Evergrove/Terrain" {
- Properties { _GrassTex("Grass detail",2D)="white" {} }
+ Properties { _GrassTex("Grass detail",2D)="white" {} _BankTex("Shoreline data",2D)="gray" {} _MapExtent("Map half width",Float)=49 }
  SubShader {
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
  Pass {
@@ -12,6 +12,8 @@ Shader "Evergrove/Terrain" {
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
+ TEXTURE2D(_BankTex); SAMPLER(sampler_BankTex);
+ float _MapExtent;
  float4 _EvergroveWeather;
  struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;half4 color:COLOR;};
@@ -54,6 +56,23 @@ Shader "Evergrove/Terrain" {
   float rain=_EvergroveWeather.x;
   baseColor*=lerp(1,.76,rain);
   // Rain darkens the existing ground without creating standing water.
+  // Only the beach receives a thin animated swash, matched to the ocean wave phase.
+  if(grass<.28){
+   float2 bankData=SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,p/(2*_MapExtent)+.5).rg;
+   float bank=(bankData.r-.5)*16;
+   float coast=bankData.g;
+   float cycle=frac(-_Time.y*.31+noise2(p*.23)*.20);
+   float pulse=pow(saturate(.5+.5*cos(cycle*6.2831853)),2.2);
+   float reach=.05+(.46+.20*_EvergroveWeather.y)*pulse;
+   float sandMask=coast*smoothstep(-.09,.04,bank)*(1-smoothstep(.60,1.15,bank));
+   float waterFilm=(1-smoothstep(reach-.10,reach+.045,bank))*sandMask;
+   float wetSand=(1-smoothstep(.35,.94,bank))*sandMask;
+   baseColor*=1-wetSand*.15;
+   baseColor=lerp(baseColor,half3(.31,.52,.48),waterFilm*.29);
+   float edge=(1-smoothstep(.025,.09,abs(bank-reach)))*sandMask*pulse;
+   edge*=smoothstep(.20,.62,noise2(p*1.8+float2(_Time.y*.09,0)));
+   baseColor=lerp(baseColor,half3(.76,.88,.83),edge*.72);
+  }
   lighting*=lerp(.48,1,_EvergroveWeather.z);
   return half4(baseColor*lighting+baseColor*_EvergroveWeather.w*.28,1);
  }

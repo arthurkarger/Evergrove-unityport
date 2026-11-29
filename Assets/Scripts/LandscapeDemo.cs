@@ -52,7 +52,7 @@ namespace Evergrove {
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
-   Lighting();Terrain();Water();Populate();ScatterGatherables();Grass();
+   Lighting();shorelineMap=BankMap();Terrain();Water();Populate();ScatterGatherables();Grass();
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
@@ -74,7 +74,7 @@ namespace Evergrove {
    var source=new Mesh{name="Terrain normal source",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
    source.vertices=verts;source.colors=colors;source.triangles=indices;source.RecalculateNormals();
    var normals=source.normals;Destroy(source);
-   var m=Copy("LandscapeTerrain");var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);
+   var m=Copy("LandscapeTerrain");m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);
    const int chunk=40;
    for(int z0=0;z0<N;z0+=chunk)for(int x0=0;x0<N;x0+=chunk){
     int w=Mathf.Min(chunk,N-x0),h=Mathf.Min(chunk,N-z0),stride=w+1;
@@ -88,12 +88,17 @@ namespace Evergrove {
     MeshObject("Island terrain sector",sector,m);
    }
   }
+  Texture2D shorelineMap;
   Texture2D BankMap(){
    const int size=768;
    var tex=new Texture2D(size,size,TextureFormat.RGBA32,false,true);tex.name="Analytic shoreline distance";tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Bilinear;
    var pixels=new Color32[size*size];for(int z=0;z<size;z++)for(int x=0;x<size;x++){
     float a=((x+.5f)/size*2-1)*Extent,b=((z+.5f)/size*2-1)*Extent;
-    byte v=(byte)Mathf.RoundToInt(Mathf.Clamp01(Bank(a,b)/16+.5f)*255);pixels[z*size+x]=new Color32(v,v,v,255);
+    float coast=Coast(a,b),inland=Inland(a,b);
+    byte v=(byte)Mathf.RoundToInt(Mathf.Clamp01(Mathf.Min(coast,inland)/16+.5f)*255);
+    // Green channel separates the ocean from river/lake water, fading at river mouths.
+    byte sea=(byte)Mathf.RoundToInt(Smooth(.05f,1.4f,inland-coast)*255);
+    pixels[z*size+x]=new Color32(v,sea,v,255);
    }
    tex.SetPixels32(pixels);tex.Apply(false,true);owned.Add(tex);return tex;
   }
@@ -101,7 +106,7 @@ namespace Evergrove {
    // Extend only visual ocean; gameplay bounds and shoreline texture remain unchanged.
    var mesh=new Mesh{name="Connected water surface"};float s=OceanExtent;
    mesh.vertices=new[]{new Vector3(-s,WaterY,-s),new Vector3(-s,WaterY,s),new Vector3(s,WaterY,-s),new Vector3(s,WaterY,s)};mesh.triangles=new[]{0,1,2,2,1,3};mesh.RecalculateNormals();mesh.RecalculateBounds();
-   var m=Copy("LandscapeWater");m.SetColor("_Deep",C("216d94"));m.SetColor("_Shallow",C("77d2bf"));m.SetTexture("_BankTex",BankMap());m.SetFloat("_MapExtent",Extent);
+   var m=Copy("LandscapeWater");m.SetColor("_Deep",C("216d94"));m.SetColor("_Shallow",C("77d2bf"));m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);
    var o=MeshObject("Ocean, river and lake",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   }
   readonly Dictionary<string,GameObject> artPrefabCache=new Dictionary<string,GameObject>();

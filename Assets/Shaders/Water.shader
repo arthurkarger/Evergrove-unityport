@@ -35,7 +35,9 @@ Shader "Evergrove/Water" {
   float t=_Time.y*(1+wind*.65);
   // Extend the signed distance beyond the finite shoreline texture.
   float2 bankPoint=clamp(p,-_MapExtent,_MapExtent);
-  float bank=(SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,bankPoint/(2*_MapExtent)+.5).r-.5)*16;
+  float2 bankData=SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,bankPoint/(2*_MapExtent)+.5).rg;
+  float bank=(bankData.r-.5)*16;
+  float coastal=bankData.g;
   bank-=length(p-bankPoint);
   clip(.045-bank);
   float depth=max(0,-bank);
@@ -52,6 +54,13 @@ Shader "Evergrove/Water" {
   float fresnel=pow(1-saturate(dot(normal,view)),3);
   float depthMix=smoothstep(.2,4.2,depth);
   half3 c=lerp(_Shallow.rgb,_Deep.rgb,depthMix)*(.91+.09*a+.065*w2);
+  // Long, coast-following crests travel from offshore toward the sand.
+  float surfPhase=frac(bank/2.35-_Time.y*.31+noise2(p*.23)*.20);
+  float surfDist=min(surfPhase,1-surfPhase);
+  float surfZone=coastal*(1-smoothstep(2.3,6.2,depth));
+  float crest=1-smoothstep(.035,.17,surfDist);
+  float swell=sin(surfPhase*6.2831853);
+  c+=half3(.035,.075,.083)*swell*surfZone*(.65+wind*.55);
   // Fish are drawn below the surface highlights, never as objects floating above it.
   float fishMask=0;
   [unroll] for(int k=0;k<6;k++){
@@ -75,7 +84,11 @@ Shader "Evergrove/Water" {
   float foamDist=.12+.065*sin(t*1.15+a*6);
   float foam=(1-smoothstep(.035,.16,abs(depth-foamDist)))*smoothstep(.20,.62,b);
   foam=max(foam,(1-smoothstep(.025,.095,abs(depth-(.43+.08*w1))))*smoothstep(.58,.83,a)*.45);
-  c=lerp(c,half3(.72,.88,.83),foam*.8);
+  // Broken whitecaps and a softer trailing wash; lakes keep their original ripples.
+  float breakers=crest*surfZone*smoothstep(.12,.58,noise2(p*1.8+float2(_Time.y*.09,0)))*(.65+wind*.32);
+  float wash=(1-smoothstep(.06,.36,surfDist))*surfZone*.18;
+  foam=max(foam*(1-coastal*.55),saturate(breakers+wash));
+  c=lerp(c,half3(.78,.91,.88),foam*.86);
   // Cheap expanding raindrop rings in world-space cells, no extra particles on water.
   if(rain>.015){
    float2 cell=floor(p*2.5),uv=frac(p*2.5);
