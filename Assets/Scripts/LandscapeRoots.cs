@@ -310,9 +310,9 @@ namespace Evergrove {
    SyncBag();var s=new RootsSave{mapId=worldMap,bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
    PlayerPrefs.SetString(RootsSaveKey,JsonUtility.ToJson(s));PlayerPrefs.Save();
   }
-  void LoadRoots(){try{
-   if(!PlayerPrefs.HasKey(RootsSaveKey))return;
-   var s=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(RootsSaveKey));if(s==null)return;
+  bool LoadRoots(){rootsReady=false;try{
+   if(!PlayerPrefs.HasKey(RootsSaveKey)){rootsReady=true;return true;}
+   var s=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(RootsSaveKey));if(s==null||s.mapId!=worldMap)throw new InvalidOperationException("Invalid world save or island identifier");
    if(s.resources!=null)Array.Copy(s.resources,gathered,Math.Min(s.resources.Length,gathered.Length));
    if(s.items!=null)Array.Copy(s.items,extraItems,Math.Min(s.items.Length,extraItems.Length));
    if(s.tools!=null)Array.Copy(s.tools,rootTools,Math.Min(s.tools.Length,rootTools.Length));
@@ -328,7 +328,8 @@ namespace Evergrove {
    if(s.placed!=null)foreach(var obj in s.placed)PlaceCraft(obj.id,obj.position,obj.rotation);
    RestoreBag(s.bagIds,s.bagAmounts,s.quick);
    if(Walkable(s.position)){var p=s.position;p.y=Ground(p.x,p.z)+.025f;player.position=p;}
-  }catch(Exception ex){Debug.LogWarning("Could not load Roots save: "+ex.Message);}finally{rootsReady=true;}}
+   rootsReady=true;return true;
+  }catch(Exception ex){Debug.LogWarning("Could not load Roots save: "+ex.Message);rootsReady=false;return false;}}
   Vector2 CraftCenter()=>GatherBagCenter()+new Vector2(-96*UiScale,0);
   Rect RootsPanel(){var s=Screen.safeArea;float k=UiScale,w=Mathf.Min(790,s.width/k-28),h=Mathf.Min(500,s.height/k-30);return new Rect(s.center.x/k-w/2,(Screen.height-s.center.y)/k-h/2,w,h);}
   Rect CraftTab(Rect p,int i){float w=(p.width-32)/6;return new Rect(p.x+16+i*w,p.y+51,w-4,60);}
