@@ -100,7 +100,7 @@ namespace Evergrove {
   void SellFish(int kind){
    if(kind<0||kind>=6||ItemCount(12+kind)<=0){fishingShopMessage="Você não possui esse peixe.";return;}
    if(leaves>int.MaxValue-fishPrices[kind]){fishingShopMessage="Carteira cheia.";return;}
-   SetCount(12+kind,ItemCount(12+kind)-1);leaves+=fishPrices[kind];SyncBag();SaveRoots();PlayGather(pickupClip);
+   SetCount(12+kind,ItemCount(12+kind)-1);leaves+=fishPrices[kind];RecordFishingTrade(kind);SyncBag();SaveRoots();PlayGather(pickupClip);
    fishingShopMessage="Vendido: "+itemNames[12+kind]+"  •  +"+fishPrices[kind]+" folhas";
   }
   void BuyFishingItem(int index){
@@ -113,7 +113,7 @@ namespace Evergrove {
    leaves-=price;
    if(index<2){rodTier=index+1;ApplyRodUpgrade();fishingShopMessage="Vara melhorada! A melhoria é permanente.";}
    else{fishingBait+=5;fishingShopMessage="+5 iscas especiais. Uso automático na pesca.";}
-   SaveRoots();PlayGather(pickupClip);
+   RecordFishingTrade(-1);SaveRoots();PlayGather(pickupClip);
   }
   void FishingShopPointer(Vector2 screen){
    var q=GatherGuiPoint(screen);var p=FishingShopPanel();
