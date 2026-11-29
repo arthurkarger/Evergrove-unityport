@@ -188,10 +188,11 @@ namespace Evergrove {
   }
   bool CastLocation(out Vector3 point){
    point=Vector3.zero;
-   if(Bank(player.position.x,player.position.z)>5.8f)return false;
+   float reach=6f+rodTier*2f;
+   if(Bank(player.position.x,player.position.z)>reach-.2f)return false;
    for(int i=0;i<13;i++){float angle=i==0?0:((i+1)/2)*12f*(i%2==0?-1:1);Vector3 dir=Quaternion.Euler(0,angle,0)*player.forward;
-    for(float dist=1.2f;dist<=6f;dist+=.35f){Vector3 p=player.position+dir*dist;
-     if(Bank(p.x,p.z)<-.6f){point=new Vector3(p.x,WaterY+.10f,p.z);return true;}}
+    for(float dist=1.2f;dist<=reach;dist+=.35f){Vector3 p=player.position+dir*dist;
+     if(FishWater(p)&&Bank(p.x,p.z)<-.6f){point=new Vector3(p.x,WaterY+.10f,p.z);return true;}}
    }return false;
   }
   int ChooseFish(Vector3 p){float u=UnityEngine.Random.value;bool sea=Coast(p.x,p.z)<Inland(p.x,p.z);
@@ -206,7 +207,7 @@ namespace Evergrove {
    }
    if(fishingState==0){
     if(!CastLocation(out castPoint)){NotifyGather("Vire-se para a água e aproxime-se da margem");return;}
-    SelectSwimmingFish();fishingState=3;castElapsed=0;castReleased=false;
+    SelectSwimmingFish();ApplyBaitToCast();fishingState=3;castElapsed=0;castReleased=false;
     waitDuration=UnityEngine.Random.Range(2.8f,5.8f)*(Stormy?.72f:Rainy?.88f:1f);
     Vector3 face=castPoint-player.position;face.y=0;if(face.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(face);
     bobber.position=RodTip();bobber.gameObject.SetActive(true);fishLine.enabled=true;
@@ -221,7 +222,7 @@ namespace Evergrove {
   bool CatchWild(int id){
    if(!AddItem(12+id,1)){NotifyGather("Mochila cheia");return false;}
    bool first=discoveries[id]==0;discoveries[id]++;PlayGather(pickupClip);
-   NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]);ShowWildCatch(id);SaveRoots();return true;
+   NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]);ShowWildCatch(id);SaveRoots();if(id<6)villageCheckClock=0;return true;
   }
   void ShowWildCatch(int id){
    if(catchDisplay!=null)Destroy(catchDisplay.gameObject);
@@ -259,7 +260,7 @@ namespace Evergrove {
    if(inventoryOpen||craftOpen||journalOpen){CancelFishing();}
    if(fishingState==1||fishingState==2){
     fishTimer-=dt;
-    if(fishingState==1&&fishTimer<=0){fishingState=2;fishTimer=2.6f;fishZone=UnityEngine.Random.Range(.30f,.70f);fishWidth=fishKind==3||fishKind==5?.19f:.32f;fishMarker=0;FishingRipple(castPoint);NotifyGather("Mordeu! Puxe na faixa verde");}
+    if(fishingState==1&&fishTimer<=0){fishingState=2;fishTimer=2.6f;fishZone=UnityEngine.Random.Range(.30f,.70f);fishWidth=(fishKind==3||fishKind==5?.19f:.32f)+rodTier*.055f;fishMarker=0;FishingRipple(castPoint);NotifyGather("Mordeu! Puxe na faixa verde");}
     else if(fishingState==2){fishMarker=Mathf.PingPong((2.6f-fishTimer)*1.6f,1f);if(fishTimer<=0){NotifyGather("O peixe escapou");BeginReel(false);}}
    }
    AnimateFishing(dt);UpdateSwimmingFish(dt);

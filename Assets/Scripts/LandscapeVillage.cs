@@ -1,0 +1,159 @@
+using System;
+using UnityEngine;
+
+namespace Evergrove {
+ public sealed partial class LandscapeDemo {
+  const string TravelerId="evergrove.traveler",FisherId="evergrove.fisher";
+  int leaves,rodTier,fishingBait;
+  bool travelerHint,fishingShopOpen;
+  int fishingShopTab;
+  string fishingShopMessage="";
+  float villageCheckClock;
+  readonly int[] fishPrices={25,40,65,130,30,180};
+  readonly string[] travelerGreeting={"Olá! Sou o Viajante. Que ilha bonita!","Há muito para explorar por aqui. Espero que encontre um lugar para chamar de lar."};
+  readonly string[] travelerAdvice={"Fiquei sabendo que aqui perto existe um pescador famoso.","Talvez, se a gente tivesse bastante peixe, ele passaria aqui...","Pesque 20 peixes. Acho que isso chamaria a atenção dele!"};
+  readonly string[] travelerSuccess={"O pescador chegou! Parece que suas pescarias chamaram a atenção dele.","Passe lá para vender peixes e conhecer novos equipamentos."};
+  int TotalFishCaught(){
+   long total=0;for(int i=0;i<6;i++)total+=Mathf.Max(0,discoveries[i]);return (int)Math.Min(int.MaxValue,total);
+  }
+  void TickVillageProgress(){
+   villageCheckClock-=Time.unscaledDeltaTime;if(villageCheckClock>0)return;villageCheckClock=2f;
+   CheckVillageProgress();
+  }
+  bool VillageArrivalPoint(out Vector3 point){
+   // Only place on dry, unobstructed terrain, close enough to find the resident.
+   point=Vector3.zero;if(player==null)return false;
+   for(int ring=0;ring<7;ring++)for(int i=0;i<24;i++){
+    float angle=(i*15+ring*11)*Mathf.Deg2Rad;float radius=3.2f+ring*1.2f;
+    Vector3 p=player.position+new Vector3(Mathf.Sin(angle)*radius,0,Mathf.Cos(angle)*radius);
+    if(Bank(p.x,p.z)<2.1f||!NpcValidPoint(p,null,true)||NpcNearPoint(p,1.3f))continue;
+    bool clear=true;
+    foreach(var obj in placedCrafts)if(GatherDistance(obj.position,p)<1.2f){clear=false;break;}
+    if(!clear)continue;
+    foreach(var b in benchPoints)if(GatherDistance(b,p)<1.2f){clear=false;break;}
+    if(!clear)continue;
+    foreach(var plot in farm.Values)if(GatherDistance(CellPoint(new Vector2Int(plot.x,plot.z)),p)<1.1f){clear=false;break;}
+    if(!clear)continue;
+    // Check straight access to a nearby dry position; do not create unreachable NPCs across a river.
+    for(int step=1;step<=8;step++){Vector3 q=Vector3.Lerp(player.position,p,step/8f);if(!Walkable(q)){clear=false;break;}}
+    if(!clear)continue;
+    p.y=Ground(p.x,p.z)+.025f;point=p;return true;
+   }
+   return false;
+  }
+  void CheckVillageProgress(){
+   if(!rootsReady||titleOpen||day<2)return;
+   if(!HasNpc(TravelerId)&&VillageArrivalPoint(out var travelerPoint)){
+    if(SpawnNpc(TravelerId,"Viajante",travelerPoint,day==2?travelerGreeting:travelerAdvice,"e2ad86","795b3d","b28d51","51675d"))NotifyGather("O Viajante chegou à ilha!");
+   }
+   if(day>=3&&HasNpc(TravelerId)){
+    string[] expected=HasNpc(FisherId)?travelerSuccess:travelerAdvice;
+    var current=npcActors[TravelerId].data.dialogue;
+    if(current==null||current.Length==0||current[0]!=expected[0])SetNpcDialogue(TravelerId,expected);
+   }
+   if(day>=3&&TotalFishCaught()>=20&&!HasNpc(FisherId)&&VillageArrivalPoint(out var fisherPoint)){
+    if(SpawnNpc(FisherId,"Pescador",fisherPoint,new[]{"Olá! Quer negociar seus peixes?"},"d6a17a","4c493d","557f91","5f6350")){
+     NotifyGather("O Pescador chegou à ilha!");if(HasNpc(TravelerId))SetNpcDialogue(TravelerId,travelerSuccess);
+    }
+   }
+  }
+  void ApplyRodUpgrade(){
+   if(rodModel!=null)rodModel.localScale=new Vector3(1,1,1+rodTier*.22f);
+  }
+  void ApplyBaitToCast(){
+   if(fishingBait<=0||targetFish<0||targetFish>=swimmingFish.Length||swimmingFish[targetFish]==null)return;
+   fishingBait--;
+   // One bait per valid cast: extra 35% chance to attract a rare fish in its habitat.
+   if(UnityEngine.Random.value<.35f){
+    bool sea=Coast(castPoint.x,castPoint.z)<Inland(castPoint.x,castPoint.z);
+    fishKind=sea?5:3;swimmingFish[targetFish].kind=fishKind;
+   }
+   SaveRoots();
+  }
+  void DrawVillageWallet(float x,float y){
+   var rect=new Rect(x,y+84,204,36);UiBox(rect,UiPanelColor,10);
+   UiLabel(new Rect(rect.x+14,rect.y+2,rect.width-28,32),"Folhas  •  "+leaves,uiLabel);
+  }
+  bool DrawVillageProgress(){
+   if(day<3||!travelerHint||HasNpc(FisherId))return false;
+   Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(500,safe.width/k-30),top=(Screen.height-safe.yMax)/k;
+   var rect=new Rect(safe.center.x/k-w/2,top+140,w,52);
+   UiBox(rect,UiPanelColor,12);
+   UiLabel(new Rect(rect.x+12,rect.y+2,w-24,20),"CONVITE DO PESCADOR",uiSmall);
+   UiLabel(new Rect(rect.x+12,rect.y+22,w-24,26),"Peixes capturados  "+Mathf.Min(20,TotalFishCaught())+" / 20",uiSecondary);
+   return true;
+  }
+  void OpenFishingShop(){
+   CancelFishing();CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
+   fishingShopOpen=true;fishingShopTab=0;fishingShopMessage="";
+  }
+  void CloseFishingShop(){
+   fishingShopOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
+  }
+  Rect FishingShopPanel(){
+   var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(780,safe.width/k-32),h=Mathf.Min(500,safe.height/k-32);
+   return new Rect(safe.center.x/k-w/2,(Screen.height-safe.center.y)/k-h/2,w,h);
+  }
+  Rect FishingShopTab(Rect p,int i){float w=(p.width-50)/2;return new Rect(p.x+20+i*(w+10),p.y+66,w,40);}
+  Rect FishingShopRow(Rect p,int i)=>new Rect(p.x+20,p.y+120+i*50,p.width-40,48);
+  Rect FishingShopAction(Rect row)=>new Rect(row.xMax-146,row.y+5,134,38);
+  Rect FishingShopClose(Rect p)=>new Rect(p.xMax-50,p.y+8,40,40);
+  void SellFish(int kind){
+   if(kind<0||kind>=6||ItemCount(12+kind)<=0){fishingShopMessage="Você não possui esse peixe.";return;}
+   if(leaves>int.MaxValue-fishPrices[kind]){fishingShopMessage="Carteira cheia.";return;}
+   SetCount(12+kind,ItemCount(12+kind)-1);leaves+=fishPrices[kind];SyncBag();SaveRoots();PlayGather(pickupClip);
+   fishingShopMessage="Vendido: "+itemNames[12+kind]+"  •  +"+fishPrices[kind]+" folhas";
+  }
+  void BuyFishingItem(int index){
+   int price=index==0?300:index==1?750:100;
+   if(index<2&&rodTier>=index+1){fishingShopMessage="Você já possui uma vara desse nível ou superior.";return;}
+   if(index<2&&!wildTools[0]){fishingShopMessage="Fabrique a vara básica primeiro.";return;}
+   if(index==1&&rodTier<1){fishingShopMessage="Adquira a vara longa primeiro.";return;}
+   if(index==2&&fishingBait>994){fishingShopMessage="Limite de iscas atingido.";return;}
+   if(leaves<price){fishingShopMessage="Folhas insuficientes.";return;}
+   leaves-=price;
+   if(index<2){rodTier=index+1;ApplyRodUpgrade();fishingShopMessage="Vara melhorada! A melhoria é permanente.";}
+   else{fishingBait+=5;fishingShopMessage="+5 iscas especiais. Uso automático na pesca.";}
+   SaveRoots();PlayGather(pickupClip);
+  }
+  void FishingShopPointer(Vector2 screen){
+   var q=GatherGuiPoint(screen);var p=FishingShopPanel();
+   if(FishingShopClose(p).Contains(q)||!p.Contains(q)){CloseFishingShop();return;}
+   for(int i=0;i<2;i++)if(FishingShopTab(p,i).Contains(q)){fishingShopTab=i;fishingShopMessage="";return;}
+   for(int i=0;i<(fishingShopTab==0?6:3);i++)if(FishingShopAction(FishingShopRow(p,i)).Contains(q)){
+    if(fishingShopTab==0)SellFish(i);else BuyFishingItem(i);return;
+   }
+  }
+  void UpdateFishingShop(){
+   if(Input.GetKeyDown(KeyCode.Escape)){CloseFishingShop();return;}
+   if(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)){FishingShopPointer(Input.mousePosition);return;}
+   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){FishingShopPointer(t.position);return;}}
+  }
+  void DrawFishingShop(){
+   var p=FishingShopPanel();UiScrim();UiPanel(p);
+   UiLabel(new Rect(p.x+20,p.y+12,p.width-270,42),"Pescador",uiHeading);
+   UiLabel(new Rect(p.xMax-218,p.y+12,165,42),leaves+" folhas",uiLabel);UiClose(new Vector2(p.xMax-30,p.y+28));
+   for(int i=0;i<2;i++){var tab=FishingShopTab(p,i);UiTile(tab,fishingShopTab==i);UiLabel(tab,i==0?"Vender peixes":"Comprar",uiRun);}
+   for(int i=0;i<(fishingShopTab==0?6:3);i++){
+    var row=FishingShopRow(p,i);UiTile(row);
+    string name,detail;int price;bool enabled;
+    if(fishingShopTab==0){name=itemNames[12+i];detail="Na mochila: "+ItemCount(12+i);price=fishPrices[i];enabled=ItemCount(12+i)>0;GatherIcon(itemIcons[12+i],new Vector2(row.x+25,row.center.y),34);}
+    else{
+     name=i==0?"Vara longa":i==1?"Vara profissional":"Isca especial ×5";
+     detail=i==0?"Alcance maior • melhoria permanente":i==1?"Alcance e precisão superiores":"Maior chance de peixe raro • Você tem "+fishingBait;
+     price=i==0?300:i==1?750:100;
+     enabled=leaves>=price&&(i==2?fishingBait<=994:wildTools[0]&&rodTier<i+1&&(i==0||rodTier>=1));
+     GatherIcon(i==2?"fish":"rod",new Vector2(row.x+25,row.center.y),34);
+    }
+    float labelWidth=Mathf.Max(80,row.width-330);
+    UiLabel(new Rect(row.x+48,row.y+2,labelWidth,24),name,uiLabel);
+    UiLabel(new Rect(row.x+48,row.y+25,labelWidth,20),detail,uiSecondary);
+    UiLabel(new Rect(row.xMax-280,row.y+5,128,38),price+" folhas",uiSecondary);
+    var action=FishingShopAction(row);UiBox(action,enabled?UiAccentColor:UiSelectedColor,9);
+    UiLabel(action,fishingShopTab==0?"Vender":i<2&&rodTier>=i+1?"Adquirida":"Comprar",enabled?uiDarkCenter:uiSmall);
+   }
+   if(fishingShopTab==1)UiLabel(new Rect(p.x+20,p.y+290,p.width-40,30),"Iscas são usadas automaticamente ao lançar a linha.",uiSecondary);
+   UiLabel(new Rect(p.x+20,p.yMax-42,p.width-40,30),fishingShopMessage!=""?fishingShopMessage:fishingShopTab==0?"Negocie um peixe por vez.":"As melhorias da vara são permanentes.",uiSecondary);
+  }
+ }
+}

@@ -47,13 +47,14 @@ namespace Evergrove {
   bool craftOpen,pendingBench,rootsReady;
   int selectedSeed=0,day=1,inventorySelected=-1;
   float dayClock,saveClock;
-  const float DaySeconds=120f;
+  const float DaySeconds=840f; // Minecraft full day: 20 min; Evergrove: 14 min.
   string RootsSaveKey=>SlotKey(currentWorldSlot);
   [Serializable] sealed class FarmPlot {public int x,z,crop=-1,growth;public float growthFraction;public bool wet;[NonSerialized] public Transform visual;}
   [Serializable] sealed class DropState { public int kind; public Vector3 position; }
   [Serializable] sealed class NodeState { public string key; public int hp; }
   [Serializable] sealed class RootsSave {
    public int[] resources,items,discoveries,bagIds,bagAmounts; public int quick=-1; public bool[] tools,wildTools; public Vector3 position;public int day,seed,weatherSeed,mapId;public float clock;
+   public int timeVersion,leaves,rodTier,bait;public bool travelerHint;
    public NpcSave[] npcs;public FarmPlot[] plots;public string[] removed;public Vector3[] benches;public int[] benchAngles;public PlacedCraft[] placed;public DropState[] drops;public NodeState[] damaged;
   }
   int ItemCount(int i)=>i<3?gathered[i]:extraItems[i>=32?i-11:i-3];
@@ -203,7 +204,7 @@ namespace Evergrove {
   void RefreshRootTools(){for(int i=0;i<3;i++)if(rootToolModels[i]!=null)rootToolModels[i].gameObject.SetActive((int)gatherTool==i+3);}
   Vector2Int TargetCell(){Vector3 p=player.position+player.forward*1.15f;return new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z));}
   Vector3 CellPoint(Vector2Int c)=>new Vector3(c.x,Ground(c.x,c.y),c.y);
-  bool SoilValid(Vector2Int c){Vector3 p=CellPoint(c);if(Bank(p.x,p.z)<3.3f||PathDistance(p.x,p.z)<2f||!Walkable(p))return false;
+  bool SoilValid(Vector2Int c){Vector3 p=CellPoint(c);if(Bank(p.x,p.z)<3.3f||PathDistance(p.x,p.z)<2f||!Walkable(p)||NpcNearPoint(p,.85f))return false;
    foreach(var b in blockers)if(p.x>=b.min.x-.6f&&p.x<=b.max.x+.6f&&p.z>=b.min.z-.6f&&p.z<=b.max.z+.6f)return false;return true;}
   void RenderPlot(FarmPlot f){
    if(f.visual!=null)Destroy(f.visual.gameObject);
@@ -290,9 +291,10 @@ namespace Evergrove {
    if(r>=4&&r<8)selectedSeed=r-4;
    SyncBag();craftFeedback="Fabricado: "+recipes[r];PlayGather(pickupClip);NotifyGather(craftFeedback);SaveRoots();
   }
-  void UpdateRoots(float dt){if(!rootsReady)return;dayClock+=dt;saveClock+=dt;
+  void UpdateRoots(float dt){if(!rootsReady)return;dayClock+=Time.unscaledDeltaTime;saveClock+=Time.unscaledDeltaTime;
    if(dayClock>=DaySeconds){
     bool wasRainy=Rainy;dayClock-=DaySeconds;day++;
+    villageCheckClock=0;
     var next=WeatherForDay(day);bool nextRain=next==WeatherKind.Rain||next==WeatherKind.Storm;
     foreach(var f in farm.Values){
      if(f.crop>=0&&(f.wet||wasRainy)){
@@ -308,7 +310,7 @@ namespace Evergrove {
   void SaveRoots(){if(!rootsReady||player==null)return;
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<3)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
-   SyncBag();var s=new RootsSave{mapId=worldMap,npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
+   SyncBag();var s=new RootsSave{mapId=worldMap,timeVersion=1,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
    string next=JsonUtility.ToJson(s);string previous=PlayerPrefs.GetString(RootsSaveKey,"");
    if(next==previous)return;
    var old=ParseAlphaSave(previous);if(old!=null&&old.mapId==worldMap)PlayerPrefs.SetString(AlphaBackupKey(currentWorldSlot),previous);
@@ -322,7 +324,7 @@ namespace Evergrove {
    if(s.tools!=null)Array.Copy(s.tools,rootTools,Math.Min(s.tools.Length,rootTools.Length));
    if(s.wildTools!=null)Array.Copy(s.wildTools,wildTools,Math.Min(s.wildTools.Length,wildTools.Length));
    if(s.discoveries!=null)Array.Copy(s.discoveries,discoveries,Math.Min(s.discoveries.Length,discoveries.Length));
-   weatherSeed=s.weatherSeed;day=Mathf.Max(1,s.day);dayClock=Mathf.Clamp(s.clock,0,DaySeconds);selectedSeed=Mathf.Clamp(s.seed,0,3);
+   weatherSeed=s.weatherSeed;day=Mathf.Max(1,s.day);dayClock=Mathf.Clamp(s.timeVersion==0?s.clock*(DaySeconds/120f):s.clock,0,DaySeconds-.001f);selectedSeed=Mathf.Clamp(s.seed,0,3);
    if(s.removed!=null)foreach(var key in s.removed)removedNodes.Add(key);
    var damaged=new Dictionary<string,int>();if(s.damaged!=null)foreach(var n in s.damaged)damaged[n.key]=n.hp;
    for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp,1,3);}
@@ -332,7 +334,8 @@ namespace Evergrove {
    if(s.placed!=null)foreach(var obj in s.placed)PlaceCraft(obj.id,obj.position,obj.rotation);
    RestoreBag(s.bagIds,s.bagAmounts,s.quick);
    if(Walkable(s.position)){var p=s.position;p.y=Ground(p.x,p.z)+.025f;player.position=p;}
-   RestoreNpcState(s.npcs);
+   leaves=Mathf.Max(0,s.leaves);rodTier=Mathf.Clamp(s.rodTier,0,2);fishingBait=Mathf.Clamp(s.bait,0,999);travelerHint=s.travelerHint;
+   ApplyRodUpgrade();RestoreNpcState(s.npcs);
    rootsReady=true;return true;
   }catch(Exception ex){Debug.LogWarning("Could not load Roots save: "+ex.Message);rootsReady=false;return false;}}
   Vector2 CraftCenter()=>GatherBagCenter()+new Vector2(-96*UiScale,0);

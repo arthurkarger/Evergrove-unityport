@@ -174,7 +174,7 @@ namespace Evergrove {
    SyncBag();if(!inventoryOpen&&dragFinger!=-999)CancelBagDrag();
    if(!Application.isMobilePlatform){if(Input.GetMouseButtonDown(0)){if(!BagTouch(-10,Input.mousePosition,TouchPhase.Began))GatherPointer(Input.mousePosition);}else if(Input.GetMouseButtonUp(0))BagTouch(-10,Input.mousePosition,TouchPhase.Ended);else if(Input.GetMouseButton(0))BagTouch(-10,Input.mousePosition,TouchPhase.Moved);}
    if(Input.GetKeyDown(KeyCode.E)&&!PickupNearby()&&!InteractBench()&&!TryTalkToNpc()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
-   if(npcDialogue!=null){actionQueued=false;return;}
+   if(npcDialogue!=null||fishingShopOpen){actionQueued=false;return;}
    if(actionQueued){actionQueued=false;GatherAction();}
    if(swingClock>0){
     swingClock=Mathf.Max(0,swingClock-dt);

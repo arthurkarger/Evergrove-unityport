@@ -153,7 +153,7 @@ namespace Evergrove {
   void DrawNpcPrompt(){
    var a=NearbyNpc();if(a==null)return;
    var rect=NpcPromptRect(a);if(rect.width<=0)return;
-   UiBox(rect,UiPanelColor,10);UiLabel(rect,Application.isMobilePlatform?"Conversar":"E • Conversar",uiSmall);
+   UiBox(rect,UiPanelColor,10);UiLabel(rect,a.data.id==FisherId?(Application.isMobilePlatform?"Negociar":"E • Negociar"):(Application.isMobilePlatform?"Conversar":"E • Conversar"),uiSmall);
   }
   bool NpcPointer(Vector2 screen){
    var a=NearbyNpc();if(a==null||!NpcPromptRect(a).Contains(GatherGuiPoint(screen)))return false;
@@ -162,6 +162,8 @@ namespace Evergrove {
   bool TryTalkToNpc(){var a=NearbyNpc();return a!=null&&BeginNpcDialogue(a);}
   bool BeginNpcDialogue(NpcActor a){
    if(!NpcCanTalk(a))return false;
+   if(a.data.id==FisherId){OpenFishingShop();return true;}
+   if(a.data.id==TravelerId&&day>=3&&!travelerHint){travelerHint=true;SaveRoots();}
    npcDialogueLines.Clear();
    foreach(var raw in a.data.dialogue){
     if(string.IsNullOrWhiteSpace(raw))continue;
