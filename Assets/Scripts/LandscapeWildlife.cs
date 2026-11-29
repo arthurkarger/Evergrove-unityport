@@ -244,15 +244,14 @@ namespace Evergrove {
    // Near <= 9 units, remote >= 20 units, with a smooth transition.
    float distance=GatherDistance(p,player.position);
    float remote=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(9f,20f,distance));
-   float rareFactor=Mathf.Lerp(.15f,1f,remote);
    float uncommonFactor=Mathf.Lerp(.45f,1f,remote);
    float u=UnityEngine.Random.value;
    bool sea=Coast(p.x,p.z)<Inland(p.x,p.z);
    if(sea){
-    float tuna=(Stormy?.38f:Rainy?.24f:.18f)*rareFactor;
+    float tuna=Mathf.Lerp(Stormy?.075f:Rainy?.05f:.035f,Stormy?.65f:Rainy?.55f:.45f,remote);
     return u<tuna?5:4;
    }
-   float trout=(Stormy?.21f:Rainy?.10f:.06f)*rareFactor;
+   float trout=Mathf.Lerp(Stormy?.045f:Rainy?.025f:.015f,Stormy?.45f:Rainy?.35f:.28f,remote);
    float perch=(Stormy?.23f:Rainy?.14f:.18f)*uncommonFactor;
    if(u<trout)return 3;
    if(u<trout+perch)return 2;
