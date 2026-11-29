@@ -22,14 +22,16 @@ Shader "Evergrove/Foliage" {
  CBUFFER_START(UnityPerMaterial)
  half4 _BaseColor;float _Wind;float _GrassMode;
  CBUFFER_END
+ float4 _EvergroveWeather;
  struct A {float4 pos:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;half4 color:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 uv:TEXCOORD2;half4 color:COLOR;};
  V vert(A a){
   UNITY_SETUP_INSTANCE_ID(a);
   V o;o.world=TransformObjectToWorld(a.pos.xyz);
   float weight=lerp(1,a.uv.y,_GrassMode);
-  float phase=o.world.x*.39+o.world.z*.32+_Time.y*1.65;
-  o.world.xz+=float2(sin(phase),cos(phase*.8))*_Wind*weight;
+  float wind=_EvergroveWeather.y;
+  float phase=o.world.x*.39+o.world.z*.32+_Time.y*(1.3+wind*1.8);
+  o.world.xz+=float2(sin(phase)+wind*.32,cos(phase*.8))*_Wind*weight*(.65+wind*2.6);
   o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normal);o.uv=a.uv;o.color=lerp(half4(1,1,1,1),a.color,_GrassMode);return o;
  }
  half4 frag(V i):SV_Target{
@@ -43,7 +45,9 @@ Shader "Evergrove/Foliage" {
   half top=saturate(n.y*.5+.5);
   half3 ambient=lerp(half3(.32,.39,.33),half3(.48,.55,.48),top);
   half3 light=ambient+l.color*(diff*.68+trans)*lerp(.43,1,l.shadowAttenuation);
-  return half4(col*light,1);
+  col*=lerp(1,.79,_EvergroveWeather.x);
+  light*=lerp(.53,1,_EvergroveWeather.z);
+  return half4(col*light+col*_EvergroveWeather.w*.24,1);
  }
  ENDHLSL
  }
