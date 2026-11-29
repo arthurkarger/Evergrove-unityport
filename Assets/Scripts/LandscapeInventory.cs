@@ -15,13 +15,13 @@ namespace Evergrove {
    bagIds[BagSize+1]=26;bagAmounts[BagSize+1]=1;
    bagReady=true;
   }
-  int BagDesired(int id)=>id<ToolBase?ItemCount(id):ToolUnlocked(id-ToolBase)?1:0;
+  int BagDesired(int id)=>IsStackItem(id)?ItemCount(id):ToolUnlocked(id-ToolBase)?1:0;
   void SyncBag(){
    InitBag();
-   for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0||bagIds[i]>31||bagIds[i]==24||bagAmounts[i]<=0){bagIds[i]=-1;bagAmounts[i]=0;}
-   for(int id=0;id<=31;id++){
+   for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0||bagIds[i]>36||bagIds[i]==24||bagAmounts[i]<=0){bagIds[i]=-1;bagAmounts[i]=0;}
+   for(int id=0;id<=36;id++){
     if(id==24)continue;
-    int left=BagDesired(id),max=id<ToolBase?99:1;
+    int left=BagDesired(id),max=IsStackItem(id)?99:1;
     for(int i=0;i<TotalSlots;i++)if(bagIds[i]==id){
      int keep=Mathf.Min(left,Mathf.Min(max,bagAmounts[i]));left-=keep;bagAmounts[i]=keep;
      if(keep==0)bagIds[i]=-1;
@@ -31,23 +31,24 @@ namespace Evergrove {
    }
   }
   bool HasBagSpace(int id,int n){
-   SyncBag();int room=0,max=id<ToolBase?99:1;
+   SyncBag();int room=0,max=IsStackItem(id)?99:1;
    for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0)room+=max;else if(bagIds[i]==id)room+=max-bagAmounts[i];
    return room>=n;
   }
-  string BagIcon(int id)=>id<ToolBase?itemIcons[id]:toolIcons[id-ToolBase];
+  string BagIcon(int id)=>IsStackItem(id)?StackIcon(id):toolIcons[id-ToolBase];
   void RestoreBag(int[] ids,int[] counts,int selected){
    InitBag();
    if(ids!=null&&counts!=null&&ids.Length==TotalSlots&&counts.Length==TotalSlots){Array.Copy(ids,bagIds,TotalSlots);Array.Copy(counts,bagAmounts,TotalSlots);activeQuick=Mathf.Clamp(selected,-1,QuickSize-1);}
    SyncBag();if(activeQuick>=0)EquipQuick(activeQuick,false);
   }
   void EquipQuick(int i,bool toggle=true){
-   SyncBag();pendingBench=false;
+   SyncBag();pendingBench=false;pendingCraft=-1;
    if(i<0||i>=QuickSize||toggle&&i==activeQuick){activeQuick=-1;SelectGatherTool(0);return;}
    int id=bagIds[BagSize+i];activeQuick=id<0?-1:i;
-   SelectGatherTool(id>ToolBase?id-ToolBase:0);
+   SelectGatherTool(id>ToolBase&&id<=31?id-ToolBase:0);
    if(id>=3&&id<=6)selectedSeed=id-3;
    if(id==11)pendingBench=true;
+   if(id>=34&&id<=36)pendingCraft=id;
   }
   Rect BagPanel(){
    var s=Screen.safeArea;float k=UiScale,w=Mathf.Min(520,s.width/k-28),h=Mathf.Min(510,s.height/k-30);
@@ -67,11 +68,11 @@ namespace Evergrove {
      int to=BagHit(dragPoint);
      if(dragMoved&&to>=0&&to!=dragSlot&&bagIds[dragSlot]>=0){
       int a=dragSlot,id=bagIds[a];
-      if(id==bagIds[to]&&id<ToolBase&&bagAmounts[to]<99){int n=Mathf.Min(99-bagAmounts[to],bagAmounts[a]);bagAmounts[to]+=n;bagAmounts[a]-=n;if(bagAmounts[a]==0)bagIds[a]=-1;}
+      if(id==bagIds[to]&&IsStackItem(id)&&bagAmounts[to]<99){int n=Mathf.Min(99-bagAmounts[to],bagAmounts[a]);bagAmounts[to]+=n;bagAmounts[a]-=n;if(bagAmounts[a]==0)bagIds[a]=-1;}
       else {int tmp=bagIds[to];bagIds[to]=id;bagIds[a]=tmp;tmp=bagAmounts[to];bagAmounts[to]=bagAmounts[a];bagAmounts[a]=tmp;}
       if(activeQuick>=0&&(a==BagSize+activeQuick||to==BagSize+activeQuick))EquipQuick(activeQuick,false);
       SaveRoots();
-     }else if(!dragMoved&&to==dragSlot&&bagIds[to]>=0){int id=bagIds[to];inventorySelected=id<ToolBase?id:-1;if(id>=3&&id<=6)selectedSeed=id-3;if(to>=BagSize)EquipQuick(to-BagSize);}
+     }else if(!dragMoved&&to==dragSlot&&bagIds[to]>=0){int id=bagIds[to];inventorySelected=IsStackItem(id)?id:-1;if(id>=3&&id<=6)selectedSeed=id-3;if(to>=BagSize)EquipQuick(to-BagSize);}
      CancelBagDrag();
     }
     return true;
@@ -92,7 +93,7 @@ namespace Evergrove {
    UiTile(r,active||floating);
    if(id<0||!floating&&dragMoved&&dragSlot==i)return;
    GatherIcon(BagIcon(id),r.center,Mathf.Min(r.width,r.height)*.58f);
-   if(id<ToolBase){
+   if(IsStackItem(id)){
     var count=new Rect(r.xMax-26,r.yMax-19,23,17);
     UiBox(count,new Color(.13f,.23f,.19f,.88f),5);
     UiLabel(count,bagAmounts[i].ToString(),uiSmall);
@@ -124,7 +125,7 @@ namespace Evergrove {
    Destroy(drop.root.gameObject);gatherDrops.Remove(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
   }
   Vector2 PickupCenter()=>GatherActionCenter()+new Vector2(0,205*UiScale);
-  bool ToolActionVisible()=>pendingBench||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell());
+  bool ToolActionVisible()=>pendingBench||pendingCraft>=34||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell());
   void PickupHUD(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return;
    var drop=NearbyDrop();if(drop==null)return;
