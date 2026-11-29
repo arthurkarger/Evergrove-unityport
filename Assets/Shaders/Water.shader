@@ -12,6 +12,7 @@ Shader "Evergrove/Water" {
  Blend SrcAlpha OneMinusSrcAlpha
  ZWrite Off Cull Back
  HLSLPROGRAM
+ #pragma target 3.0
  #pragma vertex vert
  #pragma fragment frag
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -20,6 +21,9 @@ Shader "Evergrove/Water" {
  CBUFFER_START(UnityPerMaterial)
  half4 _Deep;half4 _Shallow;float _MapExtent;
  CBUFFER_END
+ // World-space silhouettes: xz position and inverse-length heading.
+ float4 _EvergroveFish[6];
+ float4 _EvergroveFishingRipple; // xz, age, strength
  struct A {float4 pos:POSITION;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;};
  V vert(A a){V o;o.world=TransformObjectToWorld(a.pos.xyz);o.pos=TransformWorldToHClip(o.world);return o;}
@@ -34,25 +38,47 @@ Shader "Evergrove/Water" {
   float a=noise2(p*.72+flow),b=noise2(p*1.55-flow*1.6);
   float w1=sin(dot(p,float2(.7,1.12))+t*.68+a*2.5);
   float w2=sin(dot(p,float2(-1.9,.65))-t*.85+b*2.1);
-  float3 normal=normalize(float3(.10*w1+.045*w2,1,.075*w2-.055*w1));
+  float w3=sin(dot(p,float2(2.7,1.8))+t*1.15+a*1.6);
+  float3 normal=normalize(float3(.075*w1+.032*w2+.014*w3,1,.063*w2-.046*w1));
   float3 view=normalize(GetWorldSpaceViewDir(i.world));
   Light sun=GetMainLight();
   float3 h=normalize(view+sun.direction);
   float fresnel=pow(1-saturate(dot(normal,view)),3);
   float depthMix=smoothstep(.2,4.2,depth);
   half3 c=lerp(_Shallow.rgb,_Deep.rgb,depthMix)*(.91+.09*a+.065*w2);
-  c=lerp(c,half3(.45,.69,.76),.20*fresnel);
+  // Fish are drawn below the surface highlights, never as objects floating above it.
+  float fishMask=0;
+  [unroll] for(int k=0;k<6;k++){
+   float4 f=_EvergroveFish[k];float2 d=p-f.xy;
+   if(dot(f.zw,f.zw)>.01 && dot(d,d)<1.6){
+    float2 q=float2(dot(d,f.zw),dot(d,float2(-f.w,f.z)));
+    q.y+=sin(q.x*8+t*4+k)*.025;
+    float body=1-smoothstep(.83,1.06,length((q-float2(.07,0))/float2(.48,.205)));
+    float tail=(1-smoothstep(.025,.06,abs(q.y)-(.055+saturate((-q.x-.32)*3)*.15)))*smoothstep(-.79,-.72,q.x)*(1-smoothstep(-.38,-.29,q.x));
+    fishMask=max(fishMask,max(body,tail));
+   }
+  }
+  c=lerp(c,half3(.018,.075,.084),fishMask*.82);
+  c=lerp(c,half3(.45,.69,.76),.13*fresnel);
   float shine=pow(saturate(dot(normal,h)),38)*(.22+.78*b);
-  c+=sun.color*shine*.48;
+  c+=sun.color*shine*.26;
   float ripple=pow(saturate(1-abs(w1-w2)*2.5),7)*smoothstep(.55,.81,b);
-  c+=half3(.085,.13,.13)*ripple*(.35+.65*(1-depthMix));
+  c+=half3(.065,.11,.12)*ripple*(.35+.65*(1-depthMix));
   float caustic=pow(saturate(1-abs(a-b)*3),8)*.23*(1-depthMix);
   c+=half3(.12,.23,.16)*caustic;
   float foamDist=.12+.065*sin(t*1.15+a*6);
   float foam=(1-smoothstep(.035,.16,abs(depth-foamDist)))*smoothstep(.20,.62,b);
   foam=max(foam,(1-smoothstep(.025,.095,abs(depth-(.43+.08*w1))))*smoothstep(.58,.83,a)*.45);
   c=lerp(c,half3(.72,.88,.83),foam*.8);
-  float alpha=lerp(.48,.96,smoothstep(.0,2.4,depth));
+  float4 splash=_EvergroveFishingRipple;
+  if(splash.w>.001){
+   float d=length(p-splash.xy);
+   float ring=1-smoothstep(.025,.075,abs(d-(.08+splash.z*.75)));
+   float ring2=(1-smoothstep(.025,.07,abs(d-max(.02,splash.z*.75-.17))))*smoothstep(.18,.38,splash.z);
+   c=lerp(c,half3(.76,.93,.91),max(ring,ring2*.5)*splash.w*.65);
+  }
+  float alpha=lerp(.57,.87,smoothstep(.0,3.5,depth));
+  alpha=max(alpha,fishMask*.96);
   alpha=max(alpha,foam*.85);
   return half4(c,alpha);
  }
