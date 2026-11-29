@@ -52,10 +52,32 @@ namespace Evergrove {
      var bind=new Matrix4x4[bones.Length];for(int i=0;i<bones.Length;i++)bind[i]=bones[i].worldToLocalMatrix*visual.transform.localToWorldMatrix;
      mesh=new Mesh{name="Evergrove approved skinned body",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
      mesh.vertices=verts;mesh.normals=normals;mesh.boneWeights=weights;mesh.bindposes=bind;mesh.subMeshCount=count;
-     for(int i=0;i<count;i++)mesh.SetTriangles(tris[i],i,false);
+     // EVG1 exporter maps Blender (x,y,z) to (x,z,-y), a proper rotation,
+     // but also reverses the triangle winding. Restore outward-facing triangles
+     // for all existing player and resident assets without regenerating them.
+     for(int i=0;i<count;i++){
+      var indices=tris[i];
+      for(int j=0;j<indices.Length;j+=3){
+       int b=indices[j+1];indices[j+1]=indices[j+2];indices[j+2]=b;
+      }
+      mesh.SetTriangles(indices,i,false);
+     }
      mesh.RecalculateBounds();
      var mats=new Material[count];
-     for(int i=0;i<count;i++){var m=Copy("LandscapeLit");m.SetColor("_BaseColor",colors[i]);m.SetFloat("_Smoothness",.18f);mats[i]=m;}
+     for(int i=0;i<count;i++){
+      var m=Copy("LandscapeLit");
+      m.SetColor("_BaseColor",colors[i]);m.SetFloat("_Smoothness",.18f);
+      // Character skin, clothes and accessories are solid URP Lit surfaces.
+      m.SetFloat("_Surface",0);m.SetFloat("_AlphaClip",0);
+      m.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.One);
+      m.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.Zero);
+      m.SetFloat("_ZWrite",1);m.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Back);
+      m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");m.DisableKeyword("_ALPHATEST_ON");
+      m.DisableKeyword("_ALPHAPREMULTIPLY_ON");m.DisableKeyword("_ALPHAMODULATE_ON");
+      m.SetOverrideTag("RenderType","Opaque");m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Geometry;
+      m.SetShaderPassEnabled("ShadowCaster",true);
+      mats[i]=m;
+     }
      var skin=visual.AddComponent<SkinnedMeshRenderer>();skin.sharedMesh=mesh;skin.sharedMaterials=mats;skin.bones=bones;skin.rootBone=root;skin.quality=SkinQuality.Bone2;
      skin.localBounds=new Bounds(new Vector3(0,.85f,0),new Vector3(2.3f,2.6f,2.3f));
      owned.Add(mesh);
