@@ -13,14 +13,10 @@ namespace Evergrove.Editor {
    Directory.CreateDirectory("Assets/Scenes");
    Directory.CreateDirectory("Assets/Resources");
    AssetDatabase.Refresh();
-   if(AssetDatabase.LoadAssetAtPath<Material>(MaterialPath)==null){
-    var shader=Shader.Find("Standard");
-    if(shader==null)throw new Exception("Standard shader not found");
-    AssetDatabase.CreateAsset(new Material(shader),MaterialPath);
-   }
+   LandscapeSetup.Ensure();
    if(AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath)==null){
     var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
-    new GameObject("Evergrove").AddComponent<Prototype>();
+    new GameObject("Evergrove").AddComponent<LandscapeDemo>();
     if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new Exception("Cannot save prototype scene");
    }
    EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
@@ -29,9 +25,9 @@ namespace Evergrove.Editor {
   public static void Prepare(){
    CreateScene();
    var target=EditorUserBuildSettings.activeBuildTarget;
-   PlayerSettings.productName="Evergrove Unity Prototype";
+   PlayerSettings.productName="Evergrove";
    PlayerSettings.companyName="Evergrove";
-   PlayerSettings.bundleVersion="0.0.1";
+   PlayerSettings.bundleVersion="0.1.0";
    if(target==BuildTarget.Android){
     PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android,"com.evergrove.unity.prototype");
     EditorUserBuildSettings.buildAppBundle=false;

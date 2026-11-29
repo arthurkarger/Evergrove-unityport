@@ -1,0 +1,35 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+namespace Evergrove.Editor {
+ [InitializeOnLoad] public sealed class LandscapeSetup : IPreprocessBuildWithReport {
+  const string Dir="Assets/Settings";
+  static LandscapeSetup(){EditorApplication.delayCall+=Ensure;}
+  public int callbackOrder=>-10000;
+  public void OnPreprocessBuild(BuildReport report){Ensure();}
+  public static void Ensure(){
+   if(EditorApplication.isCompiling)return;
+   Directory.CreateDirectory(Dir);Directory.CreateDirectory("Assets/Resources");
+   var renderer=AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Dir+"/EvergroveRenderer.asset");
+   if(renderer==null){renderer=ScriptableObject.CreateInstance<UniversalRendererData>();AssetDatabase.CreateAsset(renderer,Dir+"/EvergroveRenderer.asset");}
+   var pipeline=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Dir+"/EvergroveURP.asset");
+   if(pipeline==null){pipeline=UniversalRenderPipelineAsset.Create(renderer);AssetDatabase.CreateAsset(pipeline,Dir+"/EvergroveURP.asset");}
+   pipeline.renderScale=1;pipeline.msaaSampleCount=2;pipeline.shadowDistance=45;pipeline.supportsHDR=false;pipeline.supportsCameraDepthTexture=true;
+   GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;
+   EditorUtility.SetDirty(pipeline);PlayerSettings.colorSpace=ColorSpace.Linear;
+   EnsureMaterial("LandscapeLit","Universal Render Pipeline/Lit");
+   EnsureMaterial("LandscapeTerrain","Evergrove/Terrain");
+   EnsureMaterial("LandscapeWater","Evergrove/Water");
+   AssetDatabase.SaveAssets();
+  }
+  static void EnsureMaterial(string name,string shaderName){
+   var shader=Shader.Find(shaderName);if(shader==null)throw new System.Exception("Missing shader "+shaderName);
+   var path="Assets/Resources/"+name+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);
+   if(m==null){m=new Material(shader);AssetDatabase.CreateAsset(m,path);}else if(m.shader!=shader){m.shader=shader;EditorUtility.SetDirty(m);}
+  }
+ }
+}
