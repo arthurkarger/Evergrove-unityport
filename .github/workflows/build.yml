@@ -70,6 +70,15 @@ jobs:
           versioning: None
           androidExportType: androidPackage
           customParameters: -evergroveBuildNumber ${{ github.run_number }}
+      - name: Restore Android build output ownership
+        if: inputs.target == 'Android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d build/Android
+          sudo chown -R "$(id -u):$(id -g)" build/Android
+          chmod -R u+rwX build/Android
+          test -w build/Android
       - name: Sign and verify Android APK
         if: inputs.target == 'Android'
         shell: bash
