@@ -89,7 +89,7 @@ namespace Evergrove {
   void UpdateSwimmingFish(float dt){
    fishSpawnClock-=dt;
    if(fishSpawnClock<=0){
-    fishSpawnClock=Stormy?.16f:Rainy?.24f:.45f;
+    fishSpawnClock=(Stormy ? .16f : Rainy ? .24f : .45f)*(worldMap==2 ? .75f : 1f);
     for(int i=0;i<swimmingFish.Length;i++){
      if(i==targetFish)continue;
      var f=swimmingFish[i];if(f!=null&&GatherDistance(f.position,player.position)>23f)swimmingFish[i]=null;
