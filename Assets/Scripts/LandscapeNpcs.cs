@@ -89,6 +89,7 @@ namespace Evergrove {
    var a=new NpcActor{data=data,root=Pivot("NPC "+data.id,landscape,Vector3.zero)};
    a.root.position=p;a.root.rotation=Quaternion.Euler(0,float.IsNaN(data.yaw)||float.IsInfinity(data.yaw)?0:data.yaw,0);
    a.visual=Pivot("Character visual",a.root,Vector3.zero);
+   if(!TryResidentModel(a)){
    Part("character_head",a.visual,new Vector3(0,1.30f,0),new Vector3(.76f,.72f,.72f),skin);
    Part("character_hair",a.visual,new Vector3(0,1.57f,-.045f),new Vector3(.82f,.45f,.76f),hair);
    foreach(float x in new[]{-.15f,.15f}){
@@ -108,6 +109,7 @@ namespace Evergrove {
    foreach(var leg in new[]{a.leftLeg,a.rightLeg}){
     Part("character_limb",leg,new Vector3(0,-.13f,0),new Vector3(.17f,.26f,.17f),skin);
     Part("character_shoe",leg,new Vector3(0,-.31f,.045f),new Vector3(.23f,.16f,.33f),"594438");
+   }
    }
    npcActors.Add(data.id,a);return true;
   }
@@ -277,7 +279,7 @@ namespace Evergrove {
     if(Stormy)Add("vs1","Com essa tempestade, melhor ficar longe das margens.",8);
     if(Windy)Add("vw1","O vento parece querer me levar para outra aventura.",6);
     if(day>=3&&!HasNpc(FisherId)){
-     Add("vp1","Já foram "+Mathf.Min(20,caught)+" de 20 peixes. Continue, estamos chegando lá!",8);
+     Add("vp1",caught>=20&&ReadyHouse(FisherId)==null?"Já pescou o suficiente! Agora precisamos de uma casa para ele.":"Já foram "+Mathf.Min(20,caught)+" de 20 peixes. Continue, estamos chegando lá!",8);
      Add("vp2","Acho que um pescador famoso adoraria conhecer esta ilha.",5);
     }
     if(HasNpc(FisherId)){Add("vf1","É bom ter mais alguém vivendo na ilha.",5);Add("vf2","O Pescador sabe muito sobre as águas daqui.",4);}

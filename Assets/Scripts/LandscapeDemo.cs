@@ -401,9 +401,9 @@ namespace Evergrove {
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
   readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench"};
-  readonly int[] buildItemIds={34,35,36,11};
-  bool BuildItem(int id)=>id==11||id>=34&&id<=36;
-  int BuildItemCategory(int id)=>id==34?1:id==35?2:id==36?3:4;
+  readonly int[] buildItemIds={34,35,36,11,HouseLotId};
+  bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId;
+  int BuildItemCategory(int id)=>id==34?1:id==35?2:id==36||id==HouseLotId?3:4;
   Vector2 BuildEntryCenter()=>new Vector2(Screen.safeArea.xMin+112*UiScale,Screen.safeArea.yMax-128*UiScale);
   bool BuildEntryPointer(Vector2 p){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return false;
@@ -454,6 +454,7 @@ namespace Evergrove {
    if(buildSelected<0||ItemCount(buildSelected)<=0){if(buildGhost!=null)buildGhost.SetActive(false);return;}
    RefreshBuildGhost();
    float hx=buildSelected==11&&buildRotation%2==0 ? .55f : .5f,hz=buildSelected==11&&buildRotation%2!=0 ? .55f : .5f;
+   if(buildSelected==HouseLotId){hx=2f;hz=2f;}
    float x0=buildCell.x-hx,z0=buildCell.y-hz,x1=buildCell.x+hx,z1=buildCell.y+hz;
    var v=new List<Vector3>();var tri=new List<int>();
    // Outline and translucent-looking footprint without a costly transparent material.
@@ -471,7 +472,8 @@ namespace Evergrove {
      var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.transform.SetParent(buildGhost.transform,false);o.transform.localPosition=pos;o.transform.localScale=size;
      var col=o.GetComponent<Collider>();if(col!=null)col.enabled=false;var r=o.GetComponent<MeshRenderer>();r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
     };
-    if(buildSelected==11||buildSelected==34){
+    if(buildSelected==HouseLotId){piece(new Vector3(0,.12f,0),new Vector3(3.9f,.24f,3.9f));piece(new Vector3(0,1.25f,0),new Vector3(2.9f,2.1f,2.7f));}
+    else if(buildSelected==11||buildSelected==34){
      bool bench=buildSelected==11;float h=bench ? .7f : .48f,w=bench ? 1.05f : .7f;
      piece(new Vector3(0,h,0),new Vector3(w,.13f,.6f));
      for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)piece(new Vector3(x*w*.37f,h*.45f,z*.21f),new Vector3(.11f,h*.9f,.11f));
@@ -491,6 +493,7 @@ namespace Evergrove {
   bool BuildCanPlace(){
    if(!BuildItem(buildSelected)||ItemCount(buildSelected)<=0||farm.ContainsKey(buildCell)||!SoilValid(buildCell))return false;
    Vector3 p=CellPoint(buildCell);
+   if(buildSelected==HouseLotId)return HouseLotValid(p);
    if(GatherDistance(p,player.position)<1.05f||NpcNearPoint(p,1.05f))return false;
    foreach(var obj in gatherDrops)if(obj.root!=null&&GatherDistance(p,obj.point)<.8f)return false;
    return true;
@@ -499,7 +502,7 @@ namespace Evergrove {
    if(!BuildCanPlace()){NotifyGather("Local indisponível");return;}
    int id=buildSelected;var p=CellPoint(buildCell);
    SetCount(id,ItemCount(id)-1);
-   if(id==11)PlaceBench(p,buildRotation);else PlaceCraft(id,p,buildRotation);
+   if(id==11)PlaceBench(p,buildRotation);else if(id==HouseLotId)PlaceHouseLot(p,buildRotation);else PlaceCraft(id,p,buildRotation);
    SyncBag();SaveRoots();PlayGather(pickupClip);
    if(ItemCount(id)==0){buildSelected=-1;foreach(int other in BuildList())if(ItemCount(other)>0){buildSelected=other;break;}}
    RefreshBuildVisuals();

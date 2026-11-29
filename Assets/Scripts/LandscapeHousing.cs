@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+namespace Evergrove {
+ public sealed partial class LandscapeDemo {
+  [Serializable] sealed class HouseLotSave {
+   public Vector3 position;public int rotation,placedDay;public string resident;
+   [NonSerialized] public Transform root;[NonSerialized] public int renderedStage=-1;
+  }
+  readonly List<HouseLotSave> houseLots=new List<HouseLotSave>();
+  int HouseStage(HouseLotSave lot)=>Mathf.Clamp(day-lot.placedDay,0,2);
+  Vector3 HouseDoor(HouseLotSave lot)=>lot.position+Quaternion.Euler(0,90*lot.rotation,0)*new Vector3(0,0,2.5f);
+  HouseLotSave ReadyHouse(string resident){foreach(var lot in houseLots)if(lot.resident==resident&&HouseStage(lot)==2)return lot;return null;}
+  bool HouseLotValid(Vector3 p){
+   float height=Ground(p.x,p.z);
+   for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++){
+    Vector3 q=p+new Vector3(x,0,z);
+    if(Mathf.Abs(q.x)>Extent-1||Mathf.Abs(q.z)>Extent-1||Bank(q.x,q.z)<3.3f||PathDistance(q.x,q.z)<2f||!Walkable(q)||Mathf.Abs(Ground(q.x,q.z)-height)>.55f||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(q.x),Mathf.RoundToInt(q.z)))||NpcNearPoint(q,1.1f)||GatherDistance(q,player.position)<1.1f)return false;
+    foreach(var drop in gatherDrops)if(drop.root!=null&&GatherDistance(drop.point,q)<.7f)return false;
+   }
+   foreach(var b in blockers)if(p.x+2.1f>b.min.x&&p.x-2.1f<b.max.x&&p.z+2.1f>b.min.z&&p.z-2.1f<b.max.z)return false;
+   return true;
+  }
+  void PlaceHouseLot(Vector3 position,int rotation){
+   string resident=TravelerId;
+   foreach(var lot in houseLots)if(lot.resident==TravelerId){resident=FisherId;break;}
+   foreach(var lot in houseLots)if(lot.resident==resident){resident="";break;}
+   var h=new HouseLotSave{position=position,rotation=rotation,placedDay=day,resident=resident};
+   houseLots.Add(h);RegisterHouseLot(h);NotifyGather("Lote reservado. Amanhã começa a obra!");
+  }
+  void RegisterHouseLot(HouseLotSave lot){
+   blockers.Add(new Bounds(lot.position+Vector3.up,new Vector3(4f,2f,4f)));
+   RenderHouseLot(lot);
+  }
+  void RenderHouseLot(HouseLotSave lot){
+   int stage=HouseStage(lot);if(lot.renderedStage==stage&&lot.root!=null)return;
+   if(lot.root!=null){lot.root.gameObject.SetActive(false);Destroy(lot.root.gameObject);}
+   lot.root=Pivot("House lot "+lot.resident,landscape,lot.position);lot.root.rotation=Quaternion.Euler(0,90*lot.rotation,0);lot.renderedStage=stage;
+   string art=stage==0?"lot":stage==1?"construction":lot.resident==FisherId?"fisher_house":"traveler_house";
+   if(LoadHouseMesh(lot.root,art))return;
+   GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,.09f,0),new Vector3(3.8f,.18f,3.8f),Quaternion.identity,"b99d78");
+   if(stage==0){
+    for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(x*1.7f,.4f,z*1.7f),new Vector3(.13f,.8f,.13f),Quaternion.identity,"a46e42");
+   }else if(stage==1){
+    for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(x*1.4f,1.15f,z*1.3f),new Vector3(.19f,2.3f,.19f),Quaternion.identity,"b17d4d");
+    for(int z=-1;z<=1;z+=2)GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,2.2f,z*1.3f),new Vector3(3f,.17f,.2f),Quaternion.identity,"b17d4d");
+   }else{
+    GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,1.15f,0),new Vector3(3,2.15f,2.8f),Quaternion.identity,"dfc9a1");
+    for(int side=-1;side<=1;side+=2)GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(side*.78f,2.55f,0),new Vector3(1.83f,.18f,3.1f),Quaternion.Euler(0,0,-side*30),lot.resident==FisherId?"527d87":"a36d4d");
+    GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,.83f,1.42f),new Vector3(.65f,1.6f,.1f),Quaternion.identity,"775136");
+   }
+  }
+  bool LoadHouseMesh(Transform root,string name){
+   var asset=Resources.Load<TextAsset>("HousingArt/"+name);if(asset==null)return false;
+   Mesh mesh=null;
+   try{using(var reader=new BinaryReader(new MemoryStream(asset.bytes))){
+    if(reader.ReadUInt32()!=0x45564831)throw new InvalidDataException("House magic");
+    int count=reader.ReadInt32();if(count<1||count>64)throw new InvalidDataException("Palette");
+    var colors=new Color[count];for(int k=0;k<count;k++)colors[k]=new Color(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle(),1).gamma;
+    int size=reader.ReadInt32();if(size<3||size>150000)throw new InvalidDataException("Vertices");
+    var vertices=new Vector3[size];var normals=new Vector3[size];for(int k=0;k<size;k++){vertices[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());normals[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());}
+    mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=vertices;mesh.normals=normals;mesh.subMeshCount=count;
+    for(int k=0;k<count;k++){int len=reader.ReadInt32();if(len<0||len>900000||len%3!=0)throw new InvalidDataException("Triangles");var tri=new int[len];for(int j=0;j<len;j++){tri[j]=reader.ReadInt32();if(tri[j]<0||tri[j]>=size)throw new InvalidDataException("Index");}mesh.SetTriangles(tri,k,false);}
+    mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);}
+    var visual=new GameObject("Blender "+name);visual.transform.SetParent(root,false);visual.AddComponent<MeshFilter>().sharedMesh=mesh;visual.AddComponent<MeshRenderer>().sharedMaterials=materials;owned.Add(mesh);return true;
+   }}catch(Exception e){if(mesh!=null)Destroy(mesh);Debug.LogWarning("House model unavailable: "+e.Message);return false;}
+  }
+  void RefreshHouseLots(){foreach(var lot in houseLots)RenderHouseLot(lot);}
+  void AssignResidentHouses(){
+   foreach(var pair in npcActors){
+    var lot=ReadyHouse(pair.Key);if(lot==null)continue;
+    var actor=pair.Value;var door=HouseDoor(lot);door.y=Ground(door.x,door.z)+.025f;
+    if(!Walkable(door))continue;
+    if(!actor.data.routineHomeSet||GatherDistance(actor.data.routineHome,door)>.3f){actor.data.routineHome=door;actor.data.routineHomeSet=true;actor.routineTimer=0;}
+   }
+  }
+  HouseLotSave[] CaptureHouseLots()=>houseLots.ToArray();
+  void RestoreHouseLots(HouseLotSave[] saved){if(saved==null)return;foreach(var lot in saved){
+   if(lot==null||float.IsNaN(lot.position.x)||float.IsNaN(lot.position.z)||Mathf.Abs(lot.position.x)>Extent||Mathf.Abs(lot.position.z)>Extent)continue;
+   lot.placedDay=Mathf.Clamp(lot.placedDay,1,day);lot.rotation=((lot.rotation%4)+4)%4;houseLots.Add(lot);RegisterHouseLot(lot);
+  }}
+ }
+}

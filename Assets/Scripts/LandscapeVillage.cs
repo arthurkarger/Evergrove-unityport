@@ -11,7 +11,7 @@ namespace Evergrove {
   float villageCheckClock;
   readonly int[] fishPrices={25,40,65,130,30,180};
   readonly string[] travelerGreeting={"Olá! Sou o Viajante. Que ilha bonita!","Há muito para explorar por aqui. Espero que encontre um lugar para chamar de lar."};
-  readonly string[] travelerAdvice={"Fiquei sabendo que aqui perto existe um pescador famoso.","Talvez, se a gente tivesse bastante peixe, ele passaria aqui...","Pesque 20 peixes. Acho que isso chamaria a atenção dele!"};
+  readonly string[] travelerAdvice={"Fiquei sabendo que aqui perto existe um pescador famoso.","Talvez, se a gente tivesse bastante peixe, ele passaria aqui...","Pesque 20 peixes e prepare uma casa. Assim ele poderá morar aqui!"};
   readonly string[] travelerSuccess={"O pescador chegou! Parece que suas pescarias chamaram a atenção dele.","Passe lá para vender peixes e conhecer novos equipamentos."};
   int TotalFishCaught(){
    long total=0;for(int i=0;i<6;i++)total+=Mathf.Max(0,discoveries[i]);return (int)Math.Min(int.MaxValue,total);
@@ -51,9 +51,10 @@ namespace Evergrove {
     var current=npcActors[TravelerId].data.dialogue;
     if(current==null||current.Length==0||current[0]!=expected[0])SetNpcDialogue(TravelerId,expected);
    }
-   if(day>=3&&TotalFishCaught()>=20&&!HasNpc(FisherId)&&VillageArrivalPoint(out var fisherPoint)){
+   AssignResidentHouses();
+   if(day>=3&&TotalFishCaught()>=20&&!HasNpc(FisherId)&&ReadyHouse(FisherId)!=null&&VillageArrivalPoint(out var fisherPoint)){
     if(SpawnNpc(FisherId,"Pescador",fisherPoint,new[]{"Olá! Quer negociar seus peixes?"},"d6a17a","4c493d","557f91","5f6350")){
-     NotifyGather("O Pescador chegou à ilha!");if(HasNpc(TravelerId))SetNpcDialogue(TravelerId,travelerSuccess);
+     AssignResidentHouses();NotifyGather("O Pescador chegou à ilha!");if(HasNpc(TravelerId))SetNpcDialogue(TravelerId,travelerSuccess);
     }
    }
   }
@@ -79,7 +80,7 @@ namespace Evergrove {
    var rect=new Rect(safe.center.x/k-w/2,top+140,w,52);
    UiBox(rect,UiPanelColor,12);
    UiLabel(new Rect(rect.x+12,rect.y+2,w-24,20),"CONVITE DO PESCADOR",uiSmall);
-   UiLabel(new Rect(rect.x+12,rect.y+22,w-24,26),"Peixes capturados  "+Mathf.Min(20,TotalFishCaught())+" / 20",uiSecondary);
+   UiLabel(new Rect(rect.x+12,rect.y+22,w-24,26),TotalFishCaught()>=20&&ReadyHouse(FisherId)==null?"Prepare uma casa para o Pescador":"Peixes capturados  "+Mathf.Min(20,TotalFishCaught())+" / 20",uiSecondary);
    return true;
   }
   void OpenFishingShop(){

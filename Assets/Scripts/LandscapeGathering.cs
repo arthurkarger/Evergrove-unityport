@@ -7,7 +7,7 @@ namespace Evergrove {
   // 0.2.0: real world resources; tool selection is independent of movement.
   enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel, Rod, Net }
   sealed class GatherNode {
-   public Transform root; public Bounds obstacle; public bool tree; public int hp=3;
+   public Transform root; public Bounds obstacle; public bool tree,iron; public int hp=3;
    public Quaternion rotation; public float shake,fall; public Vector3 fallAxis;
   }
   sealed class GatherDrop { public Transform root; public int kind; public float age; public Vector3 point; }
@@ -15,8 +15,8 @@ namespace Evergrove {
   readonly List<GatherDrop> gatherDrops=new List<GatherDrop>();
   readonly Dictionary<string,Texture2D> gatherIcons=new Dictionary<string,Texture2D>();
   readonly int[] gathered=new int[3];
-  readonly string[] resourceNames={"Troncos","Galhos","Pedras"};
-  readonly string[] resourceIcons={"log","branch","stone"};
+  readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro"};
+  readonly string[] resourceIcons={"log","branch","stone","iron"};
   readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel","rod","net"};
   GatherTool gatherTool;
   Transform axeVisual,pickVisual;
@@ -25,7 +25,13 @@ namespace Evergrove {
   AudioSource gatherAudio; AudioClip woodHit,rockHit,pickupClip;
   const float GatherRange=1.95f, PickupRange=1.25f;
   void RegisterGatherNode(Transform t,Bounds obstacle,bool tree){
-   gatherNodes.Add(new GatherNode{root=t,obstacle=obstacle,tree=tree,rotation=t.rotation});
+   var node=new GatherNode{root=t,obstacle=obstacle,tree=tree,rotation=t.rotation};
+   if(!tree){
+    int index=0;foreach(var existing in gatherNodes)if(!existing.tree)index++;
+    node.iron=index%2==0;
+    if(node.iron)for(int k=0;k<3;k++)GatherPrimitive(PrimitiveType.Sphere,t,new Vector3((k-1)*.19f,.32f+k%2*.12f,.36f),new Vector3(.22f,.18f,.17f),Quaternion.Euler(0,k*30,0),"a6aab7");
+   }
+   gatherNodes.Add(node);
   }
   void ScatterGatherables(){
    // Mineable boulders are sparse; decorative river pebbles remain separate.
@@ -79,6 +85,9 @@ namespace Evergrove {
    }else if(kind==1){
     GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(0,.05f,0),new Vector3(.075f,.26f,.075f),Quaternion.Euler(0,0,90),"a57a4f");
     GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(.055f,.05f,.08f),new Vector3(.05f,.14f,.05f),Quaternion.Euler(80,0,35),"8f603e");
+   }else if(kind==3){
+    GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(0,.10f,0),new Vector3(.30f,.22f,.29f),Quaternion.identity,"656a73");
+    GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(.07f,.19f,.025f),new Vector3(.15f,.12f,.13f),Quaternion.identity,"bdc4cb");
    }else{
     GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(0,.10f,0),new Vector3(.26f,.20f,.32f),Quaternion.Euler(10,0,20),"989d91");
    }
@@ -135,16 +144,16 @@ namespace Evergrove {
    if(dir.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(dir);
    swingClock=.32f;gatherCooldown=.42f;node.hp--;node.shake=.22f;
    PlayGather(node.tree?woodHit:rockHit);
-   NotifyGather(node.hp>0?(node.tree?"Árvore ":"Rocha ")+(3-node.hp)+"/3":(node.tree?"Árvore derrubada":"Rocha quebrada"));
+   NotifyGather(node.hp>0?(node.tree?"Árvore ":node.iron?"Rocha de ferro ":"Rocha ")+(3-node.hp)+"/3":(node.tree?"Árvore derrubada":"Rocha quebrada"));
    if(node.hp!=0)return;
    removedNodes.Add(NodeKey(node.root.position));blockers.Remove(node.obstacle);node.fall=.52f;
    var away=dir.normalized;if(away.sqrMagnitude<.01f)away=Vector3.forward;
    node.fallAxis=Vector3.Cross(Vector3.up,away);
-   int count=node.tree?3:3;
+   int count=node.tree?3:node.iron?5:3;
    for(int i=0;i<count;i++){
-    float angle=(i*120+30)*Mathf.Deg2Rad;var p=node.root.position+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(.72f+i*.12f);
+    float angle=(i*360f/count+30)*Mathf.Deg2Rad;var p=node.root.position+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(.72f+i*.12f);
     if(Bank(p.x,p.z)<1.2f||!Walkable(p))p=node.root.position;
-    SpawnGatherDrop(node.tree?0:2,p);
+    SpawnGatherDrop(node.tree?0:node.iron&&i<2?3:2,p);
    }
   }
   Vector2 GatherSlotCenter(int i){var s=Screen.safeArea;return new Vector2(s.center.x+(i-2.5f)*72*UiScale,s.yMin+49*UiScale);}
@@ -203,12 +212,12 @@ namespace Evergrove {
   void GatherHUD(){
    float k=UiScale;Rect safe=Screen.safeArea;float top=(Screen.height-safe.yMax)/k;
    Vector2 center=new Vector2(safe.center.x/k,top+32);
-   UiBox(new Rect(center.x-133,top+8,266,48),new Color(.13f,.23f,.19f,.86f),14);
-   for(int i=0;i<3;i++){
-    var p=center+new Vector2((i-1)*86-17,0);
+   UiBox(new Rect(center.x-177,top+8,354,48),new Color(.13f,.23f,.19f,.86f),14);
+   for(int i=0;i<4;i++){
+    var p=center+new Vector2((i-1.5f)*86-17,0);
     if(i>0)UiBox(new Rect(p.x-24,p.y-13,1,26),UiTileColor,0);
     GatherIcon(resourceIcons[i],p,30);
-    UiLabel(new Rect(p.x+17,p.y-14,36,28),gathered[i].ToString(),uiRun);
+    UiLabel(new Rect(p.x+17,p.y-14,36,28),ItemCount(i==3?IronId:i).ToString(),uiRun);
    }
    var first=GatherGuiPoint(GatherSlotCenter(0));
    UiBox(new Rect(first.x-38,first.y-38,436,76),new Color(.13f,.23f,.19f,.63f),15);

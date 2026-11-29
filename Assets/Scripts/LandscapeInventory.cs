@@ -18,8 +18,8 @@ namespace Evergrove {
   int BagDesired(int id)=>IsStackItem(id)?ItemCount(id):ToolUnlocked(id-ToolBase)?1:0;
   void SyncBag(){
    InitBag();
-   for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0||bagIds[i]>36||bagIds[i]==24||bagAmounts[i]<=0){bagIds[i]=-1;bagAmounts[i]=0;}
-   for(int id=0;id<=36;id++){
+   for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0||bagIds[i]>MaxStackId||bagIds[i]==24||bagAmounts[i]<=0){bagIds[i]=-1;bagAmounts[i]=0;}
+   for(int id=0;id<=MaxStackId;id++){
     if(id==24)continue;
     int left=BagDesired(id),max=IsStackItem(id)?99:1;
     for(int i=0;i<TotalSlots;i++)if(bagIds[i]==id){
@@ -48,7 +48,7 @@ namespace Evergrove {
    SelectGatherTool(id>ToolBase&&id<=31?id-ToolBase:0);
    if(id>=3&&id<=6)selectedSeed=id-3;
    if(id==11)pendingBench=true;
-   if(id>=34&&id<=36)pendingCraft=id;
+   if(id>=34&&id<=36||id==HouseLotId)pendingCraft=id;
   }
   Rect BagPanel(){
    var s=Screen.safeArea;float k=UiScale,w=Mathf.Min(520,s.width/k-28),h=Mathf.Min(510,s.height/k-30);
@@ -121,7 +121,7 @@ namespace Evergrove {
   bool PickupNearby(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return false;
    var drop=NearbyDrop();if(drop==null)return false;
-   if(!AddItem(drop.kind,1)){NotifyGather("Mochila cheia");return true;}
+   if(!AddItem(drop.kind==3?IronId:drop.kind,1)){NotifyGather("Mochila cheia");return true;}
    Destroy(drop.root.gameObject);gatherDrops.Remove(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
   }
   Vector2 PickupCenter()=>GatherActionCenter()+new Vector2(0,205*UiScale);

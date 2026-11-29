@@ -9,7 +9,14 @@ namespace Evergrove {
    return Pivot(name,parent,new Vector3(x,y,z)*ApprovedScale);
   }
   bool TryApprovedCharacter(){
-   var asset=Resources.Load<TextAsset>("CharacterApproved/villager");
+   return LoadApprovedBody(avatar,"CharacterApproved/villager",null);
+  }
+  bool TryResidentModel(NpcActor actor){
+   if(!IsLivingResident(actor.data.id))return false;
+   return LoadApprovedBody(actor.visual,"HousingArt/"+(actor.data.id==TravelerId?"traveler":"fisher"),actor);
+  }
+  bool LoadApprovedBody(Transform parent,string resource,NpcActor actor){
+   var asset=Resources.Load<TextAsset>(resource);
    if(asset==null)return false;
    Mesh mesh=null;GameObject visual=null;
    try{
@@ -32,7 +39,7 @@ namespace Evergrove {
       int k=reader.ReadInt32();if(k<0||k>3000000||k%3!=0)throw new InvalidDataException("Triangle count");
       tris[i]=new int[k];for(int j=0;j<k;j++){int v=reader.ReadInt32();if(v<0||v>=n)throw new InvalidDataException("Index");tris[i][j]=v;}
      }
-     visual=new GameObject("Approved continuous villager");visual.transform.SetParent(avatar,false);
+     visual=new GameObject("Approved continuous villager");visual.transform.SetParent(parent,false);
      var root=ApprovedBone("Torso",visual.transform,0,0,0);
      var h=ApprovedBone("Head",root,0,2.02f,0);
      var la=ApprovedBone("Left shoulder",root,-.29f,1.77f,0);
@@ -52,7 +59,8 @@ namespace Evergrove {
      var skin=visual.AddComponent<SkinnedMeshRenderer>();skin.sharedMesh=mesh;skin.sharedMaterials=mats;skin.bones=bones;skin.rootBone=root;skin.quality=SkinQuality.Bone2;
      skin.localBounds=new Bounds(new Vector3(0,.85f,0),new Vector3(2.3f,2.6f,2.3f));
      owned.Add(mesh);
-     headRig=h;leftArm=la;rightArm=ra;leftLeg=ll;rightLeg=rl;eyeLeft=el;eyeRight=er;
+     if(actor!=null){actor.leftArm=la;actor.rightArm=ra;actor.leftLeg=ll;actor.rightLeg=rl;return true;}
+      headRig=h;leftArm=la;rightArm=ra;leftLeg=ll;rightLeg=rl;eyeLeft=el;eyeRight=er;
      eyeGlintLeft=Pivot("Glint control L",h,Vector3.zero);eyeGlintRight=Pivot("Glint control R",h,Vector3.zero);
      approvedCharacter=true;return true;
     }
