@@ -26,13 +26,13 @@ namespace Evergrove {
   [Serializable] sealed class DropState { public int kind; public Vector3 position; }
   [Serializable] sealed class NodeState { public string key; public int hp; }
   [Serializable] sealed class RootsSave {
-   public int[] resources,items,discoveries; public bool[] tools,wildTools; public Vector3 position;public int day,seed,weatherSeed;public float clock;
+   public int[] resources,items,discoveries,bagIds,bagAmounts; public int quick=-1; public bool[] tools,wildTools; public Vector3 position;public int day,seed,weatherSeed;public float clock;
    public FarmPlot[] plots;public string[] removed;public Vector3[] benches;public DropState[] drops;public NodeState[] damaged;
   }
   int ItemCount(int i)=>i<3?gathered[i]:extraItems[i-3];
   void SetCount(int i,int n){if(i<3)gathered[i]=n;else extraItems[i-3]=n;}
   int SlotsUsed(){int n=0;for(int i=0;i<itemNames.Length;i++)n+=(ItemCount(i)+98)/99;return n;}
-  bool AddItem(int i,int n){int old=ItemCount(i),before=(old+98)/99,after=(old+n+98)/99;if(SlotsUsed()-before+after>24)return false;SetCount(i,old+n);return true;}
+  bool AddItem(int i,int n){if(!HasBagSpace(i,n))return false;SetCount(i,ItemCount(i)+n);SyncBag();return true;}
   static string NodeKey(Vector3 p)=>Mathf.RoundToInt(p.x*100)+":"+Mathf.RoundToInt(p.z*100);
   void InitRootsArt(){
    // Figma exports retain a shared 64x64 canvas. Trim alpha for true visual centering.
@@ -120,6 +120,7 @@ namespace Evergrove {
    if(r<3&&rootTools[r]){NotifyGather("Já fabricada");return;}
    for(int i=0;i<3;i++)if(ItemCount(i)<costs[r,i]){NotifyGather("Recursos insuficientes");return;}
    for(int i=0;i<3;i++)SetCount(i,ItemCount(i)-costs[r,i]);
+   if((r>=8||r<3)&&!HasBagSpace(ToolBase+(r>=8?r-2:r+3),1)){for(int i=0;i<3;i++)SetCount(i,ItemCount(i)+costs[r,i]);SyncBag();NotifyGather("Mochila cheia");return;}
    if(r>=8)wildTools[r-8]=true;
    else if(r<3)rootTools[r]=true;
    else if(!AddItem(r==3?11:3+r-4,r==3?1:3)){
@@ -145,7 +146,7 @@ namespace Evergrove {
   void SaveRoots(){if(!rootsReady||player==null)return;
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<3)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
-   var s=new RootsSave{resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
+   SyncBag();var s=new RootsSave{bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
    PlayerPrefs.SetString(RootsSaveKey,JsonUtility.ToJson(s));PlayerPrefs.Save();
   }
   void LoadRoots(){try{
@@ -163,6 +164,7 @@ namespace Evergrove {
    if(s.drops!=null){foreach(var d in gatherDrops)Destroy(d.root.gameObject);gatherDrops.Clear();foreach(var d in s.drops)if(d.kind>=0&&d.kind<3)SpawnGatherDrop(d.kind,d.position);}
    if(s.plots!=null)foreach(var f in s.plots){farm[new Vector2Int(f.x,f.z)]=f;RenderPlot(f);}
    if(s.benches!=null)foreach(var p in s.benches)PlaceBench(p);
+   RestoreBag(s.bagIds,s.bagAmounts,s.quick);
    if(Walkable(s.position)){var p=s.position;p.y=Ground(p.x,p.z)+.025f;player.position=p;}
   }catch(Exception ex){Debug.LogWarning("Could not load Roots save: "+ex.Message);}finally{rootsReady=true;}}
   Vector2 CraftCenter()=>GatherBagCenter()+new Vector2(-96*UiScale,0);
@@ -178,7 +180,7 @@ namespace Evergrove {
    if(Vector2.Distance(screen,GatherBagCenter())<43*UiScale){inventoryOpen=!inventoryOpen;craftOpen=false;return true;}
    if(!panel.Contains(p)||new Rect(panel.xMax-55,panel.y+8,42,42).Contains(p)){inventoryOpen=false;craftOpen=false;return true;}
    if(craftOpen){for(int i=0;i<10;i++)if(RecipeCell(panel,i).Contains(p)){CraftRecipe(i);return true;}
-    if(BenchButton(panel).Contains(p)&&ItemCount(11)>0){pendingBench=true;craftOpen=false;SelectGatherTool(0);NotifyGather("Escolha um local e use a mão");}
+    if(BenchButton(panel).Contains(p)&&ItemCount(11)>0){pendingBench=true;craftOpen=false;SelectGatherTool(0);activeQuick=-1;NotifyGather("Escolha um local e use Posicionar");}
    }else{var list=InventorySlots();for(int i=0;i<Mathf.Min(24,list.Count);i++)if(InvCell(panel,i).Contains(p)){inventorySelected=list[i];if(inventorySelected>=3&&inventorySelected<=6)selectedSeed=inventorySelected-3;return true;}}
    return true;
   }
@@ -186,7 +188,8 @@ namespace Evergrove {
   void RootsHUD(){
    var safe=Screen.safeArea;float k=UiScale,top=(Screen.height-safe.yMax)/k;
    GUI.Label(new Rect(safe.center.x/k-160,top+95,320,25),"Dia "+day+"  •  "+itemNames[3+selectedSeed],uiRun);
-   if(!inventoryOpen&&!craftOpen)return;
+   if(inventoryOpen){BagHUD();return;}
+   if(!craftOpen)return;
    var p=RootsPanel();FillRect(p,C("203b30"));GUI.Label(new Rect(p.x+12,p.y+8,p.width-24,38),craftOpen?"CRAFTING":"MOCHILA • "+SlotsUsed()+"/24",uiRun);
    GatherIcon("close",new Vector2(p.xMax-34,p.y+29),28);
    if(craftOpen){

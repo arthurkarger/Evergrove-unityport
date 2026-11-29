@@ -280,6 +280,7 @@ namespace Evergrove {
   void ReadTouch(){
    stick=Vector2.zero;running=false;bool moveSeen=false,runSeen=false;float k=UiScale;
    for(int ti=0;ti<Input.touchCount;ti++){var t=Input.GetTouch(ti);
+    if(BagTouch(t.fingerId,t.position,t.phase))continue;
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==runFinger)runFinger=-1;continue;}
     if(t.phase==TouchPhase.Began){
      if(Vector2.Distance(t.position,SoundCenter())<38*k){ToggleSound();continue;}
@@ -321,7 +322,7 @@ namespace Evergrove {
    fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.05f);
   }
   void LateUpdate(){if(player!=null&&cam!=null)CameraPose(false);}
-  void OnApplicationFocus(bool hasFocus){if(!hasFocus){moveFinger=runFinger=-1;stick=Vector2.zero;running=false;}}
+  void OnApplicationFocus(bool hasFocus){if(!hasFocus){CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;}}
   void InitUI(){
    if(disc!=null)return;
    disc=new Texture2D(128,128,TextureFormat.RGBA32,false);disc.wrapMode=TextureWrapMode.Clamp;
@@ -338,7 +339,7 @@ namespace Evergrove {
    if(player==null||Event.current.type!=EventType.Repaint)return;InitUI();
    var old=GUI.matrix;float k=UiScale;GUI.matrix=Matrix4x4.Scale(new Vector3(k,k,1));
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
-   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.5.0",uiLabel);
+   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.5.1",uiLabel);
    GUI.Label(new Rect(x,y+30,190,25),Mathf.RoundToInt(fps)+" FPS",uiLabel);
    Vector2 sound=SoundCenter();sound=new Vector2(sound.x,Screen.height-sound.y)/k;
    Circle(sound,32,new Color(.10f,.19f,.15f,.42f));
@@ -349,7 +350,7 @@ namespace Evergrove {
     Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.83f));
     Circle(b,52,new Color(.10f,.19f,.15f,.40f));Circle(b,48,running?new Color(.45f,.68f,.48f,.94f):new Color(.90f,.94f,.87f,.24f));
     GatherIcon("run",b,52);
-   }else GUI.Label(new Rect(x,y+57,430,26),"WASD / Shift | 1-8: ferramenta | E: usar | I: mochila | C: crafting | J: livro",uiLabel);
+   }else GUI.Label(new Rect(x,y+57,430,26),"WASD / Shift | 1-6: atalhos | E: pegar/usar | I: mochila | C: crafting | J: livro",uiLabel);
    GatherHUD();WeatherHUD();GUI.matrix=old;
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null)SaveRoots();}

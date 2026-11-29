@@ -291,13 +291,13 @@ namespace Evergrove {
     else if(p.y>panel.y+42&&p.y<panel.y+86)journalBugs=p.x>panel.center.x;
     return true;
    }
-   if(!inventoryOpen&&!craftOpen&&Vector2.Distance(screen,PageCenter())<29*UiScale){wildPage=!wildPage;return true;}
+   
    if(fishingState==2&&FishButton(FishPanel()).Contains(p)){actionQueued=true;return true;}
    return false;
   }
   void WildHUD(){
    var p=GatherGuiPoint(JournalCenter());Circle(p,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("journal",p,39);
-   p=GatherGuiPoint(PageCenter());Circle(p,27,new Color(.14f,.24f,.20f,.85f));GatherIcon("swap",p,30);
+   
    if(fishingState==2){var f=FishPanel();FillRect(f,C("203b30"));GUI.Label(new Rect(f.x,f.y+5,f.width,30),"PESCA • Puxe na faixa verde",uiRun);
     var bar=new Rect(f.x+24,f.y+42,f.width-48,25);FillRect(bar,C("395747"));FillRect(new Rect(bar.x+(fishZone-fishWidth*.5f)*bar.width,bar.y,fishWidth*bar.width,bar.height),C("92be76"));FillRect(new Rect(bar.x+fishMarker*bar.width-3,bar.y,6,bar.height),C("f3dc9f"));FillRect(FishButton(f),C("395747"));GUI.Label(FishButton(f),"Puxar a linha",uiRun);
    }
