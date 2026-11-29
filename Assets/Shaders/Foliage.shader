@@ -1,0 +1,47 @@
+Shader "Evergrove/Foliage" {
+ Properties {
+ _BaseMap("Texture",2D)="white" {}
+ _BaseColor("Tint",Color)=(1,1,1,1)
+ _Wind("Wind amplitude",Float)=.045
+ _GrassMode("Grass mode",Float)=0
+ }
+ SubShader {
+ Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
+ Cull Off
+ Pass {
+ Name "FoliageForward" Tags {"LightMode"="UniversalForward"}
+ HLSLPROGRAM
+ #pragma vertex vert
+ #pragma fragment frag
+ #pragma multi_compile_instancing
+ #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+ #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+ #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+ #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+ TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+ CBUFFER_START(UnityPerMaterial)
+ half4 _BaseColor;float _Wind;float _GrassMode;
+ CBUFFER_END
+ struct A {float4 pos:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;half4 color:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
+ struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 uv:TEXCOORD2;half4 color:COLOR;};
+ V vert(A a){
+  UNITY_SETUP_INSTANCE_ID(a);
+  V o;o.world=TransformObjectToWorld(a.pos.xyz);
+  float weight=lerp(1,a.uv.y,_GrassMode);
+  float phase=o.world.x*.39+o.world.z*.32+_Time.y*1.65;
+  o.world.xz+=float2(sin(phase),cos(phase*.8))*_Wind*weight;
+  o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normal);o.uv=a.uv;o.color=lerp(half4(1,1,1,1),a.color,_GrassMode);return o;
+ }
+ half4 frag(V i):SV_Target{
+  half3 n=normalize(i.normal);Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
+  half diff=lerp(saturate(dot(n,l.direction)),.72,_GrassMode);
+  half3 col=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb*i.color.rgb;
+  half trans=saturate(dot(-n,l.direction))*.12;
+  half3 light=half3(.43,.49,.45)+l.color*(diff*.70+trans)*lerp(.38,1,l.shadowAttenuation);
+  return half4(col*light,1);
+ }
+ ENDHLSL
+ }
+ UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+ }
+}
