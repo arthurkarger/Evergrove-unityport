@@ -305,7 +305,7 @@ namespace Evergrove {
    var q=RootsPanel();UiScrim();UiPanel(q);int found=0;foreach(int n in discoveries)if(n>0)found++;
    UiLabel(new Rect(q.x+18,q.y+8,q.width-85,38),"Enciclopédia  •  "+found+"/12",uiHeading);UiClose(new Vector2(q.xMax-34,q.y+29));
    for(int i=0;i<2;i++){var r=new Rect(q.x+18+i*(q.width-36)/2,q.y+45,(q.width-42)/2,35);UiTile(r,journalBugs==(i==1));UiLabel(r,i==0?"Peixes":"Insetos",uiRun);}
-   for(int i=0;i<6;i++){int id=i+(journalBugs?6:0);float w=(q.width-48)/2;var r=new Rect(q.x+18+(i%2)*(w+12),q.y+92+(i/2)*91,w,81);UiTile(r);GatherIcon(journalBugs?"bug":"fish",new Vector2(r.x+31,r.center.y),37);
+   for(int i=0;i<6;i++){int id=i+(journalBugs?6:0);float w=(q.width-48)/2;var r=new Rect(q.x+18+(i%2)*(w+12),q.y+92+(i/2)*91,w,81);UiTile(r);GatherIcon(discoveries[id]>0?itemIcons[12+id]:(journalBugs?"bug":"fish"),new Vector2(r.x+31,r.center.y),37);
     UiLabel(new Rect(r.x+58,r.y+8,r.width-60,28),discoveries[id]>0?itemNames[12+id]:"???",uiLabel);UiLabel(new Rect(r.x+58,r.y+37,r.width-60,28),discoveries[id]>0?rarity[id]+" • "+discoveries[id]:"Não descoberto",uiSecondary);
    }
   }
