@@ -33,7 +33,10 @@ Shader "Evergrove/Water" {
  half4 frag(V i):SV_Target{
   float2 p=i.world.xz;float rain=_EvergroveWeather.x,wind=_EvergroveWeather.y;
   float t=_Time.y*(1+wind*.65);
-  float bank=(SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,p/(2*_MapExtent)+.5).r-.5)*16;
+  // Extend the signed distance beyond the finite shoreline texture.
+  float2 bankPoint=clamp(p,-_MapExtent,_MapExtent);
+  float bank=(SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,bankPoint/(2*_MapExtent)+.5).r-.5)*16;
+  bank-=length(p-bankPoint);
   clip(.045-bank);
   float depth=max(0,-bank);
   float2 flow=float2(t*.16,-t*.11);
@@ -93,6 +96,10 @@ Shader "Evergrove/Water" {
   float alpha=lerp(.57,.87,smoothstep(.0,3.5,depth));
   alpha=max(alpha,fishMask*.96);
   alpha=max(alpha,foam*.85);
+  // Hide the finite seabed beneath opaque offshore water before its edge.
+  float edge=max(abs(p.x),abs(p.y));
+  float offshore=smoothstep(_MapExtent-4.0,_MapExtent-.5,edge);
+  alpha=lerp(alpha,1,max(offshore,smoothstep(3.5,6.0,depth)));
   return half4(c,alpha);
  }
  ENDHLSL
