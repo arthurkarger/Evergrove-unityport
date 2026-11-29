@@ -15,25 +15,40 @@ namespace Evergrove {
   static Color C(string s){ColorUtility.TryParseHtmlString("#"+s,out var c);return c;}
   Material Copy(string asset){var original=Resources.Load<Material>(asset);if(original==null)throw new InvalidOperationException("Missing "+asset);var m=new Material(original);owned.Add(m);return m;}
   static float Smooth(float a,float b,float x){return Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));}
-  static float Coast(float x,float z){float a=Mathf.Atan2(z/34,x/43);float r=Mathf.Sqrt(x*x/(43*43)+z*z/(34*34));return (1-r)*34+1.65f*Mathf.Sin(3*a+.8f)+.9f*Mathf.Cos(7*a)+.38f*Mathf.Sin(11*a+.5f);}
-  static float RiverX(float z)=>11+3.4f*Mathf.Sin((z+8)*.14f);
-  static float Inland(float x,float z){float lake=(Mathf.Sqrt(Mathf.Pow((x-11)/6.8f,2)+Mathf.Pow((z-5)/6.2f,2))-1)*6;float rz=Mathf.Min(z,5);float river=Mathf.Sqrt(Mathf.Pow(x-RiverX(rz),2)+Mathf.Pow(Mathf.Max(0,z-5),2))-(1.55f+.25f*Mathf.Sin(z*.23f));float k=1.4f,h=Mathf.Max(k-Mathf.Abs(lake-river),0)/k;return Mathf.Min(lake,river)-h*h*k*.25f;}
+  static int worldMap; // 0: legacy, 1–4: uninhabited island templates.
+  static float Coast(float x,float z){if(worldMap>0){float rx=worldMap==2?40:worldMap==3?45:43,rz=worldMap==1?35:worldMap==4?36:33;float a0=Mathf.Atan2(z/rz,x/rx);float d0=(1-Mathf.Sqrt(x*x/(rx*rx)+z*z/(rz*rz)))*rz;return d0+2.3f*Mathf.Sin(3*a0+worldMap*1.7f)+1.3f*Mathf.Cos(5*a0-worldMap*.8f)+.55f*Mathf.Sin(9*a0+worldMap);}float a=Mathf.Atan2(z/34,x/43);float r=Mathf.Sqrt(x*x/(43*43)+z*z/(34*34));return (1-r)*34+1.65f*Mathf.Sin(3*a+.8f)+.9f*Mathf.Cos(7*a)+.38f*Mathf.Sin(11*a+.5f);}
+  static float LakeX()=>worldMap==1?13:worldMap==2?11:worldMap==3?23:worldMap==4?15:11;
+  static float LakeZ()=>worldMap==1?9:worldMap==2?9:worldMap==3?12:worldMap==4?4:5;
+  static float LakeRX()=>worldMap==1?5.8f:worldMap==2?10.5f:worldMap==3?4.8f:worldMap==4?6.5f:6.8f;
+  static float LakeRZ()=>worldMap==1?5.2f:worldMap==2?9.2f:worldMap==3?4.6f:worldMap==4?5.4f:6.2f;
+  static float RiverX(float z)=>worldMap==0?11+3.4f*Mathf.Sin((z+8)*.14f):LakeX()+(worldMap==2?5.5f:worldMap==3?2.5f:3.8f)*Mathf.Sin((z-LakeZ())*.13f);
+  static float NewInland(float x,float z){
+   float lx=LakeX(),lz=LakeZ(),rx=LakeRX(),rz=LakeRZ();
+   float lake=(Mathf.Sqrt(Mathf.Pow((x-lx)/rx,2)+Mathf.Pow((z-lz)/rz,2))-1)*Mathf.Min(rx,rz);
+   float rZ=Mathf.Min(z,lz);float width=worldMap==2?2.4f:worldMap==3?1.35f:1.75f;
+   float river=Mathf.Sqrt(Mathf.Pow(x-RiverX(rZ),2)+Mathf.Pow(Mathf.Max(0,z-lz),2))-(width+.2f*Mathf.Sin(z*.25f));
+   float k=1.4f,h=Mathf.Max(k-Mathf.Abs(lake-river),0)/k;float water=Mathf.Min(lake,river)-h*h*k*.25f;
+   if(worldMap==2){float pond=(Mathf.Sqrt(Mathf.Pow((x+19)/5.5f,2)+Mathf.Pow((z-14)/4.1f,2))-1)*4.1f;water=Mathf.Min(water,pond);}
+   return water;
+  }
+  static float Inland(float x,float z){if(worldMap>0)return NewInland(x,z);float lake=(Mathf.Sqrt(Mathf.Pow((x-11)/6.8f,2)+Mathf.Pow((z-5)/6.2f,2))-1)*6;float rz=Mathf.Min(z,5);float river=Mathf.Sqrt(Mathf.Pow(x-RiverX(rz),2)+Mathf.Pow(Mathf.Max(0,z-5),2))-(1.55f+.25f*Mathf.Sin(z*.23f));float k=1.4f,h=Mathf.Max(k-Mathf.Abs(lake-river),0)/k;return Mathf.Min(lake,river)-h*h*k*.25f;}
   static float Bank(float x,float z)=>Mathf.Min(Coast(x,z),Inland(x,z));
   static float Hill(float x,float z){float g=Mathf.Exp(-((x+22)*(x+22)+(z-10)*(z-10))/160)*3.1f;float h=Mathf.Exp(-((x-22)*(x-22)+(z-18)*(z-18))/130)*2.5f;float meadow=1.05f*Mathf.Exp(-((x+4)*(x+4)+(z+20)*(z+20))/95);
    float north=1.25f*Mathf.Exp(-((x+9)*(x+9)+(z-22)*(z-22))/85);
-   return g+h+meadow+north;}
+   float total=g+h+meadow+north;if(worldMap==3)return total*.16f;if(worldMap==4)return total*1.48f;if(worldMap==2)return total*.55f;if(worldMap==1)return total*.85f;return total;}
   static float Ground(float x,float z){float d=Bank(x,z);if(d<0)return Mathf.Max(-1.4f,d*.48f);float trail=Smooth(.7f,2.9f,PathDistance(x,z));
    float rolls=(Mathf.PerlinNoise(x*.095f+40,z*.095f+70)-.45f)*.70f;
    float detail=.17f*Mathf.PerlinNoise(x*.31f+50,z*.31f+50);
    float hill=Hill(x,z);float village=Smooth(7,17,Vector2.Distance(new Vector2(x,z),new Vector2(-6,3)));
    return .10f+Smooth(0,3.2f,d)*(.70f+hill*Mathf.Lerp(.40f,1,village)+(rolls+detail)*trail*Mathf.Lerp(.20f,1,village));}
-  static float PathDistance(float x,float z){
+  static float PathDistance(float x,float z){if(worldMap>0)return 100f;
    float zz=Mathf.Clamp(z,-19,16),xx=Mathf.Clamp(x,-22,7);
    return Mathf.Min(Vector2.Distance(new Vector2(x,z),new Vector2(-3+.75f*Mathf.Sin((zz+1)*.17f),zz)),Vector2.Distance(new Vector2(x,z),new Vector2(xx,2+.65f*Mathf.Sin((xx+3)*.23f))));
   }
   static bool Path(float x,float z)=>PathDistance(x,z)<1.24f;
   static Color TerrainColor(float x,float z){float d=Bank(x,z);float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=Color.Lerp(C("5d9143"),C("96bb62"),noise);float mix=Smooth(.8f,2.45f,d);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
   void Start(){
+   int resumeSlot=pendingMapSlot;worldMap=resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
@@ -42,7 +57,8 @@ namespace Evergrove {
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
    InitLivingWorld();InitGathering();InitWildlife();InitTitle();
-   Debug.Log("Evergrove 0.5.4: UI Overhaul");
+   if(resumeSlot>=0)EnterWorld(resumeSlot);
+   Debug.Log("Evergrove: island template "+worldMap);
   }
   void Lighting(){
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
@@ -130,8 +146,9 @@ namespace Evergrove {
   }
   bool Free(Vector2 p,float radius){if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
   void Populate(){
-   var rng=new System.Random(731);
+   var rng=new System.Random(731+worldMap*173);
    void Add(string id,float x,float z,float h,float angle){var p=new Vector2(x,z);if(Model(id,p,h,angle))occupied.Add(p);}
+   if(worldMap==0){
    Add("house_628693",-9,5,3.7f,180);Add("house_b76349",-13,-2,3.5f,0);Add("house_577453",1,8,3.6f,180);
    Add("bench",-5,4,.75f,180);Add("bench",-1,-4,.75f,90);
    // Accent gardens by the houses, avoiding the walkable path.
@@ -139,10 +156,13 @@ namespace Evergrove {
     if(Bank(p.x,p.y)>3&&PathDistance(p.x,p.y)>1.45f&&ArtPrefab("shrub")!=null)Model("shrub",p,.65f,rng.Next(360));
     for(int j=0;j<3;j++){var q=p+new Vector2(j*.26f-.26f,-.55f);if(Bank(q.x,q.y)>3&&PathDistance(q.x,q.y)>1.4f)Model("wildflowers",q,.31f,rng.Next(360));}
    }
-   for(int i=0;i<410;i++){
+   }
+   int treeAttempts=worldMap==1?550:worldMap==3?200:worldMap==4?300:410;
+   float spacing=worldMap==1?2.55f:worldMap==3?4.1f:3.1f;
+   for(int i=0;i<treeAttempts;i++){
     float x=(float)(rng.NextDouble()*76-38),z=(float)(rng.NextDouble()*60-30);var p=new Vector2(x,z);
     float density=Mathf.PerlinNoise(x*.065f+12,z*.065f+9);
-    if(p.magnitude<5.8f||!Free(p,3.1f)||rng.NextDouble()>density+.19f)continue;
+    if(p.magnitude<(worldMap==3?10f:5.8f)||!Free(p,spacing)||rng.NextDouble()>density+.19f)continue;
     Add(z>12&&x<0?"pine":i%5==0?"fruit_tree":i%3==0&&ArtPrefab("tree_alt")!=null?"tree_alt":"tree",x,z,2.6f+(float)rng.NextDouble()*1.3f,rng.Next(0,360));
    }
    // Small flower groups along the village trails and in clearings, rather than evenly scattered single plants.
@@ -167,7 +187,7 @@ namespace Evergrove {
   void Grass(){
    // Chunked single-material geometry: no per-blade game objects, no per-frame CPU wind.
    var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",Color.white);m.SetFloat("_GrassMode",1);m.SetFloat("_Wind",.065f);
-   var rng=new System.Random(1801);
+   var rng=new System.Random(1801+worldMap*173);
    for(int cz=-4;cz<4;cz++)for(int cx=-5;cx<5;cx++){
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
     for(int j=0;j<112;j++){
