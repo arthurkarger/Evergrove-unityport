@@ -8,6 +8,9 @@ on:
       - .github/workflows/blender-wildlife-040.yml
 permissions:
   contents: write
+concurrency:
+  group: blender-wildlife-040
+  cancel-in-progress: true
 jobs:
   generate:
     runs-on: ubuntu-24.04
@@ -16,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -y blender
       - run: blender -b -t 2 --python-exit-code 1 --python tools/blender_wildlife_040.py
-      - run: test "$(find Assets/Resources/Wildlife040 -name '*.fbx' | wc -l)" -eq 9
+      - run: test "$(find Assets/Resources/Wildlife040 -name '*.fbx' | wc -l)" -eq 15
       - name: Publish models
         if: github.ref == 'refs/heads/main'
         run: |

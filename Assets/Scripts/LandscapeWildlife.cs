@@ -11,7 +11,10 @@ namespace Evergrove {
   readonly string[] wildlifeColors={"e9c563","63b8e4","74c6b8","70513c","cf5540","e6b348"};
   readonly List<WildBug> insects=new List<WildBug>();
   sealed class WildBug { public Transform root,left,right;public Vector3 home;public int kind;public float phase; }
-  Transform rodModel,netModel,bobber,fishShadow;
+  Transform rodModel,netModel,bobber,fishShadow,catchDisplay;
+  float catchTime;
+  readonly string[] fishModels={"fish_lambari","fish_carpa","fish_perca","fish_truta","fish_sardinha","fish_atum"};
+  readonly string[] fishColors={"a4b5af","e9c563","74c6b8","70513c","a4b5af","63b8e4"};
   LineRenderer fishLine;
   Vector3 castPoint;
   bool wildPage,journalOpen,journalBugs;
@@ -78,7 +81,21 @@ namespace Evergrove {
   bool CatchWild(int id){
    if(!AddItem(12+id,1)){NotifyGather("Mochila cheia");return false;}
    bool first=discoveries[id]==0;discoveries[id]++;PlayGather(pickupClip);
-   NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]);SaveRoots();return true;
+   NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]);ShowWildCatch(id);SaveRoots();return true;
+  }
+  void ShowWildCatch(int id){
+   if(catchDisplay!=null)Destroy(catchDisplay.gameObject);
+   catchDisplay=Pivot("New catch",landscape,player.position+Vector3.up*1.65f);
+   if(id<6){
+    if(!ImportedWild(fishModels[id],catchDisplay)){
+     GatherPrimitive(PrimitiveType.Sphere,catchDisplay,Vector3.zero,new Vector3(.5f,.20f,.16f),Quaternion.identity,fishColors[id]);
+     GatherPrimitive(PrimitiveType.Cube,catchDisplay,new Vector3(-.28f,0,0),new Vector3(.18f,.18f,.035f),Quaternion.Euler(0,0,45),fishColors[id]);
+    }
+   }else if(!ImportedWild(wildlifeModels[id-6],catchDisplay)){
+    GatherPrimitive(PrimitiveType.Sphere,catchDisplay,Vector3.zero,new Vector3(.18f,.12f,.23f),Quaternion.identity,wildlifeColors[id-6]);
+    if(id!=9&&id!=10)for(int i=-1;i<=1;i+=2)GatherPrimitive(PrimitiveType.Sphere,catchDisplay,new Vector3(i*.15f,0,0),new Vector3(.25f,.04f,.20f),Quaternion.identity,wildlifeColors[id-6]);
+   }
+   catchTime=2.1f;
   }
   int BugKind(bool water){float r=UnityEngine.Random.value;if(water)return r<.86f?2:5;return r<.42f?0:r<.63f?1:r<.83f?4:3;}
   void SpawnWildBug(){
@@ -98,6 +115,7 @@ namespace Evergrove {
    }
   }
   void UpdateWildlife(float dt){
+   if(catchDisplay!=null){catchTime-=dt;if(catchTime<=0){Destroy(catchDisplay.gameObject);catchDisplay=null;}else{catchDisplay.position=player.position+Vector3.up*(1.65f+.08f*Mathf.Sin(Time.time*5));catchDisplay.Rotate(Vector3.up,dt*95,Space.World);}}
    if(inventoryOpen||craftOpen||journalOpen){CancelFishing();}
    if(fishingState>0){
     fishTimer-=dt;

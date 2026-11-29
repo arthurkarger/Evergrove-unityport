@@ -42,4 +42,15 @@ for name,color,ground in [('butterfly_yellow',1,False),('butterfly_blue',2,False
             for j in [-1,1]:
                 o=ell((s*.12,j*.045,.035),(.15,.09 if 'butterfly' in name else .045,.016),color);o.rotation_euler[1]=s*.17
     export(name)
+# Six fish silhouettes, all low-poly with individual proportions and color accents.
+for name,color,length,depth in [('fish_lambari',9,.40,.12),('fish_carpa',1,.54,.22),('fish_perca',3,.48,.22),('fish_truta',4,.56,.16),('fish_sardinha',9,.43,.12),('fish_atum',2,.69,.24)]:
+    reset()
+    ell((0,0,0),(length*.5,depth*.36,depth*.5),color)
+    ell((length*.12,0,-depth*.12),(length*.32,depth*.31,depth*.30),7)
+    for side in [-1,1]:
+        ell((length*.31,side*depth*.31,depth*.1),(.024,.019,.024),8)
+    for sign in [-1,1]:
+        o=ell((-length*.53,0,sign*depth*.27),(length*.21,.023,depth*.25),color);o.rotation_euler[1]=sign*.45
+    ell((-length*.10,0,depth*.42),(length*.19,.024,depth*.22),color)
+    export(name)
 print('Wildlife models generated')
