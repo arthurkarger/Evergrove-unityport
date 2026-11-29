@@ -436,10 +436,10 @@ namespace Evergrove {
      if(Bank(x+1,z)>1.1f){indices.Add(verts.Count);verts.Add(GridPoint(x-.5f,z-.5f));indices.Add(verts.Count);verts.Add(GridPoint(x+.5f,z-.5f));}
      if(Bank(x,z+1)>1.1f){indices.Add(verts.Count);verts.Add(GridPoint(x-.5f,z-.5f));indices.Add(verts.Count);verts.Add(GridPoint(x-.5f,z+.5f));}
     }
-    buildGridMesh.Clear();buildGridMesh.SetVertices(verts);buildGridMesh.SetIndices(indices,MeshTopology.Lines,0);buildGridMesh.RecalculateBounds();
+    buildGridMesh.Clear();buildGridMesh.SetVertices(verts);var normals=new Vector3[verts.Count];for(int i=0;i<normals.Length;i++)normals[i]=Vector3.up;buildGridMesh.normals=normals;buildGridMesh.SetIndices(indices,MeshTopology.Lines,0);buildGridMesh.RecalculateBounds();
    }
    buildPreview.SetActive(buildSelected>=0&&ItemCount(buildSelected)>0);
-   if(buildSelected<0){if(buildGhost!=null)buildGhost.SetActive(false);return;}
+   if(buildSelected<0||ItemCount(buildSelected)<=0){if(buildGhost!=null)buildGhost.SetActive(false);return;}
    RefreshBuildGhost();
    float hx=buildSelected==11&&buildRotation%2==0 ? .55f : .5f,hz=buildSelected==11&&buildRotation%2!=0 ? .55f : .5f;
    float x0=buildCell.x-hx,z0=buildCell.y-hz,x1=buildCell.x+hx,z1=buildCell.y+hz;
@@ -449,7 +449,7 @@ namespace Evergrove {
    strip(x0,z0,x1,z0+.065f);strip(x0,z1-.065f,x1,z1);strip(x0,z0,x0+.065f,z1);strip(x1-.065f,z0,x1,z1);
    float cx=buildCell.x,cz=buildCell.y;strip(cx-.12f,cz-.12f,cx+.12f,cz+.12f);
    if(buildRotation%2==0)strip(cx-.025f,cz+.1f,cx+.025f,cz+.41f);else strip(cx+.1f,cz-.025f,cx+.41f,cz+.025f);
-   buildPreviewMesh.Clear();buildPreviewMesh.SetVertices(v);buildPreviewMesh.SetTriangles(tri,0);buildPreviewMesh.RecalculateBounds();buildPreview.GetComponent<MeshRenderer>().sharedMaterial=BuildCanPlace()?buildValidMaterial:buildInvalidMaterial;
+   buildPreviewMesh.Clear();buildPreviewMesh.SetVertices(v);buildPreviewMesh.SetTriangles(tri,0);buildPreviewMesh.RecalculateNormals();buildPreviewMesh.RecalculateBounds();buildPreview.GetComponent<MeshRenderer>().sharedMaterial=BuildCanPlace()?buildValidMaterial:buildInvalidMaterial;
   }
   void RefreshBuildGhost(){
    if(buildGhost==null||buildGhostId!=buildSelected){
@@ -493,7 +493,7 @@ namespace Evergrove {
    RefreshBuildVisuals();
   }
   Rect BuildDock(){
-   var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(720,safe.width/k-252);w=Mathf.Max(350,w);
+   var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(720,safe.width/k-288);w=Mathf.Max(260,w);
    return new Rect(safe.center.x/k-w/2,(Screen.height-safe.yMin)/k-180,w,156);
   }
   Rect BuildTab(Rect p,int i){float w=(p.width-20)/5;return new Rect(p.x+10+i*w,p.y+8,w-4,42);}
@@ -524,7 +524,7 @@ namespace Evergrove {
     RefreshBuildVisuals();
    }
    if(phase==TouchPhase.Ended){
-    if(!buildDragged&&buildGesture==1){var list=BuildList();for(int i=0;i<list.Count;i++)if(BuildSlot(p,i).Contains(point)&&strip.Contains(point)){buildSelected=list[i];buildRotation=0;break;}}
+    if(!buildDragged&&buildGesture==1){var list=BuildList();for(int i=0;i<list.Count;i++){var slot=BuildSlot(p,i);if(slot.x>=strip.x-.1f&&slot.xMax<=strip.xMax+.1f&&slot.Contains(point)&&strip.Contains(point)){buildSelected=list[i];buildRotation=0;break;}}}
     if(!buildDragged&&buildGesture==2){
      Ray ray=cam.ScreenPointToRay(screen);float lo=0,hi=80;
      for(int i=0;i<18;i++){float mid=(lo+hi)*.5f;var q=ray.GetPoint(mid);if(q.y>Ground(q.x,q.z))lo=mid;else hi=mid;}
