@@ -59,6 +59,9 @@ def rock(seed, loc, size, iron=False):
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active=obj
+    if hasattr(mesh, "use_auto_smooth"):
+        mesh.use_auto_smooth = True
+        mesh.auto_smooth_angle = math.pi
     bevel=obj.modifiers.new("Soft eroded edges","BEVEL")
     bevel.width=min(w,d,h)*.035
     bevel.segments=2
