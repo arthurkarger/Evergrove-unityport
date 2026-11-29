@@ -86,10 +86,19 @@ namespace Evergrove {
    return true;
   }
   void CancelBagDrag(){dragFinger=-999;dragSlot=-1;dragMoved=false;}
+  Texture2D bagRound;
+  void BagRound(Rect r,Color tint){
+   if(bagRound==null){
+    bagRound=new Texture2D(32,32,TextureFormat.RGBA32,false);bagRound.filterMode=FilterMode.Bilinear;bagRound.wrapMode=TextureWrapMode.Clamp;
+    var pixels=new Color32[1024];for(int y=0;y<32;y++)for(int x=0;x<32;x++){float dx=Mathf.Max(0,Mathf.Abs(x-15.5f)-10),dy=Mathf.Max(0,Mathf.Abs(y-15.5f)-10);pixels[y*32+x]=new Color(1,1,1,Mathf.Clamp01(6-Mathf.Sqrt(dx*dx+dy*dy)));}
+    bagRound.SetPixels32(pixels);bagRound.Apply(false,true);owned.Add(bagRound);
+   }
+   var old=GUI.color;GUI.color=tint;GUI.DrawTexture(r,bagRound);GUI.color=old;
+  }
   void DrawBagSlot(Rect r,int i,bool floating=false){
    int id=bagIds[i];bool active=i==BagSize+activeQuick&&activeQuick>=0;
-   FillRect(r,active?C("f1dfae"):C("395747"));
-   if(active)FillRect(new Rect(r.x+2,r.y+2,r.width-4,r.height-4),C("587963"));
+   BagRound(r,active?C("f1dfae"):C("395747"));
+   if(active)BagRound(new Rect(r.x+2,r.y+2,r.width-4,r.height-4),C("587963"));
    if(id<0||!floating&&dragMoved&&dragSlot==i)return;
    GatherIcon(BagIcon(id),r.center,Mathf.Min(r.width,r.height)*.64f);
    if(id<ToolBase)GUI.Label(new Rect(r.xMax-30,r.yMax-22,28,20),bagAmounts[i].ToString(),uiRun);
@@ -98,7 +107,7 @@ namespace Evergrove {
    var p=BagPanel();var safe=Screen.safeArea;float k=UiScale;
    FillRect(new Rect(safe.xMin/k,(Screen.height-safe.yMax)/k,safe.width/k,safe.height/k),new Color(0,0,0,.46f));
    int used=0;for(int i=0;i<BagSize;i++)if(bagIds[i]>=0)used++;
-   FillRect(p,C("203b30"));GUI.Label(new Rect(p.x+20,p.y+8,p.width-65,34),"MOCHILA  •  "+used+"/"+BagSize,uiLabel);
+   BagRound(p,C("203b30"));GUI.Label(new Rect(p.x+20,p.y+8,p.width-65,34),"MOCHILA  •  "+used+"/"+BagSize,uiLabel);
    GatherIcon("close",new Vector2(p.xMax-31,p.y+27),28);
    for(int i=0;i<TotalSlots;i++)DrawBagSlot(BagCell(p,i),i);
    var quick=BagCell(p,BagSize);
@@ -113,7 +122,7 @@ namespace Evergrove {
    if(!AddItem(drop.kind,1)){NotifyGather("Mochila cheia");return true;}
    Destroy(drop.root.gameObject);gatherDrops.Remove(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
   }
-  Vector2 PickupCenter()=>GatherActionCenter()+new Vector2(0,105*UiScale);
+  Vector2 PickupCenter()=>GatherActionCenter()+new Vector2(0,205*UiScale);
   bool ToolActionVisible()=>pendingBench||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell());
   void PickupHUD(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return;
