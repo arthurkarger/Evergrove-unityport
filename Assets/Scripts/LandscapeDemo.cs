@@ -69,7 +69,24 @@ namespace Evergrove {
   void Terrain(){var verts=new Vector3[(N+1)*(N+1)];var colors=new Color[verts.Length];var indices=new int[N*N*6];int k=0;
    for(int z=0;z<=N;z++)for(int x=0;x<=N;x++){float a=-Extent+2*Extent*x/N,b=-Extent+2*Extent*z/N;int i=z*(N+1)+x;verts[i]=new Vector3(a,Ground(a,b),b);colors[i]=TerrainColor(a,b);}
    for(int z=0;z<N;z++)for(int x=0;x<N;x++){int i=z*(N+1)+x,j=i+N+1;indices[k++]=i;indices[k++]=j;indices[k++]=i+1;indices[k++]=i+1;indices[k++]=j;indices[k++]=j+1;}
-   var mesh=new Mesh{name="Island height field",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=verts;mesh.colors=colors;mesh.triangles=indices;mesh.RecalculateNormals();mesh.RecalculateBounds();var m=Copy("LandscapeTerrain");var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);MeshObject("Island terrain",mesh,m);
+   // Calculate normals on the original grid before partitioning. Copy them
+   // verbatim to preserve seamless lighting across chunk borders.
+   var source=new Mesh{name="Terrain normal source",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+   source.vertices=verts;source.colors=colors;source.triangles=indices;source.RecalculateNormals();
+   var normals=source.normals;Destroy(source);
+   var m=Copy("LandscapeTerrain");var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);
+   const int chunk=40;
+   for(int z0=0;z0<N;z0+=chunk)for(int x0=0;x0<N;x0+=chunk){
+    int w=Mathf.Min(chunk,N-x0),h=Mathf.Min(chunk,N-z0),stride=w+1;
+    var cv=new Vector3[stride*(h+1)];var cn=new Vector3[cv.Length];var cc=new Color[cv.Length];var ci=new int[w*h*6];
+    for(int z=0;z<=h;z++)for(int x=0;x<=w;x++){
+     int src=(z0+z)*(N+1)+x0+x,dst=z*stride+x;cv[dst]=verts[src];cn[dst]=normals[src];cc[dst]=colors[src];
+    }
+    int n=0;for(int z=0;z<h;z++)for(int x=0;x<w;x++){int i=z*stride+x,j=i+stride;ci[n++]=i;ci[n++]=j;ci[n++]=i+1;ci[n++]=i+1;ci[n++]=j;ci[n++]=j+1;}
+    var sector=new Mesh{name="Terrain render sector "+x0+","+z0};sector.vertices=cv;sector.normals=cn;sector.colors=cc;sector.triangles=ci;sector.RecalculateBounds();
+    // Unity independently culls sectors in camera and shadow passes.
+    MeshObject("Island terrain sector",sector,m);
+   }
   }
   Texture2D BankMap(){
    const int size=768;

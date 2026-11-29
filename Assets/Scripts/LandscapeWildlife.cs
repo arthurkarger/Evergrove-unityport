@@ -10,7 +10,7 @@ namespace Evergrove {
   readonly string[] wildlifeModels={"butterfly_yellow","butterfly_blue","dragonfly","beetle","ladybug","dragonfly_gold"};
   readonly string[] wildlifeColors={"e9c563","63b8e4","74c6b8","70513c","cf5540","e6b348"};
   readonly List<WildBug> insects=new List<WildBug>();
-  sealed class WildBug { public Transform root,left,right;public Vector3 home;public int kind;public float phase; }
+  sealed class WildBug { public Transform root,left,right;public Vector3 home;public int kind;public float phase,simulationDebt; }
   Transform rodModel,netModel,bobber,catchDisplay;
   float catchTime;
   readonly string[] fishModels={"fish_lambari","fish_carpa","fish_perca","fish_truta","fish_sardinha","fish_atum"};
@@ -334,7 +334,11 @@ namespace Evergrove {
    }
    spawnTimer-=dt;if(spawnTimer<=0){spawnTimer=BugInterval*UnityEngine.Random.Range(.85f,1.35f);if(insects.Count<BugLimit)SpawnWildBug();}
    for(int i=insects.Count-1;i>=0;i--){var b=insects[i];if(GatherDistance(b.home,player.position)>24){Destroy(b.root.gameObject);insects.RemoveAt(i);continue;}
-    float t=Time.time+b.phase;bool ground=b.kind==3||b.kind==4;float radius=ground?.65f:1.1f;
+    b.simulationDebt+=dt;
+     bool detailed=NeedsFullSimulation(b.home,4f);
+     if(!detailed&&b.simulationDebt<.20f)continue;
+     b.simulationDebt=0;
+     float t=Time.time+b.phase;bool ground=b.kind==3||b.kind==4;float radius=ground?.65f:1.1f;
     Vector3 p=b.home+new Vector3(Mathf.Sin(t*.8f)*radius,0,Mathf.Cos(t*.65f)*radius);p.y=Ground(p.x,p.z)+(ground?.15f:.85f+.25f*Mathf.Sin(t*2));
     if(Bank(p.x,p.z)<1.05f)p=b.home;
     Vector3 dir=p-b.root.position;dir.y=0;if(dir.sqrMagnitude>.00001f)b.root.rotation=Quaternion.LookRotation(dir);

@@ -19,7 +19,7 @@ namespace Evergrove {
   sealed class NpcActor {
    public NpcSave data; public Transform root,visual,leftLeg,rightLeg,leftArm,rightArm;
    public bool moving; public Vector3 destination; public float speed,gait;
-   public float routineTimer;
+   public float routineTimer,simulationDebt;
    public string activity;
   }
   readonly Dictionary<string,NpcActor> npcActors=new Dictionary<string,NpcActor>(StringComparer.Ordinal);
@@ -117,18 +117,24 @@ namespace Evergrove {
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
     if(IsLivingResident(a.data.id)&&npcDialogue!=a)TickResidentRoutine(a,dt);
+     bool detailed=NeedsFullSimulation(a.root.position,7f)||npcDialogue==a;
+     a.simulationDebt+=dt;
+     if(!detailed&&a.simulationDebt<.12f)continue;
+     float stepTime=a.simulationDebt;a.simulationDebt=0;
     var p=a.root.position;var delta=a.destination-p;delta.y=0;bool walking=false;
     if(a.moving&&npcDialogue!=a){
      if(delta.sqrMagnitude<.0025f)a.moving=false;
      else{
-      var step=Vector3.ClampMagnitude(delta,a.speed*dt);var next=p+step;
-      if(NpcValidPoint(next,a,true)&&(!IsLivingResident(a.data.id)||ResidentPlotClear(next))){
+      var step=Vector3.ClampMagnitude(delta,a.speed*stepTime);var next=p+step;
+      int checks=Mathf.Max(1,Mathf.CeilToInt(step.magnitude/.15f));bool clear=true;
+       for(int j=1;j<=checks;j++){var q=Vector3.Lerp(p,next,(float)j/checks);if(!NpcValidPoint(q,a,true)||(IsLivingResident(a.data.id)&&!ResidentPlotClear(q))){clear=false;break;}}
+       if(clear){
        next.y=Ground(next.x,next.z)+.025f;a.root.position=next;
-       a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(delta),1-Mathf.Exp(-dt*12));walking=true;
+       a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(delta),1-Mathf.Exp(-stepTime*12));walking=true;
       }else a.moving=false; // caller may supply a new route; no autonomous pathfinding or schedule.
      }
     }
-    a.gait+=dt*(walking?9:2);float swing=walking?Mathf.Sin(a.gait)*30:0;
+    a.gait+=stepTime*(walking?9:2);if(!detailed)continue;float swing=walking?Mathf.Sin(a.gait)*30:0;
     a.leftLeg.localRotation=Quaternion.Euler(swing,0,0);a.rightLeg.localRotation=Quaternion.Euler(-swing,0,0);
     a.leftArm.localRotation=Quaternion.Euler(-swing*.75f,0,0);a.rightArm.localRotation=Quaternion.Euler(swing*.75f,0,0);
     a.visual.localPosition=Vector3.up*(walking?Mathf.Abs(Mathf.Sin(a.gait))*.035f:Mathf.Sin(a.gait)*.012f);
