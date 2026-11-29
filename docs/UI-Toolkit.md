@@ -1,5 +1,5 @@
-# Evergrove 0.5.3 — UI Toolkit migration
-Design source: https://www.figma.com/design/Yem6Tyqba7eNjjoK3Dbnmg
-The existing inventory Figma uses dark green #203b30, slot #395747, selected #587963, gold #f1dfae and cream #f5eddb. The migration keeps these and the classic title colors. The Figma Starter MCP rate limit prevented new design edits in this session.
-Runtime: UIDocument + PanelSettings + UXML surface + USS; persistent pooled VisualElements, Labels and Images. The existing C# geometry and touch controller remain the source of hit areas and multi-touch/drag behavior; this is not a conversion to native Button events or automatic Figma-to-Unity sync. UI visuals are rebuilt from existing state without destroying the entire tree each frame. No IMGUI rendering remains in the migrated scripts.
-Validation on device still required: title and all 3 slots; settings; joystick plus run plus tool; inventory drag/swap/merge; crafting; weather; journal; fishing; safe areas; visual comparison to Figma; performance. No Unity editor or Android build was run during this change.
+# Evergrove 0.5.4 — UI Overhaul
+Figma source: https://www.figma.com/design/Yem6Tyqba7eNjjoK3Dbnmg (existing inventory and contextual pickup design).
+Preserves the established dark green palette, gold selection and cream text; adds shared panel, tile, scrim, control and type hierarchy primitives. Existing icon atlas and pooled UI Toolkit elements are reused; no new rendering dependency.
+Updated title, world slots, options, resource HUD, quick access, joystick, contextual actions, inventory, crafting, journal, fishing, and weather. Modal panels now draw after gameplay controls with a dimmed backdrop. Existing touch rectangles and save formats remain unchanged.
+Validation pending in Unity: compile, Android landscape safe areas, all modal screens, inventory swap/merge, simultaneous movement/run/action, fishing, weather, and device FPS. This revision is not a pixel-perfect Figma export; runtime uses the existing bundled font and icon textures.

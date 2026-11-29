@@ -203,23 +203,36 @@ namespace Evergrove {
   void GatherHUD(){
    float k=UiScale;Rect safe=Screen.safeArea;float top=(Screen.height-safe.yMax)/k;
    Vector2 center=new Vector2(safe.center.x/k,top+32);
+   UiBox(new Rect(center.x-133,top+8,266,48),new Color(.13f,.23f,.19f,.86f),14);
    for(int i=0;i<3;i++){
     var p=center+new Vector2((i-1)*86-17,0);
-    Circle(p+new Vector2(17,0),32,new Color(.14f,.24f,.20f,.74f));
-    GatherIcon(resourceIcons[i],p,32);
-    UiLabel(new Rect(p.x+20,p.y-14,36,28),gathered[i].ToString(),uiRun);
+    if(i>0)UiBox(new Rect(p.x-24,p.y-13,1,26),UiTileColor,0);
+    GatherIcon(resourceIcons[i],p,30);
+    UiLabel(new Rect(p.x+17,p.y-14,36,28),gathered[i].ToString(),uiRun);
    }
+   var first=GatherGuiPoint(GatherSlotCenter(0));
+   UiBox(new Rect(first.x-38,first.y-38,436,76),new Color(.13f,.23f,.19f,.63f),15);
    for(int i=0;i<QuickSize;i++){
     var p=GatherGuiPoint(GatherSlotCenter(i));int id=bagIds[BagSize+i];bool active=i==activeQuick;
-    Circle(p,33,active?C("f1dfae"):new Color(.84f,.90f,.76f,.46f));
-    Circle(p,29,C("395747"));if(id>=0){GatherIcon(BagIcon(id),p,38);if(id<ToolBase)UiLabel(new Rect(p.x+6,p.y+9,26,20),bagAmounts[BagSize+i].ToString(),uiRun);}
+    UiTile(new Rect(p.x-32,p.y-32,64,64),active);
+    if(id>=0){GatherIcon(BagIcon(id),p,37);if(id<ToolBase)UiLabel(new Rect(p.x+7,p.y+10,24,18),bagAmounts[BagSize+i].ToString(),uiSmall);}
    }
-   if(ToolActionVisible()){var action=GatherGuiPoint(GatherActionCenter());Circle(action,46,new Color(.14f,.24f,.20f,.74f));if(gatherTool!=GatherTool.Hand)GatherIcon(toolIcons[(int)gatherTool],action,49);else UiLabel(new Rect(action.x-44,action.y-18,88,36),pendingBench?"Posicionar":"Cultivar",uiRun);}
+   if(ToolActionVisible()){
+    var action=GatherGuiPoint(GatherActionCenter());
+    if(gatherTool!=GatherTool.Hand)UiControl(action,46,toolIcons[(int)gatherTool],45);
+    else{Circle(action,46,UiTileColor);UiLabel(new Rect(action.x-45,action.y-18,90,36),pendingBench?"Posicionar":"Cultivar",uiSmall);}
+   }
    PickupHUD();
-   var bag=GatherGuiPoint(GatherBagCenter());Circle(bag,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("bag",bag,42);
-   var craft=GatherGuiPoint(CraftCenter());Circle(craft,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("craft",craft,40);
-   if(gatherNoticeTimer>0)UiLabel(new Rect(center.x-220,top+66,440,28),gatherNotice,uiRun);
-   if(inventoryOpen){WildHUD();RootsHUD();}else{RootsHUD();WildHUD();}
+   UiControl(GatherGuiPoint(GatherBagCenter()),40,"bag",38,inventoryOpen);
+   UiControl(GatherGuiPoint(CraftCenter()),40,"craft",38,craftOpen);
+   UiControl(GatherGuiPoint(JournalCenter()),40,"journal",37,journalOpen);
+   if(gatherNoticeTimer>0&&!inventoryOpen&&!craftOpen&&!journalOpen){
+    var notice=new Rect(center.x-220,top+63,440,33);
+    UiBox(notice,new Color(.13f,.23f,.19f,.91f),12);UiLabel(notice,gatherNotice,uiRun);
+   }
+   if(inventoryOpen)BagHUD();
+   else if(craftOpen)RootsHUD();
+   else WildHUD();
   }
  }
 }

@@ -117,7 +117,9 @@ namespace Evergrove {
    float center=safe.center.x/k;
    int hour=(6+Mathf.FloorToInt(dayClock/DaySeconds*24))%24;
    int minute=Mathf.FloorToInt(dayClock/DaySeconds*1440)%60;
-   UiLabel(new Rect(center-170,top+120,340,25),weatherNames[(int)weatherKind]+"  •  "+hour.ToString("00")+":"+minute.ToString("00")+"  •  Amanhã: "+weatherNames[(int)WeatherForDay(day+1)],uiRun);
+   var r=new Rect(center-170,top+102,340,30);
+   UiBox(r,new Color(.13f,.23f,.19f,.84f),10);
+   UiLabel(r,weatherNames[(int)weatherKind]+"  •  "+hour.ToString("00")+":"+minute.ToString("00")+"  •  Amanhã: "+weatherNames[(int)WeatherForDay(day+1)],uiSmall);
   }
  }
 }

@@ -103,14 +103,15 @@ namespace Evergrove {
   }
   void InitTitleStyles(){
    if(titleLogo!=null)return;
-   titleText=new UiTextStyle(uiLabel){fontSize=20,fontStyle=FontStyle.Normal};titleText.color=C("e5e9d5");
+   titleText=new UiTextStyle(uiLabel){fontSize=18,fontStyle=FontStyle.Normal};titleText.color=C("e5e9d5");
    titleHeading=new UiTextStyle(titleText){fontSize=36,fontStyle=FontStyle.Bold};titleHeading.color=C("fff1d4");
    titleLogo=new UiTextStyle(titleHeading){fontSize=70};try{var f=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Noto Serif","Droid Serif","serif"},70);if(f!=null){titleLogo.font=f;owned.Add(f);}}catch{}
-   titleButton=new UiTextStyle(titleText){fontSize=24,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
+   titleButton=new UiTextStyle(titleText){fontSize=21,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
   }
   void TitleBtn(Rect r,string s,bool primary=false){
-   UiBox(r,primary?C("e8d6ae"):C("b5c4a5"),14);UiBox(new Rect(r.x+1,r.y+1,r.width-2,r.height-2),primary?C("fff1d4"):C("314b3d"),13);
-   titleButton.color=primary?C("263e32"):C("fff1d4");UiLabel(r,s,titleButton);
+   UiBox(new Rect(r.x,r.y+3,r.width,r.height),new Color(.03f,.08f,.06f,.28f),14);
+   UiBox(r,primary?C("f1dfae"):C("395747"),14);
+   titleButton.color=primary?C("203b30"):C("f5eddb");UiLabel(r,s,titleButton);
   }
   void DrawTitle(){
    InitTitleStyles();Rect a=TitleArea(),p=TitleContent();
@@ -119,7 +120,7 @@ namespace Evergrove {
     UiLabel(new Rect(p.x,p.y+8,p.width,28),"UM LUGAR PARA CHAMAR DE LAR",titleText);
     titleLogo.fontSize=Mathf.Clamp(Mathf.FloorToInt(p.width/6),36,70);
     UiLabel(new Rect(p.x,p.y+33,p.width+15,104),"Evergrove",titleLogo);
-    FillRect(new Rect(p.x,p.y+140,p.width,2),C("d7d6aa"));
+    UiBox(new Rect(p.x,p.y+140,72,3),UiAccentColor,2);
     UiLabel(new Rect(p.x,p.y+154,p.width,38),"Viva no seu próprio ritmo.",titleText);
     TitleBtn(TitleMainButton(p,0),"Jogar",true);TitleBtn(TitleMainButton(p,1),"Opções");
     if(!Application.isMobilePlatform)TitleBtn(TitleMainButton(p,2),"Sair");
@@ -134,14 +135,14 @@ namespace Evergrove {
    }else if(titlePage==2){
     UiLabel(new Rect(p.x,p.y,p.width,52),"Opções",titleHeading);UiLabel(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
     for(int i=0;i<4;i++)TitleBtn(OptionsQuality(p,i),qualityNames[i],titleQuality==i);
-    for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;UiLabel(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);BagRound(v,C("395747"));if(value>0)BagRound(new Rect(v.x,v.y,v.width*value,v.height),C("e8d6ae"));}
+    for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;UiLabel(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(value>0)UiBox(new Rect(v.x,v.center.y-6,v.width*value,12),UiAccentColor,6);Circle(new Vector2(v.x+value*v.width,v.center.y),10,UiAccentColor);}
     TitleBtn(TitleBack(p),"Voltar");
    }else{
     UiLabel(new Rect(p.x,p.y+30,p.width,60),"Apagar mundo "+(deleteSlot+1)+"?",titleHeading);
     UiLabel(new Rect(p.x,p.y+105,p.width,40),"Esta ação não pode ser desfeita.",titleText);
     TitleBtn(TitleMainButton(p,0),"Apagar definitivamente",true);TitleBtn(TitleMainButton(p,1),"Cancelar");
    }
-   UiLabel(new Rect(a.xMax-115,a.yMax-42,110,32),"v0.5.3",titleText);
+   UiLabel(new Rect(a.xMax-115,a.yMax-42,110,32),"v0.5.4",titleText);
    if(titleFade>0)FillRect(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(.08f,.18f,.14f,titleFade));
   }
  }

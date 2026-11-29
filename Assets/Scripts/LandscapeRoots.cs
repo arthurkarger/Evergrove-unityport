@@ -186,23 +186,20 @@ namespace Evergrove {
   }
   void FillRect(Rect r,Color c){UiBox(r,c,0);}
   void RootsHUD(){
-   var safe=Screen.safeArea;float k=UiScale,top=(Screen.height-safe.yMax)/k;
-   UiLabel(new Rect(safe.center.x/k-160,top+95,320,25),"Dia "+day+"  •  "+itemNames[3+selectedSeed],uiRun);
-   if(inventoryOpen){BagHUD();return;}
    if(!craftOpen)return;
-   var p=RootsPanel();UiBox(p,C("203b30"),18);UiLabel(new Rect(p.x+12,p.y+8,p.width-24,38),craftOpen?"CRAFTING":"MOCHILA • "+SlotsUsed()+"/24",uiRun);
-   GatherIcon("close",new Vector2(p.xMax-34,p.y+29),28);
-   if(craftOpen){
-    for(int i=0;i<10;i++){var r=RecipeCell(p,i);UiBox(r,C("395747"),9);GatherIcon(recipeIcons[i],new Vector2(r.x+29,r.center.y),34);
-     UiLabel(new Rect(r.x+53,r.y+3,r.width-55,27),recipes[i],uiLabel);
-     UiLabel(new Rect(r.x+53,r.y+29,r.width-55,26),(i<3&&rootTools[i]||i>=8&&wildTools[i-8])?"Fabricada":costs[i,0]+" T / "+costs[i,1]+" G / "+costs[i,2]+" P",uiLabel);}
-    UiBox(BenchButton(p),C("395747"),9);UiLabel(BenchButton(p),"Posicionar bancada ("+ItemCount(11)+")",uiRun);
-   }else{
-    var slots=InventorySlots();var displayed=new int[itemNames.Length];
-    for(int i=0;i<24;i++){var r=InvCell(p,i);FillRect(r,C("395747"));if(i>=slots.Count)continue;int item=slots[i];int n=Mathf.Min(99,ItemCount(item)-displayed[item]);displayed[item]+=n;
-     GatherIcon(itemIcons[item],r.center,36);UiLabel(new Rect(r.xMax-28,r.yMax-22,26,20),n.ToString(),uiRun);}
-    UiLabel(new Rect(p.x+10,p.yMax-50,p.width-20,32),inventorySelected>=0?itemNames[inventorySelected]+" × "+ItemCount(inventorySelected):"Toque em um item • sementes são selecionáveis",uiRun);
+   var p=RootsPanel();UiScrim();UiPanel(p);
+   UiLabel(new Rect(p.x+18,p.y+8,p.width-85,38),"Criação",uiHeading);
+   UiClose(new Vector2(p.xMax-34,p.y+29));
+   for(int i=0;i<10;i++){
+    var r=RecipeCell(p,i);
+    bool made=(i<3&&rootTools[i]||i>=8&&wildTools[i-8]);
+    UiTile(r,made);
+    GatherIcon(recipeIcons[i],new Vector2(r.x+29,r.center.y),34);
+    UiLabel(new Rect(r.x+53,r.y+3,r.width-61,27),recipes[i],uiLabel);
+    UiLabel(new Rect(r.x+53,r.y+29,r.width-61,23),made?"Fabricada":costs[i,0]+" T  /  "+costs[i,1]+" G  /  "+costs[i,2]+" P",uiSecondary);
    }
+   var bench=BenchButton(p);UiTile(bench,ItemCount(11)>0);
+   UiLabel(bench,"Posicionar bancada ("+ItemCount(11)+")",uiRun);
   }
  }
 }

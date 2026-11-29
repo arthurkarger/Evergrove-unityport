@@ -15,6 +15,28 @@ namespace Evergrove {
    public UiTextStyle(){}
    public UiTextStyle(UiTextStyle src){fontSize=src.fontSize;fontStyle=src.fontStyle;alignment=src.alignment;color=src.color;font=src.font;}
   }
+  // Shared design primitives, derived from the existing Figma inventory palette.
+  Color UiPanelColor=>C("203b30");
+  Color UiTileColor=>C("395747");
+  Color UiSelectedColor=>C("587963");
+  Color UiAccentColor=>C("f1dfae");
+  Color UiMutedColor=>C("b7c8af");
+  UiTextStyle uiHeading,uiSecondary,uiSmall,uiDarkCenter;
+  void UiPanel(Rect r){
+   UiBox(new Rect(r.x,r.y+5,r.width,r.height),new Color(.03f,.08f,.05f,.35f),20);
+   UiBox(r,UiPanelColor,18);
+  }
+  void UiScrim(){UiBox(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(.04f,.08f,.06f,.53f),0);}
+  void UiTile(Rect r,bool selected=false){
+   UiBox(r,selected?UiAccentColor:UiTileColor,9);
+   if(selected)UiBox(new Rect(r.x+2,r.y+2,r.width-4,r.height-4),UiSelectedColor,7);
+  }
+  void UiClose(Vector2 p){Circle(p,20,UiTileColor);GatherIcon("close",p,25);}
+  void UiControl(Vector2 p,float radius,string icon,float iconSize,bool active=false){
+   Circle(p,radius,active?UiAccentColor:new Color(.13f,.23f,.19f,.76f));
+   Circle(p,radius-2,active?UiSelectedColor:new Color(.23f,.34f,.28f,.82f));
+   GatherIcon(icon,p,iconSize);
+  }
   UIDocument gameDocument;
   PanelSettings gamePanel;
   VisualElement gameSurface;
@@ -46,6 +68,10 @@ namespace Evergrove {
    defaultUiFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
    uiLabel=new UiTextStyle{fontSize=18,fontStyle=FontStyle.Bold,color=C("f5eddb"),font=defaultUiFont};
    uiRun=new UiTextStyle(uiLabel){alignment=TextAnchor.MiddleCenter};
+   uiHeading=new UiTextStyle(uiLabel){fontSize=25};
+   uiSecondary=new UiTextStyle(uiLabel){fontSize=15,fontStyle=FontStyle.Normal,color=UiMutedColor};
+   uiSmall=new UiTextStyle(uiSecondary){fontSize=14,alignment=TextAnchor.MiddleCenter,color=C("f5eddb")};
+   uiDarkCenter=new UiTextStyle(uiRun){color=UiPanelColor};
   }
   T NextVisual<T>() where T:VisualElement,new(){
    T v;
@@ -86,7 +112,7 @@ namespace Evergrove {
    v.AddToClassList("eg-label");
    v.style.unityFont=look.font!=null?look.font:defaultUiFont;
    v.style.fontSize=look.fontSize;v.style.unityFontStyleAndWeight=look.fontStyle;
-   v.style.unityTextAlign=look.alignment;v.style.color=look.color;
+   v.style.unityTextAlign=look.alignment;v.style.color=look.color;v.style.overflow=Overflow.Hidden;v.style.textOverflow=TextOverflow.Ellipsis;
   }
   void DisposeToolkit(){
    if(gameDocument!=null)Destroy(gameDocument.gameObject);
