@@ -71,8 +71,8 @@ namespace Evergrove {
    var mat=Copy(plant?"LandscapeFoliage":"LandscapeLit");Texture texture=null;if(key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");if(texture==null&&original!=null&&original.HasProperty("_MainTex"))texture=original.GetTexture("_MainTex");
    Color tint=key=="LeafLight"?C("a2bf65"):key=="Leaf"?C("76a04f"):key.StartsWith("Needles")?C("689659"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?C("648b96"):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
    mat.SetColor("_BaseColor",texture!=null?Color.white:tint);if(texture!=null)mat.SetTexture("_BaseMap",texture);
-   if(plant){mat.SetFloat("_Wind",id=="wildflowers"||id=="shrub"?.035f:.055f);mat.SetFloat("_GrassMode",0);}
-   else{mat.SetFloat("_Smoothness",key=="Glass"?.55f:key=="Apple"?.35f:.22f);mat.SetFloat("_Metallic",0);}
+   if(plant){mat.SetFloat("_Wind",(id=="wildflowers"||id=="shrub") ? .035f : .055f);mat.SetFloat("_GrassMode",0);}
+   else{mat.SetFloat("_Smoothness",key=="Glass" ? .55f : key=="Apple" ? .35f : .22f);mat.SetFloat("_Metallic",0);}
    mat.enableInstancing=true;materials[cache]=mat;return mat;
   }
   bool Model(string id,Vector2 p,float height,float angle){var prefab=ArtPrefab(id);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
