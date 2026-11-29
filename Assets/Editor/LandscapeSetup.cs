@@ -25,7 +25,7 @@ namespace Evergrove.Editor {
    var soft=settings.FindProperty("m_SoftShadowsSupported");if(soft!=null)soft.boolValue=true;
    var resolution=settings.FindProperty("m_MainLightShadowmapResolution");if(resolution!=null)resolution.intValue=2048;
    var cascades=settings.FindProperty("m_ShadowCascadeCount");if(cascades!=null)cascades.intValue=2;
-   settings.ApplyModifiedPropertiesWithoutUndo();QualitySettings.shadows=ShadowQuality.All;
+   settings.ApplyModifiedPropertiesWithoutUndo();QualitySettings.shadows=UnityEngine.ShadowQuality.All;
    GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;
    EditorUtility.SetDirty(pipeline);PlayerSettings.colorSpace=ColorSpace.Linear;
    EnsureMaterial("LandscapeLit","Universal Render Pipeline/Lit");
