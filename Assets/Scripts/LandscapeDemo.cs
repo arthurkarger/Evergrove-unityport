@@ -7,7 +7,11 @@ namespace Evergrove {
   readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
   readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
   readonly List<Vector2> occupied=new List<Vector2>();
-  Camera cam;Transform landscape;Vector3 focus=new Vector3(-3,0,-1);float zoom=10.2f;int touch=-1;Vector2 lastTouch;Vector3 lastMouse;float lastPinch;
+  Camera cam;Transform landscape,player,avatar,leftLeg,rightLeg,leftArm,rightArm;
+  readonly List<Bounds> blockers=new List<Bounds>();
+  Vector3 focus;float gait, fps;int moveFinger=-1,runFinger=-1;Vector2 stick;bool running;
+  Texture2D disc;GUIStyle uiLabel,uiRun;
+  const float PlayerRadius=.32f, WalkSpeed=3.2f, RunSpeed=5.3f;
   static Color C(string s){ColorUtility.TryParseHtmlString("#"+s,out var c);return c;}
   Material Copy(string asset){var original=Resources.Load<Material>(asset);if(original==null)throw new InvalidOperationException("Missing "+asset);var m=new Material(original);owned.Add(m);return m;}
   static float Smooth(float a,float b,float x){return Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));}
@@ -23,7 +27,10 @@ namespace Evergrove {
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
    Lighting();Terrain();Water();Populate();
-   focus.y=Ground(focus.x,focus.z);cam=new GameObject("Landscape camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=zoom;cam.nearClipPlane=.2f;cam.farClipPlane=150;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("9dc3c8");cam.gameObject.AddComponent<AudioListener>();CameraPose(true);
+   SpawnPlayer();
+   cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=4.65f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("9dc3c8");cam.gameObject.AddComponent<AudioListener>();
+   focus=player.position+Vector3.up*.75f;CameraPose(true);
+   Debug.Log("Evergrove 0.1.0: playable scene initialized");
   }
   void Lighting(){RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=C("aab6a3");RenderSettings.ambientEquatorColor=C("839581");RenderSettings.ambientGroundColor=C("596b52");var sun=new GameObject("Soft afternoon sun").AddComponent<Light>();sun.type=LightType.Directional;sun.color=C("fff0d7");sun.intensity=1.05f;sun.shadows=LightShadows.Soft;sun.shadowStrength=.68f;sun.transform.rotation=Quaternion.Euler(48,-32,0);RenderSettings.sun=sun;}
   GameObject MeshObject(string name,Mesh mesh,Material mat){owned.Add(mesh);var o=new GameObject(name);o.transform.SetParent(landscape,false);o.AddComponent<MeshFilter>().sharedMesh=mesh;var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=mat;return o;}
@@ -48,6 +55,14 @@ namespace Evergrove {
    content.localScale=Vector3.one*factor;content.localPosition=-bottom*factor;
    anchor.transform.position=new Vector3(p.x,Ground(p.x,p.y),p.y);anchor.transform.rotation=Quaternion.Euler(0,angle,0);
    foreach(var r in renderers){var old=r.sharedMaterials;var replacement=new Material[old.Length];for(int i=0;i<old.Length;i++)replacement[i]=ModelMaterial(id,old[i],i);r.sharedMaterials=replacement;r.enabled=true;}
+   if(id.StartsWith("house_")||id=="bench"){
+    Bounds world=renderers[0].bounds;foreach(var rr in renderers)world.Encapsulate(rr.bounds);
+    blockers.Add(world);
+   }else if(id=="tree"||id=="pine"||id=="fruit_tree"){
+    blockers.Add(new Bounds(anchor.transform.position+Vector3.up, new Vector3(.65f,2,.65f)));
+   }else if(id=="river_stones"){
+    blockers.Add(new Bounds(anchor.transform.position, new Vector3(.55f,.4f,.55f)));
+   }
    return true;
   }
   bool Free(Vector2 p,float radius){if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
@@ -57,12 +72,157 @@ namespace Evergrove {
    for(int i=0;i<150;i++){float x=(float)(rng.NextDouble()*65-32.5),z=(float)(rng.NextDouble()*49-24.5);var p=new Vector2(x,z);if(!Free(p,1.1f))continue;Model("wildflowers",p,.26f+(float)rng.NextDouble()*.14f,rng.Next(0,360));}
    for(int i=0;i<40;i++){float z=-30+i*1.2f;float x=RiverX(z)+(i%2==0?2.35f:-2.35f);if(Coast(x,z)>2&&Inland(x,z)>.1f)Model("river_stones",new Vector2(x,z),.27f,rng.Next(0,360));}
   }
-  void CameraPose(bool immediate){var target=focus+new Vector3(0,19,-22);cam.transform.position=immediate?target:Vector3.Lerp(cam.transform.position,target,1-Mathf.Exp(-Time.unscaledDeltaTime*10));cam.transform.LookAt(focus+Vector3.up*.5f);cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,zoom,1-Mathf.Exp(-Time.unscaledDeltaTime*10));}
-  void Update(){if(cam==null)return;var d=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));focus+=new Vector3(d.x,0,d.y)*8*Time.unscaledDeltaTime;
-   if(Input.touchCount>=2){float pinch=Vector2.Distance(Input.GetTouch(0).position,Input.GetTouch(1).position);if(lastPinch>0)zoom=Mathf.Clamp(zoom-(pinch-lastPinch)*.014f,5,18);lastPinch=pinch;touch=-1;}
-   else{lastPinch=0;if(Input.touchCount==1){var t=Input.GetTouch(0);if(t.fingerId!=touch||t.phase==TouchPhase.Began){touch=t.fingerId;lastTouch=t.position;}else if(t.phase==TouchPhase.Moved){var delta=t.position-lastTouch;focus-=new Vector3(delta.x,0,delta.y*1.3f)*(zoom*2/Screen.height);lastTouch=t.position;}}else touch=-1;}
-   if(Input.GetMouseButton(1)&&!Input.GetMouseButtonDown(1)){var md=Input.mousePosition-lastMouse;focus-=new Vector3(md.x,0,md.y*1.3f)*(zoom*2/Screen.height);}lastMouse=Input.mousePosition;zoom=Mathf.Clamp(zoom-Input.mouseScrollDelta.y,5,18);
-   focus.x=Mathf.Clamp(focus.x,-37,37);focus.z=Mathf.Clamp(focus.z,-28,28);focus.y=Ground(focus.x,focus.z);CameraPose(false);
+  Material AvatarMaterial(string color){
+   if(materials.TryGetValue("avatar/"+color,out var existing))return existing;
+   var m=Copy("LandscapeLit");m.SetColor("_BaseColor",C(color));m.SetFloat("_Smoothness",.18f);materials["avatar/"+color]=m;return m;
+  }
+  Transform Pivot(string name,Transform parent,Vector3 pos){
+   var t=new GameObject(name).transform;t.SetParent(parent,false);t.localPosition=pos;return t;
+  }
+  // Fit each existing Blender part to a known local size and center, independently of its imported units.
+  void Part(string id,Transform parent,Vector3 center,Vector3 size,string color){
+   var anchor=Pivot(id,parent,center);var fit=Pivot("Fit",anchor,Vector3.zero);
+   var prefab=Resources.Load<GameObject>("Generated/"+id+"/"+id);
+   GameObject instance=null;
+   if(prefab!=null)instance=Instantiate(prefab,fit,false);
+   var rs=instance!=null?instance.GetComponentsInChildren<Renderer>(true):new Renderer[0];
+   if(rs.Length>0){
+    // Calculate bounds in fit-local coordinates (not world axes).
+    Bounds b=new Bounds();bool first=true;
+    foreach(var rr in rs){
+     var local=rr.localBounds;
+     for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){
+      var q=new Vector3(x==0?local.min.x:local.max.x,y==0?local.min.y:local.max.y,z==0?local.min.z:local.max.z);
+      q=fit.InverseTransformPoint(rr.transform.TransformPoint(q));
+      if(first){b=new Bounds(q,Vector3.zero);first=false;}else b.Encapsulate(q);
+     }
+    }
+    if(b.size.x>.00001f&&b.size.y>.00001f&&b.size.z>.00001f&&!float.IsNaN(b.size.sqrMagnitude)&&!float.IsInfinity(b.size.sqrMagnitude)){
+     Vector3 scale=new Vector3(size.x/b.size.x,size.y/b.size.y,size.z/b.size.z);
+     fit.localScale=scale;fit.localPosition=-Vector3.Scale(b.center,scale);
+     foreach(var rr in rs){var ms=rr.sharedMaterials;for(int n=0;n<ms.Length;n++)ms[n]=AvatarMaterial(color);rr.sharedMaterials=ms;rr.enabled=true;}
+     foreach(var col in instance.GetComponentsInChildren<Collider>(true))col.enabled=false;
+     foreach(var animator in instance.GetComponentsInChildren<Animator>(true))animator.enabled=false;
+     return;
+    }
+   }
+   if(instance!=null){instance.SetActive(false);Destroy(instance);}
+   var fallback=GameObject.CreatePrimitive(PrimitiveType.Sphere);fallback.transform.SetParent(anchor,false);fallback.transform.localScale=size;
+   fallback.GetComponent<Renderer>().sharedMaterial=AvatarMaterial(color);fallback.GetComponent<Collider>().enabled=false;
+  }
+  void Eye(float x){
+   Part("eye",avatar,new Vector3(x,1.29f,.355f),new Vector3(.065f,.092f,.038f),"302c28");
+  }
+  void SpawnPlayer(){
+   player=Pivot("Player",transform,Vector3.zero);player.position=new Vector3(-3,Ground(-3,-1)+.025f,-1);
+   avatar=Pivot("Character visual",player,Vector3.zero);
+   Part("character_head",avatar,new Vector3(0,1.30f,0),new Vector3(.76f,.72f,.72f),"e9b58c");
+   Part("character_hair",avatar,new Vector3(0,1.59f,-.055f),new Vector3(.79f,.36f,.73f),"624332");
+   Eye(-.15f);Eye(.15f);
+   Part("nose",avatar,new Vector3(0,1.19f,.36f),new Vector3(.09f,.075f,.075f),"d99c79");
+   Part("character_garment_shirt",avatar,new Vector3(0,.72f,0),new Vector3(.50f,.53f,.34f),"438b81");
+   Part("character_garment_shorts",avatar,new Vector3(0,.43f,0),new Vector3(.43f,.27f,.30f),"415b6c");
+   leftArm=Pivot("Left arm",avatar,new Vector3(-.30f,.91f,0));
+   rightArm=Pivot("Right arm",avatar,new Vector3(.30f,.91f,0));
+   foreach(var arm in new[]{leftArm,rightArm}){
+    Part("character_garment_sleeve",arm,new Vector3(0,-.10f,0),new Vector3(.20f,.24f,.20f),"438b81");
+    Part("character_limb",arm,new Vector3(0,-.27f,0),new Vector3(.15f,.26f,.15f),"e9b58c");
+   }
+   leftLeg=Pivot("Left leg",avatar,new Vector3(-.115f,.39f,0));
+   rightLeg=Pivot("Right leg",avatar,new Vector3(.115f,.39f,0));
+   foreach(var leg in new[]{leftLeg,rightLeg}){
+    Part("character_limb",leg,new Vector3(0,-.13f,0),new Vector3(.17f,.26f,.17f),"e9b58c");
+    Part("character_shoe",leg,new Vector3(0,-.31f,.045f),new Vector3(.23f,.16f,.33f),"594438");
+   }
+   player.rotation=Quaternion.Euler(0,180,0);
+  }
+  bool Walkable(Vector3 p){
+   if(Bank(p.x,p.z)<.95f)return false;
+   foreach(var b in blockers){
+    float x=Mathf.Clamp(p.x,b.min.x,b.max.x),z=Mathf.Clamp(p.z,b.min.z,b.max.z);
+    float dx=p.x-x,dz=p.z-z;if(dx*dx+dz*dz<PlayerRadius*PlayerRadius)return false;
+   }
+   return true;
+  }
+  float UiScale=>Mathf.Max(.1f,Screen.height/720f);
+  Vector2 MoveCenter(){
+   Rect safe=Screen.safeArea;float k=UiScale;
+   return new Vector2(safe.xMin+112*k,safe.yMin+112*k);
+  }
+  Vector2 RunCenter(){
+   Rect safe=Screen.safeArea;float k=UiScale;
+   return new Vector2(safe.xMax-95*k,safe.yMin+106*k);
+  }
+  void ReadTouch(){
+   stick=Vector2.zero;running=false;bool moveSeen=false,runSeen=false;float k=UiScale;
+   for(int ti=0;ti<Input.touchCount;ti++){var t=Input.GetTouch(ti);
+    if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==runFinger)runFinger=-1;continue;}
+    if(t.phase==TouchPhase.Began){
+     if(moveFinger<0&&Vector2.Distance(t.position,MoveCenter())<105*k)moveFinger=t.fingerId;
+     else if(runFinger<0&&Vector2.Distance(t.position,RunCenter())<70*k)runFinger=t.fingerId;
+    }
+    if(t.fingerId==moveFinger){moveSeen=true;stick=Vector2.ClampMagnitude((t.position-MoveCenter())/(62*k),1);}
+    if(t.fingerId==runFinger){runSeen=true;running=true;}
+   }
+   if(!moveSeen)moveFinger=-1;if(!runSeen)runFinger=-1;
+   if(stick.magnitude<.12f)stick=Vector2.zero;
+  }
+  void CameraPose(bool immediate){
+   Vector3 target=player.position+Vector3.up*.75f;
+   float blend=immediate?1:1-Mathf.Exp(-Time.deltaTime*12);
+   focus=Vector3.Lerp(focus,target,blend);
+   cam.transform.position=focus+new Vector3(0,7.6f,-10.4f);
+   cam.transform.rotation=Quaternion.LookRotation(focus-cam.transform.position,Vector3.up);
+  }
+  void Update(){
+   if(player==null||cam==null)return;
+   ReadTouch();
+   var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
+    (Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
+   Vector2 d=Vector2.ClampMagnitude(keys+stick,1);
+   running=running||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
+   Vector3 direction=new Vector3(d.x,0,d.y);float dt=Mathf.Min(Time.deltaTime,.05f);
+   Vector3 pos=player.position,start=pos,delta=direction*(running?RunSpeed:WalkSpeed)*dt;
+   Vector3 p=pos+new Vector3(delta.x,0,0);if(Walkable(p))pos=p;
+   p=pos+new Vector3(0,0,delta.z);if(Walkable(p))pos=p;
+   pos.y=Ground(pos.x,pos.z)+.025f;player.position=pos;
+   if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-dt*18));
+   float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
+   float weight=Mathf.Clamp01(moved/Mathf.Max(.0001f,WalkSpeed*dt));
+   gait+=moved*4.7f;float swing=Mathf.Sin(gait)*(running?39:27)*weight;
+   leftLeg.localRotation=Quaternion.Euler(swing,0,0);rightLeg.localRotation=Quaternion.Euler(-swing,0,0);
+   leftArm.localRotation=Quaternion.Euler(-swing*.65f,0,0);rightArm.localRotation=Quaternion.Euler(swing*.65f,0,0);
+   avatar.localPosition=new Vector3(0,Mathf.Abs(Mathf.Sin(gait))*.045f*weight,0);
+   fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.05f);
+  }
+  void LateUpdate(){if(player!=null&&cam!=null)CameraPose(false);}
+  void OnApplicationFocus(bool hasFocus){if(!hasFocus){moveFinger=runFinger=-1;stick=Vector2.zero;running=false;}}
+  void InitUI(){
+   if(disc!=null)return;
+   disc=new Texture2D(128,128,TextureFormat.RGBA32,false);disc.wrapMode=TextureWrapMode.Clamp;
+   var pixels=new Color[128*128];for(int y=0;y<128;y++)for(int x=0;x<128;x++){
+    float d=Vector2.Distance(new Vector2(x,y),new Vector2(63.5f,63.5f));pixels[y*128+x]=new Color(1,1,1,Mathf.Clamp01((63-d)*.75f));
+   }disc.SetPixels(pixels);disc.Apply(false,true);owned.Add(disc);
+   uiLabel=new GUIStyle(GUI.skin.label){fontSize=18,alignment=TextAnchor.MiddleLeft,fontStyle=FontStyle.Bold};uiLabel.normal.textColor=Color.white;
+   uiRun=new GUIStyle(uiLabel){fontSize=18,alignment=TextAnchor.MiddleCenter};
+  }
+  void Circle(Vector2 c,float r,Color tint){
+   Color before=GUI.color;GUI.color=tint;GUI.DrawTexture(new Rect(c.x-r,c.y-r,r*2,r*2),disc);GUI.color=before;
+  }
+  void OnGUI(){
+   if(player==null||Event.current.type!=EventType.Repaint)return;InitUI();
+   var old=GUI.matrix;float k=UiScale;GUI.matrix=Matrix4x4.Scale(new Vector3(k,k,1));
+   Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
+   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.1.0",uiLabel);
+   GUI.Label(new Rect(x,y+30,190,25),Mathf.RoundToInt(fps)+" FPS",uiLabel);
+   if(Application.isMobilePlatform){
+    Vector2 a=MoveCenter(),b=RunCenter();a=new Vector2(a.x,Screen.height-a.y)/k;b=new Vector2(b.x,Screen.height-b.y)/k;
+    Circle(a,82,new Color(.10f,.19f,.15f,.48f));Circle(a,77,new Color(.92f,.94f,.86f,.12f));
+    Circle(a+new Vector2(stick.x,-stick.y)*51,32,new Color(.95f,.97f,.91f,.80f));
+    Circle(b,57,new Color(.10f,.19f,.15f,.55f));Circle(b,51,running?new Color(.45f,.68f,.48f,.94f):new Color(.90f,.94f,.87f,.24f));
+    GUI.Label(new Rect(b.x-54,b.y-18,108,36),"CORRER",uiRun);
+   }else GUI.Label(new Rect(x,y+57,430,26),"WASD / setas   |   Shift: correr",uiLabel);
+   GUI.matrix=old;
   }
   void OnDestroy(){foreach(var a in owned)if(a!=null)Destroy(a);}
  }
