@@ -22,11 +22,11 @@ namespace Evergrove {
   float dayClock,saveClock;
   const float DaySeconds=120f;
   const string RootsSaveKey="evergrove.unity.roots.v1";
-  [Serializable] sealed class FarmPlot {public int x,z,crop=-1,growth;public bool wet;[NonSerialized] public Transform visual;}
+  [Serializable] sealed class FarmPlot {public int x,z,crop=-1,growth;public float growthFraction;public bool wet;[NonSerialized] public Transform visual;}
   [Serializable] sealed class DropState { public int kind; public Vector3 position; }
   [Serializable] sealed class NodeState { public string key; public int hp; }
   [Serializable] sealed class RootsSave {
-   public int[] resources,items,discoveries; public bool[] tools,wildTools; public Vector3 position;public int day,seed;public float clock;
+   public int[] resources,items,discoveries; public bool[] tools,wildTools; public Vector3 position;public int day,seed,weatherSeed;public float clock;
    public FarmPlot[] plots;public string[] removed;public Vector3[] benches;public DropState[] drops;public NodeState[] damaged;
   }
   int ItemCount(int i)=>i<3?gathered[i]:extraItems[i-3];
@@ -72,7 +72,7 @@ namespace Evergrove {
    var p=CellPoint(new Vector2Int(f.x,f.z));f.visual=Pivot("Farm plot",landscape,p);
    GatherPrimitive(PrimitiveType.Cube,f.visual,new Vector3(0,.035f,0),new Vector3(.87f,.07f,.87f),Quaternion.identity,f.wet?"624732":"99704b");
    if(f.crop<0)return;
-   float scale=.10f+.08f*f.growth;
+   float scale=.10f+.08f*(f.growth+f.growthFraction);
    for(int i=0;i<3;i++){float x=(i-1)*.19f;
     GatherPrimitive(PrimitiveType.Capsule,f.visual,new Vector3(x,.10f+scale*.5f,0),new Vector3(scale,scale,scale),Quaternion.Euler(0,0,(i-1)*24),i==1?"659a48":"80ab4e");
    }
@@ -92,7 +92,7 @@ namespace Evergrove {
    if(gatherTool==GatherTool.Hoe){
     if(plot!=null){NotifyGather("Solo já preparado");return true;}
     if(!SoilValid(cell)){NotifyGather("Escolha uma área de grama livre");return true;}
-    plot=new FarmPlot{x=cell.x,z=cell.y};farm.Add(cell,plot);RenderPlot(plot);NotifyGather("Solo preparado");}
+    plot=new FarmPlot{x=cell.x,z=cell.y,wet=Rainy};farm.Add(cell,plot);RenderPlot(plot);NotifyGather("Solo preparado");}
    else if(gatherTool==GatherTool.Water){
     if(plot==null||plot.crop<0){NotifyGather("Aproxime-se de uma plantação");return true;}plot.wet=true;RenderPlot(plot);NotifyGather("Plantação regada");}
    else if(gatherTool==GatherTool.Shovel){
@@ -102,10 +102,10 @@ namespace Evergrove {
    else if(gatherTool==GatherTool.Hand&&plot!=null){
     if(plot.crop<0){
      if(ItemCount(3+selectedSeed)<=0){NotifyGather("Selecione e fabrique sementes");return true;}
-     SetCount(3+selectedSeed,ItemCount(3+selectedSeed)-1);plot.crop=selectedSeed;plot.growth=0;plot.wet=false;RenderPlot(plot);NotifyGather("Semente plantada");
+     SetCount(3+selectedSeed,ItemCount(3+selectedSeed)-1);plot.crop=selectedSeed;plot.growth=0;plot.growthFraction=0;plot.wet=Rainy;RenderPlot(plot);NotifyGather("Semente plantada");
     }else if(plot.growth>=CropDays(plot.crop)){
      if(!AddItem(7+plot.crop,1)){NotifyGather("Mochila cheia");return true;}
-     AddItem(3+plot.crop,1);if(plot.crop==3)plot.growth=2;else{plot.crop=-1;plot.growth=0;}plot.wet=false;RenderPlot(plot);NotifyGather("Colheita realizada");
+     AddItem(3+plot.crop,1);if(plot.crop==3)plot.growth=2;else{plot.crop=-1;plot.growth=0;}plot.growthFraction=0;plot.wet=Rainy;RenderPlot(plot);NotifyGather("Colheita realizada");
     }else{NotifyGather("Ainda crescendo");return true;}
    }else return false;
    gatherCooldown=.38f;swingClock=.32f;SaveRoots();return true;
@@ -128,13 +128,24 @@ namespace Evergrove {
    if(r>=4&&r<8)selectedSeed=r-4;NotifyGather("Fabricado: "+recipes[r]);SaveRoots();
   }
   void UpdateRoots(float dt){if(!rootsReady)return;dayClock+=dt;saveClock+=dt;
-   if(dayClock>=DaySeconds){dayClock-=DaySeconds;day++;foreach(var f in farm.Values){if(f.crop>=0&&f.wet)f.growth=Mathf.Min(CropDays(f.crop),f.growth+1);f.wet=false;RenderPlot(f);}SaveRoots();}
+   if(dayClock>=DaySeconds){
+    bool wasRainy=Rainy;dayClock-=DaySeconds;day++;
+    var next=WeatherForDay(day);bool nextRain=next==WeatherKind.Rain||next==WeatherKind.Storm;
+    foreach(var f in farm.Values){
+     if(f.crop>=0&&(f.wet||wasRainy)){
+      float progress=Mathf.Min(CropDays(f.crop),f.growth+f.growthFraction+(wasRainy?1.5f:1f));
+      f.growth=Mathf.FloorToInt(progress);f.growthFraction=progress-f.growth;
+     }
+     f.wet=nextRain;RenderPlot(f);
+    }
+    SaveRoots();
+   }
    if(saveClock>=12){saveClock=0;SaveRoots();}
   }
   void SaveRoots(){if(!rootsReady||player==null)return;
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<3)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
-   var s=new RootsSave{resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
+   var s=new RootsSave{resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
    PlayerPrefs.SetString(RootsSaveKey,JsonUtility.ToJson(s));PlayerPrefs.Save();
   }
   void LoadRoots(){try{
@@ -145,7 +156,7 @@ namespace Evergrove {
    if(s.tools!=null)Array.Copy(s.tools,rootTools,Math.Min(s.tools.Length,rootTools.Length));
    if(s.wildTools!=null)Array.Copy(s.wildTools,wildTools,Math.Min(s.wildTools.Length,wildTools.Length));
    if(s.discoveries!=null)Array.Copy(s.discoveries,discoveries,Math.Min(s.discoveries.Length,discoveries.Length));
-   day=Mathf.Max(1,s.day);dayClock=Mathf.Clamp(s.clock,0,DaySeconds);selectedSeed=Mathf.Clamp(s.seed,0,3);
+   weatherSeed=s.weatherSeed;day=Mathf.Max(1,s.day);dayClock=Mathf.Clamp(s.clock,0,DaySeconds);selectedSeed=Mathf.Clamp(s.seed,0,3);
    if(s.removed!=null)foreach(var key in s.removed)removedNodes.Add(key);
    var damaged=new Dictionary<string,int>();if(s.damaged!=null)foreach(var n in s.damaged)damaged[n.key]=n.hp;
    for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp,1,3);}
