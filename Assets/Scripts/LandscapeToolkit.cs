@@ -51,7 +51,7 @@ namespace Evergrove {
    T v;
    if(visualCursor>=visualPool.Count){
     v=new T();visualPool.Add(v);gameSurface.Add(v);
-   }else if(visualPool[visualCursor] is T existing){v=existing;}
+   }else if(visualPool[visualCursor].GetType()==typeof(T)){v=(T)visualPool[visualCursor];}
    else{
     visualPool[visualCursor].RemoveFromHierarchy();
     v=new T();visualPool[visualCursor]=v;gameSurface.Insert(visualCursor,v);
