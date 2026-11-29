@@ -35,6 +35,7 @@ namespace Evergrove {
   static Color TerrainColor(float x,float z){float d=Bank(x,z);float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=Color.Lerp(C("5d9143"),C("96bb62"),noise);float mix=Smooth(.8f,2.45f,d);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
   void Start(){
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
+   if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
    Lighting();Terrain();Water();Populate();ScatterGatherables();Grass();
    SpawnPlayer();
@@ -285,6 +286,7 @@ namespace Evergrove {
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==runFinger)runFinger=-1;continue;}
     if(t.phase==TouchPhase.Began){
      if(Vector2.Distance(t.position,SoundCenter())<38*k){ToggleSound();continue;}
+     if(BuildEntryPointer(t.position))return;
      if(GatherPointer(t.position))continue;
      if(moveFinger<0&&Vector2.Distance(t.position,MoveCenter())<105*k)moveFinger=t.fingerId;
      else if(runFinger<0&&Vector2.Distance(t.position,RunCenter())<70*k)runFinger=t.fingerId;
@@ -296,16 +298,21 @@ namespace Evergrove {
    if(stick.magnitude<.12f)stick=Vector2.zero;
   }
   void CameraPose(bool immediate){
-   Vector3 target=player.position+Vector3.up*.75f;
+   Vector3 target=buildOpen?buildFocus:player.position+Vector3.up*.75f;
    float blend=immediate?1:1-Mathf.Exp(-Time.deltaTime*12);
    focus=Vector3.Lerp(focus,target,blend);
-   cam.transform.position=focus+new Vector3(0,8.4f,-15.8f);
+   cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,buildOpen?9f:6.15f,blend);
+   buildTilt=Mathf.Lerp(buildTilt,buildOpen?1f:0f,blend);
+   cam.transform.position=focus+Vector3.Lerp(new Vector3(0,8.4f,-15.8f),new Vector3(0,17.5f,-2.7f),buildTilt);
    cam.transform.rotation=Quaternion.LookRotation(focus-cam.transform.position,Vector3.up);
   }
   void Update(){
    if(player==null||cam==null)return;
    if(titleOpen){UpdateTitle();return;}
+   if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);UpdateLivingWorld(step);return;}
    ReadTouch();
+   if(Input.GetKeyDown(KeyCode.B)||!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&BuildEntryPointer(Input.mousePosition)){if(!buildOpen)OpenBuild();return;}
+   if(buildOpen)return;
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
     (Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
    Vector2 d=inventoryOpen||craftOpen||journalOpen||fishingState>0?Vector2.zero:Vector2.ClampMagnitude(keys+stick,1);
@@ -324,10 +331,11 @@ namespace Evergrove {
    fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.05f);
   }
   void LateUpdate(){if(player!=null&&cam!=null){if(!titleOpen)CameraPose(false);RenderToolkit();}}
-  void OnApplicationFocus(bool hasFocus){if(!hasFocus){CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;}}
+  void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;}}
   void DrawGameUI(){
    float k=UiScale;
    if(titleOpen){DrawTitle();return;}
+   if(buildOpen){DrawBuildHUD();return;}
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
    var status=new Rect(x,y,204,76);
    UiBox(status,new Color(.13f,.23f,.19f,.88f),14);
@@ -344,6 +352,172 @@ namespace Evergrove {
     UiControl(b,52,"run",46,running);
    }else UiLabel(new Rect(x,y+83,600,25),"WASD • Shift • E: usar • I: mochila • C: criar • J: diário",uiSecondary);
    WeatherHUD();GatherHUD();
+   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0)DrawBuildEntry();
+  }
+
+  // Construction blueprint — Figma 4:2. Screen layout uses the shared dark-green UI tokens.
+  bool buildOpen;
+  float buildTilt,buildScroll;
+  int buildCategory,buildSelected=-1,buildRotation,buildFinger=-999,buildGesture;
+  Vector2 buildStart,buildLast;
+  bool buildDragged;
+  Vector3 buildFocus;
+  Vector2Int buildCell,buildGridCenter=new Vector2Int(int.MinValue,int.MinValue);
+  GameObject buildGrid,buildPreview;
+  Mesh buildGridMesh,buildPreviewMesh;
+  Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
+  readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
+  readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench"};
+  readonly int[] buildItemIds={34,35,36,11};
+  bool BuildItem(int id)=>id==11||id>=34&&id<=36;
+  int BuildItemCategory(int id)=>id==34?1:id==35?2:id==36?3:4;
+  Vector2 BuildEntryCenter()=>new Vector2(Screen.safeArea.xMin+112*UiScale,Screen.safeArea.yMax-128*UiScale);
+  bool BuildEntryPointer(Vector2 p){
+   if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return false;
+   if(Vector2.Distance(p,BuildEntryCenter())>40*UiScale)return false;
+   OpenBuild();return true;
+  }
+  void DrawBuildEntry(){
+   var p=GatherGuiPoint(BuildEntryCenter());UiControl(p,38,"buildmode",34);
+   UiLabel(new Rect(p.x-65,p.y+40,130,22),"Construir",uiSmall);
+  }
+  void OpenBuild(int item=-1){
+   if(buildOpen)return;
+   CancelFishing();CancelBagDrag();inventoryOpen=craftOpen=journalOpen=false;
+   moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;pendingBench=false;pendingCraft=-1;
+   buildOpen=true;buildCategory=0;buildScroll=0;buildRotation=0;buildSelected=BuildItem(item)&&ItemCount(item)>0?item:-1;
+   buildFocus=player.position;buildCell=TargetCell();
+   if(buildSelected<0)foreach(int id in buildItemIds)if(ItemCount(id)>0){buildSelected=id;break;}
+   InitBuildVisuals();RefreshBuildVisuals();
+  }
+  void CloseBuild(){buildOpen=false;buildFinger=-999;buildGesture=0;buildGrid.SetActive(false);buildPreview.SetActive(false);SaveRoots();}
+  Material BuildMaterial(string hex){
+   Shader shader=Shader.Find("Universal Render Pipeline/Unlit");
+   if(shader==null)shader=Shader.Find("Unlit/Color");
+   if(shader==null)shader=Shader.Find("Universal Render Pipeline/Lit");
+   var m=new Material(shader);m.name="Blueprint "+hex;var color=C(hex);
+   if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",color);if(m.HasProperty("_Color"))m.SetColor("_Color",color);
+   owned.Add(m);return m;
+  }
+  void InitBuildVisuals(){
+   if(buildGrid==null){
+    buildGridMaterial=BuildMaterial("7caab2");buildValidMaterial=BuildMaterial("9acf91");buildInvalidMaterial=BuildMaterial("d66a63");
+    buildGridMesh=new Mesh{name="Blueprint terrain grid"};buildGrid=MeshObject("Construction grid",buildGridMesh,buildGridMaterial);
+    buildPreviewMesh=new Mesh{name="Blueprint footprint"};buildPreview=MeshObject("Construction selection",buildPreviewMesh,buildValidMaterial);
+    foreach(var o in new[]{buildGrid,buildPreview}){var r=o.GetComponent<MeshRenderer>();r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;}
+   }
+   buildGrid.SetActive(true);buildGridCenter=new Vector2Int(int.MinValue,int.MinValue);
+  }
+  Vector3 GridPoint(float x,float z,float lift=.045f)=>new Vector3(x,Ground(x,z)+lift,z);
+  void RefreshBuildVisuals(){
+   var center=new Vector2Int(Mathf.RoundToInt(buildFocus.x),Mathf.RoundToInt(buildFocus.z));
+   if(center!=buildGridCenter){
+    buildGridCenter=center;var verts=new List<Vector3>();var indices=new List<int>();const int range=19;
+    for(int z=center.y-range;z<=center.y+range;z++)for(int x=center.x-range;x<=center.x+range;x++){
+     if(Bank(x,z)<1.1f)continue;
+     if(Bank(x+1,z)>1.1f){indices.Add(verts.Count);verts.Add(GridPoint(x-.5f,z-.5f));indices.Add(verts.Count);verts.Add(GridPoint(x+.5f,z-.5f));}
+     if(Bank(x,z+1)>1.1f){indices.Add(verts.Count);verts.Add(GridPoint(x-.5f,z-.5f));indices.Add(verts.Count);verts.Add(GridPoint(x-.5f,z+.5f));}
+    }
+    buildGridMesh.Clear();buildGridMesh.SetVertices(verts);buildGridMesh.SetIndices(indices,MeshTopology.Lines,0);buildGridMesh.RecalculateBounds();
+   }
+   buildPreview.SetActive(buildSelected>=0&&ItemCount(buildSelected)>0);
+   if(buildSelected<0)return;
+   float x0=buildCell.x-.5f,z0=buildCell.y-.5f,x1=x0+1,z1=z0+1;
+   var v=new List<Vector3>();var tri=new List<int>();
+   // Outline and translucent-looking footprint without a costly transparent material.
+   Action<float,float,float,float> strip=(a,b,c,d)=>{int i=v.Count;v.Add(GridPoint(a,b,.075f));v.Add(GridPoint(a,d,.075f));v.Add(GridPoint(c,b,.075f));v.Add(GridPoint(c,d,.075f));tri.AddRange(new[]{i,i+1,i+2,i+2,i+1,i+3});};
+   strip(x0,z0,x1,z0+.065f);strip(x0,z1-.065f,x1,z1);strip(x0,z0,x0+.065f,z1);strip(x1-.065f,z0,x1,z1);
+   float cx=buildCell.x,cz=buildCell.y;strip(cx-.12f,cz-.12f,cx+.12f,cz+.12f);
+   if(buildRotation%2==0)strip(cx-.025f,cz+.1f,cx+.025f,cz+.41f);else strip(cx+.1f,cz-.025f,cx+.41f,cz+.025f);
+   buildPreviewMesh.Clear();buildPreviewMesh.SetVertices(v);buildPreviewMesh.SetTriangles(tri,0);buildPreviewMesh.RecalculateBounds();buildPreview.GetComponent<MeshRenderer>().sharedMaterial=BuildCanPlace()?buildValidMaterial:buildInvalidMaterial;
+  }
+  bool BuildCanPlace(){
+   if(!BuildItem(buildSelected)||ItemCount(buildSelected)<=0||farm.ContainsKey(buildCell)||!SoilValid(buildCell))return false;
+   Vector3 p=CellPoint(buildCell);
+   if(GatherDistance(p,player.position)<1.05f)return false;
+   foreach(var obj in gatherDrops)if(obj.root!=null&&GatherDistance(p,obj.point)<.8f)return false;
+   return true;
+  }
+  void ConfirmBuild(){
+   if(!BuildCanPlace()){NotifyGather("Local indisponível");return;}
+   int id=buildSelected;var p=CellPoint(buildCell);
+   SetCount(id,ItemCount(id)-1);
+   if(id==11)PlaceBench(p,buildRotation);else PlaceCraft(id,p,buildRotation);
+   SyncBag();SaveRoots();PlayGather(pickupClip);
+   if(ItemCount(id)==0){buildSelected=-1;foreach(int other in BuildList())if(ItemCount(other)>0){buildSelected=other;break;}}
+   RefreshBuildVisuals();
+  }
+  Rect BuildDock(){
+   var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(720,safe.width/k-252);w=Mathf.Max(350,w);
+   return new Rect(safe.center.x/k-w/2,(Screen.height-safe.yMin)/k-180,w,156);
+  }
+  Rect BuildTab(Rect p,int i){float w=(p.width-20)/5;return new Rect(p.x+10+i*w,p.y+8,w-4,42);}
+  Rect BuildStrip(Rect p)=>new Rect(p.x+12,p.y+60,p.width-24,68);
+  Rect BuildSlot(Rect p,int i){var r=BuildStrip(p);return new Rect(r.x+i*86-buildScroll,r.y,78,66);}
+  Rect BuildExit(){var s=Screen.safeArea;return new Rect(s.xMax/UiScale-148,(Screen.height-s.yMax)/UiScale+24,124,48);}
+  Rect BuildRotate(Rect p)=>new Rect(p.xMax+22,p.y+28,112,48);
+  Rect BuildConfirm(Rect p)=>new Rect(p.xMax+22,p.y+86,112,60);
+  List<int> BuildList(){var list=new List<int>();foreach(int id in buildItemIds)if(ItemCount(id)>0&&(buildCategory==0||BuildItemCategory(id)==buildCategory))list.Add(id);return list;}
+  void ClampBuildScroll(){buildScroll=Mathf.Clamp(buildScroll,0,Mathf.Max(0,BuildList().Count*86-BuildStrip(BuildDock()).width));}
+  void BuildTouch(int finger,Vector2 screen,TouchPhase phase){
+   var point=GatherGuiPoint(screen);var p=BuildDock();var strip=BuildStrip(p);
+   if(phase==TouchPhase.Began){
+    if(buildFinger!=-999)return;
+    if(BuildExit().Contains(point)){CloseBuild();return;}
+    if(BuildRotate(p).Contains(point)){buildRotation=(buildRotation+1)%4;RefreshBuildVisuals();return;}
+    if(BuildConfirm(p).Contains(point)){ConfirmBuild();return;}
+    for(int i=0;i<5;i++)if(BuildTab(p,i).Contains(point)){buildCategory=i;buildScroll=0;var list=BuildList();if(!list.Contains(buildSelected))buildSelected=list.Count>0?list[0]:-1;RefreshBuildVisuals();return;}
+    buildFinger=finger;buildStart=buildLast=point;buildDragged=false;buildGesture=strip.Contains(point)?1:p.Contains(point)?0:2;return;
+   }
+   if(finger!=buildFinger)return;
+   if(phase==TouchPhase.Canceled){buildFinger=-999;return;}
+   if(Vector2.Distance(point,buildStart)>7)buildDragged=true;
+   Vector2 delta=point-buildLast;buildLast=point;
+   if(phase==TouchPhase.Moved&&buildDragged){
+    if(buildGesture==1){buildScroll-=delta.x;ClampBuildScroll();}
+    else if(buildGesture==2){float scale=2*cam.orthographicSize/Mathf.Max(1,Screen.height/UiScale);buildFocus.x=Mathf.Clamp(buildFocus.x-delta.x*scale,-39,39);buildFocus.z=Mathf.Clamp(buildFocus.z+delta.y*scale,-30,30);buildFocus.y=Ground(buildFocus.x,buildFocus.z);}
+    RefreshBuildVisuals();
+   }
+   if(phase==TouchPhase.Ended){
+    if(!buildDragged&&buildGesture==1){var list=BuildList();for(int i=0;i<list.Count;i++)if(BuildSlot(p,i).Contains(point)&&strip.Contains(point)){buildSelected=list[i];buildRotation=0;break;}}
+    if(!buildDragged&&buildGesture==2){
+     Ray ray=cam.ScreenPointToRay(screen);float lo=0,hi=80;
+     for(int i=0;i<18;i++){float mid=(lo+hi)*.5f;var q=ray.GetPoint(mid);if(q.y>Ground(q.x,q.z))lo=mid;else hi=mid;}
+     var hit=ray.GetPoint((lo+hi)*.5f);buildCell=new Vector2Int(Mathf.RoundToInt(hit.x),Mathf.RoundToInt(hit.z));
+    }
+    buildFinger=-999;RefreshBuildVisuals();
+   }
+  }
+  void UpdateBuildInput(){
+   if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.B)){CloseBuild();return;}
+   if(Input.GetKeyDown(KeyCode.R)){buildRotation=(buildRotation+1)%4;RefreshBuildVisuals();}
+   if(Input.GetKeyDown(KeyCode.Return))ConfirmBuild();
+   for(int i=0;i<Input.touchCount&&buildOpen;i++){var t=Input.GetTouch(i);BuildTouch(t.fingerId,t.position,t.phase);}
+   if(!Application.isMobilePlatform&&buildOpen){
+    if(Input.GetMouseButtonDown(0))BuildTouch(-10,Input.mousePosition,TouchPhase.Began);
+    else if(Input.GetMouseButtonUp(0))BuildTouch(-10,Input.mousePosition,TouchPhase.Ended);
+    else if(Input.GetMouseButton(0))BuildTouch(-10,Input.mousePosition,TouchPhase.Moved);
+    if(Input.mouseScrollDelta.y!=0){buildScroll-=Input.mouseScrollDelta.y*86;ClampBuildScroll();}
+   }
+  }
+  void DrawBuildHUD(){
+   var safe=Screen.safeArea;float k=UiScale,x=safe.xMin/k+24,y=(Screen.height-safe.yMax)/k+24;
+   UiBox(new Rect(x,y,300,68),UiPanelColor,16);
+   UiLabel(new Rect(x+18,y+5,264,30),"Modo construção",uiHeading);
+   UiLabel(new Rect(x+18,y+37,264,24),"Toque no terreno • arraste a câmera",uiSecondary);
+   var exit=BuildExit();UiTile(exit);UiLabel(exit,"Sair  ×",uiRun);
+   var p=BuildDock();UiPanel(p);
+   for(int i=0;i<5;i++){var t=BuildTab(p,i);bool selected=buildCategory==i;UiTile(t,selected);GatherIcon(buildCategoryIcons[i],new Vector2(t.x+18,t.center.y),24);UiLabel(new Rect(t.x+34,t.y,t.width-38,t.height),buildCategories[i],selected?uiDarkCenter:uiSmall);}
+   var strip=BuildStrip(p);UiBox(new Rect(strip.x,strip.y-5,strip.width,2),UiAccentColor,0);
+   var list=BuildList();ClampBuildScroll();
+   if(list.Count==0)UiLabel(strip,"Fabrique itens para construir",uiSecondary);
+   for(int i=0;i<list.Count;i++){var r=BuildSlot(p,i);if(r.x<strip.x-.1f||r.xMax>strip.xMax+.1f)continue;int id=list[i];UiTile(r,id==buildSelected);GatherIcon(StackIcon(id),new Vector2(r.center.x,r.center.y-3),45);UiLabel(new Rect(r.xMax-30,r.yMax-21,28,18),"×"+ItemCount(id),id==buildSelected?uiDarkCenter:uiSmall);}
+   // Snap paging is not required: full slots appear as the horizontal finger scroll advances.
+   UiLabel(new Rect(p.x+14,p.yMax-25,p.width*.48f,21),buildSelected>=0?StackName(buildSelected):"Nenhum item selecionado",uiSecondary);
+   UiLabel(new Rect(p.center.x,p.yMax-25,p.width*.48f,21),"← Arraste para ver mais →",uiSmall);
+   var rot=BuildRotate(p);UiTile(rot);UiLabel(rot,"Girar",uiRun);
+   var ok=BuildConfirm(p);bool valid=BuildCanPlace();UiTile(ok,valid);UiLabel(ok,"Colocar",valid?uiDarkCenter:uiSmall);
+   if(buildSelected>=0){var pt=cam.WorldToScreenPoint(CellPoint(buildCell)+Vector3.up*.65f);if(pt.z>0){var gp=GatherGuiPoint(pt);var rr=new Rect(gp.x-29,gp.y-57,58,58);UiBox(rr,new Color(.13f,.23f,.19f,.72f),10);GatherIcon(StackIcon(buildSelected),rr.center,46);}}
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null)SaveRoots();}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
