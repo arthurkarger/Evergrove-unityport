@@ -7,7 +7,7 @@ namespace Evergrove {
   readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
   readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
   readonly List<Vector2> occupied=new List<Vector2>();
-  Camera cam;Transform landscape;Vector3 focus=new Vector3(-3,0,-1);float zoom=10.2f;int touch=-1;Vector2 lastTouch;float lastPinch;
+  Camera cam;Transform landscape;Vector3 focus=new Vector3(-3,0,-1);float zoom=10.2f;int touch=-1;Vector2 lastTouch;Vector3 lastMouse;float lastPinch;
   static Color C(string s){ColorUtility.TryParseHtmlString("#"+s,out var c);return c;}
   Material Copy(string asset){var original=Resources.Load<Material>(asset);if(original==null)throw new InvalidOperationException("Missing "+asset);var m=new Material(original);owned.Add(m);return m;}
   static float Smooth(float a,float b,float x){return Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));}
@@ -18,7 +18,7 @@ namespace Evergrove {
   static float Hill(float x,float z){float g=Mathf.Exp(-((x+22)*(x+22)+(z-10)*(z-10))/160)*3.1f;float h=Mathf.Exp(-((x-22)*(x-22)+(z-18)*(z-18))/130)*2.5f;return g+h;}
   static float Ground(float x,float z){float d=Bank(x,z);if(d<0)return Mathf.Max(-1.4f,d*.48f);return .10f+Smooth(0,3,d)*(.69f+Hill(x,z)+.22f*Mathf.PerlinNoise(x*.15f+50,z*.15f+50));}
   static bool Path(float x,float z)=>Mathf.Abs(x+3)<.95f&&z>-19&&z<16 || Mathf.Abs(z-2)<.9f&&x>-22&&x<7;
-  static Color TerrainColor(float x,float z){float d=Bank(x,z);float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cdb88a"),C("e1cda1"),noise);Color green=Color.Lerp(C("648b4c"),C("87a75e"),noise);float mix=Smooth(1.1f,2.9f,d);Color c=Color.Lerp(sand,green,mix);if(Path(x,z)&&d>2.9f){c=Color.Lerp(c,C("c9b58d"),.82f);mix=0;}c.a=mix;return c;}
+  static Color TerrainColor(float x,float z){float d=Bank(x,z);float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cdb88a"),C("e1cda1"),noise);Color green=Color.Lerp(C("648b4c"),C("87a75e"),noise);float mix=Smooth(1.1f,2.9f,d);Color c=Color.Lerp(sand,green,mix);if(Path(x,z)&&d>2.9f){c=Color.Lerp(c,C("c9b58d"),.82f);mix=0;}c=c.linear;c.a=mix;return c;}
   void Start(){
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
@@ -61,7 +61,7 @@ namespace Evergrove {
   void Update(){if(cam==null)return;var d=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));focus+=new Vector3(d.x,0,d.y)*8*Time.unscaledDeltaTime;
    if(Input.touchCount>=2){float pinch=Vector2.Distance(Input.GetTouch(0).position,Input.GetTouch(1).position);if(lastPinch>0)zoom=Mathf.Clamp(zoom-(pinch-lastPinch)*.014f,5,18);lastPinch=pinch;touch=-1;}
    else{lastPinch=0;if(Input.touchCount==1){var t=Input.GetTouch(0);if(t.fingerId!=touch||t.phase==TouchPhase.Began){touch=t.fingerId;lastTouch=t.position;}else if(t.phase==TouchPhase.Moved){var delta=t.position-lastTouch;focus-=new Vector3(delta.x,0,delta.y*1.3f)*(zoom*2/Screen.height);lastTouch=t.position;}}else touch=-1;}
-   if(Input.GetMouseButton(1))focus-=new Vector3(Input.GetAxisRaw("Mouse X"),0,Input.GetAxisRaw("Mouse Y"))*.2f;zoom=Mathf.Clamp(zoom-Input.mouseScrollDelta.y,5,18);
+   if(Input.GetMouseButton(1)&&!Input.GetMouseButtonDown(1)){var md=Input.mousePosition-lastMouse;focus-=new Vector3(md.x,0,md.y*1.3f)*(zoom*2/Screen.height);}lastMouse=Input.mousePosition;zoom=Mathf.Clamp(zoom-Input.mouseScrollDelta.y,5,18);
    focus.x=Mathf.Clamp(focus.x,-37,37);focus.z=Mathf.Clamp(focus.z,-28,28);focus.y=Ground(focus.x,focus.z);CameraPose(false);
   }
   void OnDestroy(){foreach(var a in owned)if(a!=null)Destroy(a);}
