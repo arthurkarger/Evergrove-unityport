@@ -1,0 +1,5 @@
+# Evergrove 0.5.3 — UI Toolkit migration
+Design source: https://www.figma.com/design/Yem6Tyqba7eNjjoK3Dbnmg
+The existing inventory Figma uses dark green #203b30, slot #395747, selected #587963, gold #f1dfae and cream #f5eddb. The migration keeps these and the classic title colors. The Figma Starter MCP rate limit prevented new design edits in this session.
+Runtime: UIDocument + PanelSettings + UXML surface + USS; persistent pooled VisualElements, Labels and Images. The existing C# geometry and touch controller remain the source of hit areas and multi-touch/drag behavior; this is not a conversion to native Button events or automatic Figma-to-Unity sync. UI visuals are rebuilt from existing state without destroying the entire tree each frame. No IMGUI rendering remains in the migrated scripts.
+Validation on device still required: title and all 3 slots; settings; joystick plus run plus tool; inventory drag/swap/merge; crafting; weather; journal; fishing; safe areas; visual comparison to Figma; performance. No Unity editor or Android build was run during this change.

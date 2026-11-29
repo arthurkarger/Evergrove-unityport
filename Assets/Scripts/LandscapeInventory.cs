@@ -86,33 +86,25 @@ namespace Evergrove {
    return true;
   }
   void CancelBagDrag(){dragFinger=-999;dragSlot=-1;dragMoved=false;}
-  Texture2D bagRound;
-  void BagRound(Rect r,Color tint){
-   if(bagRound==null){
-    bagRound=new Texture2D(32,32,TextureFormat.RGBA32,false);bagRound.filterMode=FilterMode.Bilinear;bagRound.wrapMode=TextureWrapMode.Clamp;
-    var pixels=new Color32[1024];for(int y=0;y<32;y++)for(int x=0;x<32;x++){float dx=Mathf.Max(0,Mathf.Abs(x-15.5f)-10),dy=Mathf.Max(0,Mathf.Abs(y-15.5f)-10);pixels[y*32+x]=new Color(1,1,1,Mathf.Clamp01(6-Mathf.Sqrt(dx*dx+dy*dy)));}
-    bagRound.SetPixels32(pixels);bagRound.Apply(false,true);owned.Add(bagRound);
-   }
-   var old=GUI.color;GUI.color=tint;GUI.DrawTexture(r,bagRound);GUI.color=old;
-  }
+  void BagRound(Rect r,Color tint){UiBox(r,tint,9);}
   void DrawBagSlot(Rect r,int i,bool floating=false){
    int id=bagIds[i];bool active=i==BagSize+activeQuick&&activeQuick>=0;
    BagRound(r,active?C("f1dfae"):C("395747"));
    if(active)BagRound(new Rect(r.x+2,r.y+2,r.width-4,r.height-4),C("587963"));
    if(id<0||!floating&&dragMoved&&dragSlot==i)return;
    GatherIcon(BagIcon(id),r.center,Mathf.Min(r.width,r.height)*.64f);
-   if(id<ToolBase)GUI.Label(new Rect(r.xMax-30,r.yMax-22,28,20),bagAmounts[i].ToString(),uiRun);
+   if(id<ToolBase)UiLabel(new Rect(r.xMax-30,r.yMax-22,28,20),bagAmounts[i].ToString(),uiRun);
   }
   void BagHUD(){
    var p=BagPanel();var safe=Screen.safeArea;float k=UiScale;
    FillRect(new Rect(safe.xMin/k,(Screen.height-safe.yMax)/k,safe.width/k,safe.height/k),new Color(0,0,0,.46f));
    int used=0;for(int i=0;i<BagSize;i++)if(bagIds[i]>=0)used++;
-   BagRound(p,C("203b30"));GUI.Label(new Rect(p.x+20,p.y+8,p.width-65,34),"MOCHILA  •  "+used+"/"+BagSize,uiLabel);
+   BagRound(p,C("203b30"));UiLabel(new Rect(p.x+20,p.y+8,p.width-65,34),"MOCHILA  •  "+used+"/"+BagSize,uiLabel);
    GatherIcon("close",new Vector2(p.xMax-31,p.y+27),28);
    for(int i=0;i<TotalSlots;i++)DrawBagSlot(BagCell(p,i),i);
    var quick=BagCell(p,BagSize);
-   GUI.Label(new Rect(p.x+20,quick.y-25,p.width-40,22),"ACESSO RÁPIDO",uiLabel);
-   GUI.Label(new Rect(p.x+10,p.yMax-26,p.width-20,23),dragMoved?"Solte para mover ou trocar":"Arraste os itens entre os espaços",uiRun);
+   UiLabel(new Rect(p.x+20,quick.y-25,p.width-40,22),"ACESSO RÁPIDO",uiLabel);
+   UiLabel(new Rect(p.x+10,p.yMax-26,p.width-20,23),dragMoved?"Solte para mover ou trocar":"Arraste os itens entre os espaços",uiRun);
    if(dragMoved&&dragSlot>=0){int target=BagHit(dragPoint);if(target>=0)FillRect(BagCell(p,target),new Color(.95f,.87f,.68f,.45f));var src=BagCell(p,dragSlot);DrawBagSlot(new Rect(dragPoint.x-src.width/2,dragPoint.y-src.height/2,src.width,src.height),dragSlot,true);}
   }
   GatherDrop NearbyDrop(){GatherDrop best=null;float dist=PickupRange;foreach(var d in gatherDrops){if(d.root==null)continue;float n=GatherDistance(d.point,player.position);if(n<dist){dist=n;best=d;}}return best;}
@@ -128,7 +120,7 @@ namespace Evergrove {
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return;
    var drop=NearbyDrop();if(drop==null)return;
    var p=GatherGuiPoint(PickupCenter());Circle(p,42,C("f1dfae"));Circle(p,39,C("395747"));GatherIcon(resourceIcons[drop.kind],p,41);
-   GUI.Label(new Rect(p.x-66,p.y+40,132,25),"Pegar",uiRun);
+   UiLabel(new Rect(p.x-66,p.y+40,132,25),"Pegar",uiRun);
   }
  }
 }

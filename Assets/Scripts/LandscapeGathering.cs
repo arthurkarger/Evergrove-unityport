@@ -195,7 +195,10 @@ namespace Evergrove {
   Vector2 GatherGuiPoint(Vector2 p)=>new Vector2(p.x,Screen.height-p.y)/UiScale;
   void GatherIcon(string name,Vector2 p,float size){
    if(!gatherIcons.TryGetValue(name,out var t))return;
-   Color old=GUI.color;GUI.color=Color.white;Rect uv;if(iconUV.TryGetValue(name,out uv)){float ratio=(uv.width*t.width)/(uv.height*t.height);float w=size*Mathf.Min(1,ratio),h=size*Mathf.Min(1,1/ratio);GUI.DrawTextureWithTexCoords(new Rect(p.x-w/2,p.y-h/2,w,h),t,uv,true);}else GUI.DrawTexture(new Rect(p.x-size/2,p.y-size/2,size,size),t,ScaleMode.ScaleToFit,true);GUI.color=old;
+   Rect uv;if(!iconUV.TryGetValue(name,out uv))uv=new Rect(0,0,1,1);
+   float ratio=uv.width*t.width/Mathf.Max(1,uv.height*t.height);
+   float w=size*Mathf.Min(1,ratio),h=size*Mathf.Min(1,1/ratio);
+   UiImage(new Rect(p.x-w/2,p.y-h/2,w,h),t,uv);
   }
   void GatherHUD(){
    float k=UiScale;Rect safe=Screen.safeArea;float top=(Screen.height-safe.yMax)/k;
@@ -204,18 +207,18 @@ namespace Evergrove {
     var p=center+new Vector2((i-1)*86-17,0);
     Circle(p+new Vector2(17,0),32,new Color(.14f,.24f,.20f,.74f));
     GatherIcon(resourceIcons[i],p,32);
-    GUI.Label(new Rect(p.x+20,p.y-14,36,28),gathered[i].ToString(),uiRun);
+    UiLabel(new Rect(p.x+20,p.y-14,36,28),gathered[i].ToString(),uiRun);
    }
    for(int i=0;i<QuickSize;i++){
     var p=GatherGuiPoint(GatherSlotCenter(i));int id=bagIds[BagSize+i];bool active=i==activeQuick;
     Circle(p,33,active?C("f1dfae"):new Color(.84f,.90f,.76f,.46f));
-    Circle(p,29,C("395747"));if(id>=0){GatherIcon(BagIcon(id),p,38);if(id<ToolBase)GUI.Label(new Rect(p.x+6,p.y+9,26,20),bagAmounts[BagSize+i].ToString(),uiRun);}
+    Circle(p,29,C("395747"));if(id>=0){GatherIcon(BagIcon(id),p,38);if(id<ToolBase)UiLabel(new Rect(p.x+6,p.y+9,26,20),bagAmounts[BagSize+i].ToString(),uiRun);}
    }
-   if(ToolActionVisible()){var action=GatherGuiPoint(GatherActionCenter());Circle(action,46,new Color(.14f,.24f,.20f,.74f));if(gatherTool!=GatherTool.Hand)GatherIcon(toolIcons[(int)gatherTool],action,49);else GUI.Label(new Rect(action.x-44,action.y-18,88,36),pendingBench?"Posicionar":"Cultivar",uiRun);}
+   if(ToolActionVisible()){var action=GatherGuiPoint(GatherActionCenter());Circle(action,46,new Color(.14f,.24f,.20f,.74f));if(gatherTool!=GatherTool.Hand)GatherIcon(toolIcons[(int)gatherTool],action,49);else UiLabel(new Rect(action.x-44,action.y-18,88,36),pendingBench?"Posicionar":"Cultivar",uiRun);}
    PickupHUD();
    var bag=GatherGuiPoint(GatherBagCenter());Circle(bag,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("bag",bag,42);
    var craft=GatherGuiPoint(CraftCenter());Circle(craft,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("craft",craft,40);
-   if(gatherNoticeTimer>0)GUI.Label(new Rect(center.x-220,top+66,440,28),gatherNotice,uiRun);
+   if(gatherNoticeTimer>0)UiLabel(new Rect(center.x-220,top+66,440,28),gatherNotice,uiRun);
    if(inventoryOpen){WildHUD();RootsHUD();}else{RootsHUD();WildHUD();}
   }
  }

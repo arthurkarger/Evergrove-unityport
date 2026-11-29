@@ -10,7 +10,7 @@ namespace Evergrove {
   Camera cam;Transform landscape,player,avatar,leftLeg,rightLeg,leftArm,rightArm;
   readonly List<Bounds> blockers=new List<Bounds>();
   Vector3 focus;float gait, fps;int moveFinger=-1,runFinger=-1;Vector2 stick;bool running;
-  Texture2D disc;GUIStyle uiLabel,uiRun;
+  UiTextStyle uiLabel,uiRun;
   const float PlayerRadius=.32f, WalkSpeed=3.2f, RunSpeed=5.3f;
   static Color C(string s){ColorUtility.TryParseHtmlString("#"+s,out var c);return c;}
   Material Copy(string asset){var original=Resources.Load<Material>(asset);if(original==null)throw new InvalidOperationException("Missing "+asset);var m=new Material(original);owned.Add(m);return m;}
@@ -41,7 +41,7 @@ namespace Evergrove {
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
    InitLivingWorld();InitGathering();InitWildlife();InitTitle();
-   Debug.Log("Evergrove 0.5.2: classic title ready");
+   Debug.Log("Evergrove 0.5.3: UI Toolkit");
   }
   void Lighting(){
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
@@ -322,41 +322,28 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
    fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.05f);
   }
-  void LateUpdate(){if(player!=null&&cam!=null&&!titleOpen)CameraPose(false);}
+  void LateUpdate(){if(player!=null&&cam!=null){if(!titleOpen)CameraPose(false);RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;}}
-  void InitUI(){
-   if(disc!=null)return;
-   disc=new Texture2D(128,128,TextureFormat.RGBA32,false);disc.wrapMode=TextureWrapMode.Clamp;
-   var pixels=new Color[128*128];for(int y=0;y<128;y++)for(int x=0;x<128;x++){
-    float d=Vector2.Distance(new Vector2(x,y),new Vector2(63.5f,63.5f));pixels[y*128+x]=new Color(1,1,1,Mathf.Clamp01((63-d)*.75f));
-   }disc.SetPixels(pixels);disc.Apply(false,true);owned.Add(disc);
-   uiLabel=new GUIStyle(GUI.skin.label){fontSize=18,alignment=TextAnchor.MiddleLeft,fontStyle=FontStyle.Bold};uiLabel.normal.textColor=Color.white;
-   uiRun=new GUIStyle(uiLabel){fontSize=18,alignment=TextAnchor.MiddleCenter};
-  }
-  void Circle(Vector2 c,float r,Color tint){
-   Color before=GUI.color;GUI.color=tint;GUI.DrawTexture(new Rect(c.x-r,c.y-r,r*2,r*2),disc);GUI.color=before;
-  }
-  void OnGUI(){
-   if(player==null||Event.current.type!=EventType.Repaint)return;InitUI();
-   var old=GUI.matrix;float k=UiScale;GUI.matrix=Matrix4x4.Scale(new Vector3(k,k,1));
-   if(titleOpen){DrawTitle();GUI.matrix=old;return;}
+  void DrawGameUI(){
+   float k=UiScale;
+   if(titleOpen){DrawTitle();return;}
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
-   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.5.2",uiLabel);
-   GUI.Label(new Rect(x,y+30,190,25),Mathf.RoundToInt(fps)+" FPS",uiLabel);
+   UiLabel(new Rect(x,y,230,30),"EVERGROVE  0.5.3",uiLabel);
+   UiLabel(new Rect(x,y+30,190,25),Mathf.RoundToInt(fps)+" FPS",uiLabel);
    Vector2 sound=SoundCenter();sound=new Vector2(sound.x,Screen.height-sound.y)/k;
    Circle(sound,32,new Color(.10f,.19f,.15f,.42f));
-   GatherIcon("sound",sound,36);if(soundMuted)GUI.Label(new Rect(sound.x-35,sound.y+12,70,22),"MUDO",uiRun);
+   GatherIcon("sound",sound,36);if(soundMuted)UiLabel(new Rect(sound.x-35,sound.y+12,70,22),"MUDO",uiRun);
    if(Application.isMobilePlatform){
     Vector2 a=MoveCenter(),b=RunCenter();a=new Vector2(a.x,Screen.height-a.y)/k;b=new Vector2(b.x,Screen.height-b.y)/k;
     Circle(a,74,new Color(.10f,.19f,.15f,.34f));Circle(a,70,new Color(.92f,.94f,.86f,.10f));
     Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.83f));
     Circle(b,52,new Color(.10f,.19f,.15f,.40f));Circle(b,48,running?new Color(.45f,.68f,.48f,.94f):new Color(.90f,.94f,.87f,.24f));
     GatherIcon("run",b,52);
-   }else GUI.Label(new Rect(x,y+57,430,26),"WASD / Shift | 1-6: atalhos | E: pegar/usar | I: mochila | C: crafting | J: livro",uiLabel);
-   GatherHUD();WeatherHUD();GUI.matrix=old;
+   }else UiLabel(new Rect(x,y+57,430,26),"WASD / Shift | 1-6: atalhos | E: pegar/usar | I: mochila | C: crafting | J: livro",uiLabel);
+   WeatherHUD();GatherHUD();
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null)SaveRoots();}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
-  void OnDestroy(){StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
+  void OnDestroy(){DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
 }

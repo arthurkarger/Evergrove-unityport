@@ -10,7 +10,7 @@ namespace Evergrove {
   float titleTime,titleFade=1,masterVolume=.8f,titleVolume=.45f;
   int titleQuality=2;
   Texture2D titleWash;
-  GUIStyle titleLogo,titleHeading,titleText,titleButton;
+  UiTextStyle titleLogo,titleHeading,titleText,titleButton;
   AudioSource titleMusic;
   readonly string[] qualityNames={"Leve","Médio","Alto","Ultra"};
   static string SlotKey(int slot)=>"evergrove.unity.roots.v1"+(slot==0?"":".slot"+(slot+1));
@@ -103,45 +103,45 @@ namespace Evergrove {
   }
   void InitTitleStyles(){
    if(titleLogo!=null)return;
-   titleText=new GUIStyle(uiLabel){fontSize=20,fontStyle=FontStyle.Normal};titleText.normal.textColor=C("e5e9d5");
-   titleHeading=new GUIStyle(titleText){fontSize=36,fontStyle=FontStyle.Bold};titleHeading.normal.textColor=C("fff1d4");
-   titleLogo=new GUIStyle(titleHeading){fontSize=70};try{var f=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Noto Serif","Droid Serif","serif"},70);if(f!=null){titleLogo.font=f;owned.Add(f);}}catch{}
-   titleButton=new GUIStyle(titleText){fontSize=24,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
+   titleText=new UiTextStyle(uiLabel){fontSize=20,fontStyle=FontStyle.Normal};titleText.color=C("e5e9d5");
+   titleHeading=new UiTextStyle(titleText){fontSize=36,fontStyle=FontStyle.Bold};titleHeading.color=C("fff1d4");
+   titleLogo=new UiTextStyle(titleHeading){fontSize=70};try{var f=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Noto Serif","Droid Serif","serif"},70);if(f!=null){titleLogo.font=f;owned.Add(f);}}catch{}
+   titleButton=new UiTextStyle(titleText){fontSize=24,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
   }
   void TitleBtn(Rect r,string s,bool primary=false){
-   BagRound(r,primary?C("e8d6ae"):C("b5c4a5"));BagRound(new Rect(r.x+1,r.y+1,r.width-2,r.height-2),primary?C("fff1d4"):C("314b3d"));
-   titleButton.normal.textColor=primary?C("263e32"):C("fff1d4");GUI.Label(r,s,titleButton);
+   UiBox(r,primary?C("e8d6ae"):C("b5c4a5"),14);UiBox(new Rect(r.x+1,r.y+1,r.width-2,r.height-2),primary?C("fff1d4"):C("314b3d"),13);
+   titleButton.color=primary?C("263e32"):C("fff1d4");UiLabel(r,s,titleButton);
   }
   void DrawTitle(){
    InitTitleStyles();Rect a=TitleArea(),p=TitleContent();
-   GUI.DrawTexture(new Rect(0,0,Screen.width/UiScale*.90f,Screen.height/UiScale),titleWash);
+   UiImage(new Rect(0,0,Screen.width/UiScale*.90f,Screen.height/UiScale),titleWash,new Rect(0,0,1,1));
    if(titlePage==0){
-    GUI.Label(new Rect(p.x,p.y+8,p.width,28),"UM LUGAR PARA CHAMAR DE LAR",titleText);
+    UiLabel(new Rect(p.x,p.y+8,p.width,28),"UM LUGAR PARA CHAMAR DE LAR",titleText);
     titleLogo.fontSize=Mathf.Clamp(Mathf.FloorToInt(p.width/6),36,70);
-    GUI.Label(new Rect(p.x,p.y+33,p.width+15,104),"Evergrove",titleLogo);
+    UiLabel(new Rect(p.x,p.y+33,p.width+15,104),"Evergrove",titleLogo);
     FillRect(new Rect(p.x,p.y+140,p.width,2),C("d7d6aa"));
-    GUI.Label(new Rect(p.x,p.y+154,p.width,38),"Viva no seu próprio ritmo.",titleText);
+    UiLabel(new Rect(p.x,p.y+154,p.width,38),"Viva no seu próprio ritmo.",titleText);
     TitleBtn(TitleMainButton(p,0),"Jogar",true);TitleBtn(TitleMainButton(p,1),"Opções");
     if(!Application.isMobilePlatform)TitleBtn(TitleMainButton(p,2),"Sair");
    }else if(titlePage==1){
-    GUI.Label(new Rect(p.x,p.y,p.width,50),"Escolha seu mundo",titleHeading);
-    GUI.Label(new Rect(p.x,p.y+50,p.width,28),"Três espaços para suas histórias.",titleText);
+    UiLabel(new Rect(p.x,p.y,p.width,50),"Escolha seu mundo",titleHeading);
+    UiLabel(new Rect(p.x,p.y+50,p.width,28),"Três espaços para suas histórias.",titleText);
     for(int i=0;i<3;i++){
      bool exists=PlayerPrefs.HasKey(SlotKey(i));TitleBtn(SlotButton(p,i),"Mundo "+(i+1)+"  •  "+SlotCaption(i),!exists);
      if(exists)TitleBtn(SlotTrash(p,i),"×");
     }
     TitleBtn(TitleBack(p),"Voltar");
    }else if(titlePage==2){
-    GUI.Label(new Rect(p.x,p.y,p.width,52),"Opções",titleHeading);GUI.Label(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
+    UiLabel(new Rect(p.x,p.y,p.width,52),"Opções",titleHeading);UiLabel(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
     for(int i=0;i<4;i++)TitleBtn(OptionsQuality(p,i),qualityNames[i],titleQuality==i);
-    for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;GUI.Label(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);BagRound(v,C("395747"));if(value>0)BagRound(new Rect(v.x,v.y,v.width*value,v.height),C("e8d6ae"));}
+    for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;UiLabel(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);BagRound(v,C("395747"));if(value>0)BagRound(new Rect(v.x,v.y,v.width*value,v.height),C("e8d6ae"));}
     TitleBtn(TitleBack(p),"Voltar");
    }else{
-    GUI.Label(new Rect(p.x,p.y+30,p.width,60),"Apagar mundo "+(deleteSlot+1)+"?",titleHeading);
-    GUI.Label(new Rect(p.x,p.y+105,p.width,40),"Esta ação não pode ser desfeita.",titleText);
+    UiLabel(new Rect(p.x,p.y+30,p.width,60),"Apagar mundo "+(deleteSlot+1)+"?",titleHeading);
+    UiLabel(new Rect(p.x,p.y+105,p.width,40),"Esta ação não pode ser desfeita.",titleText);
     TitleBtn(TitleMainButton(p,0),"Apagar definitivamente",true);TitleBtn(TitleMainButton(p,1),"Cancelar");
    }
-   GUI.Label(new Rect(a.xMax-115,a.yMax-42,110,32),"v0.5.2",titleText);
+   UiLabel(new Rect(a.xMax-115,a.yMax-42,110,32),"v0.5.3",titleText);
    if(titleFade>0)FillRect(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(.08f,.18f,.14f,titleFade));
   }
  }

@@ -1,0 +1,19 @@
+/* Evergrove design tokens — existing Figma inventory, classic menu palette. */
+.eg-surface {
+    --eg-panel: #203b30;
+    --eg-slot: #395747;
+    --eg-selected: #587963;
+    --eg-accent: #f1dfae;
+    --eg-cream: #f5eddb;
+    --eg-slot-radius: 9px;
+    --eg-panel-radius: 18px;
+    flex-grow: 1;
+    overflow: hidden;
+}
+.eg-label {
+    margin: 0;
+    padding: 0;
+    color: var(--eg-cream);
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}

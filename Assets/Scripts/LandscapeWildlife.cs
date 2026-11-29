@@ -298,15 +298,15 @@ namespace Evergrove {
   void WildHUD(){
    var p=GatherGuiPoint(JournalCenter());Circle(p,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("journal",p,39);
    
-   if(fishingState==2){var f=FishPanel();FillRect(f,C("203b30"));GUI.Label(new Rect(f.x,f.y+5,f.width,30),"PESCA • Puxe na faixa verde",uiRun);
-    var bar=new Rect(f.x+24,f.y+42,f.width-48,25);FillRect(bar,C("395747"));FillRect(new Rect(bar.x+(fishZone-fishWidth*.5f)*bar.width,bar.y,fishWidth*bar.width,bar.height),C("92be76"));FillRect(new Rect(bar.x+fishMarker*bar.width-3,bar.y,6,bar.height),C("f3dc9f"));FillRect(FishButton(f),C("395747"));GUI.Label(FishButton(f),"Puxar a linha",uiRun);
+   if(fishingState==2){var f=FishPanel();UiBox(f,C("203b30"),18);UiLabel(new Rect(f.x,f.y+5,f.width,30),"PESCA • Puxe na faixa verde",uiRun);
+    var bar=new Rect(f.x+24,f.y+42,f.width-48,25);FillRect(bar,C("395747"));FillRect(new Rect(bar.x+(fishZone-fishWidth*.5f)*bar.width,bar.y,fishWidth*bar.width,bar.height),C("92be76"));FillRect(new Rect(bar.x+fishMarker*bar.width-3,bar.y,6,bar.height),C("f3dc9f"));FillRect(FishButton(f),C("395747"));UiLabel(FishButton(f),"Puxar a linha",uiRun);
    }
    if(!journalOpen)return;
-   var q=RootsPanel();FillRect(q,C("203b30"));int found=0;foreach(int n in discoveries)if(n>0)found++;
-   GUI.Label(new Rect(q.x+12,q.y+8,q.width-24,38),"ENCICLOPÉDIA  •  "+found+"/12",uiRun);GatherIcon("close",new Vector2(q.xMax-34,q.y+29),28);
-   for(int i=0;i<2;i++){var r=new Rect(q.x+18+i*(q.width-36)/2,q.y+45,(q.width-42)/2,35);FillRect(r,journalBugs==(i==1)?C("52785a"):C("395747"));GUI.Label(r,i==0?"Peixes":"Insetos",uiRun);}
-   for(int i=0;i<6;i++){int id=i+(journalBugs?6:0);float w=(q.width-48)/2;var r=new Rect(q.x+18+(i%2)*(w+12),q.y+92+(i/2)*91,w,81);FillRect(r,C("395747"));GatherIcon(journalBugs?"bug":"fish",new Vector2(r.x+31,r.center.y),37);
-    GUI.Label(new Rect(r.x+58,r.y+8,r.width-60,28),discoveries[id]>0?itemNames[12+id]:"???",uiLabel);GUI.Label(new Rect(r.x+58,r.y+37,r.width-60,28),discoveries[id]>0?rarity[id]+" • "+discoveries[id]:"Não descoberto",uiLabel);
+   var q=RootsPanel();UiBox(q,C("203b30"),18);int found=0;foreach(int n in discoveries)if(n>0)found++;
+   UiLabel(new Rect(q.x+12,q.y+8,q.width-24,38),"ENCICLOPÉDIA  •  "+found+"/12",uiRun);GatherIcon("close",new Vector2(q.xMax-34,q.y+29),28);
+   for(int i=0;i<2;i++){var r=new Rect(q.x+18+i*(q.width-36)/2,q.y+45,(q.width-42)/2,35);FillRect(r,journalBugs==(i==1)?C("52785a"):C("395747"));UiLabel(r,i==0?"Peixes":"Insetos",uiRun);}
+   for(int i=0;i<6;i++){int id=i+(journalBugs?6:0);float w=(q.width-48)/2;var r=new Rect(q.x+18+(i%2)*(w+12),q.y+92+(i/2)*91,w,81);UiBox(r,C("395747"),9);GatherIcon(journalBugs?"bug":"fish",new Vector2(r.x+31,r.center.y),37);
+    UiLabel(new Rect(r.x+58,r.y+8,r.width-60,28),discoveries[id]>0?itemNames[12+id]:"???",uiLabel);UiLabel(new Rect(r.x+58,r.y+37,r.width-60,28),discoveries[id]>0?rarity[id]+" • "+discoveries[id]:"Não descoberto",uiLabel);
    }
   }
  }
