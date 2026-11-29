@@ -129,7 +129,7 @@ namespace Evergrove {
   void GatherAction(){
    if(inventoryOpen||craftOpen||journalOpen||gatherCooldown>0)return;
    if(gatherTool==GatherTool.Rod||gatherTool==GatherTool.Net){WildAction();return;}
-   if((int)gatherTool>=3||pendingBench){RootsAction();return;}
+   if((int)gatherTool>=3||pendingBench||pendingCraft>=34){RootsAction();return;}
    if(gatherTool==GatherTool.Hand&&RootsAction())return;
    var node=NearestGatherNode();
    if(node==null){NotifyGather("Aproxime-se de um recurso");return;}
@@ -162,6 +162,7 @@ namespace Evergrove {
    if(Vector2.Distance(p,GatherBagCenter())<43*k){inventoryOpen=!inventoryOpen;CancelFishing();return true;}
    for(int i=0;i<6;i++)if(Vector2.Distance(p,GatherSlotCenter(i))<34*k){EquipQuick(i);return true;}
    if(!craftOpen&&!journalOpen&&fishingState==0&&NearbyDrop()!=null&&Vector2.Distance(p,PickupCenter())<44*k){PickupNearby();return true;}
+   if(!craftOpen&&!journalOpen&&BenchNearby()&&Vector2.Distance(p,BenchInteractCenter())<44*k){InteractBench();return true;}
    if(ToolActionVisible()&&Vector2.Distance(p,GatherActionCenter())<48*k){actionQueued=true;return true;}
    return false;
   }
@@ -170,11 +171,11 @@ namespace Evergrove {
    for(int i=0;i<QuickSize;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))EquipQuick(i);
    if(Input.GetKeyDown(KeyCode.J))ToggleJournal();
    if(Input.GetKeyDown(KeyCode.I)||Input.GetKeyDown(KeyCode.Tab)){inventoryOpen=!inventoryOpen;craftOpen=false;journalOpen=false;CancelFishing();}
-   if(Input.GetKeyDown(KeyCode.C)){craftOpen=!craftOpen;inventoryOpen=false;journalOpen=false;CancelFishing();}
+   if(Input.GetKeyDown(KeyCode.C)){if(craftOpen)craftOpen=false;else OpenCraft(false);}
    if(Input.GetKeyDown(KeyCode.Escape)){inventoryOpen=false;craftOpen=false;journalOpen=false;CancelFishing();}
    SyncBag();if(!inventoryOpen&&dragFinger!=-999)CancelBagDrag();
    if(!Application.isMobilePlatform){if(Input.GetMouseButtonDown(0)){if(!BagTouch(-10,Input.mousePosition,TouchPhase.Began))GatherPointer(Input.mousePosition);}else if(Input.GetMouseButtonUp(0))BagTouch(-10,Input.mousePosition,TouchPhase.Ended);else if(Input.GetMouseButton(0))BagTouch(-10,Input.mousePosition,TouchPhase.Moved);}
-   if(Input.GetKeyDown(KeyCode.E)&&!PickupNearby()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
+   if(Input.GetKeyDown(KeyCode.E)&&!PickupNearby()&&!InteractBench()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
    if(actionQueued){actionQueued=false;GatherAction();}
    if(swingClock>0){
     swingClock=Mathf.Max(0,swingClock-dt);
@@ -215,13 +216,14 @@ namespace Evergrove {
    for(int i=0;i<QuickSize;i++){
     var p=GatherGuiPoint(GatherSlotCenter(i));int id=bagIds[BagSize+i];bool active=i==activeQuick;
     UiTile(new Rect(p.x-32,p.y-32,64,64),active);
-    if(id>=0){GatherIcon(BagIcon(id),p,37);if(id<ToolBase)UiLabel(new Rect(p.x+7,p.y+10,24,18),bagAmounts[BagSize+i].ToString(),uiSmall);}
+    if(id>=0){GatherIcon(BagIcon(id),p,37);if(IsStackItem(id))UiLabel(new Rect(p.x+7,p.y+10,24,18),bagAmounts[BagSize+i].ToString(),uiSmall);}
    }
    if(ToolActionVisible()){
     var action=GatherGuiPoint(GatherActionCenter());
     if(gatherTool!=GatherTool.Hand)UiControl(action,46,toolIcons[(int)gatherTool],45);
-    else{Circle(action,46,UiTileColor);UiLabel(new Rect(action.x-45,action.y-18,90,36),pendingBench?"Posicionar":"Cultivar",uiSmall);}
+    else{Circle(action,46,UiTileColor);UiLabel(new Rect(action.x-45,action.y-18,90,36),pendingBench||pendingCraft>=34?"Posicionar":"Cultivar",uiSmall);}
    }
+   if(!inventoryOpen&&!craftOpen&&!journalOpen&&BenchNearby()){var b=GatherGuiPoint(BenchInteractCenter());UiControl(b,42,"bench",38,true);UiBox(new Rect(b.x-53,b.y+43,106,24),UiPanelColor,8);UiLabel(new Rect(b.x-53,b.y+43,106,24),"Usar bancada",uiSmall);}
    PickupHUD();
    UiControl(GatherGuiPoint(GatherBagCenter()),40,"bag",38,inventoryOpen);
    UiControl(GatherGuiPoint(CraftCenter()),40,"craft",38,craftOpen);
