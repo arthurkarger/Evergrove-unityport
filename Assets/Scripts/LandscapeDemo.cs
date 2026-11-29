@@ -36,12 +36,12 @@ namespace Evergrove {
   void Start(){
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
-   Lighting();Terrain();Water();Populate();Grass();
+   Lighting();Terrain();Water();Populate();ScatterGatherables();Grass();
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
-   InitLivingWorld();
-   Debug.Log("Evergrove 0.1.3: living movement and ambience initialized");
+   InitLivingWorld();InitGathering();
+   Debug.Log("Evergrove 0.2.0: gathering and tools initialized");
   }
   void Lighting(){
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
@@ -104,7 +104,7 @@ namespace Evergrove {
    }
    tex.SetPixels32(px);tex.Apply(true,true);surfaceTextures[key]=tex;owned.Add(tex);return tex;
   }
-  bool Model(string id,Vector2 p,float height,float angle){var prefab=ArtPrefab(id);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
+  bool Model(string id,Vector2 p,float height,float angle){var prefab=ArtPrefab(id=="mineable_rock"?"river_stones":id);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
    var anchor=new GameObject(id);anchor.transform.SetParent(landscape,false);var content=new GameObject("Scale normalization").transform;content.SetParent(anchor.transform,false);
    var imported=Instantiate(prefab,content,false);var renderers=imported.GetComponentsInChildren<MeshRenderer>(true);
    if(renderers.Length==0){Destroy(anchor);Debug.LogError("No mesh "+id);return false;}
@@ -118,7 +118,9 @@ namespace Evergrove {
     Bounds world=renderers[0].bounds;foreach(var rr in renderers)world.Encapsulate(rr.bounds);
     blockers.Add(world);
    }else if(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree"){
-    blockers.Add(new Bounds(anchor.transform.position+Vector3.up, new Vector3(.65f,2,.65f)));
+    var obstacle=new Bounds(anchor.transform.position+Vector3.up,new Vector3(.65f,2,.65f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,true);
+   }else if(id=="mineable_rock"){
+    var obstacle=new Bounds(anchor.transform.position+Vector3.up*.4f,new Vector3(.90f,.80f,.90f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,false);
    }else if(id=="river_stones"){
     blockers.Add(new Bounds(anchor.transform.position, new Vector3(.55f,.4f,.55f)));
    }
@@ -281,6 +283,7 @@ namespace Evergrove {
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==runFinger)runFinger=-1;continue;}
     if(t.phase==TouchPhase.Began){
      if(Vector2.Distance(t.position,SoundCenter())<38*k){ToggleSound();continue;}
+     if(GatherPointer(t.position))continue;
      if(moveFinger<0&&Vector2.Distance(t.position,MoveCenter())<105*k)moveFinger=t.fingerId;
      else if(runFinger<0&&Vector2.Distance(t.position,RunCenter())<70*k)runFinger=t.fingerId;
     }
@@ -313,6 +316,7 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M)||(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&Vector2.Distance((Vector2)Input.mousePosition,SoundCenter())<38*UiScale))ToggleSound();
    AnimateLivingPlayer(moved,dt);
+   UpdateGathering(dt);
    UpdateLivingWorld(dt);
    fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.05f);
   }
@@ -334,19 +338,19 @@ namespace Evergrove {
    if(player==null||Event.current.type!=EventType.Repaint)return;InitUI();
    var old=GUI.matrix;float k=UiScale;GUI.matrix=Matrix4x4.Scale(new Vector3(k,k,1));
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
-   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.1.3",uiLabel);
+   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.2.0",uiLabel);
    GUI.Label(new Rect(x,y+30,190,25),Mathf.RoundToInt(fps)+" FPS",uiLabel);
    Vector2 sound=SoundCenter();sound=new Vector2(sound.x,Screen.height-sound.y)/k;
    Circle(sound,32,new Color(.10f,.19f,.15f,.42f));
-   GUI.Label(new Rect(sound.x-35,sound.y-14,70,28),soundMuted?"MUDO":"SOM",uiRun);
+   GatherIcon("sound",sound,36);if(soundMuted)GUI.Label(new Rect(sound.x-35,sound.y+12,70,22),"MUDO",uiRun);
    if(Application.isMobilePlatform){
     Vector2 a=MoveCenter(),b=RunCenter();a=new Vector2(a.x,Screen.height-a.y)/k;b=new Vector2(b.x,Screen.height-b.y)/k;
     Circle(a,74,new Color(.10f,.19f,.15f,.34f));Circle(a,70,new Color(.92f,.94f,.86f,.10f));
     Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.83f));
     Circle(b,52,new Color(.10f,.19f,.15f,.40f));Circle(b,48,running?new Color(.45f,.68f,.48f,.94f):new Color(.90f,.94f,.87f,.24f));
-    GUI.Label(new Rect(b.x-54,b.y-18,108,36),"CORRER",uiRun);
-   }else GUI.Label(new Rect(x,y+57,430,26),"WASD / setas   |   Shift: correr   |   M: som",uiLabel);
-   GUI.matrix=old;
+    GatherIcon("run",b,52);
+   }else GUI.Label(new Rect(x,y+57,430,26),"WASD / Shift | 1-3: ferramenta | E: usar | I: mochila",uiLabel);
+   GatherHUD();GUI.matrix=old;
   }
   void OnDestroy(){StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
