@@ -32,6 +32,7 @@ namespace Evergrove.Editor {
    EnsureMaterial("LandscapeTerrain","Evergrove/Terrain");
    EnsureMaterial("LandscapeWater","Evergrove/Water");
    EnsureMaterial("LandscapeFoliage","Evergrove/Foliage");
+   EnsureMaterial("LandscapeMote","Evergrove/Mote");
    AssetDatabase.SaveAssets();
   }
   static void EnsureMaterial(string name,string shaderName){
