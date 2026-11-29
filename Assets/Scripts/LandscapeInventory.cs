@@ -48,7 +48,7 @@ namespace Evergrove {
    SelectGatherTool(id>ToolBase&&id<=31?id-ToolBase:0);
    if(id>=3&&id<=6)selectedSeed=id-3;
    if(id==11)pendingBench=true;
-   if(id>=34&&id<=36||id==HouseLotId)pendingCraft=id;
+   if(id>=34&&BuildItem(id))pendingCraft=id;
   }
   Rect BagPanel(){
    var s=Screen.safeArea;float k=UiScale,w=Mathf.Min(520,s.width/k-28),h=Mathf.Min(510,s.height/k-30);

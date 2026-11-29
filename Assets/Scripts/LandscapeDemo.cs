@@ -350,6 +350,7 @@ namespace Evergrove {
    if(player==null||cam==null)return;
    UpdateAlphaMetrics();
    if(titleOpen){UpdateTitle();return;}
+    if(UpdateSleepInput())return;
     if(UpdatePauseInput())return;
    if(fishingShopOpen){UpdateFishingShop();return;}
    if(npcDialogue!=null){UpdateNpcDialogue();return;}
@@ -357,6 +358,7 @@ namespace Evergrove {
    UpdateAlphaGuide();
    if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);UpdateLivingWorld(step);UpdateNpcs(step);return;}
    ReadTouch();
+    if(sleepStage!=0)return;
    if(npcDialogue!=null||fishingShopOpen)return;
    if(Input.GetKeyDown(KeyCode.B)||!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&BuildEntryPointer(Input.mousePosition)){if(!buildOpen)OpenBuild();return;}
    if(buildOpen)return;
@@ -373,7 +375,7 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M)||(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&Vector2.Distance((Vector2)Input.mousePosition,SoundCenter())<38*UiScale))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);UpdateWeather(dt);UpdateRoots(dt);UpdateWildlife(dt);UpdateNpcs(dt);
+   UpdateGathering(dt);if(sleepStage!=0)return;UpdateWeather(dt);UpdateRoots(dt);UpdateWildlife(dt);UpdateNpcs(dt);
    UpdateLivingWorld(dt);
 
   }
@@ -383,6 +385,7 @@ namespace Evergrove {
    float k=UiScale;
    if(titleOpen){DrawTitle();return;}
     if(pausePage!=0){DrawPauseUI();return;}
+    if(sleepStage!=0){DrawSleepUI();return;}
    if(buildOpen){DrawBuildHUD();return;}
    if(fishingShopOpen){DrawFishingShop();return;}
    if(npcDialogue!=null){DrawNpcDialogue();return;}
@@ -403,7 +406,7 @@ namespace Evergrove {
     }UiControl(b,52,"run",46,running);
    }else UiLabel(new Rect(x,y+83,600,25),"WASD • Shift • E: usar • I: mochila • C: criar • J: diário",uiSecondary);
    WeatherHUD();GatherHUD();DrawPauseEntry();
-   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawNpcPrompt();}
+   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawNpcPrompt();DrawSleepPrompt();}
   }
 
   // Construction blueprint — Figma 4:2. Screen layout uses the shared dark-green UI tokens.
@@ -420,9 +423,9 @@ namespace Evergrove {
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
   readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench"};
-  readonly int[] buildItemIds={34,35,36,11,HouseLotId};
-  bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId;
-  int BuildItemCategory(int id)=>id==34?1:id==35?2:id==36||id==HouseLotId?3:4;
+  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId};
+  bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==SleepingBagId;
+  int BuildItemCategory(int id)=>id==34||id==SleepingBagId?1:id==35?2:id==36||id==HouseLotId?3:4;
   Vector2 BuildEntryCenter()=>TouchCenter(6);
   bool BuildEntryPointer(Vector2 p){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return false;
@@ -474,6 +477,7 @@ namespace Evergrove {
    RefreshBuildGhost();
    float hx=buildSelected==11&&buildRotation%2==0 ? .55f : .5f,hz=buildSelected==11&&buildRotation%2!=0 ? .55f : .5f;
    if(buildSelected==HouseLotId){hx=2f;hz=2f;}
+    if(buildSelected==SleepingBagId){hx=buildRotation%2==0?.5f:1f;hz=buildRotation%2==0?1f:.5f;}
    float x0=buildCell.x-hx,z0=buildCell.y-hz,x1=buildCell.x+hx,z1=buildCell.y+hz;
    var v=new List<Vector3>();var tri=new List<int>();
    // Outline and translucent-looking footprint without a costly transparent material.
@@ -492,7 +496,8 @@ namespace Evergrove {
      var col=o.GetComponent<Collider>();if(col!=null)col.enabled=false;var r=o.GetComponent<MeshRenderer>();r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
     };
     if(buildSelected==HouseLotId){piece(new Vector3(0,.12f,0),new Vector3(3.9f,.24f,3.9f));piece(new Vector3(0,1.25f,0),new Vector3(2.9f,2.1f,2.7f));}
-    else if(buildSelected==11||buildSelected==34){
+    else if(buildSelected==SleepingBagId){piece(new Vector3(0,.10f,0),new Vector3(.75f,.20f,1.55f));piece(new Vector3(0,.22f,.52f),new Vector3(.60f,.16f,.40f));}
+     else if(buildSelected==11||buildSelected==34){
      bool bench=buildSelected==11;float h=bench ? .7f : .48f,w=bench ? 1.05f : .7f;
      piece(new Vector3(0,h,0),new Vector3(w,.13f,.6f));
      for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)piece(new Vector3(x*w*.37f,h*.45f,z*.21f),new Vector3(.11f,h*.9f,.11f));
@@ -513,6 +518,7 @@ namespace Evergrove {
    if(!BuildItem(buildSelected)||ItemCount(buildSelected)<=0||farm.ContainsKey(buildCell)||!SoilValid(buildCell))return false;
    Vector3 p=CellPoint(buildCell);
    if(buildSelected==HouseLotId)return HouseLotValid(p);
+    if(buildSelected==SleepingBagId)return SleepingBagValid(p,buildRotation);
    if(GatherDistance(p,player.position)<1.05f||NpcNearPoint(p,1.05f))return false;
    foreach(var obj in gatherDrops)if(obj.root!=null&&GatherDistance(p,obj.point)<.8f)return false;
    return true;
