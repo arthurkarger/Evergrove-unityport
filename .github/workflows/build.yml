@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Platform to build (Android produces a test APK)
+        description: Platform to build (Android produces a verified signed APK)
         type: choice
         options:
           - Android
@@ -37,6 +37,26 @@ jobs:
         with:
           lfs: true
           persist-credentials: false
+      - name: Check Android signing configuration
+        if: inputs.target == 'Android'
+        shell: bash
+        env:
+          ANDROID_SIGNING: ${{ secrets.EVERGROVE_ANDROID_SIGNING }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANDROID_SIGNING" ]]; then
+            echo "::error::Configure EVERGROVE_ANDROID_SIGNING with the permanent Android keystore before building."
+            exit 1
+          fi
+          jq -e 'type == "object" and ([.keystore_base64, .store_password, .alias, .key_password] | all(type == "string" and length > 0))' <<< "$ANDROID_SIGNING" >/dev/null
+          umask 077
+          keyfile="$(mktemp)"
+          trap 'rm -f "$keyfile"' EXIT
+          jq -r '.keystore_base64' <<< "$ANDROID_SIGNING" | base64 --decode > "$keyfile"
+          export STORE_PASS="$(jq -r '.store_password' <<< "$ANDROID_SIGNING")"
+          echo "::add-mask::$STORE_PASS"
+          alias="$(jq -r '.alias' <<< "$ANDROID_SIGNING")"
+          keytool -list -keystore "$keyfile" -storepass:env STORE_PASS -alias "$alias" >/dev/null
       - name: Build with Unity 6
         uses: game-ci/unity-builder@v4
         env:
@@ -49,6 +69,45 @@ jobs:
           buildMethod: Evergrove.Editor.PrototypeBuilder.Build
           versioning: None
           androidExportType: androidPackage
+          customParameters: -evergroveBuildNumber ${{ github.run_number }}
+      - name: Sign and verify Android APK
+        if: inputs.target == 'Android'
+        shell: bash
+        env:
+          ANDROID_SIGNING: ${{ secrets.EVERGROVE_ANDROID_SIGNING }}
+        run: |
+          set -euo pipefail
+          apk=build/Android/Evergrove.apk
+          test -s "$apk"
+          unzip -tq "$apk"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK missing}}"
+          tools="$sdk/build-tools/35.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            sdkmanager --install 'build-tools;35.0.0'
+          fi
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          jq -r '.keystore_base64' <<< "$ANDROID_SIGNING" | base64 --decode > "$tmp/signing.keystore"
+          export STORE_PASS="$(jq -r '.store_password' <<< "$ANDROID_SIGNING")"
+          export KEY_PASS="$(jq -r '.key_password' <<< "$ANDROID_SIGNING")"
+          echo "::add-mask::$STORE_PASS"
+          echo "::add-mask::$KEY_PASS"
+          alias="$(jq -r '.alias' <<< "$ANDROID_SIGNING")"
+          "$tools/zipalign" -f -P 16 4 "$apk" "$tmp/aligned.apk"
+          "$tools/apksigner" sign --ks "$tmp/signing.keystore" --ks-key-alias "$alias" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$tmp/signed.apk" "$tmp/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$tmp/signed.apk" > build/Android/signature.txt
+          expected_cert="$(keytool -exportcert -keystore "$tmp/signing.keystore" -storepass:env STORE_PASS -alias "$alias" | sha256sum | cut -d' ' -f1)"
+          grep -Fqi "certificate SHA-256 digest: $expected_cert" build/Android/signature.txt
+          "$tools/zipalign" -c -P 16 4 "$tmp/signed.apk"
+          unzip -tq "$tmp/signed.apk"
+          "$tools/aapt" dump badging "$tmp/signed.apk" > build/Android/package.txt
+          grep -F "package: name='com.evergrove.unity.prototype' versionCode='$((100000 + GITHUB_RUN_NUMBER))'" build/Android/package.txt
+          grep -F "'arm64-v8a'" build/Android/package.txt
+          mv "$tmp/signed.apk" "$apk"
+          chmod 644 "$apk" build/Android/signature.txt build/Android/package.txt
+          (cd build/Android && sha256sum Evergrove.apk > SHA256SUMS.txt)
+          echo "Verified signed APK: $(stat -c %s "$apk") bytes"
       - name: Check output
         shell: bash
         run: |

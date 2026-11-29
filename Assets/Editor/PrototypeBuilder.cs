@@ -30,6 +30,13 @@ namespace Evergrove.Editor {
    PlayerSettings.bundleVersion="0.2.0";
    if(target==BuildTarget.Android){
     PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android,"com.evergrove.unity.prototype");
+    var args=Environment.GetCommandLineArgs();
+    int codeIndex=Array.IndexOf(args,"-evergroveBuildNumber");
+    if(codeIndex>=0){
+     if(codeIndex+1>=args.Length||!int.TryParse(args[codeIndex+1],out int buildNumber)||buildNumber<1||buildNumber>2000000000)throw new Exception("Invalid Android build number");
+     PlayerSettings.Android.bundleVersionCode=100000+buildNumber;
+    }
+
     EditorUserBuildSettings.buildAppBundle=false;
     PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
     PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
