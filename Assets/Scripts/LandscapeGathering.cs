@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // 0.2.0: real world resources; tool selection is independent of movement.
-  enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel }
+  enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel, Rod, Net }
   sealed class GatherNode {
    public Transform root; public Bounds obstacle; public bool tree; public int hp=3;
    public Quaternion rotation; public float shake,fall; public Vector3 fallAxis;
@@ -17,7 +17,7 @@ namespace Evergrove {
   readonly int[] gathered=new int[3];
   readonly string[] resourceNames={"Troncos","Galhos","Pedras"};
   readonly string[] resourceIcons={"log","branch","stone"};
-  readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel"};
+  readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel","rod","net"};
   GatherTool gatherTool;
   Transform axeVisual,pickVisual;
   float gatherCooldown,swingClock,gatherNoticeTimer; string gatherNotice="";
@@ -108,10 +108,10 @@ namespace Evergrove {
   }
   void PlayGather(AudioClip clip){if(!soundMuted&&gatherAudio!=null&&clip!=null)gatherAudio.PlayOneShot(clip);}
   void SelectGatherTool(int i){
-   i=Mathf.Clamp(i,0,5);if(i>2&&!rootTools[i-3]){NotifyGather("Fabrique a ferramenta primeiro");return;}gatherTool=(GatherTool)i;
+   i=Mathf.Clamp(i,0,7);if(!ToolUnlocked(i)){NotifyGather("Fabrique a ferramenta primeiro");return;}if((int)gatherTool!=i)CancelFishing();gatherTool=(GatherTool)i;if(i>=6)wildPage=true;else if(i>=4)wildPage=false;
    if(axeVisual!=null)axeVisual.gameObject.SetActive(gatherTool==GatherTool.Axe);
    if(pickVisual!=null)pickVisual.gameObject.SetActive(gatherTool==GatherTool.Pick);
-   RefreshRootTools();
+   RefreshRootTools();RefreshWildTools();
   }
   void NotifyGather(string s){gatherNotice=s;gatherNoticeTimer=2.2f;}
   static float GatherDistance(Vector3 a,Vector3 b){return new Vector2(a.x-b.x,a.z-b.z).magnitude;}
@@ -127,7 +127,8 @@ namespace Evergrove {
    }return best;
   }
   void GatherAction(){
-   if(inventoryOpen||craftOpen||gatherCooldown>0)return;
+   if(inventoryOpen||craftOpen||journalOpen||gatherCooldown>0)return;
+   if(gatherTool==GatherTool.Rod||gatherTool==GatherTool.Net){WildAction();return;}
    if((int)gatherTool>=3||pendingBench){RootsAction();return;}
    GatherDrop drop=null;float distance=PickupRange;
    foreach(var d in gatherDrops){float dist=GatherDistance(d.point,player.position);if(dist<distance){distance=dist;drop=d;}}
@@ -161,9 +162,10 @@ namespace Evergrove {
   Vector2 GatherBagCenter()=>RunCenter()+new Vector2(0,107*UiScale);
   bool GatherPointer(Vector2 p){
    float k=UiScale;
+   if(WildPointer(p))return true;
    if(RootsPointer(p))return true;
    if(Vector2.Distance(p,GatherBagCenter())<43*k){inventoryOpen=!inventoryOpen;return true;}
-   for(int i=0;i<6;i++)if(Vector2.Distance(p,GatherSlotCenter(i))<34*k){SelectGatherTool(i);return true;}
+   for(int i=0;i<6;i++)if(Vector2.Distance(p,GatherSlotCenter(i))<34*k){SelectGatherTool(SlotTool(i));return true;}
    if(Vector2.Distance(p,GatherActionCenter())<48*k){actionQueued=true;return true;}
    return false;
   }
@@ -173,11 +175,14 @@ namespace Evergrove {
    if(Input.GetKeyDown(KeyCode.Alpha2))SelectGatherTool(1);
    if(Input.GetKeyDown(KeyCode.Alpha3))SelectGatherTool(2);
    if(Input.GetKeyDown(KeyCode.Alpha4))SelectGatherTool(3);
-   if(Input.GetKeyDown(KeyCode.Alpha5))SelectGatherTool(4);
-   if(Input.GetKeyDown(KeyCode.Alpha6))SelectGatherTool(5);
-   if(Input.GetKeyDown(KeyCode.I)||Input.GetKeyDown(KeyCode.Tab)){inventoryOpen=!inventoryOpen;craftOpen=false;}
-   if(Input.GetKeyDown(KeyCode.C)){craftOpen=!craftOpen;inventoryOpen=false;}
-   if(Input.GetKeyDown(KeyCode.Escape)){inventoryOpen=false;craftOpen=false;}
+   if(Input.GetKeyDown(KeyCode.Alpha5))SelectGatherTool(SlotTool(4));
+   if(Input.GetKeyDown(KeyCode.Alpha6))SelectGatherTool(SlotTool(5));
+   if(Input.GetKeyDown(KeyCode.Alpha7))SelectGatherTool(6);
+   if(Input.GetKeyDown(KeyCode.Alpha8))SelectGatherTool(7);
+   if(Input.GetKeyDown(KeyCode.J))ToggleJournal();
+   if(Input.GetKeyDown(KeyCode.I)||Input.GetKeyDown(KeyCode.Tab)){inventoryOpen=!inventoryOpen;craftOpen=false;journalOpen=false;CancelFishing();}
+   if(Input.GetKeyDown(KeyCode.C)){craftOpen=!craftOpen;inventoryOpen=false;journalOpen=false;CancelFishing();}
+   if(Input.GetKeyDown(KeyCode.Escape)){inventoryOpen=false;craftOpen=false;journalOpen=false;CancelFishing();}
    if(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0))GatherPointer(Input.mousePosition);
    if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
    if(actionQueued){actionQueued=false;GatherAction();}
@@ -212,16 +217,16 @@ namespace Evergrove {
     GUI.Label(new Rect(p.x+20,p.y-14,36,28),gathered[i].ToString(),uiRun);
    }
    for(int i=0;i<6;i++){
-    var p=GatherGuiPoint(GatherSlotCenter(i));bool active=(int)gatherTool==i;
+    var p=GatherGuiPoint(GatherSlotCenter(i));int tool=SlotTool(i);bool active=(int)gatherTool==tool;
     Circle(p,33,active?C("f1dfae"):new Color(.84f,.90f,.76f,.46f));
-    Circle(p,29,new Color(.14f,.24f,.20f,.92f));GatherIcon(toolIcons[i],p,38);
-    if(i>2&&!rootTools[i-3])Circle(p,29,new Color(0,0,0,.45f));
+    Circle(p,29,new Color(.14f,.24f,.20f,.92f));GatherIcon(toolIcons[tool],p,38);
+    if(!ToolUnlocked(tool))Circle(p,29,new Color(0,0,0,.45f));
    }
    var action=GatherGuiPoint(GatherActionCenter());Circle(action,46,new Color(.14f,.24f,.20f,.74f));GatherIcon(toolIcons[(int)gatherTool],action,49);
    var bag=GatherGuiPoint(GatherBagCenter());Circle(bag,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("bag",bag,42);
    var craft=GatherGuiPoint(CraftCenter());Circle(craft,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("craft",craft,40);
    if(gatherNoticeTimer>0)GUI.Label(new Rect(center.x-220,top+66,440,28),gatherNotice,uiRun);
-   RootsHUD();
+   RootsHUD();WildHUD();
   }
  }
 }

@@ -1,0 +1,153 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Evergrove {
+ public sealed partial class LandscapeDemo {
+  readonly bool[] wildTools=new bool[2];
+  readonly int[] discoveries=new int[12];
+  readonly string[] rarity={"Comum","Comum","Incomum","Raro","Comum","Raro","Comum","Incomum","Comum","Incomum","Comum","Raro"};
+  readonly string[] wildlifeModels={"butterfly_yellow","butterfly_blue","dragonfly","beetle","ladybug","dragonfly_gold"};
+  readonly string[] wildlifeColors={"e9c563","63b8e4","74c6b8","70513c","cf5540","e6b348"};
+  readonly List<WildBug> insects=new List<WildBug>();
+  sealed class WildBug { public Transform root,left,right;public Vector3 home;public int kind;public float phase; }
+  Transform rodModel,netModel,bobber,fishShadow;
+  LineRenderer fishLine;
+  Vector3 castPoint;
+  bool wildPage,journalOpen,journalBugs;
+  int fishingState,fishKind;
+  float fishTimer,fishMarker,fishZone,fishWidth,spawnTimer;
+  bool ToolUnlocked(int i)=>i<3||(i<6?rootTools[i-3]:wildTools[i-6]);
+  int SlotTool(int i)=>wildPage&&i>=4?i+2:i;
+  void RefreshWildTools(){if(rodModel!=null)rodModel.gameObject.SetActive(gatherTool==GatherTool.Rod);if(netModel!=null)netModel.gameObject.SetActive(gatherTool==GatherTool.Net);}
+  bool ImportedWild(string id,Transform parent){
+   var p=Resources.Load<GameObject>("Wildlife040/"+id);if(p==null)return false;
+   var o=Instantiate(p,parent,false);o.transform.localPosition=Vector3.zero;o.transform.localRotation=Quaternion.identity;
+   foreach(var col in o.GetComponentsInChildren<Collider>())col.enabled=false;
+   foreach(var rr in o.GetComponentsInChildren<Renderer>()){
+    var mats=rr.sharedMaterials;for(int i=0;i<mats.Length;i++){
+     string n=mats[i]!=null?mats[i].name:"";string[] palette={"a36e44","e9c563","63b8e4","74c6b8","70513c","cf5540","e6b348","efe1c1","313c35","a4b5af"};
+     string tint=palette[0];if(n.StartsWith("C")&&int.TryParse(n.Substring(1,1),out int index)&&index<palette.Length)tint=palette[index];mats[i]=AvatarMaterial(tint);
+    }rr.sharedMaterials=mats;
+   }return true;
+  }
+  void InitWildlife(){
+   rodModel=Pivot("Fishing rod",rightArm,new Vector3(0,-.32f,.055f));
+   if(!ImportedWild("rod",rodModel)){GatherPrimitive(PrimitiveType.Cylinder,rodModel,new Vector3(0,0,.56f),new Vector3(.045f,.56f,.045f),Quaternion.Euler(90,0,0),"a36e44");GatherPrimitive(PrimitiveType.Sphere,rodModel,new Vector3(.07f,0,.20f),new Vector3(.12f,.12f,.12f),Quaternion.identity,"a4b5af");}
+   netModel=Pivot("Bug net",rightArm,new Vector3(0,-.32f,.055f));
+   if(!ImportedWild("net",netModel)){
+    GatherPrimitive(PrimitiveType.Cylinder,netModel,new Vector3(0,0,.35f),new Vector3(.05f,.35f,.05f),Quaternion.Euler(90,0,0),"a36e44");
+    for(int i=0;i<12;i++){float t=i*Mathf.PI/6;GatherPrimitive(PrimitiveType.Sphere,netModel,new Vector3(Mathf.Cos(t)*.23f,Mathf.Sin(t)*.23f,.76f),Vector3.one*.105f,Quaternion.identity,"efe1c1");}
+   }
+   bobber=Pivot("Fishing bobber",landscape,Vector3.zero);
+   if(!ImportedWild("bobber",bobber)){GatherPrimitive(PrimitiveType.Sphere,bobber,Vector3.zero,new Vector3(.16f,.20f,.16f),Quaternion.identity,"cf5540");}
+   fishShadow=Pivot("Fishing shadow",landscape,Vector3.zero);
+   GatherPrimitive(PrimitiveType.Sphere,fishShadow,Vector3.zero,new Vector3(.24f,.012f,.53f),Quaternion.identity,"313c35");
+   fishLine=rodModel.gameObject.AddComponent<LineRenderer>();fishLine.positionCount=2;fishLine.useWorldSpace=true;fishLine.startWidth=.017f;fishLine.endWidth=.009f;
+   fishLine.sharedMaterial=AvatarMaterial("efe1c1");fishLine.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   RefreshWildTools();CancelFishing();
+  }
+  void CancelFishing(){fishingState=0;if(bobber!=null)bobber.gameObject.SetActive(false);if(fishShadow!=null)fishShadow.gameObject.SetActive(false);if(fishLine!=null)fishLine.enabled=false;}
+  bool CastLocation(out Vector3 point){
+   point=Vector3.zero;
+   if(Bank(player.position.x,player.position.z)>5.8f)return false;
+   for(int i=0;i<13;i++){float angle=i==0?0:((i+1)/2)*12f*(i%2==0?-1:1);Vector3 dir=Quaternion.Euler(0,angle,0)*player.forward;
+    for(float dist=1.2f;dist<=6f;dist+=.35f){Vector3 p=player.position+dir*dist;
+     if(Bank(p.x,p.z)<-.6f){point=new Vector3(p.x,WaterY+.10f,p.z);return true;}}
+   }return false;
+  }
+  int ChooseFish(Vector3 p){float u=UnityEngine.Random.value;bool sea=Coast(p.x,p.z)<Inland(p.x,p.z);
+   if(sea)return u<.82f?4:5;return u<.46f?0:u<.76f?1:u<.94f?2:3;}
+  void WildAction(){
+   if(gatherTool==GatherTool.Net){
+    swingClock=.32f;gatherCooldown=.45f;WildBug best=null;float distance=2.05f;
+    foreach(var bug in insects){float d=GatherDistance(bug.root.position,player.position);if(d<distance&&bug.root.position.y-player.position.y<1.7f){distance=d;best=bug;}}
+    if(best==null){NotifyGather("Aproxime-se de um inseto");return;}
+    if(!CatchWild(6+best.kind))return;
+    Destroy(best.root.gameObject);insects.Remove(best);return;
+   }
+   if(fishingState==0){
+    if(!CastLocation(out castPoint)){NotifyGather("Vire-se para a água e aproxime-se da margem");return;}
+    fishingState=1;fishTimer=UnityEngine.Random.Range(2.5f,6.5f);fishKind=ChooseFish(castPoint);
+    bobber.gameObject.SetActive(true);fishShadow.gameObject.SetActive(true);fishLine.enabled=true;NotifyGather("Aguarde a boia afundar");gatherCooldown=.2f;return;
+   }
+   if(fishingState==1){CancelFishing();NotifyGather("Você puxou cedo demais");gatherCooldown=.35f;return;}
+   if(Mathf.Abs(fishMarker-fishZone)<=fishWidth*.5f){CatchWild(fishKind);}else NotifyGather("O peixe escapou!");
+   CancelFishing();gatherCooldown=.45f;
+  }
+  bool CatchWild(int id){
+   if(!AddItem(12+id,1)){NotifyGather("Mochila cheia");return false;}
+   bool first=discoveries[id]==0;discoveries[id]++;PlayGather(pickupClip);
+   NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]);SaveRoots();return true;
+  }
+  int BugKind(bool water){float r=UnityEngine.Random.value;if(water)return r<.86f?2:5;return r<.42f?0:r<.63f?1:r<.83f?4:3;}
+  void SpawnWildBug(){
+   for(int j=0;j<24;j++){
+    float angle=UnityEngine.Random.Range(0f,Mathf.PI*2),dist=UnityEngine.Random.Range(4f,15f);Vector3 p=player.position+new Vector3(Mathf.Cos(angle)*dist,0,Mathf.Sin(angle)*dist);
+    float bank=Bank(p.x,p.z);if(bank<1.3f||!Walkable(p))continue;
+    bool near=false;foreach(var bug in insects)if(GatherDistance(bug.home,p)<2.8f){near=true;break;}if(near)continue;
+    int kind=BugKind(bank<3.5f);p.y=Ground(p.x,p.z)+(kind==3||kind==4?.17f:.85f);
+    var root=Pivot("Wild "+itemNames[18+kind],landscape,p);var bugNew=new WildBug{root=root,home=p,kind=kind,phase=UnityEngine.Random.Range(0f,6.28f)};
+    if(!ImportedWild(wildlifeModels[kind],root)){
+     GatherPrimitive(PrimitiveType.Capsule,root,Vector3.zero,new Vector3(.075f,.13f,.075f),Quaternion.Euler(90,0,0),"70513c");
+     if(kind!=3&&kind!=4){bugNew.left=Pivot("Left wing",root,Vector3.zero);bugNew.right=Pivot("Right wing",root,Vector3.zero);
+      for(int k=0;k<2;k++){var wing=k==0?bugNew.left:bugNew.right;float sign=k==0?-1:1;
+       GatherPrimitive(PrimitiveType.Sphere,wing,new Vector3(sign*.135f,0,.02f),new Vector3(.27f,.033f,.24f),Quaternion.identity,wildlifeColors[kind]);}
+     }else GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(0,.04f,0),new Vector3(.16f,.12f,.22f),Quaternion.identity,wildlifeColors[kind]);
+    }insects.Add(bugNew);return;
+   }
+  }
+  void UpdateWildlife(float dt){
+   if(inventoryOpen||craftOpen||journalOpen){CancelFishing();}
+   if(fishingState>0){
+    fishTimer-=dt;
+    if(fishingState==1&&fishTimer<=0){fishingState=2;fishTimer=2.6f;fishZone=UnityEngine.Random.Range(.30f,.70f);fishWidth=fishKind==3||fishKind==5?.19f:.32f;fishMarker=0;NotifyGather("Mordeu! Puxe na faixa verde");}
+    else if(fishingState==2){fishMarker=Mathf.PingPong((2.6f-fishTimer)*1.6f,1f);if(fishTimer<=0){CancelFishing();NotifyGather("O peixe escapou");}}
+    if(fishingState>0){
+     bobber.position=castPoint+Vector3.up*(fishingState==2?-.08f+.04f*Mathf.Sin(Time.time*25):.04f*Mathf.Sin(Time.time*3));
+     fishShadow.position=new Vector3(castPoint.x+.30f*Mathf.Sin(Time.time*2),WaterY+.016f,castPoint.z+.35f*Mathf.Cos(Time.time*2));
+     fishLine.SetPosition(0,rodModel.TransformPoint(new Vector3(0,0,1.05f)));fishLine.SetPosition(1,bobber.position);
+    }
+   }
+   spawnTimer-=dt;if(spawnTimer<=0){spawnTimer=.65f;if(insects.Count<12)SpawnWildBug();}
+   for(int i=insects.Count-1;i>=0;i--){var b=insects[i];if(GatherDistance(b.home,player.position)>24){Destroy(b.root.gameObject);insects.RemoveAt(i);continue;}
+    float t=Time.time+b.phase;bool ground=b.kind==3||b.kind==4;float radius=ground?.65f:1.1f;
+    Vector3 p=b.home+new Vector3(Mathf.Sin(t*.8f)*radius,0,Mathf.Cos(t*.65f)*radius);p.y=Ground(p.x,p.z)+(ground?.15f:.85f+.25f*Mathf.Sin(t*2));
+    if(Bank(p.x,p.z)<1.05f)p=b.home;
+    Vector3 dir=p-b.root.position;dir.y=0;if(dir.sqrMagnitude>.00001f)b.root.rotation=Quaternion.LookRotation(dir);
+    b.root.position=p;if(b.left!=null){float flap=Mathf.Sin(t*19)*48;b.left.localRotation=Quaternion.Euler(0,0,flap);b.right.localRotation=Quaternion.Euler(0,0,-flap);}
+   }
+  }
+  Vector2 JournalCenter()=>GatherBagCenter()+new Vector2(-192*UiScale,0);
+  Vector2 PageCenter()=>GatherSlotCenter(5)+new Vector2(68*UiScale,0);
+  void ToggleJournal(){journalOpen=!journalOpen;inventoryOpen=false;craftOpen=false;CancelFishing();}
+  Rect FishPanel(){var safe=Screen.safeArea;float k=UiScale;return new Rect(safe.center.x/k-220,(Screen.height-safe.yMax)/k+130,440,135);}
+  Rect FishButton(Rect p)=>new Rect(p.x+22,p.y+83,p.width-44,42);
+  bool WildPointer(Vector2 screen){
+   var p=GatherGuiPoint(screen);var panel=RootsPanel();
+   if(Vector2.Distance(screen,JournalCenter())<41*UiScale){ToggleJournal();return true;}
+   if(journalOpen){
+    if(!panel.Contains(p)||new Rect(panel.xMax-55,panel.y+8,42,42).Contains(p))journalOpen=false;
+    else if(p.y>panel.y+42&&p.y<panel.y+86)journalBugs=p.x>panel.center.x;
+    return true;
+   }
+   if(!inventoryOpen&&!craftOpen&&Vector2.Distance(screen,PageCenter())<29*UiScale){wildPage=!wildPage;return true;}
+   if(fishingState==2&&FishButton(FishPanel()).Contains(p)){actionQueued=true;return true;}
+   return false;
+  }
+  void WildHUD(){
+   var p=GatherGuiPoint(JournalCenter());Circle(p,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("journal",p,39);
+   p=GatherGuiPoint(PageCenter());Circle(p,27,new Color(.14f,.24f,.20f,.85f));GatherIcon("swap",p,30);
+   if(fishingState==2){var f=FishPanel();FillRect(f,C("203b30"));GUI.Label(new Rect(f.x,f.y+5,f.width,30),"PESCA • Puxe na faixa verde",uiRun);
+    var bar=new Rect(f.x+24,f.y+42,f.width-48,25);FillRect(bar,C("395747"));FillRect(new Rect(bar.x+(fishZone-fishWidth*.5f)*bar.width,bar.y,fishWidth*bar.width,bar.height),C("92be76"));FillRect(new Rect(bar.x+fishMarker*bar.width-3,bar.y,6,bar.height),C("f3dc9f"));FillRect(FishButton(f),C("395747"));GUI.Label(FishButton(f),"Puxar a linha",uiRun);
+   }
+   if(!journalOpen)return;
+   var q=RootsPanel();FillRect(q,C("203b30"));int found=0;foreach(int n in discoveries)if(n>0)found++;
+   GUI.Label(new Rect(q.x+12,q.y+8,q.width-24,38),"ENCICLOPÉDIA  •  "+found+"/12",uiRun);GatherIcon("close",new Vector2(q.xMax-34,q.y+29),28);
+   for(int i=0;i<2;i++){var r=new Rect(q.x+18+i*(q.width-36)/2,q.y+45,(q.width-42)/2,35);FillRect(r,journalBugs==(i==1)?C("52785a"):C("395747"));GUI.Label(r,i==0?"Peixes":"Insetos",uiRun);}
+   for(int i=0;i<6;i++){int id=i+(journalBugs?6:0);float w=(q.width-48)/2;var r=new Rect(q.x+18+(i%2)*(w+12),q.y+92+(i/2)*91,w,81);FillRect(r,C("395747"));GatherIcon(journalBugs?"bug":"fish",new Vector2(r.x+31,r.center.y),37);
+    GUI.Label(new Rect(r.x+58,r.y+8,r.width-60,28),discoveries[id]>0?itemNames[12+id]:"???",uiLabel);GUI.Label(new Rect(r.x+58,r.y+37,r.width-60,28),discoveries[id]>0?rarity[id]+" • "+discoveries[id]:"Não descoberto",uiLabel);
+   }
+  }
+ }
+}

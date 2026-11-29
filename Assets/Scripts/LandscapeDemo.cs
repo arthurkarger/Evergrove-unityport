@@ -40,8 +40,8 @@ namespace Evergrove {
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
-   InitLivingWorld();InitGathering();LoadRoots();
-   Debug.Log("Evergrove 0.3.0: gathering and tools initialized");
+   InitLivingWorld();InitGathering();InitWildlife();LoadRoots();
+   Debug.Log("Evergrove 0.4.0: gathering and tools initialized");
   }
   void Lighting(){
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
@@ -305,7 +305,7 @@ namespace Evergrove {
    ReadTouch();
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
     (Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
-   Vector2 d=inventoryOpen||craftOpen?Vector2.zero:Vector2.ClampMagnitude(keys+stick,1);
+   Vector2 d=inventoryOpen||craftOpen||journalOpen||fishingState>0?Vector2.zero:Vector2.ClampMagnitude(keys+stick,1);
    running=running||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
    Vector3 direction=new Vector3(d.x,0,d.y);float dt=Mathf.Min(Time.deltaTime,.05f);
    Vector3 pos=player.position,start=pos,delta=direction*(running?RunSpeed:WalkSpeed)*dt;
@@ -316,7 +316,7 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M)||(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&Vector2.Distance((Vector2)Input.mousePosition,SoundCenter())<38*UiScale))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);UpdateRoots(dt);
+   UpdateGathering(dt);UpdateRoots(dt);UpdateWildlife(dt);
    UpdateLivingWorld(dt);
    fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.05f);
   }
@@ -338,7 +338,7 @@ namespace Evergrove {
    if(player==null||Event.current.type!=EventType.Repaint)return;InitUI();
    var old=GUI.matrix;float k=UiScale;GUI.matrix=Matrix4x4.Scale(new Vector3(k,k,1));
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
-   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.3.0",uiLabel);
+   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.4.0",uiLabel);
    GUI.Label(new Rect(x,y+30,190,25),Mathf.RoundToInt(fps)+" FPS",uiLabel);
    Vector2 sound=SoundCenter();sound=new Vector2(sound.x,Screen.height-sound.y)/k;
    Circle(sound,32,new Color(.10f,.19f,.15f,.42f));
@@ -349,7 +349,7 @@ namespace Evergrove {
     Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.83f));
     Circle(b,52,new Color(.10f,.19f,.15f,.40f));Circle(b,48,running?new Color(.45f,.68f,.48f,.94f):new Color(.90f,.94f,.87f,.24f));
     GatherIcon("run",b,52);
-   }else GUI.Label(new Rect(x,y+57,430,26),"WASD / Shift | 1-6: ferramenta | E: usar | I: mochila | C: crafting",uiLabel);
+   }else GUI.Label(new Rect(x,y+57,430,26),"WASD / Shift | 1-8: ferramenta | E: usar | I: mochila | C: crafting | J: livro",uiLabel);
    GatherHUD();GUI.matrix=old;
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null)SaveRoots();}
