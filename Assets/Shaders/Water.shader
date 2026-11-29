@@ -22,6 +22,7 @@ Shader "Evergrove/Water" {
  half4 _Deep;half4 _Shallow;float _MapExtent;
  CBUFFER_END
  // World-space silhouettes: xz position and inverse-length heading.
+ float4 _EvergroveWeather;
  float4 _EvergroveFish[6];
  float4 _EvergroveFishingRipple; // xz, age, strength
  struct A {float4 pos:POSITION;};
@@ -30,7 +31,8 @@ Shader "Evergrove/Water" {
  float hash21(float2 p){p=frac(p*float2(.1031,.11369));p+=dot(p,p.yx+19.19);return frac((p.x+p.y)*p.x);}
  float noise2(float2 p){float2 f=frac(p),c=floor(p);f=f*f*(3-2*f);return lerp(lerp(hash21(c),hash21(c+float2(1,0)),f.x),lerp(hash21(c+float2(0,1)),hash21(c+1),f.x),f.y);}
  half4 frag(V i):SV_Target{
-  float2 p=i.world.xz;float t=_Time.y;
+  float2 p=i.world.xz;float rain=_EvergroveWeather.x,wind=_EvergroveWeather.y;
+  float t=_Time.y*(1+wind*.65);
   float bank=(SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,p/(2*_MapExtent)+.5).r-.5)*16;
   clip(.045-bank);
   float depth=max(0,-bank);
@@ -39,7 +41,8 @@ Shader "Evergrove/Water" {
   float w1=sin(dot(p,float2(.7,1.12))+t*.68+a*2.5);
   float w2=sin(dot(p,float2(-1.9,.65))-t*.85+b*2.1);
   float w3=sin(dot(p,float2(2.7,1.8))+t*1.15+a*1.6);
-  float3 normal=normalize(float3(.075*w1+.032*w2+.014*w3,1,.063*w2-.046*w1));
+  float amp=.85+wind*1.2;
+  float3 normal=normalize(float3((.075*w1+.032*w2+.014*w3)*amp,1,(.063*w2-.046*w1)*amp));
   float3 view=normalize(GetWorldSpaceViewDir(i.world));
   Light sun=GetMainLight();
   float3 h=normalize(view+sun.direction);
@@ -70,6 +73,16 @@ Shader "Evergrove/Water" {
   float foam=(1-smoothstep(.035,.16,abs(depth-foamDist)))*smoothstep(.20,.62,b);
   foam=max(foam,(1-smoothstep(.025,.095,abs(depth-(.43+.08*w1))))*smoothstep(.58,.83,a)*.45);
   c=lerp(c,half3(.72,.88,.83),foam*.8);
+  // Cheap expanding raindrop rings in world-space cells, no extra particles on water.
+  if(rain>.015){
+   float2 cell=floor(p*2.5),uv=frac(p*2.5);
+   float h=hash21(cell),age=frac(_Time.y*(1.5+rain*.55)+h);
+   float2 center=float2(.25+.5*hash21(cell+4),.25+.5*hash21(cell+9));
+   float ring=(1-smoothstep(.025,.075,abs(length(uv-center)-age*.34)))*(1-age);
+   c+=half3(.16,.20,.21)*ring*rain*smoothstep(.15,.48,h);
+  }
+  c*=lerp(.46,1,_EvergroveWeather.z)*lerp(1,.78,rain);
+  c+=_EvergroveWeather.w*.17;
   float4 splash=_EvergroveFishingRipple;
   if(splash.w>.001){
    float d=length(p-splash.xy);
