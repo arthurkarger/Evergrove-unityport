@@ -95,7 +95,10 @@ namespace Evergrove {
      // Gradually swim toward the shore when the water route is unobstructed.
      Vector3 dir=player.position-p;dir.y=0;dir=dir.normalized;
      Vector3 home=p;
-     for(int j=1;j<=16;j++){Vector3 q=p+dir*(j*.5f);if(!FishWater(q))break;home=q;}
+     // Valuable species remain near their original spawn instead of
+      // immediately swimming toward the player; they can still be found nearby.
+      int approachSteps=f.kind==3||f.kind==5?4:f.kind==2?8:16;
+      for(int j=1;j<=approachSteps;j++){Vector3 q=p+dir*(j*.5f);if(!FishWater(q))break;home=q;}
      f.home=home;
     }
     swimmingFish[slot]=f;return true;
@@ -236,8 +239,27 @@ namespace Evergrove {
      if(FishWater(p)&&Bank(p.x,p.z)<-.6f){point=new Vector3(p.x,WaterY+.10f,p.z);return true;}}
    }return false;
   }
-  int ChooseFish(Vector3 p){float u=UnityEngine.Random.value;bool sea=Coast(p.x,p.z)<Inland(p.x,p.z);
-   if(sea)return u<(Stormy?.62f:Rainy?.76f:.82f)?4:5;return u<(Stormy?.32f:.46f)?0:u<(Stormy?.56f:.76f)?1:u<(Stormy?.79f:Rainy?.90f:.94f)?2:3;}
+  int ChooseFish(Vector3 p){
+   // Rarity increases with distance at spawn, never rerolled as the player moves.
+   // Near <= 9 units, remote >= 20 units, with a smooth transition.
+   float distance=GatherDistance(p,player.position);
+   float remote=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(9f,20f,distance));
+   float rareFactor=Mathf.Lerp(.15f,1f,remote);
+   float uncommonFactor=Mathf.Lerp(.45f,1f,remote);
+   float u=UnityEngine.Random.value;
+   bool sea=Coast(p.x,p.z)<Inland(p.x,p.z);
+   if(sea){
+    float tuna=(Stormy?.38f:Rainy?.24f:.18f)*rareFactor;
+    return u<tuna?5:4;
+   }
+   float trout=(Stormy?.21f:Rainy?.10f:.06f)*rareFactor;
+   float perch=(Stormy?.23f:Rainy?.14f:.18f)*uncommonFactor;
+   if(u<trout)return 3;
+   if(u<trout+perch)return 2;
+   // Preserve the balance of common river fish after removing rare weight.
+   float commonRoll=(u-trout-perch)/Mathf.Max(.001f,1f-trout-perch);
+   return commonRoll<(Stormy?.32f/.56f:.46f/.76f)?0:1;
+  }
   void WildAction(){
    if(gatherTool==GatherTool.Net){
     swingClock=.32f;gatherCooldown=.45f;WildBug best=null;float distance=2.05f;
