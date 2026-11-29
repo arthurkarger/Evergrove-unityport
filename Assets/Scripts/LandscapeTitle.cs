@@ -9,9 +9,12 @@ namespace Evergrove {
   static int pendingMapSlot=-1,pendingMapId;
   int newMapSlot=-1,selectedMap=1;
   bool loadingMap;
+  static string pendingTitleError="";
+  string titleError="";
   readonly Texture2D[] mapPreviews=new Texture2D[4];
   readonly string[] mapNames={"Bosque Verde","Lagos Serenos","Planície Dourada","Colinas de Pedra"};
-  readonly string[] mapAdvantages={"Mais árvores e madeira","Mais água e oportunidades de pesca","Mais terreno plano para construir","Mais rochas e terreno elevado"};
+  readonly string[] mapAdvantages={"Mais árvores e madeira","Mais áreas de pesca","Mais espaço livre","Mais rochas"};
+  readonly string[] mapDetails={"Ideal para crafting","Lago maior e lagoa","Terreno plano","Colinas mais elevadas"};
   int titlePage, currentWorldSlot, deleteSlot=-1;
   float titleTime,titleFade=1,masterVolume=.8f,titleVolume=.45f;
   int titleQuality=2;
@@ -21,6 +24,7 @@ namespace Evergrove {
   readonly string[] qualityNames={"Leve","Médio","Alto","Ultra"};
   static string SlotKey(int slot)=>"evergrove.unity.roots.v1"+(slot==0?"":".slot"+(slot+1));
   void InitTitle(){
+   titleError=pendingTitleError;pendingTitleError="";
    titleQuality=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.quality",2),0,3);
    masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("evergrove.master",.8f));
    titleVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("evergrove.titlemusic",.45f));
@@ -55,9 +59,10 @@ namespace Evergrove {
    cam.orthographicSize=11.5f;cam.transform.position=target+new Vector3(11+Mathf.Sin(titleTime*.10f)*1.8f,15,19);cam.transform.LookAt(target);
   }
   void StartWorld(int slot){
+   titleError="";
    if(!PlayerPrefs.HasKey(SlotKey(slot))){newMapSlot=slot;selectedMap=1;titlePage=4;EnsureMapPreviews();return;}
    int map=0;
-   try{var data=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(SlotKey(slot)));if(data!=null)map=Mathf.Clamp(data.mapId,0,4);}catch{}
+   try{var data=JsonUtility.FromJson<RootsSave>(PlayerPrefs.GetString(SlotKey(slot)));if(data==null||data.mapId<0||data.mapId>4)throw new InvalidOperationException("Invalid save");map=data.mapId;}catch(Exception ex){Debug.LogWarning(ex.Message);titleError="Não foi possível ler este save. Ele foi preservado.";return;}
    if(map==worldMap){EnterWorld(slot);return;}
    LoadSelectedMap(slot,map);
   }
@@ -65,10 +70,18 @@ namespace Evergrove {
    if(loadingMap)return;
    loadingMap=true;pendingMapSlot=slot;pendingMapId=Mathf.Clamp(map,0,4);
    var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-   UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex);
+   try{if(scene.buildIndex<0||UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex)==null)throw new InvalidOperationException("Scene not in build settings");}catch(Exception ex){Debug.LogWarning(ex.Message);loadingMap=false;pendingMapSlot=-1;pendingMapId=0;titleError="Não foi possível carregar a ilha. Tente novamente.";}
   }
   void EnterWorld(int slot){
-   currentWorldSlot=slot;LoadRoots();InitWeather();SaveRoots();
+   currentWorldSlot=slot;
+   if(!LoadRoots()){
+    pendingTitleError="Não foi possível carregar o save. Ele foi preservado.";
+    var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+    if(scene.buildIndex>=0)UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex);
+    else titleError=pendingTitleError;
+    return;
+   }
+   InitWeather();SaveRoots();
    titleOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;
    if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);
   }
@@ -164,7 +177,8 @@ namespace Evergrove {
     var main=new UiTextStyle(uiLabel){color=active?UiPanelColor:C("f5eddb"),fontSize=19};
     var sub=new UiTextStyle(uiSecondary){color=active?UiPanelColor:C("b7c8af")};
     UiLabel(new Rect(x,r.y+12,w,35),mapNames[i],main);
-    UiLabel(new Rect(x,r.y+53,w,r.height-63),mapAdvantages[i],sub);
+    UiLabel(new Rect(x,r.y+53,w,25),mapAdvantages[i],sub);
+    UiLabel(new Rect(x,r.y+80,w,25),mapDetails[i],sub);
    }
    TitleBtn(MapBack(),"Voltar");TitleBtn(MapConfirm(),loadingMap?"Carregando...":"Criar mundo",true);
   }
@@ -210,6 +224,7 @@ namespace Evergrove {
     UiLabel(new Rect(p.x,p.y+105,p.width,40),"Esta ação não pode ser desfeita.",titleText);
     TitleBtn(TitleMainButton(p,0),"Apagar definitivamente",true);TitleBtn(TitleMainButton(p,1),"Cancelar");
    }
+   if(titleError!=""){var error=new Rect(a.x+20,a.yMax-50,Mathf.Min(a.width-150,620),38);UiBox(error,UiPanelColor,10);UiLabel(new Rect(error.x+10,error.y,error.width-20,error.height),titleError,uiSecondary);}
    UiLabel(new Rect(a.xMax-115,a.yMax-42,110,32),"v0.5.5",titleText);
    if(titleFade>0)FillRect(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(.08f,.18f,.14f,titleFade));
   }
