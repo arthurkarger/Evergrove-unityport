@@ -12,3 +12,6 @@ Unity 6000.0.60f1. No editor: Evergrove > Create prototype scene. GameCI: config
 
 ## Unity Build Automation
 A cena inicial `Assets/Scenes/Prototype.unity` está versionada e habilitada em EditorBuildSettings. Use Unity 6000.0.60f1, branch main e a lista de cenas do projeto. Para Android, configure APK (não AAB), ARM64/IL2CPP e orientação horizontal no alvo; opcionalmente configure o método Pre-Export `Evergrove.Editor.PrototypeBuilder.Prepare` para aplicar as configurações do protótipo sem iniciar uma segunda build. O código utiliza o Input Manager legado nativo (não é um pacote UPM). Se necessário, confirme Active Input Handling = Input Manager (Old). A compilação e a execução ainda precisam ser verificadas em Unity.
+
+## Migração incremental do Godot (02c35d2)
+Primeira etapa: menu, três saves novos da Unity, criação de personagem, escolha de mapa, recursos, seis culturas, receitas, economia, amizade, pedidos, construção simplificada, áudio e textura de grama originais. Ainda não é paridade: modelos Blender importados, terrenos em relevo, interiores, baús, progressão de moradores, menus finais, animações completas e importação de saves Godot pendentes. Gerador Blender original preservado em Tools/Original; não executado pela Unity Cloud. Validar compilação e execução antes de distribuir.
