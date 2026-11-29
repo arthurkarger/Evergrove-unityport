@@ -18,12 +18,20 @@ namespace Evergrove.Editor {
    if(renderer==null){renderer=ScriptableObject.CreateInstance<UniversalRendererData>();AssetDatabase.CreateAsset(renderer,Dir+"/EvergroveRenderer.asset");}
    var pipeline=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Dir+"/EvergroveURP.asset");
    if(pipeline==null){pipeline=UniversalRenderPipelineAsset.Create(renderer);AssetDatabase.CreateAsset(pipeline,Dir+"/EvergroveURP.asset");}
-   pipeline.renderScale=1;pipeline.msaaSampleCount=2;pipeline.shadowDistance=45;pipeline.supportsHDR=false;pipeline.supportsCameraDepthTexture=true;
+   pipeline.renderScale=1;pipeline.msaaSampleCount=2;pipeline.shadowDistance=36;pipeline.supportsHDR=false;pipeline.supportsCameraDepthTexture=true;
+   // Set serialized URP options without relying on version-specific public setters.
+   var settings=new SerializedObject(pipeline);
+   var mainShadows=settings.FindProperty("m_MainLightShadowsSupported");if(mainShadows!=null)mainShadows.boolValue=true;
+   var soft=settings.FindProperty("m_SoftShadowsSupported");if(soft!=null)soft.boolValue=true;
+   var resolution=settings.FindProperty("m_MainLightShadowmapResolution");if(resolution!=null)resolution.intValue=2048;
+   var cascades=settings.FindProperty("m_ShadowCascadeCount");if(cascades!=null)cascades.intValue=2;
+   settings.ApplyModifiedPropertiesWithoutUndo();QualitySettings.shadows=ShadowQuality.All;
    GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;
    EditorUtility.SetDirty(pipeline);PlayerSettings.colorSpace=ColorSpace.Linear;
    EnsureMaterial("LandscapeLit","Universal Render Pipeline/Lit");
    EnsureMaterial("LandscapeTerrain","Evergrove/Terrain");
    EnsureMaterial("LandscapeWater","Evergrove/Water");
+   EnsureMaterial("LandscapeFoliage","Evergrove/Foliage");
    AssetDatabase.SaveAssets();
   }
   static void EnsureMaterial(string name,string shaderName){
