@@ -1,17 +1,12 @@
-# Evergrove Unity 0.1.1 — Visual Overhaul
+# Evergrove Unity 0.1.2 — Visual Polish
 
-Native Unity 6 / URP 17.0.4. The Godot repository is unchanged. The working 0.1.0 is preserved in Git history at 56b609e.
+Unity 6 / URP 17.0.4. The tested 0.1.1 remains in Git history at 782905e. Camera, Android and PC input, walk/run speeds, collision footprints and 60 FPS target are preserved.
 
-## Visual changes
-- Orthographic size 4.65 → 6.15, camera pitch ~36° → ~28°, smooth player follow retained.
-- Higher-resolution island terrain, world-space layered grass and dirt shader, curved paths with textured edges, smoother beach colors.
-- Animated translucent shoreline-aware water, distance-based depth color, wave normals, sunlight glints, Fresnel sky approximation, caustic-like details and animated foam. No expensive real scene reflection pass.
-- New lightweight foliage shader, moving leaves and batched grass mesh patches, color variation, warmer sunlight and soft URP shadow settings.
-- Existing Blender houses, trees and character models retained as fallbacks. Additional Blender art generation script exports seven replacement FBX files (tree, fruit tree, pine, shrub, wildflowers, river stones, hair) to Resources/Visual011. Unity automatically prefers those files when present. Old models are used when new assets have not been generated.
-- More natural tree grouping, flower patches and furniture orientations, avatar details, smaller translucent mobile buttons.
+## Visual polish
+- Rolling hills, more natural coastline, path-aware terrain leveling and wider grass blades.
+- Terrain shader: small stones, grass detail, exposed soil on slopes; water: additional surface glints, caustic detail and foam bands; foliage: subtle tonal variation and soft backlighting.
+- Blender: eleven FBX replacements including two broadleaf variants, fruit tree, pine, shrub, flowers, stones, hair and three cottages with modeled roofs, timber frames and windows. Runtime prefers Visual012 and falls back to Visual011 and original art. Procedural painted surface textures are shared by material type.
+- Village garden accents and small avatar mouth and shirt emblem.
 
-## Blender pipeline
-Run the GitHub Actions workflow **Blender visual assets** (automatically triggered on main when its script/workflow changes; can also be manually dispatched on main). It installs Blender, executes tools/blender_visual_011.py, checks seven FBX outputs and commits the models to main. Build the resulting main revision after the workflow succeeds. Alternatively use Blender locally: `blender -b -t 2 --python-exit-code 1 --python tools/blender_visual_011.py`.
-
-## Gameplay and validation
-Android joystick, simultaneous run/move, PC keyboard movement, collision and terrain following remain. Target 60 FPS; actual frame rate, shader compilation and graphics must be validated on Android after Cloud Build. No new menu, save or NPC systems in this visual milestone. Unity and Blender are not installed in the code-editing sandbox.
+## Build
+Wait for **Blender visual assets 0.1.2** GitHub Actions to succeed and commit the eleven FBX models to main, then build Android normally in Unity Cloud. Blender and Unity runtime validation is required; 60 FPS is a target, not a measured result for this release.

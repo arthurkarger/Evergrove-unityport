@@ -27,7 +27,7 @@ namespace Evergrove.Editor {
    var target=EditorUserBuildSettings.activeBuildTarget;
    PlayerSettings.productName="Evergrove";
    PlayerSettings.companyName="Evergrove";
-   PlayerSettings.bundleVersion="0.1.1";
+   PlayerSettings.bundleVersion="0.1.2";
    if(target==BuildTarget.Android){
     PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android,"com.evergrove.unity.prototype");
     EditorUserBuildSettings.buildAppBundle=false;

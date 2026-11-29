@@ -36,8 +36,13 @@ Shader "Evergrove/Foliage" {
   half3 n=normalize(i.normal);Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half diff=lerp(saturate(dot(n,l.direction)),.72,_GrassMode);
   half3 col=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb*i.color.rgb;
-  half trans=saturate(dot(-n,l.direction))*.12;
-  half3 light=half3(.43,.49,.45)+l.color*(diff*.70+trans)*lerp(.38,1,l.shadowAttenuation);
+  float2 q=i.world.xz*.75+i.world.y*.37;
+  float mottled=sin(q.x*3.1+sin(q.y*2.2))*sin(q.y*3.7+cos(q.x*2.5));
+  col*=lerp(.96+mottled*.055,1,_GrassMode);
+  half trans=saturate(dot(-n,l.direction))*.18;
+  half top=saturate(n.y*.5+.5);
+  half3 ambient=lerp(half3(.32,.39,.33),half3(.48,.55,.48),top);
+  half3 light=ambient+l.color*(diff*.68+trans)*lerp(.43,1,l.shadowAttenuation);
   return half4(col*light,1);
  }
  ENDHLSL
