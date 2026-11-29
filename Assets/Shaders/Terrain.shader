@@ -12,6 +12,7 @@ Shader "Evergrove/Terrain" {
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
+ float4 _EvergroveWeather;
  struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;half4 color:COLOR;};
  V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.color=a.color;return o;}
@@ -50,7 +51,14 @@ Shader "Evergrove/Terrain" {
   Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half diff=saturate(dot(n,l.direction));
   half3 lighting=half3(.44,.49,.50)+l.color*diff*l.distanceAttenuation*lerp(.22,.77,l.shadowAttenuation);
-  return half4(baseColor*lighting,1);
+  float rain=_EvergroveWeather.x;
+  baseColor*=lerp(1,.76,rain);
+  // Wet paths collect shallow stylized puddles in irregular, stable depressions.
+  float pools=smoothstep(.62,.80,macro)*path*rain*smoothstep(.91,.99,n.y);
+  float puddleWave=sin(p.x*18+p.y*15-_Time.y*8)*.014;
+  baseColor=lerp(baseColor,half3(.22,.33,.37)+puddleWave,pools*.68);
+  lighting*=lerp(.48,1,_EvergroveWeather.z);
+  return half4(baseColor*lighting+baseColor*_EvergroveWeather.w*.28,1);
  }
  ENDHLSL
  }
