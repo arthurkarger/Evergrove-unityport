@@ -89,6 +89,114 @@ namespace Evergrove {
     }
    }RefreshRootTools();
   }
+
+  // Small hand-illustrated-style texture painter: all item art is generated once at startup.
+  // Coordinates are in a 100x100 canvas, with upper-left light and warm outlines.
+  sealed class ItemPainter {
+   const int N=96; readonly Color32[] pixels=new Color32[N*N];
+   static Color Tone(string hex){ColorUtility.TryParseHtmlString("#"+hex,out var c);return c;}
+   static Color Shade(Color c,float v){return new Color(Mathf.Clamp01(c.r*v),Mathf.Clamp01(c.g*v),Mathf.Clamp01(c.b*v),1);}
+   void Paint(int x,int y,Color c,float a){
+    int i=(N-1-y)*N+x;Color old=pixels[i];float alpha=a+old.a*(1-a);if(alpha<.0001f)return;
+    pixels[i]=(Color32)new Color((c.r*a+old.r*old.a*(1-a))/alpha,(c.g*a+old.g*old.a*(1-a))/alpha,(c.b*a+old.b*old.a*(1-a))/alpha,alpha);
+   }
+   public void Ell(float cx,float cy,float rx,float ry,string color,float rot=0,bool outline=true){
+    Color c=Tone(color);float rad=rot*Mathf.Deg2Rad,co=Mathf.Cos(rad),si=Mathf.Sin(rad);
+    float bound=Mathf.Max(rx,ry)+4;int x0=Mathf.Max(0,Mathf.FloorToInt((cx-bound)*N/100)),x1=Mathf.Min(N-1,Mathf.CeilToInt((cx+bound)*N/100));
+    int y0=Mathf.Max(0,Mathf.FloorToInt((cy-bound)*N/100)),y1=Mathf.Min(N-1,Mathf.CeilToInt((cy+bound)*N/100));
+    for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+     float dx=(x+.5f)*100/N-cx,dy=(y+.5f)*100/N-cy,u=(dx*co+dy*si)/rx,v=(-dx*si+dy*co)/ry;
+     float q=Mathf.Sqrt(u*u+v*v),a=Mathf.Clamp01((1-q)*Mathf.Min(rx,ry)+.5f);if(a<=0)continue;
+     float light=1.04f-.14f*v-.09f*u+.09f*Mathf.Sqrt(Mathf.Max(0,1-q*q));Color col=Shade(c,light);
+     if(outline)col=Color.Lerp(Shade(c,.48f),col,Mathf.Clamp01((1-q)*Mathf.Min(rx,ry)-.2f));
+     Paint(x,y,col,a);
+    }
+   }
+   public void Line(float ax,float ay,float bx,float by,float width,string color){
+    float dx=bx-ax,dy=by-ay;float angle=Mathf.Atan2(dy,dx)*Mathf.Rad2Deg;float len=Mathf.Sqrt(dx*dx+dy*dy);
+    Poly(color,ax-dy/Mathf.Max(1,len)*width/2,ay+dx/Mathf.Max(1,len)*width/2,bx-dy/Mathf.Max(1,len)*width/2,by+dx/Mathf.Max(1,len)*width/2,bx+dy/Mathf.Max(1,len)*width/2,by-dx/Mathf.Max(1,len)*width/2,ax+dy/Mathf.Max(1,len)*width/2,ay-dx/Mathf.Max(1,len)*width/2);
+    Ell(ax,ay,width*.5f,width*.5f,color,angle,false);Ell(bx,by,width*.5f,width*.5f,color,angle,false);
+   }
+   public void Poly(string color,params float[] xy){
+    Color c=Tone(color);int count=xy.Length/2;float minx=100,miny=100,maxx=0,maxy=0;
+    for(int i=0;i<count;i++){minx=Mathf.Min(minx,xy[i*2]);maxx=Mathf.Max(maxx,xy[i*2]);miny=Mathf.Min(miny,xy[i*2+1]);maxy=Mathf.Max(maxy,xy[i*2+1]);}
+    int x0=Mathf.Max(0,Mathf.FloorToInt((minx-2)*N/100)),x1=Mathf.Min(N-1,Mathf.CeilToInt((maxx+2)*N/100));
+    int y0=Mathf.Max(0,Mathf.FloorToInt((miny-2)*N/100)),y1=Mathf.Min(N-1,Mathf.CeilToInt((maxy+2)*N/100));
+    for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+     float px=(x+.5f)*100/N,py=(y+.5f)*100/N,dist=100;bool inside=false;
+     for(int i=0,j=count-1;i<count;j=i++){
+      float ax=xy[j*2],ay=xy[j*2+1],bx=xy[i*2],by=xy[i*2+1],dx=bx-ax,dy=by-ay;
+      if((ay>py)!=(by>py)&&px<(bx-ax)*(py-ay)/(by-ay)+ax)inside=!inside;
+      float k=Mathf.Clamp01(((px-ax)*dx+(py-ay)*dy)/Mathf.Max(.001f,dx*dx+dy*dy));
+      dist=Mathf.Min(dist,Mathf.Sqrt(Mathf.Pow(px-ax-dx*k,2)+Mathf.Pow(py-ay-dy*k,2)));
+     }
+     float sd=inside?dist:-dist,a=Mathf.Clamp01(sd+.5f);if(a<=0)continue;
+     float light=1.16f-.26f*(py-miny)/Mathf.Max(1,maxy-miny)-.08f*(px-minx)/Mathf.Max(1,maxx-minx);
+     Paint(x,y,Color.Lerp(Shade(c,.48f),Shade(c,light),Mathf.Clamp01(sd-.1f)),a);
+    }
+   }
+   public void Box(float x,float y,float w,float h,string c){Poly(c,x,y,x+w,y,x+w,y+h,x,y+h);}
+   public void Eye(float x,float y){Ell(x,y,3.5f,3.5f,"f4e6bd");Ell(x+.4f,y,2.4f,2.4f,"272e29",0,false);Ell(x-.4f,y-.8f,1,1,"ffffff",0,false);}
+   public Texture2D Finish(){var t=new Texture2D(N,N,TextureFormat.RGBA32,false);t.SetPixels32(pixels);t.Apply(false,false);t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;return t;}
+  }
+  void ItemArt(string key,Action<ItemPainter> draw){var p=new ItemPainter();draw(p);var t=p.Finish();t.name="Evergrove item "+key;gatherIcons[key]=t;owned.Add(t);}
+  void SeedArt(string key,string tint,int kind){
+   ItemArt(key,p=>{p.Poly("c9a66c",19,17,77,17,83,77,67,87,23,83,16,72);p.Box(19,21,58,13,"ead6a1");p.Box(25,39,46,35,"f1e3b9");
+    for(int i=0;i<3;i++)p.Ell(39+i*10,51+(i%2)*10,5+kind%2,8-kind%2,tint,(-35+i*35),true);
+    p.Line(30,79,70,79,2,"9d794c");});
+  }
+  void FishArt(string key,string tint,string belly,int shape,bool stripes,bool spots){
+   ItemArt(key,p=>{
+    p.Poly(tint,66,45,91,24,86,49,92,72,64,58);
+    p.Poly(tint,33,38,49,16,64,41);p.Poly(belly,46,59,59,78,65,56);
+    p.Ell(46,50,shape==2?33:30,shape==0?15:shape==1?21:12,tint,-6);
+    p.Ell(43,56,23,shape==1?9:6,belly,-5,false);
+    p.Poly(tint,42,49,59,50,49,65);
+    if(stripes)for(int i=0;i<3;i++)p.Line(42+i*8,34,45+i*8,46,3,"62694e");
+    if(spots)for(int i=0;i<5;i++)p.Ell(38+i*7,42+(i%2)*5,1.8f,1.7f,"a95843",0,false);
+    p.Eye(24,46);p.Line(17,53,21,54,1.5f,"574f46");
+   });
+  }
+  void ButterflyArt(string key,string tint,string light){
+   ItemArt(key,p=>{p.Ell(32,35,19,27,tint,-34);p.Ell(68,35,19,27,tint,34);p.Ell(33,66,16,20,tint,30);p.Ell(67,66,16,20,tint,-30);p.Ell(28,30,8,13,light,-34,false);p.Ell(72,30,8,13,light,34,false);p.Ell(33,67,6,8,light,0,false);p.Ell(67,67,6,8,light,0,false);p.Ell(50,52,5,25,"534535");p.Ell(50,25,6,7,"62513c");p.Line(48,24,39,12,2,"534535");p.Line(52,24,61,12,2,"534535");});
+  }
+  void DragonArt(string key,string tint,string wings){
+   ItemArt(key,p=>{p.Ell(29,32,24,8,wings,23);p.Ell(71,32,24,8,wings,-23);p.Ell(27,50,23,7,wings,-20);p.Ell(73,50,23,7,wings,20);p.Ell(50,60,5,26,tint);p.Ell(50,39,8,12,tint);p.Ell(50,24,9,9,tint);p.Eye(46,22);p.Eye(54,22);for(int i=0;i<4;i++)p.Line(46,57+i*5,54,57+i*5,1.8f,"665f42");});
+  }
+  void InitItemIllustrations(){
+   ItemArt("log",p=>{p.Poly("98603e",18,37,66,15,87,43,37,78,17,68);p.Line(25,40,67,21,4,"c28c55");p.Line(23,58,73,34,3,"6f492f");p.Ell(32,57,19,23,"e0b17a",-24);p.Ell(32,57,13,17,"b77c48",-24);p.Ell(32,57,10,13,"e9c48b",-24);p.Ell(32,57,3,5,"a36c41",-24);});
+   ItemArt("branch",p=>{p.Line(17,81,77,17,13,"a87549");p.Line(43,52,20,29,10,"b28454");p.Line(57,38,83,44,8,"94633e");p.Ell(77,17,5,7,"e6bb82",38);p.Ell(20,29,4,5,"d5a575",45);p.Line(24,74,47,48,2,"d7ab77");});
+   ItemArt("stone",p=>{p.Poly("979f9d",12,61,23,34,47,18,75,26,90,55,80,75,42,85,20,76);p.Poly("c1c7be",23,34,47,18,75,26,61,49,37,55);p.Poly("737f80",37,55,61,49,90,55,80,75,42,85);p.Line(26,40,36,35,2,"e0dfce");});
+   SeedArt("seed_carrot","ae7042",0);SeedArt("seed_wheat","d6aa4f",1);SeedArt("seed_potato","9f7952",2);SeedArt("seed_tomato","c49a65",3);
+   ItemArt("carrot",p=>{p.Ell(65,21,7,19,"6e9e50",28);p.Ell(78,23,6,17,"8cb85c",59);p.Ell(55,19,6,15,"4d8646",-9);p.Poly("e89342",56,26,76,42,64,60,21,87,36,51,47,33);p.Line(47,41,58,48,2.5f,"bc602b");p.Line(39,57,48,62,2.5f,"bc602b");});
+   ItemArt("wheat",p=>{for(int j=0;j<3;j++){float x=33+j*17;p.Line(49,91,x,18+j*4,3,"b38a40");for(int i=0;i<4;i++){p.Ell(x-5+i*1.5f,27+i*12+j*3,5,10,"d9b355",-35);p.Ell(x+5+i*1.5f,30+i*12+j*3,5,10,"efcf77",40);}}p.Line(41,78,61,81,6,"c1844b");});
+   ItemArt("potato",p=>{p.Ell(45,51,31,24,"b99161",-24);p.Ell(65,66,20,17,"c7a674",20);p.Ell(34,42,3,2,"806344");p.Ell(53,57,3,2,"806344");p.Ell(69,63,3,2,"806344");p.Ell(29,60,2,2,"806344");});
+   ItemArt("tomato",p=>{p.Ell(43,54,29,31,"ca5342",-15);p.Ell(60,55,24,30,"e26c4e",10);p.Poly("537d40",32,26,48,32,55,14,58,32,77,26,67,39,48,35,36,45);p.Ell(34,43,6,10,"f6a081",-22,false);});
+   ItemArt("bench",p=>{p.Poly("875a39",18,39,27,39,27,88,18,84);p.Box(69,37,10,47,"99653e");p.Box(37,50,10,39,"8b5a37");p.Poly("bd8650",16,26,65,17,88,35,37,48);p.Poly("a36e40",16,26,37,48,37,58,16,36);p.Poly("875a39",37,48,88,35,88,45,37,58);p.Line(35,28,69,23,2,"e6b77d");p.Line(44,39,76,31,2,"7b512f");});
+   FishArt("fish_lambari","a7b9b2","ded8b7",0,false,false);
+   FishArt("fish_carp","c6a05f","ebd5a0",1,false,false);
+   FishArt("fish_perch","899a54","d7c77c",1,true,false);
+   FishArt("fish_trout","9ca9a5","e9b4a0",0,false,true);
+   FishArt("fish_sardine","6e9cae","c5d7d5",2,false,false);
+   FishArt("fish_tuna","527d97","c9d3d0",2,false,false);
+   ButterflyArt("bug_yellow","e9ba46","fce5a3");ButterflyArt("bug_blue","548ec6","a4d6ee");
+   DragonArt("bug_dragon","509b86","c2dcca");DragonArt("bug_gold","bfa54d","f0d8a2");
+   ItemArt("bug_beetle",p=>{for(int i=0;i<3;i++){p.Line(36,40+i*12,19,33+i*20,4,"594b35");p.Line(64,40+i*12,81,33+i*20,4,"594b35");}p.Ell(50,52,23,30,"627b46");p.Ell(50,26,15,15,"564737");p.Line(50,38,50,79,3,"3d4a32");p.Line(44,17,34,7,3,"54442f");p.Line(56,17,66,7,3,"54442f");p.Ell(38,46,5,12,"a5a86a",-9,false);});
+   ItemArt("bug_lady",p=>{p.Ell(50,24,14,13,"4e4436");p.Ell(50,54,30,32,"cc5343");p.Line(50,29,50,83,3,"554038");foreach(var x in new[]{36,64}){p.Ell(x,44,5,5,"473b32");p.Ell(x,65,6,6,"473b32");}p.Ell(38,36,4,7,"f6aa8e",25,false);});
+   ItemArt("axe",p=>{p.Line(25,86,66,20,12,"a8794c");p.Poly("9faeaf",57,16,77,17,88,30,71,52,44,41);p.Poly("d2d9d4",76,18,88,30,71,52,67,42);p.Line(55,31,64,37,3,"75634c");});
+   ItemArt("pick",p=>{p.Line(25,87,60,28,12,"a8794c");p.Poly("9aacae",16,36,26,17,54,12,78,24,90,48,70,35,53,28,36,26);p.Line(29,21,53,16,2,"d5dbd5");});
+   ItemArt("hoe",p=>{p.Line(25,86,67,18,10,"b48754");p.Poly("a7b4ae",61,16,82,28,74,47,51,35);p.Poly("d0d6c9",51,35,74,47,68,52,45,40);});
+   ItemArt("shovel",p=>{p.Line(28,22,65,65,10,"b48754");p.Ell(24,17,13,10,"9a7047",-40);p.Ell(24,17,7,4,"e3bd7f",-40);p.Poly("a8b8b6",49,57,64,44,85,62,86,74,74,87,64,85);p.Line(65,56,79,70,2,"d6dfd7");});
+   ItemArt("water",p=>{p.Ell(48,43,24,26,"7faeaf");p.Ell(33,39,16,20,"9cc9c4");p.Ell(33,39,9,12,"587c7a");p.Ell(50,57,29,25,"86b4b3");p.Poly("83adad",63,52,84,23,93,28,73,65);p.Ell(87,24,9,5,"bdcec4",-35);p.Ell(49,36,17,6,"4e7778");p.Ell(45,58,13,15,"abd4c8",-15,false);});
+   ItemArt("rod",p=>{p.Line(15,87,78,12,7,"a47745");p.Line(15,87,34,64,12,"755136");p.Ell(39,65,10,10,"aab6ad");p.Ell(39,65,5,5,"596b67");p.Line(78,12,84,70,1.8f,"bdc6b6");p.Ell(84,70,5,8,"ce5d49");p.Ell(84,72,4,4,"f0ddbd",0,false);});
+   ItemArt("net",p=>{p.Line(17,87,52,48,9,"ad8050");p.Ell(67,32,25,27,"83a99a",35);p.Ell(67,32,21,23,"d1dfbd",35);for(int i=0;i<4;i++){p.Line(48+i*9,16,58+i*9,50,1.5f,"80a18d");p.Line(48,20+i*9,85,17+i*9,1.5f,"80a18d");}});
+   ItemArt("plank",p=>{for(int i=0;i<3;i++){float x=16+i*9,y=57-i*16;p.Poly("bd8b52",x,y,x+57,y-15,x+68,y-2,x+12,y+14);p.Poly("8c5d37",x+12,y+14,x+68,y-2,x+68,y+4,x+12,y+20);p.Line(x+12,y+3,x+48,y-7,2,"e1b879");}});
+   ItemArt("rope",p=>{p.Ell(50,55,32,25,"b78b4d",-9);p.Ell(50,52,22,15,"d3ad68",-9);p.Ell(50,52,12,8,"725332",-9);for(int i=0;i<4;i++)p.Line(26+i*10,71,35+i*10,76,2,"795a33");p.Line(72,65,85,85,7,"d3ad68");});
+   ItemArt("stool",p=>{p.Box(28,48,10,36,"875937");p.Box(65,45,10,36,"875937");p.Box(47,52,10,38,"a36c40");p.Ell(51,42,35,13,"9a653c");p.Ell(51,36,35,13,"c99359");p.Line(32,34,68,36,2,"e7ba7e");});
+   ItemArt("planter",p=>{p.Poly("ba7951",15,53,85,53,76,82,24,82);p.Ell(50,53,35,9,"74553a");for(int i=0;i<3;i++){float x=30+i*20;p.Line(x,57,x,25+i%2*7,3,"4f824a");p.Ell(x-7,43,8,4,"79a853",-30);p.Ell(x+6,39,7,4,"6c9d55",25);p.Ell(x,23+i%2*7,10,10,i==1?"e2b64e":"da8c88");p.Ell(x,23+i%2*7,4,4,"f2d98d");}});
+   ItemArt("fence",p=>{p.Box(14,19,13,68,"a77343");p.Box(73,19,13,68,"a77343");p.Poly("c7965f",14,19,20,10,27,19);p.Poly("c7965f",73,19,79,10,86,19);p.Box(21,34,58,12,"c99b63");p.Box(21,60,58,12,"c99b63");p.Ell(21,40,2,2,"736451");p.Ell(79,66,2,2,"736451");});
+  }
+
   void RefreshRootTools(){for(int i=0;i<3;i++)if(rootToolModels[i]!=null)rootToolModels[i].gameObject.SetActive((int)gatherTool==i+3);}
   Vector2Int TargetCell(){Vector3 p=player.position+player.forward*1.15f;return new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z));}
   Vector3 CellPoint(Vector2Int c)=>new Vector3(c.x,Ground(c.x,c.y),c.y);
