@@ -21,7 +21,7 @@ namespace Evergrove {
   int selectedSeed=0,day=1,inventorySelected=-1;
   float dayClock,saveClock;
   const float DaySeconds=120f;
-  const string RootsSaveKey="evergrove.unity.roots.v1";
+  string RootsSaveKey=>SlotKey(currentWorldSlot);
   [Serializable] sealed class FarmPlot {public int x,z,crop=-1,growth;public float growthFraction;public bool wet;[NonSerialized] public Transform visual;}
   [Serializable] sealed class DropState { public int kind; public Vector3 position; }
   [Serializable] sealed class NodeState { public string key; public int hp; }

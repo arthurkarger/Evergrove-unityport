@@ -40,8 +40,8 @@ namespace Evergrove {
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
-   InitLivingWorld();InitGathering();InitWildlife();LoadRoots();InitWeather();SaveRoots();
-   Debug.Log("Evergrove 0.5.0: living weather initialized");
+   InitLivingWorld();InitGathering();InitWildlife();InitTitle();
+   Debug.Log("Evergrove 0.5.2: classic title ready");
   }
   void Lighting(){
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
@@ -303,6 +303,7 @@ namespace Evergrove {
   }
   void Update(){
    if(player==null||cam==null)return;
+   if(titleOpen){UpdateTitle();return;}
    ReadTouch();
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
     (Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
@@ -321,7 +322,7 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
    fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.05f);
   }
-  void LateUpdate(){if(player!=null&&cam!=null)CameraPose(false);}
+  void LateUpdate(){if(player!=null&&cam!=null&&!titleOpen)CameraPose(false);}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;}}
   void InitUI(){
    if(disc!=null)return;
@@ -338,8 +339,9 @@ namespace Evergrove {
   void OnGUI(){
    if(player==null||Event.current.type!=EventType.Repaint)return;InitUI();
    var old=GUI.matrix;float k=UiScale;GUI.matrix=Matrix4x4.Scale(new Vector3(k,k,1));
+   if(titleOpen){DrawTitle();GUI.matrix=old;return;}
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
-   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.5.1",uiLabel);
+   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.5.2",uiLabel);
    GUI.Label(new Rect(x,y+30,190,25),Mathf.RoundToInt(fps)+" FPS",uiLabel);
    Vector2 sound=SoundCenter();sound=new Vector2(sound.x,Screen.height-sound.y)/k;
    Circle(sound,32,new Color(.10f,.19f,.15f,.42f));
