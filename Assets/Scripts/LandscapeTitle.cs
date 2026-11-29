@@ -231,7 +231,7 @@ namespace Evergrove {
     TitleBtn(TitleMainButton(p,0),"Apagar definitivamente",true);TitleBtn(TitleMainButton(p,1),"Cancelar");
    }
    if(titleError!=""){var error=new Rect(a.x+20,a.yMax-50,Mathf.Min(a.width-150,620),38);UiBox(error,UiPanelColor,10);UiLabel(new Rect(error.x+10,error.y,error.width-20,error.height),titleError,uiSecondary);}
-   UiLabel(new Rect(a.xMax-200,a.yMax-42,195,32),"v0.5.6 • ALPHA",titleText);
+   UiLabel(new Rect(a.xMax-200,a.yMax-42,195,32),"v0.5.7 • ALPHA",titleText);
    if(titleFade>0)FillRect(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(.08f,.18f,.14f,titleFade));
   }
 

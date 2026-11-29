@@ -309,7 +309,7 @@ namespace Evergrove {
     if(t.phase==TouchPhase.Began){
      if(Vector2.Distance(t.position,SoundCenter())<38*k){ToggleSound();continue;}
      if(BuildEntryPointer(t.position))return;
-     if(GatherPointer(t.position))continue;
+     if(GatherPointer(t.position)){if(npcDialogue!=null)return;continue;}
      if(moveFinger<0&&Vector2.Distance(t.position,MoveCenter())<105*k)moveFinger=t.fingerId;
      else if(runFinger<0&&Vector2.Distance(t.position,RunCenter())<70*k)runFinger=t.fingerId;
     }
@@ -332,9 +332,11 @@ namespace Evergrove {
    if(player==null||cam==null)return;
    UpdateAlphaMetrics();
    if(titleOpen){UpdateTitle();return;}
+   if(npcDialogue!=null){UpdateNpcDialogue();return;}
    UpdateAlphaGuide();
-   if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);UpdateLivingWorld(step);return;}
+   if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);UpdateLivingWorld(step);UpdateNpcs(step);return;}
    ReadTouch();
+   if(npcDialogue!=null)return;
    if(Input.GetKeyDown(KeyCode.B)||!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&BuildEntryPointer(Input.mousePosition)){if(!buildOpen)OpenBuild();return;}
    if(buildOpen)return;
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
@@ -343,14 +345,14 @@ namespace Evergrove {
    running=running||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
    Vector3 direction=new Vector3(d.x,0,d.y);float dt=Mathf.Min(Time.deltaTime,.05f);
    Vector3 pos=player.position,start=pos,delta=direction*(running?RunSpeed:WalkSpeed)*dt;
-   Vector3 p=pos+new Vector3(delta.x,0,0);if(Walkable(p))pos=p;
-   p=pos+new Vector3(0,0,delta.z);if(Walkable(p))pos=p;
+   Vector3 p=pos+new Vector3(delta.x,0,0);if(Walkable(p)&&!NpcBlocksPlayer(p,pos))pos=p;
+   p=pos+new Vector3(0,0,delta.z);if(Walkable(p)&&!NpcBlocksPlayer(p,pos))pos=p;
    pos.y=Ground(pos.x,pos.z)+.025f;player.position=pos;
    if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-dt*18));
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M)||(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&Vector2.Distance((Vector2)Input.mousePosition,SoundCenter())<38*UiScale))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);UpdateWeather(dt);UpdateRoots(dt);UpdateWildlife(dt);
+   UpdateGathering(dt);UpdateWeather(dt);UpdateRoots(dt);UpdateWildlife(dt);UpdateNpcs(dt);
    UpdateLivingWorld(dt);
 
   }
@@ -360,6 +362,7 @@ namespace Evergrove {
    float k=UiScale;
    if(titleOpen){DrawTitle();return;}
    if(buildOpen){DrawBuildHUD();return;}
+   if(npcDialogue!=null){DrawNpcDialogue();return;}
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
    var status=new Rect(x,y,204,76);
    UiBox(status,new Color(.13f,.23f,.19f,.88f),14);
@@ -376,7 +379,7 @@ namespace Evergrove {
     UiControl(b,52,"run",46,running);
    }else UiLabel(new Rect(x,y+83,600,25),"WASD • Shift • E: usar • I: mochila • C: criar • J: diário",uiSecondary);
    WeatherHUD();GatherHUD();
-   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){DrawBuildEntry();DrawAlphaGuide();}
+   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){DrawBuildEntry();DrawAlphaGuide();DrawNpcPrompt();}
   }
 
   // Construction blueprint — Figma 4:2. Screen layout uses the shared dark-green UI tokens.
@@ -483,7 +486,7 @@ namespace Evergrove {
   bool BuildCanPlace(){
    if(!BuildItem(buildSelected)||ItemCount(buildSelected)<=0||farm.ContainsKey(buildCell)||!SoilValid(buildCell))return false;
    Vector3 p=CellPoint(buildCell);
-   if(GatherDistance(p,player.position)<1.05f)return false;
+   if(GatherDistance(p,player.position)<1.05f||NpcNearPoint(p,1.05f))return false;
    foreach(var obj in gatherDrops)if(obj.root!=null&&GatherDistance(p,obj.point)<.8f)return false;
    return true;
   }
