@@ -17,7 +17,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y blender
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Verify Blender Python dependencies
+        run: blender -b --python-exit-code 1 --python-expr "import numpy; print('NumPy', numpy.__version__)"
       - run: blender -b -t 2 --python-exit-code 1 --python tools/blender_wildlife_040.py
       - run: test "$(find Assets/Resources/Wildlife040 -name '*.fbx' | wc -l)" -eq 15
       - name: Publish models
