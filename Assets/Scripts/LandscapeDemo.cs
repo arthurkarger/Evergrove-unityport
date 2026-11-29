@@ -68,8 +68,11 @@ namespace Evergrove {
   }
   Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";string[] names={"LeafLight","Leaf","Needles0","Needles1","Needles2","Wood","Roof","Plaster","Glass","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
    bool plant=key.StartsWith("Leaf")||key.StartsWith("Needles");
-   var mat=Copy(plant?"LandscapeFoliage":"LandscapeLit");Texture texture=null;if(key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");if(texture==null&&original!=null&&original.HasProperty("_MainTex"))texture=original.GetTexture("_MainTex");
-   Color tint=key=="LeafLight"?C("a2bf65"):key=="Leaf"?C("76a04f"):key.StartsWith("Needles")?C("689659"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?C("648b96"):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
+   var mat=Copy(plant?"LandscapeFoliage":"LandscapeLit");Texture texture=null;bool newArt=Resources.Load<GameObject>("Visual011/"+id)!=null;
+   if(!newArt&&key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");
+   if(!newArt&&texture==null&&original!=null&&original.HasProperty("_MainTex"))texture=original.GetTexture("_MainTex");
+   if(texture==Texture2D.whiteTexture)texture=null;
+   Color tint=key=="LeafLight"?C("a2bf65"):key=="Leaf"?C("76a04f"):key=="Needles0"?C("426e45"):key=="Needles1"?C("608a4e"):key=="Needles2"?C("84a85b"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?C("648b96"):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
    mat.SetColor("_BaseColor",texture!=null?Color.white:tint);if(texture!=null)mat.SetTexture("_BaseMap",texture);
    if(plant){mat.SetFloat("_Wind",(id=="wildflowers"||id=="shrub") ? .035f : .055f);mat.SetFloat("_GrassMode",0);}
    else{mat.SetFloat("_Smoothness",key=="Glass" ? .55f : key=="Apple" ? .35f : .22f);mat.SetFloat("_Metallic",0);}
