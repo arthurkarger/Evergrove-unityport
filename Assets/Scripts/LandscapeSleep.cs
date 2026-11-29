@@ -32,9 +32,12 @@ namespace Evergrove {
    Vector2 p=GatherGuiPoint(s);Rect a=TitleArea();
    return new Rect(Mathf.Clamp(p.x-67,a.x+8,a.xMax-142),Mathf.Clamp(p.y-48,a.y+112,a.yMax-145),134,42);
   }
-  void DrawSleepPrompt(){var bag=NearbySleepingBag();if(bag==null)return;var r=SleepPrompt(bag);if(r.width<=0)return;UiBox(r,UiPanelColor,12);GatherIcon("sleeping_bag",new Vector2(r.x+23,r.center.y),32);UiLabel(new Rect(r.x+39,r.y,r.width-41,r.height),Application.isMobilePlatform?"Dormir":"E • Dormir",uiRun);}
+  void DrawSleepPrompt(){var bag=NearbySleepingBag();if(bag==null)return;var r=SleepPrompt(bag);if(r.width<=0)return;UiBox(r,UiPanelColor,12);GatherIcon("sleeping_bag",new Vector2(r.x+23,r.center.y),32);UiLabel(new Rect(r.x+39,r.y,r.width-41,r.height),CanSleepNow()?(Application.isMobilePlatform?"Dormir":"E • Dormir"):"18:30",CanSleepNow()?uiRun:uiSecondary);}
+  // The world day starts at 06:00; sleep unlocks 12.5 in-game hours later.
+  bool CanSleepNow()=>Mathf.FloorToInt(dayClock/DaySeconds*1440f)>=750;
   bool TryOpenSleep(){
    if(NearbySleepingBag()==null)return false;
+   if(!CanSleepNow()){NotifyGather("Você só pode dormir a partir das 18:30.");return true;}
    sleepStage=1;sleepFade=0;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;CancelBagDrag();return true;
   }
   bool SleepPointer(Vector2 screen){var bag=NearbySleepingBag();return bag!=null&&SleepPrompt(bag).Contains(GatherGuiPoint(screen))&&TryOpenSleep();}
@@ -61,7 +64,7 @@ namespace Evergrove {
   void SleepConfirmPointer(Vector2 p){
    Rect panel=SleepPanel();
    if(SleepButton(panel,0).Contains(p))sleepStage=0;
-   else if(SleepButton(panel,1).Contains(p)){sleepStage=2;sleepFade=0;SaveRoots();}
+   else if(SleepButton(panel,1).Contains(p)){if(!CanSleepNow()){sleepStage=0;NotifyGather("Você só pode dormir a partir das 18:30.");return;}sleepStage=2;sleepFade=0;SaveRoots();}
   }
   void DrawSleepUI(){
    if(sleepStage!=1){UiBox(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(0,0,0,sleepFade),0);return;}
