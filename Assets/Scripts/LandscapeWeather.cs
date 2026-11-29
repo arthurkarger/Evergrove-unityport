@@ -1,0 +1,123 @@
+using System;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Evergrove {
+ public sealed partial class LandscapeDemo {
+  enum WeatherKind { Clear, Rain, Wind, Storm }
+  readonly string[] weatherNames={"Ensolarado","Chuva","Ventania","Tempestade"};
+  int weatherSeed=0;
+  WeatherKind weatherKind;
+  float weatherRain,weatherWind=.22f,weatherDaylight=1,weatherFlash,thunderClock=12,thunderDelay=-1;
+  int lastWeatherDay=-1;
+  ParticleSystem rainParticles,leafParticles;
+  AudioSource rainAudio,thunderAudio;
+  AudioClip thunderClip;
+  bool Rainy=>weatherKind==WeatherKind.Rain||weatherKind==WeatherKind.Storm;
+  bool Windy=>weatherKind==WeatherKind.Wind;
+  bool Stormy=>weatherKind==WeatherKind.Storm;
+  int BugLimit=>Stormy?1:Rainy?2:Windy?5:4;
+  float BugInterval=>Stormy?15f:Rainy?12f:Windy?5.5f:8f;
+  WeatherKind WeatherForDay(int d){
+   if(d<=1)return WeatherKind.Clear;
+   // Stable forecast: world seed + day, so reloading cannot reroll weather.
+   uint h=unchecked((uint)weatherSeed+(uint)d*747796405u);
+   h=unchecked((h^(h>>16))*2246822519u);h=unchecked((h^(h>>13))*3266489917u);h^=h>>16;
+   int n=(int)(h%100u);return n<49?WeatherKind.Clear:n<74?WeatherKind.Rain:n<91?WeatherKind.Wind:WeatherKind.Storm;
+  }
+  void InitWeather(){
+   if(weatherSeed==0)weatherSeed=UnityEngine.Random.Range(1,2000000000);
+   weatherKind=WeatherForDay(day);lastWeatherDay=day;
+   weatherRain=Rainy?(Stormy?1f:.62f):0f;weatherWind=Stormy?1f:Windy?.85f:Rainy?.32f:.18f;
+   rainParticles=WeatherParticles("Local rain",false);
+   leafParticles=WeatherParticles("Windborne leaves",true);
+   rainAudio=SoundSource("Rain ambience",true,0);rainAudio.clip=MakeRainLoop();rainAudio.Play();
+   thunderAudio=SoundSource("Distant thunder",false,.65f);thunderClip=MakeThunder();
+   UpdateWeather(0);
+  }
+  ParticleSystem WeatherParticles(string name,bool leaves){
+   var obj=new GameObject(name);obj.transform.SetParent(transform,false);
+   obj.transform.position=player.position+Vector3.up*6;
+   obj.transform.rotation=Quaternion.Euler(leaves?65:90,leaves?65:0,0);
+   var ps=obj.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+   var main=ps.main;main.loop=true;main.playOnAwake=false;main.simulationSpace=ParticleSystemSimulationSpace.World;
+   main.maxParticles=leaves?32:320;main.startLifetime=new ParticleSystem.MinMaxCurve(leaves?2.2f:.65f,leaves?3.5f:1.0f);
+   main.startSpeed=new ParticleSystem.MinMaxCurve(leaves?1.7f:9f,leaves?3.2f:13f);
+   main.startSize=new ParticleSystem.MinMaxCurve(leaves?.13f:.043f,leaves?.23f:.070f);
+   main.startRotation=new ParticleSystem.MinMaxCurve(0f,6.28f);
+   var shape=ps.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(19,16,.25f);
+   var emission=ps.emission;emission.rateOverTime=0;
+   var velocity=ps.velocityOverLifetime;velocity.enabled=true;velocity.space=ParticleSystemSimulationSpace.World;
+   velocity.x=new ParticleSystem.MinMaxCurve(leaves?1.8f:.45f);velocity.y=new ParticleSystem.MinMaxCurve(0f);velocity.z=new ParticleSystem.MinMaxCurve(leaves?.7f:.15f);
+   var rend=ps.GetComponent<ParticleSystemRenderer>();rend.shadowCastingMode=ShadowCastingMode.Off;rend.receiveShadows=false;
+   if(leaves){
+    var mesh=Quad("Wind leaf",new[]{new Vector3(-.55f,0,0),new Vector3(-.12f,.25f,0),new Vector3(.55f,0,0),new Vector3(.12f,-.25f,0)},new[]{0,1,2,0,2,3});
+    mesh.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right};
+    rend.renderMode=ParticleSystemRenderMode.Mesh;rend.mesh=mesh;rend.sharedMaterial=AvatarMaterial("9aaf58");
+    var rotation=ps.rotationOverLifetime;rotation.enabled=true;rotation.z=new ParticleSystem.MinMaxCurve(-2.5f,2.5f);
+   }else{
+    var material=Copy("LandscapeMote");material.SetColor("_MoteColor",new Color(.72f,.85f,.94f,.65f));
+    rend.sharedMaterial=material;rend.renderMode=ParticleSystemRenderMode.Stretch;rend.lengthScale=3f;rend.velocityScale=.055f;
+   }
+   ps.Play();return ps;
+  }
+  AudioClip MakeRainLoop(){
+   int n=AudioRate*5;var samples=new float[n];var rng=new System.Random(410);float low=0,mid=0;
+   for(int i=0;i<n;i++){float w=(float)rng.NextDouble()*2-1;low+=(w-low)*.035f;mid+=(w-mid)*.31f;samples[i]=(w-mid)*.10f+(mid-low)*.28f+low*.18f;}
+   int fade=AudioRate/12;for(int i=0;i<fade;i++){float a=i/(float)fade;samples[i]*=a;samples[n-1-i]*=a;}
+   return Clip("Original rain ambience",samples);
+  }
+  AudioClip MakeThunder(){
+   int n=AudioRate*3;var samples=new float[n];var rng=new System.Random(419);float lo=0,mid=0;
+   for(int i=0;i<n;i++){float t=i/(float)AudioRate,w=(float)rng.NextDouble()*2-1;lo+=(w-lo)*.008f;mid+=(w-mid)*.035f;float env=Mathf.Min(1,t/.06f)*Mathf.Exp(-t*1.25f);samples[i]=(lo*1.7f+mid*.85f+Mathf.Sin(t*155f)*.13f)*env;}
+   return Clip("Original distant thunder",samples);
+  }
+  void UpdateWeather(float dt){
+   if(lastWeatherDay!=day){lastWeatherDay=day;weatherKind=WeatherForDay(day);thunderClock=UnityEngine.Random.Range(10f,22f);}
+   float blend=1-Mathf.Exp(-dt*.65f);
+   weatherRain=Mathf.Lerp(weatherRain,Rainy?(Stormy?1f:.62f):0f,blend);
+   weatherWind=Mathf.Lerp(weatherWind,Stormy?1f:Windy?.85f:Rainy?.32f:.18f,blend);
+   // Day lasts two minutes in this version. Sunrise at the day boundary, evening then night.
+   float progress=Mathf.Clamp01(dayClock/DaySeconds);
+   float sunlight=Mathf.Clamp01(Mathf.Sin(progress*Mathf.PI*1.44f+.28f)*1.3f+.10f);
+   weatherDaylight=Mathf.Lerp(weatherDaylight,Mathf.Lerp(.26f,1f,sunlight),dt==0?1:blend);
+   weatherFlash=Mathf.MoveTowards(weatherFlash,0,dt*3.8f);
+   if(Stormy){thunderClock-=dt;if(thunderClock<=0){weatherFlash=.38f;thunderClock=UnityEngine.Random.Range(12f,27f);thunderDelay=UnityEngine.Random.Range(.45f,1.15f);}}
+   if(thunderDelay>=0){thunderDelay-=dt;if(thunderDelay<0&&!soundMuted&&thunderAudio!=null)thunderAudio.PlayOneShot(thunderClip);}
+   if(!Stormy)thunderDelay=-1;
+   float light=weatherDaylight*(1-weatherRain*.38f);
+   var sun=RenderSettings.sun;
+   if(sun!=null){
+    sun.intensity=.32f+.88f*light+weatherFlash*.7f;
+    Color warm=Color.Lerp(C("9ab1de"),C("fff2de"),weatherDaylight);sun.color=Color.Lerp(warm,C("b5c6da"),weatherRain*.65f);
+    sun.shadowStrength=Mathf.Lerp(.35f,.78f,light);
+    sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(20,63,Mathf.Sin(progress*Mathf.PI)),-64+progress*115,0);
+   }
+   RenderSettings.ambientSkyColor=Color.Lerp(C("546b99"),C("c7dff3"),light);
+   RenderSettings.ambientEquatorColor=Color.Lerp(C("505c79"),C("b2c09b"),light);
+   RenderSettings.ambientGroundColor=Color.Lerp(C("454962"),C("7a795d"),light);
+   cam.backgroundColor=Color.Lerp(Color.Lerp(C("32486b"),C("b0d3dc"),weatherDaylight),C("8396aa"),weatherRain*.8f);
+   Shader.SetGlobalVector("_EvergroveWeather",new Vector4(weatherRain,weatherWind,weatherDaylight,weatherFlash));
+   if(rainParticles!=null){
+    rainParticles.transform.position=player.position+Vector3.up*7;
+    rainParticles.transform.rotation=Quaternion.Euler(90-weatherWind*14,65,0);
+    var emission=rainParticles.emission;emission.rateOverTime=weatherRain*235f;
+   }
+   if(leafParticles!=null){leafParticles.transform.position=player.position+Vector3.up*2.8f;var emission=leafParticles.emission;emission.rateOverTime=Mathf.Max(0,weatherWind-.35f)*12f*(1-weatherRain*.65f);}
+   if(rainAudio!=null){rainAudio.mute=soundMuted;rainAudio.volume=weatherRain*.55f;}
+   if(thunderAudio!=null)thunderAudio.mute=soundMuted;
+  }
+  void StopWeather(){
+   if(rainAudio!=null)rainAudio.Stop();if(thunderAudio!=null)thunderAudio.Stop();
+   Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));
+  }
+  void WeatherHUD(){
+   if(inventoryOpen||craftOpen||journalOpen||fishingState==2)return;
+   var safe=Screen.safeArea;float k=UiScale,top=(Screen.height-safe.yMax)/k;
+   float center=safe.center.x/k;
+   int hour=(6+Mathf.FloorToInt(dayClock/DaySeconds*24))%24;
+   int minute=Mathf.FloorToInt(dayClock/DaySeconds*1440)%60;
+   GUI.Label(new Rect(center-170,top+120,340,25),weatherNames[(int)weatherKind]+"  •  "+hour.ToString("00")+":"+minute.ToString("00")+"  •  Amanhã: "+weatherNames[(int)WeatherForDay(day+1)],uiRun);
+  }
+ }
+}
