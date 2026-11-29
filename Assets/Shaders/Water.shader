@@ -1,25 +1,57 @@
 Shader "Evergrove/Water" {
- Properties { _Deep("Deep",Color)=(.08,.32,.39,1) _Shallow("Shallow",Color)=(.17,.55,.57,1) }
+ Properties {
+ _Deep("Deep",Color)=(.035,.27,.39,1)
+ _Shallow("Shallow",Color)=(.12,.61,.60,1)
+ _BankTex("Signed bank distance",2D)="gray" {}
+ _MapExtent("Map half width",Float)=49
+ }
  SubShader {
- Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry+1"}
+ Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent"}
  Pass {
  Name "Water" Tags {"LightMode"="UniversalForward"}
+ Blend SrcAlpha OneMinusSrcAlpha
+ ZWrite Off Cull Back
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+ #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+ TEXTURE2D(_BankTex); SAMPLER(sampler_BankTex);
  CBUFFER_START(UnityPerMaterial)
- half4 _Deep;half4 _Shallow;
+ half4 _Deep;half4 _Shallow;float _MapExtent;
  CBUFFER_END
- struct A {float4 pos:POSITION;}; struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;};
+ struct A {float4 pos:POSITION;};
+ struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;};
  V vert(A a){V o;o.world=TransformObjectToWorld(a.pos.xyz);o.pos=TransformWorldToHClip(o.world);return o;}
+ float hash21(float2 p){p=frac(p*float2(.1031,.11369));p+=dot(p,p.yx+19.19);return frac((p.x+p.y)*p.x);}
+ float noise2(float2 p){float2 f=frac(p),c=floor(p);f=f*f*(3-2*f);return lerp(lerp(hash21(c),hash21(c+float2(1,0)),f.x),lerp(hash21(c+float2(0,1)),hash21(c+1),f.x),f.y);}
  half4 frag(V i):SV_Target{
   float2 p=i.world.xz;float t=_Time.y;
-  float waves=sin(p.x*1.55+p.y*.87+t*.8)*.5+sin(p.y*2.1-p.x*.61-t*.63)*.5;
-  float ripple=sin(p.x*4.5+p.y*2.6+sin(p.y*1.6+t*.4)*1.2+t*.8);
-  half3 c=lerp(_Deep.rgb,_Shallow.rgb,.52+waves*.2);
-  c+=half3(.20,.24,.23)*smoothstep(.88,.995,ripple)*.32;
-  return half4(c,1);
+  float bank=(SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,p/(2*_MapExtent)+.5).r-.5)*16;
+  clip(.045-bank);
+  float depth=max(0,-bank);
+  float2 flow=float2(t*.16,-t*.11);
+  float a=noise2(p*.72+flow),b=noise2(p*1.55-flow*1.6);
+  float w1=sin(dot(p,float2(.7,1.12))+t*.68+a*2.5);
+  float w2=sin(dot(p,float2(-1.9,.65))-t*.85+b*2.1);
+  float3 normal=normalize(float3(.10*w1+.045*w2,1,.075*w2-.055*w1));
+  float3 view=normalize(GetWorldSpaceViewDir(i.world));
+  Light sun=GetMainLight();
+  float3 h=normalize(view+sun.direction);
+  float fresnel=pow(1-saturate(dot(normal,view)),3);
+  float depthMix=smoothstep(.2,4.2,depth);
+  half3 c=lerp(_Shallow.rgb,_Deep.rgb,depthMix)*(.91+.09*a+.065*w2);
+  c=lerp(c,half3(.45,.69,.76),.20*fresnel);
+  float shine=pow(saturate(dot(normal,h)),52)*(.28+.72*b);
+  c+=sun.color*shine*.38;
+  float caustic=pow(saturate(1-abs(a-b)*3),8)*.10*(1-depthMix);
+  c+=half3(.12,.23,.16)*caustic;
+  float foamDist=.12+.065*sin(t*1.15+a*6);
+  float foam=(1-smoothstep(.045,.18,abs(depth-foamDist)))*smoothstep(.29,.64,b);
+  c=lerp(c,half3(.72,.88,.83),foam*.8);
+  float alpha=lerp(.48,.96,smoothstep(.0,2.4,depth));
+  alpha=max(alpha,foam*.85);
+  return half4(c,alpha);
  }
  ENDHLSL
  }
