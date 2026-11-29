@@ -30,7 +30,7 @@ namespace Evergrove {
   void InitLivingWorld(){
    InitLivingAudio();
    InitMotes();
-   InitButterflies();
+   // Capturable wildlife now supplies all insects; avoid decorative duplicates.
   }
   void AnimateLivingPlayer(float moved,float dt){
    float speed=moved/Mathf.Max(.0001f,dt);
@@ -141,7 +141,7 @@ namespace Evergrove {
    }
   }
   void EmitStep(Vector3 p,float run){
-   if(dust[0]==null)return;
+   if(dust[0]==null||weatherRain>.25f)return;
    bool sand=Bank(p.x,p.z)<2.45f,trail=PathDistance(p.x,p.z)<1.08f;
    int count=run>.5f?3:1;
    for(int i=0;i<count;i++){
@@ -174,9 +174,9 @@ namespace Evergrove {
    if(windSource!=null){
     float proximity=1-Smooth(.7f,11f,Bank(player.position.x,player.position.z));
     waterSource.volume=Mathf.Lerp(waterSource.volume,.025f+.40f*proximity,1-Mathf.Exp(-dt*2));
-    windSource.volume=.23f+.045f*Mathf.Sin(idleClock*.7f);
+    windSource.volume=.12f+.36f*weatherWind+.035f*Mathf.Sin(idleClock*.7f);
     birdTimer-=dt;
-    if(birdTimer<=0){birdTimer=5.5f+Rand()*9;if(!soundMuted){birdSource.panStereo=(Rand()-.5f)*1.3f;birdSource.pitch=.94f+Rand()*.12f;birdSource.PlayOneShot(birds[lifeRandom.Next(birds.Length)]);}}
+    if(birdTimer<=0){birdTimer=5.5f+Rand()*9;if(!soundMuted&&!Rainy&&weatherDaylight>.48f){birdSource.panStereo=(Rand()-.5f)*1.3f;birdSource.pitch=.94f+Rand()*.12f;birdSource.PlayOneShot(birds[lifeRandom.Next(birds.Length)]);}}
    }
    foreach(var d in dust){
     if(d==null||d.life<=0)continue;d.life-=dt;
