@@ -1,0 +1,34 @@
+name: Generate original Evergrove Unity models
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/original-models.yml'
+      - 'Tools/Original/**'
+permissions:
+  contents: write
+concurrency:
+  group: evergrove-original-models
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Export original meshes
+        run: blender --background --factory-startup --python-exit-code 1 --python Tools/Original/export_unity.py
+      - name: Validate and commit generated models
+        run: |
+          test -f Assets/Resources/Generated/tree/tree.fbx
+          test -f Assets/Resources/Generated/character_style_5/character_style_5.fbx
+          test -f Assets/Resources/Generated/house_628693/house_628693.fbx
+          git config user.name 'evergrove-assets[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add Assets/Resources/Generated
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate original Blender meshes and textures for Unity"
+            git push origin HEAD:main
+          fi

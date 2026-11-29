@@ -15,3 +15,5 @@ A cena inicial `Assets/Scenes/Prototype.unity` está versionada e habilitada em 
 
 ## Migração incremental do Godot (02c35d2)
 Primeira etapa: menu, três saves novos da Unity, criação de personagem, escolha de mapa, recursos, seis culturas, receitas, economia, amizade, pedidos, construção simplificada, áudio e textura de grama originais. Ainda não é paridade: modelos Blender importados, terrenos em relevo, interiores, baús, progressão de moradores, menus finais, animações completas e importação de saves Godot pendentes. Gerador Blender original preservado em Tools/Original; não executado pela Unity Cloud. Validar compilação e execução antes de distribuir.
+
+O workflow Generate original Evergrove Unity models executa o gerador Blender original sem licença Unity, exporta FBX/PNG e versiona os resultados em Assets/Resources/Generated. O runtime usa esses modelos para árvores, cabelo, cabeça, roupas e móveis compatíveis quando presentes; enquanto a geração não terminar, usa fallback procedural. O workflow e a importação FBX ainda não foram validados.
