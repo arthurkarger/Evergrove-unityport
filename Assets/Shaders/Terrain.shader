@@ -1,5 +1,5 @@
 Shader "Evergrove/Terrain" {
- Properties { _GrassTex("Grass",2D)="white" {} }
+ Properties { _GrassTex("Grass detail",2D)="white" {} }
  SubShader {
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
  Pass {
@@ -8,20 +8,41 @@ Shader "Evergrove/Terrain" {
  #pragma vertex vert
  #pragma fragment frag
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
- #pragma multi_compile_fragment _ _SHADOWS_SOFT
+ #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
  struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;half4 color:COLOR;};
  V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.color=a.color;return o;}
+ float hash21(float2 p){p=frac(p*float2(.1031,.11369));p+=dot(p,p.yx+19.19);return frac((p.x+p.y)*p.x);}
+ float noise2(float2 p){float2 f=frac(p),c=floor(p);f=f*f*(3-2*f);return lerp(lerp(hash21(c),hash21(c+float2(1,0)),f.x),lerp(hash21(c+float2(0,1)),hash21(c+1),f.x),f.y);}
+ float pathDist(float2 p){
+  float z=clamp(p.y,-19,16),x=clamp(p.x,-22,7);
+  float a=length(p-float2(-3+.75*sin((z+1)*.17),z));
+  float b=length(p-float2(x,2+.65*sin((x+3)*.23)));
+  return min(a,b);
+ }
  half4 frag(V i):SV_Target{
-  half3 n=normalize(i.normal);Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
-  half grain=SAMPLE_TEXTURE2D(_GrassTex,sampler_GrassTex,i.world.xz*.36).g;
-  half textureFactor=lerp(1,lerp(.82,1.13,grain),i.color.a);
-  half3 baseColor=i.color.rgb*textureFactor;
-  half diffuse=saturate(dot(n,l.direction));half shade=lerp(.72,1,l.shadowAttenuation);
-  return half4(baseColor*(half3(.57,.64,.63)+l.color*.43*diffuse*shade),1);
+  float2 p=i.world.xz;
+  float macro=noise2(p*.34),fine=noise2(p*8.7),grain=noise2(p*34);
+  half tex=SAMPLE_TEXTURE2D(_GrassTex,sampler_GrassTex,p*.94).g;
+  half grass=saturate(i.color.a);
+  float pd=pathDist(p)+(.15*(noise2(p*3.5)-.5));
+  half path=(1-smoothstep(.72,1.11,pd))*smoothstep(.7,.98,grass);
+  half3 baseColor=i.color.rgb;
+  baseColor*=lerp(.94+grain*.12,.84+macro*.23+fine*.12+(tex-.5)*.10,grass);
+  half3 dirt=half3(.48,.34,.19)*(.87+fine*.22+grain*.10);
+  baseColor=lerp(baseColor,dirt,path);
+  float2 cell=floor(p*5.4),f=frac(p*5.4)-.5;
+  float r=hash21(cell);
+  float marks=(1-smoothstep(.035,.08,abs(f.x+f.y*.4)))*(1-smoothstep(.11,.30,abs(f.y)))*step(.74,r);
+  baseColor+=half3(.035,.055,.012)*marks*grass*(1-path);
+  half3 n=normalize(i.normal);
+  Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
+  half diff=saturate(dot(n,l.direction));
+  half3 lighting=half3(.44,.49,.50)+l.color*diff*l.distanceAttenuation*lerp(.22,.77,l.shadowAttenuation);
+  return half4(baseColor*lighting,1);
  }
  ENDHLSL
  }
