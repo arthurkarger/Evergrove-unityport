@@ -311,8 +311,8 @@ namespace Evergrove {
      if(Vector2.Distance(t.position,SoundCenter())<38*k){ToggleSound();continue;}
      if(BuildEntryPointer(t.position))return;
      if(GatherPointer(t.position)){if(npcDialogue!=null||fishingShopOpen)return;continue;}
-     if(moveFinger<0&&CanStartMove(t.position)){moveFinger=t.fingerId;dynamicOrigin=t.position;}
-     else if(runFinger<0&&Vector2.Distance(t.position,RunCenter())<70*k)runFinger=t.fingerId;
+     if(runFinger<0&&Vector2.Distance(t.position,RunCenter())<70*k)runFinger=t.fingerId;
+     else if(moveFinger<0&&CanStartMove(t.position)){moveFinger=t.fingerId;dynamicOrigin=t.position;}
     }
     if(t.fingerId==moveFinger){moveSeen=true;stick=Vector2.ClampMagnitude((t.position-ActiveMoveCenter())/(62*k),1);}
     if(t.fingerId==runFinger){runSeen=true;running=true;}
