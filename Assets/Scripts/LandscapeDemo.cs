@@ -40,8 +40,8 @@ namespace Evergrove {
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
-   InitLivingWorld();InitGathering();InitWildlife();LoadRoots();
-   Debug.Log("Evergrove 0.4.0: gathering and tools initialized");
+   InitLivingWorld();InitGathering();InitWildlife();LoadRoots();InitWeather();SaveRoots();
+   Debug.Log("Evergrove 0.5.0: living weather initialized");
   }
   void Lighting(){
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
@@ -316,7 +316,7 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M)||(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&Vector2.Distance((Vector2)Input.mousePosition,SoundCenter())<38*UiScale))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);UpdateRoots(dt);UpdateWildlife(dt);
+   UpdateGathering(dt);UpdateWeather(dt);UpdateRoots(dt);UpdateWildlife(dt);
    UpdateLivingWorld(dt);
    fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.unscaledDeltaTime),.05f);
   }
@@ -338,7 +338,7 @@ namespace Evergrove {
    if(player==null||Event.current.type!=EventType.Repaint)return;InitUI();
    var old=GUI.matrix;float k=UiScale;GUI.matrix=Matrix4x4.Scale(new Vector3(k,k,1));
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
-   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.4.0",uiLabel);
+   GUI.Label(new Rect(x,y,230,30),"EVERGROVE  0.5.0",uiLabel);
    GUI.Label(new Rect(x,y+30,190,25),Mathf.RoundToInt(fps)+" FPS",uiLabel);
    Vector2 sound=SoundCenter();sound=new Vector2(sound.x,Screen.height-sound.y)/k;
    Circle(sound,32,new Color(.10f,.19f,.15f,.42f));
@@ -350,10 +350,10 @@ namespace Evergrove {
     Circle(b,52,new Color(.10f,.19f,.15f,.40f));Circle(b,48,running?new Color(.45f,.68f,.48f,.94f):new Color(.90f,.94f,.87f,.24f));
     GatherIcon("run",b,52);
    }else GUI.Label(new Rect(x,y+57,430,26),"WASD / Shift | 1-8: ferramenta | E: usar | I: mochila | C: crafting | J: livro",uiLabel);
-   GatherHUD();GUI.matrix=old;
+   GatherHUD();WeatherHUD();GUI.matrix=old;
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null)SaveRoots();}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
-  void OnDestroy(){StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
+  void OnDestroy(){StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
 }
