@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // 0.2.0: real world resources; tool selection is independent of movement.
-  enum GatherTool { Hand, Axe, Pick }
+  enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel }
   sealed class GatherNode {
    public Transform root; public Bounds obstacle; public bool tree; public int hp=3;
    public Quaternion rotation; public float shake,fall; public Vector3 fallAxis;
@@ -17,7 +17,7 @@ namespace Evergrove {
   readonly int[] gathered=new int[3];
   readonly string[] resourceNames={"Troncos","Galhos","Pedras"};
   readonly string[] resourceIcons={"log","branch","stone"};
-  readonly string[] toolIcons={"hand","axe","pick"};
+  readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel"};
   GatherTool gatherTool;
   Transform axeVisual,pickVisual;
   float gatherCooldown,swingClock,gatherNoticeTimer; string gatherNotice="";
@@ -97,6 +97,7 @@ namespace Evergrove {
     if(tex.LoadImage(Convert.FromBase64String(entry.Value),true)){tex.filterMode=FilterMode.Bilinear;tex.wrapMode=TextureWrapMode.Clamp;gatherIcons.Add(entry.Key,tex);owned.Add(tex);}
     else Destroy(tex);
    }
+   InitRootsArt();
    gatherAudio=SoundSource("Gathering effects",false,.45f);
    woodHit=GatherClip("Wood chop",160,false);rockHit=GatherClip("Rock strike",440,false);pickupClip=GatherClip("Pickup",790,true);
   }
@@ -107,9 +108,10 @@ namespace Evergrove {
   }
   void PlayGather(AudioClip clip){if(!soundMuted&&gatherAudio!=null&&clip!=null)gatherAudio.PlayOneShot(clip);}
   void SelectGatherTool(int i){
-   gatherTool=(GatherTool)Mathf.Clamp(i,0,2);
+   i=Mathf.Clamp(i,0,5);if(i>2&&!rootTools[i-3]){NotifyGather("Fabrique a ferramenta primeiro");return;}gatherTool=(GatherTool)i;
    if(axeVisual!=null)axeVisual.gameObject.SetActive(gatherTool==GatherTool.Axe);
    if(pickVisual!=null)pickVisual.gameObject.SetActive(gatherTool==GatherTool.Pick);
+   RefreshRootTools();
   }
   void NotifyGather(string s){gatherNotice=s;gatherNoticeTimer=2.2f;}
   static float GatherDistance(Vector3 a,Vector3 b){return new Vector2(a.x-b.x,a.z-b.z).magnitude;}
@@ -125,13 +127,15 @@ namespace Evergrove {
    }return best;
   }
   void GatherAction(){
-   if(inventoryOpen||gatherCooldown>0)return;
+   if(inventoryOpen||craftOpen||gatherCooldown>0)return;
+   if((int)gatherTool>=3||pendingBench){RootsAction();return;}
    GatherDrop drop=null;float distance=PickupRange;
    foreach(var d in gatherDrops){float dist=GatherDistance(d.point,player.position);if(dist<distance){distance=dist;drop=d;}}
    if(drop!=null){
-    gathered[drop.kind]++;Destroy(drop.root.gameObject);gatherDrops.Remove(drop);
+    if(!AddItem(drop.kind,1)){NotifyGather("Mochila cheia");return;}Destroy(drop.root.gameObject);gatherDrops.Remove(drop);
     PlayGather(pickupClip);gatherCooldown=.18f;NotifyGather("+1 "+resourceNames[drop.kind]);return;
    }
+   if(gatherTool==GatherTool.Hand&&RootsAction())return;
    var node=NearestGatherNode();
    if(node==null){NotifyGather("Aproxime-se de um recurso");return;}
    if(node.tree&&gatherTool!=GatherTool.Axe){NotifyGather("Equipe o machado");return;}
@@ -142,7 +146,7 @@ namespace Evergrove {
    PlayGather(node.tree?woodHit:rockHit);
    NotifyGather(node.hp>0?(node.tree?"Árvore ":"Rocha ")+(3-node.hp)+"/3":(node.tree?"Árvore derrubada":"Rocha quebrada"));
    if(node.hp!=0)return;
-   blockers.Remove(node.obstacle);node.fall=.52f;
+   removedNodes.Add(NodeKey(node.root.position));blockers.Remove(node.obstacle);node.fall=.52f;
    var away=dir.normalized;if(away.sqrMagnitude<.01f)away=Vector3.forward;
    node.fallAxis=Vector3.Cross(Vector3.up,away);
    int count=node.tree?3:3;
@@ -152,13 +156,14 @@ namespace Evergrove {
     SpawnGatherDrop(node.tree?0:2,p);
    }
   }
-  Vector2 GatherSlotCenter(int i){var s=Screen.safeArea;return new Vector2(s.center.x+(i-1)*82*UiScale,s.yMin+49*UiScale);}
+  Vector2 GatherSlotCenter(int i){var s=Screen.safeArea;return new Vector2(s.center.x+(i-2.5f)*72*UiScale,s.yMin+49*UiScale);}
   Vector2 GatherActionCenter()=>RunCenter()+new Vector2(-112*UiScale,0);
   Vector2 GatherBagCenter()=>RunCenter()+new Vector2(0,107*UiScale);
   bool GatherPointer(Vector2 p){
    float k=UiScale;
+   if(RootsPointer(p))return true;
    if(Vector2.Distance(p,GatherBagCenter())<43*k){inventoryOpen=!inventoryOpen;return true;}
-   for(int i=0;i<3;i++)if(Vector2.Distance(p,GatherSlotCenter(i))<38*k){SelectGatherTool(i);return true;}
+   for(int i=0;i<6;i++)if(Vector2.Distance(p,GatherSlotCenter(i))<34*k){SelectGatherTool(i);return true;}
    if(Vector2.Distance(p,GatherActionCenter())<48*k){actionQueued=true;return true;}
    return false;
   }
@@ -167,7 +172,12 @@ namespace Evergrove {
    if(Input.GetKeyDown(KeyCode.Alpha1))SelectGatherTool(0);
    if(Input.GetKeyDown(KeyCode.Alpha2))SelectGatherTool(1);
    if(Input.GetKeyDown(KeyCode.Alpha3))SelectGatherTool(2);
-   if(Input.GetKeyDown(KeyCode.I)||Input.GetKeyDown(KeyCode.Tab))inventoryOpen=!inventoryOpen;
+   if(Input.GetKeyDown(KeyCode.Alpha4))SelectGatherTool(3);
+   if(Input.GetKeyDown(KeyCode.Alpha5))SelectGatherTool(4);
+   if(Input.GetKeyDown(KeyCode.Alpha6))SelectGatherTool(5);
+   if(Input.GetKeyDown(KeyCode.I)||Input.GetKeyDown(KeyCode.Tab)){inventoryOpen=!inventoryOpen;craftOpen=false;}
+   if(Input.GetKeyDown(KeyCode.C)){craftOpen=!craftOpen;inventoryOpen=false;}
+   if(Input.GetKeyDown(KeyCode.Escape)){inventoryOpen=false;craftOpen=false;}
    if(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0))GatherPointer(Input.mousePosition);
    if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
    if(actionQueued){actionQueued=false;GatherAction();}
@@ -190,7 +200,7 @@ namespace Evergrove {
   Vector2 GatherGuiPoint(Vector2 p)=>new Vector2(p.x,Screen.height-p.y)/UiScale;
   void GatherIcon(string name,Vector2 p,float size){
    if(!gatherIcons.TryGetValue(name,out var t))return;
-   Color old=GUI.color;GUI.color=Color.white;GUI.DrawTexture(new Rect(p.x-size/2,p.y-size/2,size,size),t,ScaleMode.ScaleToFit,true);GUI.color=old;
+   Color old=GUI.color;GUI.color=Color.white;Rect uv;if(iconUV.TryGetValue(name,out uv)){float ratio=(uv.width*t.width)/(uv.height*t.height);float w=size*Mathf.Min(1,ratio),h=size*Mathf.Min(1,1/ratio);GUI.DrawTextureWithTexCoords(new Rect(p.x-w/2,p.y-h/2,w,h),t,uv,true);}else GUI.DrawTexture(new Rect(p.x-size/2,p.y-size/2,size,size),t,ScaleMode.ScaleToFit,true);GUI.color=old;
   }
   void GatherHUD(){
    float k=UiScale;Rect safe=Screen.safeArea;float top=(Screen.height-safe.yMax)/k;
@@ -201,24 +211,17 @@ namespace Evergrove {
     GatherIcon(resourceIcons[i],p,32);
     GUI.Label(new Rect(p.x+20,p.y-14,36,28),gathered[i].ToString(),uiRun);
    }
-   for(int i=0;i<3;i++){
+   for(int i=0;i<6;i++){
     var p=GatherGuiPoint(GatherSlotCenter(i));bool active=(int)gatherTool==i;
-    Circle(p,36,active?C("f1dfae"):new Color(.84f,.90f,.76f,.46f));
-    Circle(p,32,new Color(.14f,.24f,.20f,.92f));GatherIcon(toolIcons[i],p,48);
+    Circle(p,33,active?C("f1dfae"):new Color(.84f,.90f,.76f,.46f));
+    Circle(p,29,new Color(.14f,.24f,.20f,.92f));GatherIcon(toolIcons[i],p,38);
+    if(i>2&&!rootTools[i-3])Circle(p,29,new Color(0,0,0,.45f));
    }
    var action=GatherGuiPoint(GatherActionCenter());Circle(action,46,new Color(.14f,.24f,.20f,.74f));GatherIcon(toolIcons[(int)gatherTool],action,49);
-   var bag=GatherGuiPoint(GatherBagCenter());Circle(bag,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("bag",bag,48);
+   var bag=GatherGuiPoint(GatherBagCenter());Circle(bag,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("bag",bag,42);
+   var craft=GatherGuiPoint(CraftCenter());Circle(craft,40,new Color(.14f,.24f,.20f,.74f));GatherIcon("craft",craft,40);
    if(gatherNoticeTimer>0)GUI.Label(new Rect(center.x-220,top+66,440,28),gatherNotice,uiRun);
-   if(inventoryOpen){
-    var w=430f;var h=238f;var x=center.x-w/2;var y=top+128;
-    Color old=GUI.color;GUI.color=new Color(.11f,.20f,.16f,.97f);GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);GUI.color=old;
-    GUI.Label(new Rect(x+20,y+12,w-40,34),"MOCHILA",uiRun);
-    for(int i=0;i<3;i++){
-     var p=new Vector2(x+75+i*140,y+106);Circle(p,40,new Color(.95f,.92f,.82f,.15f));GatherIcon(resourceIcons[i],p,58);
-     GUI.Label(new Rect(p.x-64,p.y+45,128,26),resourceNames[i]+" × "+gathered[i],uiRun);
-    }
-    GUI.Label(new Rect(x+20,y+h-38,w-40,28),"Toque na mochila ou I para fechar",uiRun);
-   }
+   RootsHUD();
   }
  }
 }
