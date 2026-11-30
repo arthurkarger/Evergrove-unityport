@@ -39,21 +39,28 @@ Shader "Evergrove/Foliage" {
  half4 frag(V i):SV_Target{
   half3 n=normalize(i.normal);Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half diff=lerp(saturate(dot(n,l.direction)),.72,_GrassMode);
-  half3 col=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb*i.color.rgb;
-  float2 q=i.world.xz*.75+i.world.y*.37;
-  float mottled=sin(q.x*3.1+sin(q.y*2.2))*sin(q.y*3.7+cos(q.x*2.5));
-  col*=lerp(.96+mottled*.055,1,_GrassMode);
+  // Grass uses the default white map. Keep identical colors while avoiding its texture fetch.
+  half3 col=_BaseColor.rgb*i.color.rgb;
+  UNITY_BRANCH if(_GrassMode<1)col*=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb;
   half4 season=_EvergroveSeason;
+  float mottled=0;
+  UNITY_BRANCH if(_GrassMode<1||season.z>0||_EvergroveSeasonClimate.x>0){
+   float2 q=i.world.xz*.75+i.world.y*.37;
+   mottled=sin(q.x*3.1+sin(q.y*2.2))*sin(q.y*3.7+cos(q.x*2.5));
+  }
+  col*=lerp(.96+mottled*.055,1,_GrassMode);
   half brightness=dot(col,half3(.25,.60,.15));
   col=lerp(col,col*half3(1.05,1.16,.88),season.x*.58);
   col=lerp(col,col*half3(1.08,.94,.80),season.y*.26);
-  half autumnVariation=saturate(.5+mottled*.45);
-  half3 autumn=lerp(half3(.48,.105,.026),half3(.88,.51,.085),autumnVariation)*(.65+brightness*.7);
-  // Only grass blades receive the deeper red autumn palette; tree foliage is unchanged.
-  half3 autumnGrass=lerp(half3(.48,.075,.035),half3(.76,.245,.085),autumnVariation)*(.65+brightness*.7);
-  autumn=lerp(autumn,autumnGrass,saturate(_GrassMode));
-  col=lerp(col,autumn,season.z*lerp(.83,.93,_GrassMode));
-  half frost=_EvergroveSeasonClimate.x*lerp(smoothstep(-.15,.75,n.y),.83,_GrassMode);
+  UNITY_BRANCH if(season.z>0){
+   half autumnVariation=saturate(.5+mottled*.45);
+   half3 autumn=lerp(half3(.48,.105,.026),half3(.88,.51,.085),autumnVariation)*(.65+brightness*.7);
+   half3 autumnGrass=lerp(half3(.48,.075,.035),half3(.76,.245,.085),autumnVariation)*(.65+brightness*.7);
+   autumn=lerp(autumn,autumnGrass,saturate(_GrassMode));
+   col=lerp(col,autumn,season.z*lerp(.83,.93,_GrassMode));
+  }
+  half frost=0;
+  UNITY_BRANCH if(_EvergroveSeasonClimate.x>0)frost=_EvergroveSeasonClimate.x*lerp(smoothstep(-.15,.75,n.y),.83,_GrassMode);
   col=lerp(col,col*half3(.72,.81,.72),season.w*.50);
   col=lerp(col,half3(.77,.86,.93)*(.88+mottled*.08),frost*.92);
   half trans=saturate(dot(-n,l.direction))*.18;
