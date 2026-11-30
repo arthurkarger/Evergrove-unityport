@@ -17,6 +17,7 @@ namespace Evergrove.Editor {
    PlayerSettings.SplashScreen.showUnityLogo=false;
    PlayerSettings.SplashScreen.show=false;
    PlayerSettings.enableFrameTimingStats=true;
+   PlayerSettings.Android.optimizedFramePacing=true;
    if(!AssetDatabase.IsValidFolder(Dir))AssetDatabase.CreateFolder("Assets","Settings");if(!AssetDatabase.IsValidFolder("Assets/Resources"))AssetDatabase.CreateFolder("Assets","Resources");
    var renderer=AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Dir+"/EvergroveRenderer.asset");
    if(renderer==null){renderer=ScriptableObject.CreateInstance<UniversalRendererData>();AssetDatabase.CreateAsset(renderer,Dir+"/EvergroveRenderer.asset");}
