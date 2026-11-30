@@ -6,8 +6,8 @@ namespace Evergrove {
  public sealed partial class LandscapeDemo {
   const int SeasonDays=28;
   static readonly string[] SeasonNames={"Primavera","Verão","Outono","Inverno"};
-  static int SeasonIndex(int d)=>((Mathf.Max(1,d)-1)/SeasonDays)%4;
-  static string SeasonWeatherName(int d,WeatherKind kind){
+  int SeasonIndex(int d)=>DeveloperWorld&&developerSeason>=0?developerSeason:((Mathf.Max(1,d)-1)/SeasonDays)%4;
+  string SeasonWeatherName(int d,WeatherKind kind){
    if(SeasonIndex(d)==3){
     if(kind==WeatherKind.Rain)return "Neve";
     if(kind==WeatherKind.Storm)return "Nevasca";
@@ -60,7 +60,7 @@ namespace Evergrove {
    var rotation=ps.rotationOverLifetime;rotation.enabled=true;rotation.z=new ParticleSystem.MinMaxCurve(-1.8f,1.8f);
    var renderer=ps.GetComponent<ParticleSystemRenderer>();renderer.renderMode=ParticleSystemRenderMode.Mesh;
    renderer.mesh=mf.sharedMesh;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
-   var mat=Copy("LandscapeFoliage");mat.SetColor("_BaseColor",tint);mat.SetFloat("_Wind",0);mat.SetFloat("_GrassMode",0);
+   var mat=Copy("LandscapeLit");mat.SetColor("_BaseColor",tint);mat.SetFloat("_Smoothness",.12f);
    renderer.sharedMaterial=mat;
    ps.Play();return ps;
   }

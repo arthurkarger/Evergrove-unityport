@@ -1,0 +1,41 @@
+name: Generate Blender seasonal art
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_seasons.py
+      - .github/workflows/blender-seasons.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-seasons
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update -q && sudo apt-get install -y blender
+      - name: Export seasonal assets
+        run: |
+          python3 -m py_compile tools/blender_seasons.py
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_seasons.py
+          for asset in snowflake autumn_leaf spring_petal; do test -s "Assets/Resources/SeasonArt/$asset.fbx"; done
+          test -s Assets/Resources/SeasonArt/ground_detail.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-seasonal-art
+          path: Assets/Resources/SeasonArt/
+          if-no-files-found: error
+      - if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Assets/Resources/SeasonArt
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender seasonal meshes and ground detail"
+          git pull --rebase origin main
+          git push origin HEAD:main

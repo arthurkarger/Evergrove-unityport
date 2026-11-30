@@ -10,6 +10,8 @@ namespace Evergrove {
   readonly Dictionary<int,IslandEvent> developerEvents=new Dictionary<int,IslandEvent>();
   readonly Dictionary<int,WeatherKind> developerWeather=new Dictionary<int,WeatherKind>();
   string developerNotice="";
+  int developerSeason=-1;
+  bool developerSeasonPage;
   Rect DevTitleButton(Rect p){var r=TitleBack(p);return new Rect(r.x,r.y,(r.width-10)*.5f,r.height);}
   Rect DevTitleBack(Rect p){var r=TitleBack(p);return new Rect(r.center.x+5,r.y,(r.width-10)*.5f,r.height);}
   Rect DevOptionsButton(Rect p)=>new Rect(p.x+40,p.yMax-74,(p.width-92)*.5f,50);
@@ -44,6 +46,7 @@ namespace Evergrove {
   Rect DevFooter(Rect p,int i){float w=(p.width-68)/3;return new Rect(p.x+24+i*(w+10),p.yMax-63,w,43);}
   readonly string[] devActions={"06:00 • Amanhecer","12:00 • Meio-dia","18:00 • Entardecer","00:00 • Noite","Sol","Chuva","Ventania","Tempestade","Avançar um dia","Recursos e ferramentas"};
   void DrawDeveloperPanel(){
+   if(developerSeasonPage){DrawDeveloperSeasonPanel();return;}
    var p=DeveloperPanel();UiPanel(p);
    UiLabel(new Rect(p.x+24,p.y+12,p.width-48,40),"Modo Desenvolvedor",uiHeading);
    UiLabel(new Rect(p.x+24,p.y+53,p.width-48,25),"ALPHA • Ilha temporária • Progresso descartado ao sair",uiSecondary);
@@ -52,8 +55,9 @@ namespace Evergrove {
    PauseButton(DevCell(p,0,7),"Evento natural");
    // right column has paired time and weather actions to keep targets large on phone.
    for(int i=0;i<4;i++)PauseButton(DevHalf(p,i%2,i/2),devActions[i]);
-   for(int i=0;i<4;i++)PauseButton(DevHalf(p,i%2,2+i/2),devActions[4+i],WeatherForDay(day)==(WeatherKind)i);
-   PauseButton(DevCell(p,1,4),"Clima natural");
+   for(int i=0;i<4;i++)PauseButton(DevHalf(p,i%2,2+i/2),SeasonWeatherName(day,(WeatherKind)i),WeatherForDay(day)==(WeatherKind)i);
+   PauseButton(DevHalf(p,0,4),"Clima natural");
+   PauseButton(DevHalf(p,1,4),"Estações");
    PauseButton(DevCell(p,1,5),devActions[8]);
    PauseButton(DevCell(p,1,6),devActions[9]);
    PauseButton(DevCell(p,1,7),"Ir até evento / água");
@@ -63,6 +67,7 @@ namespace Evergrove {
   Rect DevHalf(Rect p,int i,int row){var r=DevCell(p,1,row);float w=(r.width-8)*.5f;return new Rect(r.x+i*(w+8),r.y,w,r.height);}
   void DeveloperPointer(Vector2 q){
    if(!DeveloperWorld)return;
+   if(developerSeasonPage){DeveloperSeasonPointer(q);return;}
    var p=DeveloperPanel();
    if(DevFooter(p,0).Contains(q)){pausePage=2;return;}
    if(DevFooter(p,1).Contains(q)){pausePage=4;return;}
@@ -71,11 +76,47 @@ namespace Evergrove {
    if(DevCell(p,0,6).Contains(q)){developerEvents[day-1]=IslandEvent.Meteors;developerEvents[day]=IslandEvent.None;RebuildDevEvent();DevClock(9);developerNotice="Fragmentos disponíveis para coleta.";return;}
    if(DevCell(p,0,7).Contains(q)){developerEvents.Remove(day);developerEvents.Remove(day-1);RebuildDevEvent();developerNotice="Eventos naturais restaurados.";return;}
    for(int i=0;i<4;i++)if(DevHalf(p,i%2,i/2).Contains(q)){DevClock(new[]{6,12,18,0}[i]);developerNotice="Horário alterado.";return;}
-   for(int i=0;i<4;i++)if(DevHalf(p,i%2,2+i/2).Contains(q)){DevWeather((WeatherKind)i);developerNotice="Clima: "+weatherNames[i];return;}
-   if(DevCell(p,1,4).Contains(q)){developerWeather.Remove(day);lastWeatherDay=-1;UpdateWeather(0);developerNotice="Clima natural restaurado.";return;}
+   for(int i=0;i<4;i++)if(DevHalf(p,i%2,2+i/2).Contains(q)){DevWeather((WeatherKind)i);developerNotice="Clima: "+SeasonWeatherName(day,(WeatherKind)i);return;}
+   if(DevHalf(p,0,4).Contains(q)){developerWeather.Remove(day);lastWeatherDay=-1;UpdateWeather(0);developerNotice="Clima natural restaurado.";return;}
+   if(DevHalf(p,1,4).Contains(q)){developerSeasonPage=true;developerNotice="";return;}
    if(DevCell(p,1,5).Contains(q)){AdvanceWorldDay(0);lastWeatherDay=-1;UpdateWeather(0);RebuildDevEvent(false);developerNotice="Dia "+day+" iniciado.";return;}
    if(DevCell(p,1,6).Contains(q)){GrantDevResources();return;}
    if(DevCell(p,1,7).Contains(q)){TeleportDevEvent();return;}
+  }
+  Rect DevSeasonCell(Rect p,int i){
+   float gap=16,w=(p.width-64-gap)*.5f;
+   return new Rect(p.x+32+(i%2)*(w+gap),p.y+116+(i/2)*76,w,62);
+  }
+  Rect DevSeasonNatural(Rect p)=>new Rect(p.x+32,p.y+276,p.width-64,48);
+  void DrawDeveloperSeasonPanel(){
+   var p=DeveloperPanel();UiPanel(p);
+   UiLabel(new Rect(p.x+24,p.y+12,p.width-48,40),"Estações do ano",uiHeading);
+   UiLabel(new Rect(p.x+24,p.y+53,p.width-48,34),"Atual: "+SeasonNames[SeasonIndex(day)]+(developerSeason<0?" • Calendário natural":" • Estação forçada"),uiSecondary);
+   for(int i=0;i<4;i++)PauseButton(DevSeasonCell(p,i),SeasonNames[i],SeasonIndex(day)==i);
+   PauseButton(DevSeasonNatural(p),"Restaurar calendário natural",developerSeason<0);
+   UiLabel(new Rect(p.x+24,p.y+333,p.width-48,38),"A mudança não altera o dia, inventário ou saves normais.",uiSmall);
+   UiLabel(new Rect(p.x+24,p.yMax-106,p.width-48,34),developerNotice==""?"Escolha uma estação para testar.":developerNotice,uiSmall);
+   PauseButton(DevFooter(p,0),"Voltar ao painel");
+   PauseButton(DevFooter(p,1),"Sair do teste");
+   PauseButton(DevFooter(p,2),"Voltar ao jogo",true);
+  }
+  void DeveloperSeasonPointer(Vector2 q){
+   var p=DeveloperPanel();
+   if(DevFooter(p,0).Contains(q)){developerSeasonPage=false;return;}
+   if(DevFooter(p,1).Contains(q)){developerSeasonPage=false;pausePage=4;return;}
+   if(DevFooter(p,2).Contains(q)){developerSeasonPage=false;ResumePause();return;}
+   for(int i=0;i<4;i++)if(DevSeasonCell(p,i).Contains(q)){DevSetSeason(i);return;}
+   if(DevSeasonNatural(p).Contains(q))DevSetSeason(-1);
+  }
+  void DevSetSeason(int index){
+   if(!DeveloperWorld)return;
+   developerSeason=index;
+   if(seasonalSnow!=null)seasonalSnow.Clear();
+   if(seasonalLeaves!=null)seasonalLeaves.Clear();
+   if(seasonalPetals!=null)seasonalPetals.Clear();
+   if(rainParticles!=null)rainParticles.Clear();
+   lastWeatherDay=-1;UpdateWeather(0);
+   developerNotice=(index<0?"Calendário natural: ":"Estação ativada: ")+SeasonNames[SeasonIndex(day)];
   }
   void DevClock(int hour){
    dayClock=((hour+18)%24)*DaySeconds/24f;UpdateWeather(0);UpdateEvents(0);
