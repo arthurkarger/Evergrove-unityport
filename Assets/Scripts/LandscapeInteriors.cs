@@ -211,7 +211,7 @@ namespace Evergrove {
     if(t.fingerId!=moveFinger)continue;
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled)moveFinger=-1;else stick=Vector2.ClampMagnitude((t.position-ActiveMoveCenter())/(62*UiScale),1);
    }
-   if(!Application.isMobilePlatform){if(homeEdit){if(Input.GetMouseButtonDown(0))HomeDrag(-10,Input.mousePosition,TouchPhase.Began);else if(Input.GetMouseButtonUp(0))HomeDrag(-10,Input.mousePosition,TouchPhase.Ended);else if(Input.GetMouseButton(0))HomeDrag(-10,Input.mousePosition,TouchPhase.Moved);}else if(Input.GetMouseButtonDown(0))HomePress(Input.mousePosition);}
+   if(!TouchControls){if(homeEdit){if(Input.GetMouseButtonDown(0))HomeDrag(-10,Input.mousePosition,TouchPhase.Began);else if(Input.GetMouseButtonUp(0))HomeDrag(-10,Input.mousePosition,TouchPhase.Ended);else if(Input.GetMouseButton(0))HomeDrag(-10,Input.mousePosition,TouchPhase.Moved);}else if(Input.GetMouseButtonDown(0))HomePress(Input.mousePosition);}
    if(homeEdit||homeTransition!=0){AnimateLivingPlayer(0,dt);return;}
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
    Vector2 d=Vector2.ClampMagnitude(keys+stick,1);Vector3 p=player.position,start=p,dir=new Vector3(d.x,0,d.y),delta=dir*WalkSpeed*dt;
@@ -234,7 +234,7 @@ namespace Evergrove {
    }else{
     UiTile(HomeTop(2));UiLabel(HomeTop(2),"Pausa",uiRun);
     DrawNpcPrompt();int index=HomeNearbyInteractive();if(index>=0){var item=insideHouse.furniture[index];var button=HomeInteractionButton();UiTile(button,true);UiLabel(button,item.id==66?"Dormir":item.lampOff?"Acender":"Apagar",uiDarkCenter);}
-    if(Application.isMobilePlatform){Vector2 a=GatherGuiPoint(ActiveMoveCenter());if(!dynamicStick||moveFinger>=0){Circle(a,70,new Color(.1f,.19f,.15f,.28f));Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));}}
+    if(TouchControls){Vector2 a=GatherGuiPoint(ActiveMoveCenter());if(!dynamicStick||moveFinger>=0){Circle(a,70,new Color(.1f,.19f,.15f,.28f));Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));}}
     else UiLabel(new Rect(x,y+78,350,25),"WASD • E interagir • B decorar • Esc pausa",uiSecondary);
     if(homeMessage!="")UiLabel(new Rect(x,y+108,350,25),homeMessage,uiSecondary);
    }
