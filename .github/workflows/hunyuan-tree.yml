@@ -1,0 +1,41 @@
+name: Import Hunyuan tree
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/Evergrove_arvore_10k.glb
+permissions:
+  contents: write
+concurrency:
+  group: hunyuan-tree
+  cancel-in-progress: false
+jobs:
+  import-tree:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Install Blender
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y blender python3-numpy
+      - name: Convert GLB to Unity assets
+        run: |
+          test -s tools/Evergrove_arvore_10k.glb
+          blender -b -t 2 --python-exit-code 1 --python tools/import_hunyuan_tree.py
+          test -s Assets/Resources/VisualHunyuan/hunyuan_tree.fbx
+          test -s Assets/Resources/VisualHunyuan/tree_base.png
+          test -s Assets/Resources/VisualHunyuan/tree_normal.png
+      - name: Publish tree assets
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/VisualHunyuan
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Import Hunyuan 10k tree model and textures"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -34,7 +34,27 @@ namespace Evergrove.Editor {
    EnsureMaterial("LandscapeFoliage","Evergrove/Foliage");
    EnsureMaterial("LandscapeMote","Evergrove/Mote");
    EnsureMaterial("LandscapeRain","Evergrove/Rain");
+   EnsureHunyuanTree();
    AssetDatabase.SaveAssets();
+  }
+  static void EnsureHunyuanTree(){
+   const string dir="Assets/Resources/VisualHunyuan/";
+   if(AssetDatabase.LoadAssetAtPath<GameObject>(dir+"hunyuan_tree.fbx")==null)return;
+   var albedo=AssetDatabase.LoadAssetAtPath<Texture2D>(dir+"tree_base.png");
+   if(albedo==null)return;
+   string normalPath=dir+"tree_normal.png";
+   var importer=AssetImporter.GetAtPath(normalPath) as TextureImporter;
+   if(importer!=null&&importer.textureType!=TextureImporterType.NormalMap){importer.textureType=TextureImporterType.NormalMap;importer.SaveAndReimport();}
+   var normal=AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath);
+   var shader=Shader.Find("Universal Render Pipeline/Lit");
+   if(shader==null)throw new System.Exception("Missing URP Lit shader");
+   string path=dir+"TreeMaterial.mat";
+   var m=AssetDatabase.LoadAssetAtPath<Material>(path);
+   if(m==null){m=new Material(shader);AssetDatabase.CreateAsset(m,path);}
+   m.shader=shader;m.SetColor("_BaseColor",Color.white);m.SetTexture("_BaseMap",albedo);
+   m.SetFloat("_Cull",0);m.SetFloat("_Metallic",0);m.SetFloat("_Smoothness",.22f);
+   if(normal!=null){m.SetTexture("_BumpMap",normal);m.SetFloat("_BumpScale",1);m.EnableKeyword("_NORMALMAP");}
+   m.enableInstancing=true;EditorUtility.SetDirty(m);
   }
   static void EnsureMaterial(string name,string shaderName){
    var shader=Shader.Find(shaderName);if(shader==null)throw new System.Exception("Missing shader "+shaderName);
