@@ -14,7 +14,7 @@ namespace Evergrove {
   Vector4 waterImpact;
   float waterImpactStart=-100f;
   static float WaterGeometryFade(float x,float z){
-   return 1-Smooth(52,64,Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)));
+   return 1-Smooth(68,80,Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)));
   }
   static float WaterLocalAmplitude(float x,float z){
    float coast=Coast(x,z),inland=Inland(x,z);
@@ -24,7 +24,7 @@ namespace Evergrove {
    float turn=waterWindDirection*Mathf.Deg2Rad;
    for(int i=0;i<3;i++){
     float angle=turn+(i==0?1.0f:i==1?2.42f:-.18f);
-    waterSpectrum[i]=new Vector4(Mathf.Cos(angle),Mathf.Sin(angle),i==0?.105f:i==1?.046f:.018f,i==0?4.8f:i==1?2.6f:1.45f);
+    waterSpectrum[i]=new Vector4(Mathf.Cos(angle),Mathf.Sin(angle),i==0?.083f:i==1?.039f:.015f,i==0?5.6f:i==1?2.9f:1.65f);
    }
    Shader.SetGlobalVectorArray("_EverWaterSpectrum",waterSpectrum);
    Shader.SetGlobalVector("_EverWaterShape",new Vector4(waterAmplitude,waterSpeed,waterSteepness,0));
@@ -34,14 +34,15 @@ namespace Evergrove {
    Shader.SetGlobalFloat("_EverWaterClock",Time.time);
    Shader.SetGlobalVector("_EverWaterImpact",Vector4.zero);
    var mat=Copy("LandscapeWater");
-   mat.SetColor("_Deep",C("145064"));mat.SetColor("_Shallow",C("5fae9f"));
+   mat.SetColor("_Deep",C("125671"));mat.SetColor("_Shallow",C("53b6b0"));
    mat.SetTexture("_BankTex",shorelineMap);mat.SetFloat("_MapExtent",Extent);
    // Fine, shared-edge grids near the playable island. Distant strips are flat and meet
    // the inner grid where displacement fades to zero. No per-frame mesh allocations.
    const float half=80, tile=16;
    for(int z=0;z<10;z++)for(int x=0;x<10;x++){
     float x0=-half+x*tile,z0=-half+z*tile;
-    WaterTile(mat,x0,z0,x0+tile,z0+tile,32,32,true);
+    int resolution=Application.isMobilePlatform?24:32;
+    WaterTile(mat,x0,z0,x0+tile,z0+tile,resolution,resolution,true);
    }
    float s=OceanExtent;
    WaterTile(mat,-s,-s,s,-half,1,1,false);

@@ -87,5 +87,17 @@ Shader "Evergrove/Terrain" {
  }
  ENDHLSL
  }
+ Pass {
+  Name "DepthOnly" Tags {"LightMode"="DepthOnly"}
+  ZWrite On ColorMask R
+  HLSLPROGRAM
+  #pragma vertex DepthVert
+  #pragma fragment DepthFrag
+  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+  float4 DepthVert(float4 p:POSITION):SV_POSITION { return TransformObjectToHClip(p.xyz); }
+  half4 DepthFrag():SV_Target { return 0; }
+  ENDHLSL
+ }
+
  }
 }

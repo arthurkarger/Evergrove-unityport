@@ -3,12 +3,12 @@ Shader "Evergrove/Water" {
   _Deep("Deep scattering",Color)=(.025,.18,.25,1)
   _Shallow("Shallow scattering",Color)=(.16,.52,.44,1)
   _BankTex("Signed bank distance",2D)="gray" {}
-  _MapExtent("Map half width",Float)=49
+  _MapExtent("Map half width",Float)=65
  }
  SubShader {
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-10"}
  Pass {
- Name "Water" Tags {"LightMode"="UniversalForward"}
+ Name "OpticalWater" Tags {"LightMode"="UniversalForward"}
  Blend SrcAlpha OneMinusSrcAlpha
  ZWrite Off Cull Back
  HLSLPROGRAM
@@ -29,7 +29,8 @@ Shader "Evergrove/Water" {
  CBUFFER_END
  float4 _EvergroveWeather,_EvergroveFishingRipple,_EverWaterImpact;
  float4 _EvergroveFish[6],_EverWaterSpectrum[3],_EverWaterShape;
- float _EverWaterClock,_EverWaterProbe;
+ float _EverWaterClock,_EverWaterProbe,_EvergroveNight;
+ float4 _EvergroveMoon;
  struct A {float4 pos:POSITION;float4 color:COLOR;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 crest:TEXCOORD2;};
  V vert(A a){
@@ -67,22 +68,23 @@ Shader "Evergrove/Water" {
   return valid;
  }
  float2 RippleSlope(float2 p,float t,float rain){
-  float2 slope=float2(0,0);
-  float f=dot(p,float2(7.2,3.1))-t*2.5;
-  slope+=float2(.045,.019)*cos(f);
+  float a=dot(p,float2(4.3,7.1))-t*2.0;
+  float b=dot(p,float2(-7.5,3.8))+t*2.7;
+  float2 slope=float2(.052,.085)*cos(a+.48*sin(b*.31));
+  slope+=float2(-.052,.026)*cos(b+.32*sin(a*.54));
   #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
-   float g=dot(p,float2(-4.8,8.2))+t*3.2;
-   slope+=float2(-.026,.045)*cos(g);
+   float c=dot(p,float2(12.6,9.4))-t*3.9;
+   slope+=float2(.035,.025)*cos(c+.75*sin(b*.51));
   #endif
   #if defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
-   float h=dot(p,float2(13.5,-11.2))-t*4.4;
-   slope+=float2(.022,-.018)*cos(h+.35*sin(f*.43));
-   slope+=float2(.012,.020)*cos(dot(p,float2(17.1,21.3))+t*5.2);
+   float d=dot(p,float2(-17.1,13.3))+t*4.1;
+   slope+=float2(-.024,.018)*cos(d+.7*sin(a*.53));
+   slope+=float2(.012,.017)*cos(dot(p,float2(22.4,27.3))-t*5.3);
   #endif
   #if defined(EVERGROVE_WATER_ULTRA)
-   slope+=float2(.009,-.014)*cos(dot(p,float2(-28.4,20.1))-t*6.1);
+   slope+=float2(.011,-.013)*cos(dot(p,float2(34.2,-31.1))+t*7.0);
   #endif
-  return slope*(.72+_EvergroveWeather.y*.65+rain*.32);
+  return slope*(.70+_EvergroveWeather.y*.65+rain*.18);
  }
  float Ring(float2 p,float4 impact){
   if(impact.w<.001)return 0;
@@ -97,15 +99,18 @@ Shader "Evergrove/Water" {
   float t=_EverWaterClock*_EverWaterShape.y;
   float2 uv=GetNormalizedScreenSpaceUV(i.pos);
   float3 Vw=GetWorldSpaceNormalizeViewDir(i.world);
-  float3 bottom;
-  bool hit=SceneBottom(uv,bottom);
-  float thickness=hit?max(0,dot(i.world-bottom,Vw)):min(18,1.5+shore*.8);
-  float vertical=hit?max(0,i.world.y-bottom.y):min(7,shore*.5);
-  // The current island has a shallow modeled seabed; deepen the optical water
-  // gradually beyond the playable coast without altering gameplay terrain.
-  float offshore=sea*smoothstep(2.5,12,shore);
-  thickness=max(thickness,offshore*lerp(1.5,12,smoothstep(3,16,shore)));
-  float2 slope=RippleSlope(p,t,rain);
+  float vertical=min(1.52,shore*.48+.04);
+  float thickness=vertical/max(.25,Vw.y);
+  float3 bottom=float3(p.x,i.world.y-vertical,p.y);
+  bool hit=false;
+  #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
+   hit=SceneBottom(uv,bottom);
+   hit=hit&&bottom.y<=i.world.y+.025&&dot(i.world-bottom,Vw)>=-.025;
+   if(hit){vertical=max(0,i.world.y-bottom.y);thickness=max(0,dot(i.world-bottom,Vw));}
+  #endif
+  float offshore=sea*smoothstep(1.8,13,shore);
+  thickness=max(thickness,offshore*lerp(2.5,17,smoothstep(2,19,shore)));
+  float2 slope=RippleSlope(p,t,rain)*lerp(.62,1,sea);
   float ripple=0;
   if(rain>.02){
    float2 cell=floor(p*2.3),local=frac(p*2.3);
@@ -118,10 +123,13 @@ Shader "Evergrove/Water" {
   float3 N=normalize(i.normal+float3(-slope.x,0,-slope.y));
   float NoV=saturate(dot(N,Vw));
   float fresnel=.0204+.9796*pow(1-NoV,5);
-  float3 extinction=lerp(float3(.62,.29,.23),float3(.82,.21,.115),sea);
+  float3 extinction=lerp(float3(.76,.32,.20),float3(.93,.29,.095),sea);
   float3 T=exp(-extinction*min(thickness,30));
   float day=saturate(_EvergroveWeather.z);
-  float3 scatter=lerp(_Shallow.rgb,_Deep.rgb,smoothstep(.3,5,thickness))*lerp(.26,1,day)*lerp(1,.78,rain);
+  float night=saturate(_EvergroveNight);
+  float3 shallow=lerp(_Shallow.rgb,float3(.021,.098,.185),night);
+  float3 abyss=lerp(_Deep.rgb,float3(.004,.017,.067),night);
+  float3 scatter=lerp(shallow,abyss,smoothstep(.2,5,thickness))*lerp(1,.62,rain);
   float3 c=scatter;float alpha=saturate(1-dot(T,float3(.35,.45,.20)));
   #if defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
    float2 offset=mul((float3x3)UNITY_MATRIX_V,N).xy*.027*smoothstep(.06,.5,vertical)*(1-smoothstep(2,5,thickness));
@@ -145,23 +153,29 @@ Shader "Evergrove/Water" {
     fish=max(fish,max(body,tail));
    }
   }
-  c=lerp(c,float3(.012,.035,.041),fish*.83);alpha=max(alpha,fish*.94);
+  c=lerp(c,lerp(float3(.012,.035,.041),float3(.002,.008,.022),night),fish*.83);alpha=max(alpha,fish*.94);
   float3 R=reflect(-Vw,N);
-  float3 sky=lerp(float3(.37,.50,.57),float3(.13,.29,.43),saturate(R.y))*lerp(.15,1,day)*lerp(1,.68,rain);
+  float3 sky=lerp(lerp(float3(.38,.55,.69),float3(.12,.29,.52),saturate(R.y)),lerp(float3(.04,.085,.20),float3(.012,.025,.095),saturate(R.y)),night)*lerp(1,.68,rain);
   #if defined(EVERGROVE_WATER_ULTRA)
    if(_EverWaterProbe>.5){float3 probe=GlossyEnvironmentReflection(R,.18,1);sky=lerp(sky,probe,.75);}
   #endif
   // A restrained reflection floor preserves surface sheen from the orthographic game camera.
-  float reflectWeight=saturate(fresnel+.035);
+  float reflectWeight=saturate(fresnel+lerp(.055,.16,night));
   c=lerp(c,sky,reflectWeight);alpha=max(alpha,reflectWeight);
   Light sun=GetMainLight();
-  float3 H=SafeNormalize(Vw+sun.direction);
-  float nh=saturate(dot(N,H)),nl=saturate(dot(N,sun.direction));
-  float roughness=lerp(.13,.26,rain),a2=roughness*roughness;
+  float3 moonDir=SafeNormalize(_EvergroveMoon.xyz+float3(0,.0001,0));
+  float3 L=SafeNormalize(lerp(sun.direction,moonDir,night));
+  float3 H=SafeNormalize(Vw+L);
+  float nh=saturate(dot(N,H)),nl=saturate(dot(N,L));
+  float roughness=lerp(lerp(.12,.26,rain),lerp(.075,.20,rain),night);
+  float a2=roughness*roughness;
   float denom=nh*nh*(a2-1)+1;
-  float D=a2/max(.001,3.14159265*denom*denom);
-  float glint=min(1.1,D*.027*nl)*day*(1-rain*.75);
-  c+=sun.color*glint;alpha=max(alpha,saturate(glint));
+  float D=a2/max(.00008,3.14159265*denom*denom);
+  float glint=min(2.2,D*.042*nl)*lerp(1,_EvergroveMoon.w,night)*(1-rain*.65);
+  float shimmer=pow(saturate(dot(R,L)),24)*(.22+.38*EverNoise(p*3.6+float2(t*.12,-t*.09)));
+  glint+=shimmer*night*_EvergroveMoon.w;
+  c+=lerp(sun.color,float3(.52,.73,1.0),night)*glint;
+  alpha=max(alpha,saturate(glint));
   #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
    float2 causticPos=hit?bottom.xz:p;
    float caustic=EverFoamWeb(causticPos*1.15+float2(t*.12,-t*.08));
@@ -176,15 +190,15 @@ Shader "Evergrove/Water" {
   float edge=(1-smoothstep(.025,.22,shore))*lerp(.24,.85,sea);
   float intersection=hit?(1-smoothstep(.035,.22,vertical))*(1-smoothstep(.3,2.0,thickness)):0;
   float crest=smoothstep(.075,.17,i.crest.x)*smoothstep(.025,.095,i.crest.y)*sea*(.25+.65*wind);
-  float lace=1;
+  float lace=.68+.32*sin(dot(p,float2(1.7,2.1))+t*.4);
   #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
    lace=.45+.55*EverNoise(p*2.0+float2(t*.10,-t*.07));
    edge+=EverFoamWeb(p*2.5+float2(t*.15,-t*.09))*surf*(1-smoothstep(.12,.85,shore))*.43*EverSwash(p,_Time.y,wind);
   #endif
-  float foam=saturate(max(edge,intersection*.50)*lace+breaker*lace*(.45+.35*wind)+crest*lace);
+  float foam=saturate(max(edge,intersection*.50)*lace+breaker*lace*(.26+.34*wind)+crest*lace);
   foam=max(foam,max(Ring(p,_EvergroveFishingRipple),Ring(p,_EverWaterImpact))*.8);
-  c=lerp(c,float3(.78,.88,.85)*lerp(.25,1,day)*lerp(1,.83,rain),foam);
-  c+=ripple*float3(.05,.075,.08)*day+_EvergroveWeather.w*.14;
+  c=lerp(c,lerp(float3(.78,.88,.85),float3(.26,.48,.77),night)*lerp(1,.83,rain),foam);
+  c+=ripple*lerp(float3(.05,.075,.08),float3(.045,.08,.13),night)+_EvergroveWeather.w*.14;
   alpha=max(alpha,foam);alpha=lerp(alpha,1,offshore);
   return half4(max(0,c),saturate(alpha));
  }
