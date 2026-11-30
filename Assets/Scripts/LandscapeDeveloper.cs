@@ -73,7 +73,7 @@ namespace Evergrove {
    for(int i=0;i<4;i++)if(DevHalf(p,i%2,i/2).Contains(q)){DevClock(new[]{6,12,18,0}[i]);developerNotice="Horário alterado.";return;}
    for(int i=0;i<4;i++)if(DevHalf(p,i%2,2+i/2).Contains(q)){DevWeather((WeatherKind)i);developerNotice="Clima: "+weatherNames[i];return;}
    if(DevCell(p,1,4).Contains(q)){developerWeather.Remove(day);lastWeatherDay=-1;UpdateWeather(0);developerNotice="Clima natural restaurado.";return;}
-   if(DevCell(p,1,5).Contains(q)){AdvanceWorldDay(0);lastWeatherDay=-1;UpdateWeather(0);RebuildDevEvent();developerNotice="Dia "+day+" iniciado.";return;}
+   if(DevCell(p,1,5).Contains(q)){AdvanceWorldDay(0);lastWeatherDay=-1;UpdateWeather(0);RebuildDevEvent(false);developerNotice="Dia "+day+" iniciado.";return;}
    if(DevCell(p,1,6).Contains(q)){GrantDevResources();return;}
    if(DevCell(p,1,7).Contains(q)){TeleportDevEvent();return;}
   }
@@ -91,9 +91,9 @@ namespace Evergrove {
    if(e==IslandEvent.Migration)SeedSwimmingFish();
    developerNotice="Ativado: "+eventLabels[(int)e];
   }
-  void RebuildDevEvent(){
+  void RebuildDevEvent(bool reset=true){
    foreach(var t in eventObjects)if(t!=null){t.gameObject.SetActive(false);Destroy(t.gameObject);}
-   Array.Clear(eventObjects,0,eventObjects.Length);eventRenderedDay=-1;eventDay=-1;meteorLife=0;
+   Array.Clear(eventObjects,0,eventObjects.Length);eventRenderedDay=-1;if(reset)eventDay=-1;meteorLife=0;
    UpdateEvents(0);
   }
   void GrantDevResources(){
@@ -106,7 +106,6 @@ namespace Evergrove {
   }
   void TeleportDevEvent(){
    UpdateEvents(0);
-   if(EventForDay(day)==IslandEvent.Meteors&&EventForDay(day-1)!=IslandEvent.Meteors){developerNotice="Veja o céu à noite ou avance um dia para coletar fragmentos.";return;}
    int best=-1;float dist=float.MaxValue;
    for(int i=0;i<8;i++)if(EventVisible(i)&&eventObjects[i]!=null){float d=GatherDistance(player.position,eventPoints[i]);if(d<dist){dist=d;best=i;}}
    Vector3 target=Vector3.zero;
@@ -120,7 +119,7 @@ namespace Evergrove {
      if(Bank(x,z)<1.1f||Bank(x,z)>1.8f||!Walkable(v)||NpcNearPoint(v,.8f))continue;
      target=v;found=true;break;}
     if(!found){developerNotice="Margem segura não encontrada.";return;}
-   }else{developerNotice="Nenhum objeto de evento visível. Confira o horário.";return;}
+   }else{developerNotice=MeteorEventToday?"Aguarde a queda de um meteoro após voltar ao jogo.":"Nenhum objeto de evento visível. Confira o horário.";return;}
    CancelFishing();target.y=Ground(target.x,target.z)+.025f;player.position=target;focus=target+Vector3.up*.75f;CameraPose(true);
    if(MigrationActive)SeedSwimmingFish();
    developerNotice=best>=0?"Teleportado para perto do evento.":"Teleportado à margem para testar pesca.";
