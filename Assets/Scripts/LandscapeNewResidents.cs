@@ -1,0 +1,148 @@
+using System;
+using UnityEngine;
+namespace Evergrove {
+ public sealed partial class LandscapeDemo {
+  const string CarpenterId="evergrove.carpenter",CookId="evergrove.cook",EntomologistId="evergrove.entomologist";
+  const int ApiaryId=73,HoneyId=74,SaladId=75,StewId=76;
+  int lifetimeLogs,lifetimeFurniture;
+  int netTier,apiaryHoney;
+  string specialistShop="";
+  string specialistNotice="";
+  int specialistPage;
+  readonly string[] residentRoles={TravelerId,FisherId,GardenerId,CarpenterId,CookId,EntomologistId};
+  bool Specialist(string id)=>id==CarpenterId||id==CookId||id==EntomologistId;
+  string ResidentRoleName(string id)=>id==TravelerId?"Viajante":id==FisherId?"Pescador":id==GardenerId?"Jardineiro":id==CarpenterId?"Carpinteiro":id==CookId?"Cozinheiro":"Entomologista";
+  int TotalBugsCaught(){long count=0;for(int i=6;i<discoveries.Length;i++)count+=Mathf.Max(0,discoveries[i]);return (int)Math.Min(int.MaxValue,count);}
+  bool ResidentRequirements(string id)=>id==TravelerId?day>=2:id==FisherId?TotalFishCaught()>=20:id==GardenerId?harvested>=15:id==CarpenterId?lifetimeFurniture>=10&&lifetimeLogs>=100:id==CookId?harvested>=30:id==EntomologistId&&TotalBugsCaught()>=25&&harvested>=20;
+  string ResidentRequirementText(string id)=>id==FisherId?"Peixes "+Mathf.Min(20,TotalFishCaught())+"/20":id==GardenerId?"Colheitas "+Mathf.Min(15,harvested)+"/15":id==CarpenterId?"Móveis "+Mathf.Min(10,lifetimeFurniture)+"/10; troncos "+Mathf.Min(100,lifetimeLogs)+"/100":id==CookId?"Colheitas "+Mathf.Min(30,harvested)+"/30":"Insetos "+Mathf.Min(25,TotalBugsCaught())+"/25; colheitas "+Mathf.Min(20,harvested)+"/20";
+  bool ReservedHouse(string id)=>houseLots.Exists(h=>h.resident==id);
+  string NextHouseResident(){
+   foreach(var id in residentRoles)if(!ReservedHouse(id)&&ResidentRequirements(id))return id;
+   foreach(var id in residentRoles)if(!ReservedHouse(id))return id;
+   return "";
+  }
+  void AssignSpareResidentHouses(){
+   foreach(var id in residentRoles){
+    if(!ResidentRequirements(id)||ReservedHouse(id))continue;
+    var lot=houseLots.Find(h=>string.IsNullOrEmpty(h.resident));if(lot==null)break;
+    lot.resident=id;lot.interiorStyle=id==EntomologistId||id==GardenerId?2:id==FisherId?1:0;lot.renderedStage=-1;RenderHouseLot(lot);SaveRoots();
+   }
+  }
+  void CheckSpecialistProgress(){
+   foreach(var id in residentRoles){
+    if(!Specialist(id)||HasNpc(id)||!ResidentRequirements(id)||ReadyHouse(id)==null)continue;
+    var lot=ReadyHouse(id);var point=ResidentDoor(lot);
+    if(!NpcValidPoint(point,null,true)&&!VillageArrivalPoint(out point))continue;
+    if(SpawnNpc(id,ResidentRoleName(id),point,new[]{"Olá! Que bom morar nesta ilha."},"e2b38a","815738","879d70","866c50")){
+     AssignResidentHouses();NotifyGather(ResidentRoleName(id)+" chegou à ilha!");SaveRoots();
+    }
+   }
+  }
+  void MarkResidentConversation(NpcActor a){var s=a.data;if(s.lastTalkDay!=day)s.friendship=Mathf.Min(10,s.friendship+1);s.lastTalkDay=day;s.met=true;if(s.talkCount<int.MaxValue)s.talkCount++;}
+  string[] GuideResidents(NpcActor a){
+   MarkResidentConversation(a);travelerHint=true;
+   var lines=new System.Collections.Generic.List<string>();
+   lines.Add(day==2?"Bem-vindo! Vou ajudá-lo a desenvolver a ilha.":"Vamos conferir os novos moradores?");
+   for(int i=1;i<residentRoles.Length;i++){
+    string id=residentRoles[i];if(HasNpc(id)){lines.Add(ResidentRoleName(id)+": já mora na ilha!");continue;}
+    string house=ReadyHouse(id)!=null?"Casa pronta":ReservedHouse(id)?"Casa em obras":"Precisa de uma casa";
+    lines.Add(ResidentRoleName(id)+": "+ResidentRequirementText(id)+". "+house+".");
+   }
+   lines.Add("Prepare um lote de casa para os moradores. O lote da sua casa é separado.");
+   return lines.ToArray();
+  }
+  string[] SpecialistDialogue(NpcActor a){
+   MarkResidentConversation(a);
+   if(a.data.id==CarpenterId)return new[]{"Adoro trabalhar com madeira. Tenho móveis para deixar sua casa aconchegante.","Veja o meu catálogo de móveis!"};
+   if(a.data.id==CookId)return new[]{"A ilha está cheia de ingredientes frescos!","Posso preparar refeições que dão força e energia."};
+   return new[]{"Insetos são essenciais para a natureza. Posso comprar suas capturas.","Tenho colmeias para polinizar seus canteiros, além de melhorias para sua rede."};
+  }
+  void OpenSpecialist(string id){specialistShop=id;specialistPage=0;specialistNotice="";HomeResetInput();CancelFishing();}
+  bool SpecialistOpen=>specialistShop!="";
+  void CloseSpecialist(){specialistShop="";HomeResetInput();}
+  Rect SpecialistPanel()=>PausePanel(820,510);
+  Rect SpecialistRow(Rect p,int i)=>new Rect(p.x+20,p.y+100+i*57,p.width-40,50);
+  Rect SpecialistButton(Rect r)=>new Rect(r.xMax-145,r.y+5,136,40);
+  Rect SpecialistClose(Rect p)=>new Rect(p.xMax-54,p.y+8,44,44);
+  Rect SpecialistTab(Rect p,int i)=>new Rect(p.x+20+i*(p.width-50)/2,p.y+52,(p.width-60)/2,40);
+  void SpecialistTrade(int i){
+   if(specialistShop==CarpenterId){int id=66+i;BuySpecialistItem(id,180+i*55);return;}
+   if(specialistShop==CookId){
+    int output=i==0?SaladId:StewId;int a=i==0?7:9,b=i==0?10:12;
+    if(ItemCount(a)<1||ItemCount(b)<1){specialistNotice="Ingredientes insuficientes";return;}
+    SetCount(a,ItemCount(a)-1);SetCount(b,ItemCount(b)-1);
+    if(!AddItem(output,1)){SetCount(a,ItemCount(a)+1);SetCount(b,ItemCount(b)+1);SyncBag();specialistNotice="Mochila cheia";return;}
+    specialistNotice="Refeição preparada! Use pela mochila.";SaveRoots();return;
+   }
+   if(specialistPage==0){
+    int id=18+i,price=new[]{35,55,70,80,45,160}[i];
+    if(ItemCount(id)<=0){specialistNotice="Você não tem esse inseto";return;}
+    if(leaves>int.MaxValue-price)return;
+    SetCount(id,ItemCount(id)-1);leaves+=price;SyncBag();SaveRoots();specialistNotice="Vendido por "+price+" folhas";return;
+   }
+   if(i==0){BuySpecialistItem(ApiaryId,350);return;}
+   if(i==1){BuySpecialistItem(35,85);return;}
+   if(i==2){
+    if(!wildTools[1]){specialistNotice="Fabrique uma rede primeiro";return;}
+    if(netTier>=2){specialistNotice="Rede no nível máximo";return;}
+    int price=netTier==0?350:800;if(leaves<price){specialistNotice="Folhas insuficientes";return;}
+    leaves-=price;netTier++;specialistNotice="Rede melhorada permanentemente";SaveRoots();return;
+   }
+   if(i==3){
+    if(ItemCount(HoneyId)<=0){specialistNotice="Você não tem mel";return;}
+    if(leaves>int.MaxValue-110)return;SetCount(HoneyId,ItemCount(HoneyId)-1);leaves+=110;SyncBag();SaveRoots();specialistNotice="Mel vendido por 110 folhas";return;
+   }
+   if(i==4){
+    if(apiaryHoney<=0){specialistNotice="As colmeias ainda não produziram mel";return;}
+    if(!AddItem(HoneyId,1)){specialistNotice="Mochila cheia";return;}
+    apiaryHoney--;SaveRoots();specialistNotice="Mel recolhido!";return;
+   }
+  }
+  void BuySpecialistItem(int id,int price){
+   if(leaves<price){specialistNotice="Folhas insuficientes";return;}
+   if(!AddItem(id,1)){specialistNotice="Mochila cheia";return;}
+   leaves-=price;specialistNotice="Comprado: "+StackName(id);SaveRoots();
+  }
+  void SpecialistPointer(Vector2 q){
+   var p=SpecialistPanel();if(SpecialistClose(p).Contains(q)||!p.Contains(q)){CloseSpecialist();return;}
+   if(specialistShop==EntomologistId)for(int i=0;i<2;i++)if(SpecialistTab(p,i).Contains(q)){specialistPage=i;specialistNotice="";return;}
+   int count=specialistShop==CookId?2:specialistShop==EntomologistId&&specialistPage==1?5:6;
+   for(int i=0;i<count;i++)if(SpecialistButton(SpecialistRow(p,i)).Contains(q)){SpecialistTrade(i);return;}
+  }
+  void UpdateSpecialist(){
+   if(Input.GetKeyDown(KeyCode.Escape)){CloseSpecialist();return;}
+   if(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0))SpecialistPointer(GatherGuiPoint(Input.mousePosition));
+   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){SpecialistPointer(GatherGuiPoint(t.position));break;}}
+  }
+  void DrawSpecialist(){
+   var p=SpecialistPanel();UiScrim();UiPanel(p);
+   UiLabel(new Rect(p.x+20,p.y+10,p.width-80,38),ResidentRoleName(specialistShop)+"  •  "+leaves+" folhas",uiHeading);UiClose(SpecialistClose(p).center);
+   if(specialistShop==EntomologistId){PauseButton(SpecialistTab(p,0),"Vender insetos",specialistPage==0);PauseButton(SpecialistTab(p,1),"Apicultura e rede",specialistPage==1);}
+   int count=specialistShop==CookId?2:specialistShop==EntomologistId&&specialistPage==1?5:6;
+   for(int i=0;i<count;i++){
+    var r=SpecialistRow(p,i);UiTile(r);
+    int id=specialistShop==CarpenterId?66+i:specialistShop==CookId?(i==0?SaladId:StewId):specialistPage==0?18+i:i==0?ApiaryId:i==1?35:i==2?31:HoneyId;
+    string name=StackName(id),action="";
+    if(specialistShop==CarpenterId)action=(180+i*55)+" folhas";
+    else if(specialistShop==CookId){name=i==0?"Salada: 1 cenoura + 1 tomate":"Ensopado: 1 batata + 1 lambari";action="Preparar";}
+    else if(specialistPage==0){name+=" ×"+ItemCount(id);action="+"+new[]{35,55,70,80,45,160}[i]+" folhas";}
+    else if(i==0)action="350 folhas";else if(i==1){name="Floreira";action="85 folhas";}else if(i==2){name="Rede • nível "+(netTier+1);action=netTier>=2?"Máximo":(netTier==0?350:800)+" folhas";}else if(i==3){name="Mel ×"+ItemCount(HoneyId);action="+110 folhas";}else{name="Mel produzido ×"+apiaryHoney;action="Recolher";}
+    GatherIcon(id==31?"net":StackIcon(id),new Vector2(r.x+25,r.center.y),34);
+    UiLabel(new Rect(r.x+48,r.y,r.width-202,r.height),name,uiSecondary);PauseButton(SpecialistButton(r),action,true);
+   }
+   UiLabel(new Rect(p.x+20,p.yMax-51,p.width-40,38),specialistNotice,uiSmall);
+  }
+  bool ApiaryPollination(FarmPlot f){
+   Vector3 p=new Vector3(f.x,0,f.z);
+   foreach(var obj in placedCrafts)if(obj.id==ApiaryId&&GatherDistance(obj.position,p)<=5f)return true;
+   return false;
+  }
+  void ProduceHoney(bool rainy){if(rainy)return;foreach(var obj in placedCrafts)if(obj.id==ApiaryId)apiaryHoney=Mathf.Min(999,apiaryHoney+1);}
+  void PlaceApiary(Vector3 p,int rotation){
+   placedCrafts.Add(new PlacedCraft{id=ApiaryId,position=p,rotation=rotation});
+   var t=Pivot("Colmeia",landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
+   if(!LoadHouseMesh(t,"apiary"))GatherPrimitive(PrimitiveType.Cube,t,new Vector3(0,.55f,0),new Vector3(1.0f,1.1f,.8f),Quaternion.identity,"d6a85e");
+   blockers.Add(new Bounds(p+Vector3.up*.5f,new Vector3(1.12f,1.2f,1.12f)));
+  }
+ }
+}
