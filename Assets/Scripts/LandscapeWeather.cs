@@ -21,6 +21,7 @@ namespace Evergrove {
   int BugLimit=>Stormy?1:Rainy?2:Windy?5:4;
   float BugInterval=>Stormy?15f:Rainy?12f:Windy?5.5f:8f;
   WeatherKind WeatherForDay(int d){
+   if(WebDemo)return d>1&&d%3==0?WeatherKind.Rain:WeatherKind.Clear;
    if(DeveloperWorld&&developerWeather.TryGetValue(d,out var forced))return forced;
    if(d<=1)return WeatherKind.Clear;
    // Stable forecast: world seed + day, so reloading cannot reroll weather.
