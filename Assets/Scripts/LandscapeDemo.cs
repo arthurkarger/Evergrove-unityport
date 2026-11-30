@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo : MonoBehaviour {
-  static int N=>LargeIsland?520:400;
+  static int N=>WebDemo?240:LargeIsland?520:400;
   static float Extent=>65f*IslandSizeScale;
   const float OceanExtent=256f;const float WaterY=.115f;
   readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
@@ -61,7 +61,7 @@ namespace Evergrove {
   }
   static Color TerrainColor(float x,float z){float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=BiomeTerrainColor(x,z,noise);float mix=BeachGrass(x,z);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
   void Start(){
-   int resumeSlot=pendingMapSlot;worldMap=resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
+   int resumeSlot=pendingMapSlot;worldMap=WebDemo?WebDemoMap:resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
@@ -202,7 +202,7 @@ namespace Evergrove {
     for(int j=0;j<3;j++){var q=p+new Vector2(j*.26f-.26f,-.55f);if(Bank(q.x,q.y)>3&&PathDistance(q.x,q.y)>1.4f)Model("wildflowers",q,.31f,rng.Next(360));}
    }
    }
-   int treeAttempts=worldMap==1?550:worldMap==3?200:worldMap==4?300:410;
+   int treeAttempts=WebDemo?120:worldMap==1?550:worldMap==3?200:worldMap==4?300:410;
    float spacing=worldMap==1?2.55f:worldMap==3?4.1f:3.1f;
    for(int i=0;i<treeAttempts;i++){
     float x=(float)(rng.NextDouble()*76-38),z=(float)(rng.NextDouble()*60-30);var p=new Vector2(x,z);
@@ -211,7 +211,7 @@ namespace Evergrove {
     Add(z>12&&x<0?"pine":i%5==0?"fruit_tree":i%3==0&&ArtPrefab("tree_alt")!=null?"tree_alt":"tree",x,z,2.6f+(float)rng.NextDouble()*1.3f,rng.Next(0,360));
    }
    // Small flower groups along the village trails and in clearings, rather than evenly scattered single plants.
-   for(int i=0;i<115;i++){
+   for(int i=0;i<(WebDemo?45:115);i++){
     float x=(float)(rng.NextDouble()*65-32.5),z=(float)(rng.NextDouble()*49-24.5);var p=new Vector2(x,z);
     if(!Free(p,1.2f)||Mathf.PerlinNoise(x*.14f+15,z*.14f+28)<.42f)continue;
     int count=2+rng.Next(3);for(int j=0;j<count;j++){
@@ -220,7 +220,7 @@ namespace Evergrove {
     }
    }
    // Blender-made shrub variants are optional until the art workflow has completed.
-   if(ArtPrefab("shrub")!=null)for(int i=0;i<105;i++){
+   if(ArtPrefab("shrub")!=null)for(int i=0;i<(WebDemo?35:105);i++){
     float x=(float)(rng.NextDouble()*65-32.5),z=(float)(rng.NextDouble()*49-24.5);
     if(Free(new Vector2(x,z),1.8f)&&Mathf.PerlinNoise(x*.18f+50,z*.18f+24)>.58f)Add("shrub",x,z,.65f+(float)rng.NextDouble()*.35f,rng.Next(0,360));
    }
