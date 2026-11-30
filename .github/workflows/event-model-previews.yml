@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender
-        run: sudo apt-get update -q && sudo apt-get install -y blender python3-pil
+        run: sudo apt-get update -q && sudo apt-get install -y blender python3-pil python3-numpy
       - name: Render published FBX models
         run: blender -b -t 4 --python-exit-code 1 --python tools/render_event_previews.py
       - name: Make contact sheet
