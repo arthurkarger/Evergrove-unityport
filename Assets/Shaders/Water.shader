@@ -39,7 +39,7 @@ Shader "Evergrove/Water" {
   float frozen=smoothstep(.22,.72,_EvergroveSeasonClimate.x)*_EvergroveSeason.w*a.color.g;
   float scale=a.color.r*_EverWaterShape.x*(.75+_EvergroveWeather.y*.85)*(1-frozen*.98);
   float q=_EverWaterShape.z,t=_EverWaterClock*_EverWaterShape.y;
-  [unroll] for(int j=0;j<3;j++){
+  UNITY_BRANCH if(scale!=0){[unroll] for(int j=0;j<3;j++){
    float4 wave=_EverWaterSpectrum[j];float2 d=wave.xy;
    float amp=wave.z*scale,k=6.2831853/max(.01,wave.w);
    float phase=k*dot(d,p.xz)-sqrt(9.81*k)*t;
@@ -47,6 +47,7 @@ Shader "Evergrove/Water" {
    world.xz+=q*amp*d*c;world.y+=amp*s;
    dx+=float3(-q*amp*k*d.x*d.x*s,amp*k*d.x*c,-q*amp*k*d.x*d.y*s);
    dz+=float3(-q*amp*k*d.x*d.y*s,amp*k*d.y*c,-q*amp*k*d.y*d.y*s);
+  }
   }
   o.world=world;o.pos=TransformWorldToHClip(world);o.normal=normalize(cross(dz,dx));
   o.crest=float2(saturate(1-(dx.x*dz.z-dx.z*dz.x)),world.y-p.y);
@@ -65,7 +66,8 @@ Shader "Evergrove/Water" {
    bool valid=raw<.99999;
    raw=lerp(UNITY_NEAR_CLIP_VALUE,1,raw);
   #endif
-  world=ComputeWorldSpacePosition(uv,raw,UNITY_MATRIX_I_VP);
+  world=0;
+  UNITY_BRANCH if(valid)world=ComputeWorldSpacePosition(uv,raw,UNITY_MATRIX_I_VP);
   return valid;
  }
  float2 RippleSlope(float2 p,float t,float rain){
@@ -88,7 +90,7 @@ Shader "Evergrove/Water" {
   return slope*(.70+_EvergroveWeather.y*.65+rain*.18);
  }
  float Ring(float2 p,float4 impact){
-  if(impact.w<.001)return 0;
+  UNITY_BRANCH if(impact.w<.001||impact.z>=1.4)return 0;
   float r=length(p-impact.xy),a=impact.z;
   float ring=1-smoothstep(.025,.07,abs(r-(.06+a*.85)));
   return ring*impact.w*saturate(1-a/1.4);
@@ -137,11 +139,15 @@ Shader "Evergrove/Water" {
   #if defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
    float2 offset=mul((float3x3)UNITY_MATRIX_V,N).xy*.027*smoothstep(.06,.5,vertical)*(1-smoothstep(2,5,thickness));
    float2 ruv=clamp(uv+offset,.002,.998);
-   float3 refractedBottom;bool refractedHit=SceneBottom(ruv,refractedBottom);
-   // Do not refract silhouettes above the water plane.
-   if(!refractedHit||refractedBottom.y>i.world.y-.015||dot(i.world-refractedBottom,Vw)<0)ruv=uv;
-   float3 background=SampleSceneColor(ruv);
-   if(!hit)background=scatter;
+   float3 background=scatter;
+   UNITY_BRANCH if(hit){
+    UNITY_BRANCH if(dot(offset,offset)>0){
+     float3 refractedBottom;bool refractedHit=SceneBottom(ruv,refractedBottom);
+     // Do not refract silhouettes above the water plane.
+     if(!refractedHit||refractedBottom.y>i.world.y-.015||dot(i.world-refractedBottom,Vw)<0)ruv=uv;
+    }
+    background=SampleSceneColor(ruv);
+   }
    c=background*T+scatter*(1-T);alpha=1;
   #endif
   // Retain visible swimming fish below surface reflections.
@@ -178,29 +184,35 @@ Shader "Evergrove/Water" {
   float D=a2/max(.00008,3.14159265*denom*denom);
   float solarGlint=min(2.2,D*.042*nl)*(1-night)*(1-rain*.65);
   float lunarGlint=min(.065,D*.012*nl)*_EvergroveMoon.w*(1-rain*.65);
-  float shimmer=pow(saturate(dot(R,L)),12)*(.018+.022*EverNoise(p*.65+float2(t*.07,-t*.05)));
-  lunarGlint+=shimmer*_EvergroveMoon.w;
+  UNITY_BRANCH if(_EvergroveMoon.w>0){float shimmer=pow(saturate(dot(R,L)),12)*(.018+.022*EverNoise(p*.65+float2(t*.07,-t*.05)));lunarGlint+=shimmer*_EvergroveMoon.w;}
   c+=sun.color*solarGlint+float3(.40,.57,.85)*lunarGlint;
   alpha=max(alpha,saturate(solarGlint+lunarGlint));
   #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
+   float causticWeight=day*(1-night)*(1-rain)*(1-smoothstep(.12,2.4,vertical))*(1-fish);
+   UNITY_BRANCH if(causticWeight>0){
    float2 causticPos=hit?bottom.xz:p;
    float caustic=EverFoamWeb(causticPos*1.15+float2(t*.12,-t*.08));
    #if defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
     caustic*=.55+.45*EverFoamWeb(causticPos*1.7+float2(-t*.07,t*.10));
    #endif
-   c+=float3(.08,.13,.105)*caustic*day*(1-night)*(1-rain)*(1-smoothstep(.12,2.4,vertical))*(1-fish)*T;
+   c+=float3(.08,.13,.105)*caustic*causticWeight*T;
+   }
   #endif
-  float phase=EverSurfPhase(shore,p,_Time.y);
   float surf=sea*(1-smoothstep(2.0,5.5,shore));
-  float breaker=(1-smoothstep(.018,.066,min(phase,1-phase)))*surf;
+  float breaker=0;
+  UNITY_BRANCH if(surf>0){float phase=EverSurfPhase(shore,p,_Time.y);breaker=(1-smoothstep(.018,.066,min(phase,1-phase)))*surf;}
   float edge=(1-smoothstep(.025,.22,shore))*lerp(.24,.85,sea);
   float intersection=hit?(1-smoothstep(.035,.22,vertical))*(1-smoothstep(.3,2.0,thickness)):0;
   float crest=smoothstep(.075,.17,i.crest.x)*smoothstep(.025,.095,i.crest.y)*sea*(.25+.65*wind);
-  float lace=.68+.32*sin(dot(p,float2(1.7,2.1))+t*.4);
+  float lace=1;
+  UNITY_BRANCH if(edge>0||intersection>0||breaker>0||crest>0||(surf>0&&shore<.85)){
+  lace=.68+.32*sin(dot(p,float2(1.7,2.1))+t*.4);
   #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
    lace=.45+.55*EverNoise(p*2.0+float2(t*.10,-t*.07));
-   edge+=EverFoamWeb(p*2.5+float2(t*.15,-t*.09))*surf*(1-smoothstep(.12,.85,shore))*.43*EverSwash(p,_Time.y,wind);
+   float shoreWeb=surf*(1-smoothstep(.12,.85,shore));
+   UNITY_BRANCH if(shoreWeb>0)edge+=EverFoamWeb(p*2.5+float2(t*.15,-t*.09))*shoreWeb*.43*EverSwash(p,_Time.y,wind);
   #endif
+  }
   // Dim offshore foam at night without removing shorelines or interaction rings.
   float foam=saturate(max(edge,intersection*.50)*lace+breaker*lace*(.26+.34*wind)*lerp(1,.65,night)+crest*lace*lerp(1,.18,night));
   foam=max(foam,max(Ring(p,_EvergroveFishingRipple),Ring(p,_EverWaterImpact))*.8);
