@@ -85,6 +85,7 @@ namespace Evergrove {
    try{if(scene.buildIndex<0||UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex)==null)throw new InvalidOperationException("Scene not in build settings");}catch(Exception ex){Debug.LogWarning(ex.Message);loadingMap=false;pendingMapSlot=-1;pendingMapId=0;titleError="Não foi possível carregar a ilha. Tente novamente.";}
   }
   void EnterWorld(int slot){
+   if(demoFinished)return;
    currentWorldSlot=slot;
    bool fresh=!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot));
    if(!LoadRoots()){
@@ -94,6 +95,7 @@ namespace Evergrove {
     else titleError=pendingTitleError;
     return;
    }
+   if(WebDemo&&day>WebDemoDays){FinishWebDemo();return;}
    InitWeather();RefreshBiomeResources();InitAlphaGuide(fresh);if(DeveloperWorld){alphaGuideStage=alphaGuideTips.Length;leaves=1000;}SaveRoots();
    titleOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;
    CheckVillageProgress();
