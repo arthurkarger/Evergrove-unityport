@@ -60,7 +60,7 @@ namespace Evergrove {
     stepDistance+=moved;float stride=Mathf.Lerp(.57f,.69f,runBlend);
     if(stepDistance>=stride){stepDistance-=stride;stepSide=!stepSide;
      Vector3 p=player.position+player.right*(stepSide?.11f:-.11f)-player.forward*.06f;
-     p.y=Ground(p.x,p.z)+.035f;PlayFootstep(p);EmitStep(p,runBlend);}
+     p.y=Ground(p.x,p.z)+.035f;PlayFootstep(p);EmitStep(p,runBlend);DetailStep(p);}
    }else if(motionBlend<.1f)stepDistance=Mathf.Min(stepDistance,.18f);
   }
   AudioSource SoundSource(string name,bool loop,float volume){
@@ -171,6 +171,7 @@ namespace Evergrove {
    }
   }
   void UpdateLivingWorld(float dt){
+   DetailUpdate(dt);
    if(windSource!=null){
     float proximity=1-Smooth(.7f,11f,Bank(player.position.x,player.position.z));
     waterSource.volume=Mathf.Lerp(waterSource.volume,.025f+.40f*proximity,1-Mathf.Exp(-dt*2));
