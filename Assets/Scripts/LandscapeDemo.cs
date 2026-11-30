@@ -56,7 +56,7 @@ namespace Evergrove {
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
-   Lighting();Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));shorelineMap=BankMap();Terrain();Water();
+   Lighting();ResetSeasons();Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));shorelineMap=BankMap();Terrain();Water();
    originalPopulation=true;try{Populate();ScatterGatherables();}finally{originalPopulation=false;}
    PopulateBiomes();Grass();
    SpawnPlayer();
@@ -126,7 +126,7 @@ namespace Evergrove {
    mat.SetColor("_BaseColor",texture!=null&&!art012?Color.white:tint);if(texture!=null)mat.SetTexture("_BaseMap",texture);
    if(plant){mat.SetFloat("_Wind",(id=="wildflowers"||id=="shrub") ? .035f : .055f);mat.SetFloat("_GrassMode",0);}
    else{mat.SetFloat("_Smoothness",key=="Glass" ? .55f : key=="Apple" ? .35f : key=="StoneIron" ? .40f : .22f);mat.SetFloat("_Metallic",key=="StoneIron"?.25f:0);}
-   mat.enableInstancing=true;materials[cache]=mat;return mat;
+   mat.enableInstancing=true;materials[cache]=mat;if(key=="Roof"||key=="Stone"||key=="StoneDark"||key=="StoneLight"||key=="StoneIron") RegisterSeasonSurface(mat,key=="Roof"?.68f:.48f);return mat;
   }
   readonly Dictionary<string,Texture2D> surfaceTextures=new Dictionary<string,Texture2D>();
   Texture2D SurfaceTexture(string key){

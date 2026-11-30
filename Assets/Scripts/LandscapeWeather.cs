@@ -34,6 +34,7 @@ namespace Evergrove {
    leafParticles=WeatherParticles("Windborne leaves",true);
    rainAudio=SoundSource("Rain ambience",true,0);rainAudio.clip=MakeRainLoop();rainAudio.Play();
    thunderAudio=SoundSource("Distant thunder",false,.65f);thunderClip=MakeThunder();
+   InitSeasons();
    UpdateWeather(0);
   }
   ParticleSystem WeatherParticles(string name,bool leaves){
@@ -85,6 +86,7 @@ namespace Evergrove {
   }
   void UpdateWeather(float dt){
    if(lastWeatherDay!=day){lastWeatherDay=day;weatherKind=WeatherForDay(day);thunderClock=UnityEngine.Random.Range(10f,22f);}
+   UpdateSeasons(dt);
    float blend=dt==0?1f:1-Mathf.Exp(-dt*.65f);
    weatherRain=Mathf.Lerp(weatherRain,Rainy?(Stormy?1f:.62f):0f,blend);
    weatherWind=Mathf.Lerp(weatherWind,Stormy?1f:Windy?.85f:Rainy?.32f:.18f,blend);
@@ -132,13 +134,14 @@ namespace Evergrove {
     var drift=rainParticles.velocityOverLifetime;
     drift.x=new ParticleSystem.MinMaxCurve(.30f+weatherWind*3.2f);
     drift.z=new ParticleSystem.MinMaxCurve(.12f+weatherWind*.9f);
-    var emission=rainParticles.emission;emission.rateOverTime=weatherRain*410f;
+    var emission=rainParticles.emission;emission.rateOverTime=SeasonIndex(day)==3?0:weatherRain*410f;
    }
    if(leafParticles!=null){leafParticles.transform.position=player.position+Vector3.up*2.8f;var emission=leafParticles.emission;emission.rateOverTime=Mathf.Max(0,weatherWind-.35f)*12f*(1-weatherRain*.65f);}
-   if(rainAudio!=null){rainAudio.mute=soundMuted;rainAudio.volume=weatherRain*.55f;}
+   if(rainAudio!=null){rainAudio.mute=soundMuted;rainAudio.volume=SeasonIndex(day)==3?0:weatherRain*.55f;}
    if(thunderAudio!=null)thunderAudio.mute=soundMuted;
   }
   void StopWeather(){
+   ResetSeasons();
    if(rainAudio!=null)rainAudio.Stop();if(thunderAudio!=null)thunderAudio.Stop();
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);
   }
@@ -150,7 +153,7 @@ namespace Evergrove {
    int minute=Mathf.FloorToInt(dayClock/DaySeconds*1440)%60;
    var r=new Rect(center-170,top+102,340,30);
    UiBox(r,new Color(.13f,.23f,.19f,.84f),10);
-   UiLabel(r,weatherNames[(int)weatherKind]+"  •  "+hour.ToString("00")+":"+minute.ToString("00")+"  •  Amanhã: "+weatherNames[(int)WeatherForDay(day+1)],uiSmall);
+   UiLabel(r,SeasonNames[SeasonIndex(day)]+" • "+SeasonWeatherName(day,weatherKind)+" • "+hour.ToString("00")+":"+minute.ToString("00"),uiSmall);
   }
  }
 }

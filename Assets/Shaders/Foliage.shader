@@ -24,7 +24,7 @@ Shader "Evergrove/Foliage" {
  CBUFFER_START(UnityPerMaterial)
  half4 _BaseColor;float _Wind;float _GrassMode;
  CBUFFER_END
- float4 _EvergroveWeather; float _EvergroveNight;
+ float4 _EvergroveWeather; float _EvergroveNight; float4 _EvergroveSeason;
  struct A {float4 pos:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;half4 color:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 uv:TEXCOORD2;half4 color:COLOR;};
  V vert(A a){
@@ -43,6 +43,16 @@ Shader "Evergrove/Foliage" {
   float2 q=i.world.xz*.75+i.world.y*.37;
   float mottled=sin(q.x*3.1+sin(q.y*2.2))*sin(q.y*3.7+cos(q.x*2.5));
   col*=lerp(.96+mottled*.055,1,_GrassMode);
+  half4 season=_EvergroveSeason;
+  half brightness=dot(col,half3(.25,.60,.15));
+  col=lerp(col,col*half3(1.05,1.16,.88),season.x*.58);
+  col=lerp(col,col*half3(1.08,.94,.80),season.y*.26);
+  half autumnVariation=saturate(.5+mottled*.45);
+  half3 autumn=lerp(half3(.48,.105,.026),half3(.88,.51,.085),autumnVariation)*(.65+brightness*.7);
+  col=lerp(col,autumn,season.z*lerp(.83,.60,_GrassMode));
+  half frost=season.w*lerp(smoothstep(-.15,.75,n.y),.83,_GrassMode);
+  col=lerp(col,col*half3(.72,.81,.72),season.w*.50);
+  col=lerp(col,half3(.77,.86,.93)*(.88+mottled*.08),frost*.92);
   half trans=saturate(dot(-n,l.direction))*.18;
   half top=saturate(n.y*.5+.5);
   half night=saturate(_EvergroveNight);

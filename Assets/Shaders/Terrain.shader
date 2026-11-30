@@ -19,6 +19,7 @@ Shader "Evergrove/Terrain" {
  TEXTURE2D(_BankTex); SAMPLER(sampler_BankTex);
  float _MapExtent; float _ShowPath;
  float4 _EvergroveWeather; float _EvergroveNight;
+ float4 _EvergroveSeason; TEXTURE2D(_SeasonGround); SAMPLER(sampler_SeasonGround);
  struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;half4 color:COLOR;};
  V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.color=a.color;return o;}
@@ -53,6 +54,15 @@ Shader "Evergrove/Terrain" {
   float2 bladeCell=floor(p*3.7),bladeLocal=frac(p*3.7)-.5;
   float blades=(1-smoothstep(.03,.065,abs(bladeLocal.x+bladeLocal.y*.55)))*(1-smoothstep(.10,.25,abs(bladeLocal.y)))*step(.59,hash21(bladeCell));
   baseColor+=half3(.023,.044,.009)*blades*grass*(1-path);
+  half4 seasons=_EvergroveSeason;
+  half3 detail=SAMPLE_TEXTURE2D(_SeasonGround,sampler_SeasonGround,p*.44).rgb;
+  half vegetation=grass*(1-path*.65);
+  baseColor=lerp(baseColor,baseColor*half3(.93,1.15,.84),seasons.x*vegetation*.55);
+  baseColor=lerp(baseColor,baseColor*half3(1.10,.83,.61),seasons.y*vegetation*.40);
+  half autumnMask=vegetation*seasons.z;
+  baseColor=lerp(baseColor,half3(.42,.23,.085)*(.72+detail.g*.60+macro*.22),autumnMask*.66);
+  half snowMask=seasons.w*smoothstep(.12,.78,grass)*smoothstep(.33,.84,normalize(i.normal).y)*(1-path*.37)*smoothstep(.22,.58,macro+detail.b*.30);
+  baseColor=lerp(baseColor,half3(.76,.84,.91)*(.86+detail.r*.20+grain*.07),snowMask);
   half3 n=normalize(i.normal);
   Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half diff=saturate(dot(n,l.direction));
