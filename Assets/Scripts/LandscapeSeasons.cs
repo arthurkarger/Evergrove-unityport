@@ -6,7 +6,7 @@ namespace Evergrove {
  public sealed partial class LandscapeDemo {
   const int SeasonDays=28;
   static readonly string[] SeasonNames={"Primavera","Verão","Outono","Inverno"};
-  int SeasonIndex(int d)=>DeveloperWorld&&developerSeason>=0?developerSeason:((Mathf.Max(1,d)-1)/SeasonDays)%4;
+  int SeasonIndex(int d)=>WebDemo?0:DeveloperWorld&&developerSeason>=0?developerSeason:((Mathf.Max(1,d)-1)/SeasonDays)%4;
   string SeasonWeatherName(int d,WeatherKind kind){
    if(SeasonIndex(d)==3){
     if(kind==WeatherKind.Rain)return "Neve";
@@ -75,6 +75,7 @@ namespace Evergrove {
   }
   // Continuous calendar: four days on either side of the boundary.
   Vector4 CalendarSeasons(float date){
+   if(WebDemo)return new Vector4(1,0,0,0);
    if(DeveloperWorld&&developerSeason>=0){Vector4 forced=Vector4.zero;forced[developerSeason]=1;return forced;}
    date=Mathf.Max(0,date);
    int index=Mathf.FloorToInt(date/SeasonDays)%4;
