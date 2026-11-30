@@ -60,7 +60,9 @@ Shader "Evergrove/Terrain" {
   baseColor=lerp(baseColor,baseColor*half3(.93,1.15,.84),seasons.x*vegetation*.55);
   baseColor=lerp(baseColor,baseColor*half3(1.10,.83,.61),seasons.y*vegetation*.40);
   half autumnMask=vegetation*seasons.z;
-  baseColor=lerp(baseColor,half3(.42,.23,.085)*(.72+detail.g*.60+macro*.22),autumnMask*.66);
+  // Red and russet autumn grass, with natural variation and preserved paths.
+  half3 autumnGrass=lerp(half3(.48,.075,.035),half3(.72,.24,.085),saturate(macro*.70+detail.g*.30));
+  baseColor=lerp(baseColor,autumnGrass*(.72+detail.g*.60+macro*.22),autumnMask*.91);
   half snowCover=saturate(_EvergroveSeasonClimate.x);
   half snowMask=smoothstep(0,.20,snowCover)*smoothstep(.12,.78,grass)*smoothstep(.33,.84,normalize(i.normal).y)*(1-path*.37)*smoothstep(.45,.68,macro*.48+detail.b*.30+snowCover*.60);
   baseColor=lerp(baseColor,half3(.76,.84,.91)*(.86+detail.r*.20+grain*.07),snowMask);
