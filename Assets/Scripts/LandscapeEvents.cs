@@ -483,7 +483,11 @@ namespace Evergrove {
      meteorTrail.SetPosition(j,pos);meteorCoreTrail.SetPosition(j,pos);
     }
     meteorLight.transform.position=meteorBody.position;meteorLight.intensity=4+u*2;
-    if(meteorLife<=0){LandMeteor();meteorTimer=5.5f;}
+    if(meteorLife<=0){
+     // Buildings or farms placed during flight must never receive the impact.
+     if(!MeteorGroundSafe(eventPoints[meteorFlightSlot])){StopMeteorFlight();meteorLight.enabled=false;meteorTimer=1;}
+     else{LandMeteor();meteorTimer=5.5f;}
+    }
     return;
    }
    if(dt<=0)return;
@@ -504,8 +508,8 @@ namespace Evergrove {
     vertices[ring*n+j]=new Vector3(x,y,z);
     if(ring==rings-1)continue;
     int k=ring*n+j,next=ring*n+(j+1)%n;
-    tris[ring].Add(k);tris[ring].Add(k+n);tris[ring].Add(next);
-    tris[ring].Add(next);tris[ring].Add(k+n);tris[ring].Add(next+n);
+    tris[ring].Add(k);tris[ring].Add(next);tris[ring].Add(k+n);
+    tris[ring].Add(next);tris[ring].Add(next+n);tris[ring].Add(k+n);
    }
    var mesh=new Mesh{name="Scorched crater bowl and raised rim"};mesh.vertices=vertices;mesh.subMeshCount=4;
    for(int j=0;j<4;j++)mesh.SetTriangles(tris[j],j);
