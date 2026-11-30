@@ -239,6 +239,12 @@ namespace Evergrove {
    void Add(int id,float x,float z,int r=0){lot.furniture.Add(new HomeFurnitureSave{id=id,x=x,z=z,rotation=r});}
    if(lot.resident==FisherId){
     lot.interiorStyle=1;Add(66,-2.5f,1.65f);Add(70,2.5f,2.4f);Add(68,1.65f,.65f);Add(67,1.65f,-.45f);Add(71,-2.9f,-1.7f);
+   }else if(lot.resident==EntomologistId){
+    lot.interiorStyle=2;Add(66,2.55f,1.7f);Add(70,-2.65f,2.4f);Add(68,-1.7f,.65f);Add(67,-1.7f,-.45f);Add(71,2.85f,-1.7f);
+   }else if(lot.resident==CarpenterId){
+    Add(66,-2.5f,1.7f);Add(68,2.25f,1.75f);Add(70,-2.8f,-.8f,1);Add(67,2.25f,.6f);Add(71,2.8f,-1.7f);
+   }else if(lot.resident==CookId){
+    Add(66,-2.6f,1.7f);Add(68,1.7f,.9f);Add(67,1.7f,-.2f);Add(70,2.5f,2.4f);Add(71,-2.85f,-1.7f);
    }else if(lot.resident==GardenerId){
     lot.interiorStyle=2;Add(66,2.5f,1.65f);Add(70,-2.5f,2.4f);Add(68,-1.7f,.25f);Add(67,-1.7f,-.8f);Add(71,2.8f,-1.7f);
    }else{
