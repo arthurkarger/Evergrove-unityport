@@ -38,7 +38,8 @@ Shader "Evergrove/Foliage" {
  }
  half4 frag(V i):SV_Target{
   half3 n=normalize(i.normal);Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
-  half diff=lerp(saturate(dot(n,l.direction)),.72,_GrassMode);
+  half ndl=dot(n,l.direction);
+  half diff=lerp(saturate(ndl),.72,_GrassMode);
   // Grass uses the default white map. Keep identical colors while avoiding its texture fetch.
   half3 col=_BaseColor.rgb*i.color.rgb;
   UNITY_BRANCH if(_GrassMode<1)col*=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb;
@@ -49,7 +50,9 @@ Shader "Evergrove/Foliage" {
    mottled=sin(q.x*3.1+sin(q.y*2.2))*sin(q.y*3.7+cos(q.x*2.5));
   }
   col*=lerp(.96+mottled*.055,1,_GrassMode);
-  half brightness=dot(col,half3(.25,.60,.15));
+  // Only autumn needs the luminance of the pre-season color.
+  half brightness=0;
+  UNITY_BRANCH if(season.z>0)brightness=dot(col,half3(.25,.60,.15));
   col=lerp(col,col*half3(1.05,1.16,.88),season.x*.58);
   col=lerp(col,col*half3(1.08,.94,.80),season.y*.26);
   UNITY_BRANCH if(season.z>0){
@@ -62,8 +65,8 @@ Shader "Evergrove/Foliage" {
   half frost=0;
   UNITY_BRANCH if(_EvergroveSeasonClimate.x>0)frost=_EvergroveSeasonClimate.x*lerp(smoothstep(-.15,.75,n.y),.83,_GrassMode);
   col=lerp(col,col*half3(.72,.81,.72),season.w*.50);
-  col=lerp(col,half3(.77,.86,.93)*(.88+mottled*.08),frost*.92);
-  half trans=saturate(dot(-n,l.direction))*.18;
+  UNITY_BRANCH if(frost>0)col=lerp(col,half3(.77,.86,.93)*(.88+mottled*.08),frost*.92);
+  half trans=saturate(-ndl)*.18;
   half top=saturate(n.y*.5+.5);
   half night=saturate(_EvergroveNight);
   half3 ambient=lerp(lerp(half3(.32,.39,.33),half3(.48,.55,.48),top),lerp(half3(.07,.13,.23),half3(.14,.24,.42),top),night);
@@ -77,7 +80,8 @@ Shader "Evergrove/Foliage" {
    }
   #endif
   col*=lerp(1,.79,_EvergroveSeasonClimate.z*(1-frost*.65));
-  half lum=dot(col,half3(.25,.60,.15));col=lerp(col,lerp(col,lum*half3(.68,.95,1.24),.50),night);
+  // The night tint is exactly the original expression, skipped in full daylight.
+  UNITY_BRANCH if(night>0){half lum=dot(col,half3(.25,.60,.15));col=lerp(col,lerp(col,lum*half3(.68,.95,1.24),.50),night);}
   return half4(col*light+col*_EvergroveWeather.w*.24,1);
  }
  ENDHLSL
