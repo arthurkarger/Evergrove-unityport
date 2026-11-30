@@ -55,7 +55,8 @@ namespace Evergrove {
    for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
     float px=Mathf.Lerp(x0,x1,(float)x/nx),pz=Mathf.Lerp(z0,z1,(float)z/nz);
     int j=z*stride+x;v[j]=new Vector3(px,WaterY,pz);
-    c[j]=new Color(displaced?WaterLocalAmplitude(px,pz):0,0,0,1);
+    float inland=1-Smooth(.05f,1.4f,Inland(px,pz)-Coast(px,pz));
+    c[j]=new Color(displaced?WaterLocalAmplitude(px,pz):0,displaced?inland:0,0,1);
    }
    int k=0;for(int z=0;z<nz;z++)for(int x=0;x<nx;x++){
     int a=z*stride+x,b=a+stride;
@@ -95,7 +96,9 @@ namespace Evergrove {
   }
   void WaterDisplacement(Vector2 p,out Vector2 horizontal,out float height){
    horizontal=Vector2.zero;height=0;
-   float scale=WaterLocalAmplitude(p.x,p.y)*waterAmplitude*(.75f+weatherWind*.85f);
+   float inland=1-Smooth(.05f,1.4f,Inland(p.x,p.y)-Coast(p.x,p.y));
+   float ice=Smooth(.22f,.72f,seasonSnow)*seasonBlend.w*inland;
+   float scale=WaterLocalAmplitude(p.x,p.y)*waterAmplitude*(.75f+weatherWind*.85f)*(1-ice*.98f);
    float t=Time.time*waterSpeed;
    for(int i=0;i<3;i++){
     var wave=waterSpectrum[i];var dir=new Vector2(wave.x,wave.y);
