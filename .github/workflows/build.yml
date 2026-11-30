@@ -45,6 +45,21 @@ jobs:
             test -s "Assets/Resources/SeasonArt/$asset.fbx"
           done
           test -s Assets/Resources/SeasonArt/ground_detail.png
+      - name: Ensure Blender pirate and cotton assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          assets=(Assets/Resources/FarmArt/{cotton,fabric,gold_ore,helm,treasure_map}.fbx Assets/Resources/VillageArt/{pirate_flag,fake_chest}.fbx)
+          missing=false
+          for asset in "${assets[@]}"; do
+            if [[ ! -s "$asset" ]]; then missing=true; fi
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q
+            sudo apt-get install -y blender
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_pirate_loot.py
+          fi
+          for asset in "${assets[@]}"; do test -s "$asset"; done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
