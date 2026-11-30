@@ -234,7 +234,7 @@ namespace Evergrove {
     TitleBtn(TitleBack(p),"Voltar");
    }else if(titlePage==6){DrawLanguagePanel();}
    else if(titlePage==2){
-    UiLabel(new Rect(p.x,p.y,p.width*.55f,52),"Opções",titleHeading);TitleBtn(LanguageEntry(p,true),"Idioma");UiLabel(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
+    UiLabel(new Rect(p.x,p.y,p.width*.55f,52),"Opções",titleHeading);TitleBtn(LanguageEntry(p,true),LanguageEntryLabel());UiLabel(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
     for(int i=0;i<4;i++)TitleBtn(OptionsQuality(p,i),qualityNames[i],titleQuality==i);
     for(int i=0;i<3;i++)TitleBtn(AlphaFpsButton(p,i),alphaFpsNames[i],alphaFrameMode==i);
     for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;UiLabel(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(value>0)UiBox(new Rect(v.x,v.center.y-6,v.width*value,12),UiAccentColor,6);Circle(new Vector2(v.x+value*v.width,v.center.y),10,UiAccentColor);}
