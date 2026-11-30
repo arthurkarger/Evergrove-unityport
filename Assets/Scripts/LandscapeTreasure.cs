@@ -42,6 +42,7 @@ namespace Evergrove {
    var buy=PirateBuyRect(p);UiBox(buy,enabled?UiAccentColor:UiSelectedColor,9);
    UiLabel(buy,pirateMapSaleDay==day?"Esgotado":treasureActive?"Mapa ativo":"Comprar • 1000 folhas",enabled?uiDarkCenter:uiSmall);
    UiLabel(new Rect(p.x+20,p.y+194,p.width-40,33),PirateStock(),uiSecondary);
+   if(!WebDemo){
    var canoeRow=new Rect(p.x+20,p.y+236,p.width-40,84);UiTile(canoeRow);
    GatherIcon("canoe",new Vector2(canoeRow.x+48,canoeRow.center.y),64);
    UiLabel(new Rect(canoeRow.x+94,canoeRow.y+5,canoeRow.width-104,35),"Receita de canoa",uiLabel);
@@ -49,12 +50,13 @@ namespace Evergrove {
    var cb=CanoeRecipeBuyRect(p);bool available=!canoeRecipe&&leaves>=CanoeRecipePrice;
    UiBox(cb,available?UiAccentColor:UiSelectedColor,9);
    UiLabel(cb,canoeRecipe?"Receita aprendida":"Comprar • 850 folhas",available?uiDarkCenter:uiSmall);
+   }
    UiLabel(new Rect(p.x+20,p.yMax-54,p.width-40,44),fishingShopMessage,uiSecondary);
   }
   void PirateShopPointer(Vector2 screen){
    var p=FishingShopPanel();var q=GatherGuiPoint(screen);
    if(FishingShopClose(p).Contains(q)||!p.Contains(q)){CloseFishingShop();return;}
-   if(CanoeRecipeBuyRect(p).Contains(q)){BuyCanoeRecipe();return;}
+   if(!WebDemo&&CanoeRecipeBuyRect(p).Contains(q)){BuyCanoeRecipe();return;}
    if(!PirateBuyRect(p).Contains(q))return;
    if(pirateMapSaleDay==day||treasureActive||leaves<TreasureMapPrice){fishingShopMessage=PirateStock();return;}
    if(!HasBagSpace(TreasureMapId,1)){fishingShopMessage="Mochila cheia";return;}

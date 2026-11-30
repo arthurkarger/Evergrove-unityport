@@ -408,7 +408,7 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);if(sleepStage!=0||homeTransition!=0)return;UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
+   UpdateGathering(dt);if(CanoeActive||sleepStage!=0||homeTransition!=0)return;UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
    UpdateLivingWorld(dt);
 
   }

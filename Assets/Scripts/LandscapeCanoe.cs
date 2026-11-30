@@ -15,6 +15,7 @@ namespace Evergrove {
   Quaternion canoeHeading;
   void InitCanoeIcon(){ItemArt("canoe",p=>{p.Poly("805331",8,75,16,43,72,12,91,12,91,35,33,85,13,91);p.Poly("d49b5d",17,73,25,47,76,19,83,19,83,31,29,76,18,81);p.Poly("91613c",28,60,71,29,75,31,31,69);p.Line(44,47,62,58,7,"e0bb80");p.Line(55,12,37,91,5,"a06e40");p.Ell(37,86,7,12,"c18a50",12);});}
   void BuyCanoeRecipe(){
+   if(WebDemo)return;
    if(canoeRecipe){fishingShopMessage="Receita aprendida";return;}
    if(leaves<CanoeRecipePrice){fishingShopMessage="Folhas insuficientes.";return;}
    leaves-=CanoeRecipePrice;canoeRecipe=true;fishingShopMessage="Receita de canoa aprendida!";SaveRoots();PlayGather(pickupClip);
@@ -22,7 +23,8 @@ namespace Evergrove {
   bool CanoeWaterValid(Vector3 p){
    if(Mathf.Abs(p.x)>OceanExtent-22||Mathf.Abs(p.z)>OceanExtent-22)return false;
    if(Bank(p.x,p.z)>-.40f)return false;
-   if(BridgeReserved(p,.35f))return false;
+   // A raised deck can be crossed underneath; low decks and piers block the boat.
+   if(BridgeReserved(p,.35f)&&(!BridgeDeckAt(p,out float deck)||deck<WaterY+.85f))return false;
    return true;
   }
   bool FindCanoeWater(Vector3 shore,out Vector3 water){
@@ -46,7 +48,7 @@ namespace Evergrove {
     int samples=Mathf.Clamp(Mathf.CeilToInt(rad*7),20,160);
     for(int i=0;i<samples;i++){
      float a=i*Mathf.PI*2/samples;var p=water+new Vector3(Mathf.Cos(a)*rad,0,Mathf.Sin(a)*rad);
-     if(coastOnly&&Coast(p.x,p.z)>8f||!CanoeShoreValid(p))continue;
+     if((coastOnly&&Coast(p.x,p.z)>8f)||!CanoeShoreValid(p))continue;
      p.y=WalkingGround(p)+.025f;float score=Mathf.Abs(Ground(p.x,p.z)-WaterY);
      if(score<best){best=score;candidate=p;}
     }
@@ -67,7 +69,7 @@ namespace Evergrove {
    if(paddleModel!=null)BoatModel(paddleModel,canoePaddle);
    canoeStage=1;canoeClock=0;canoeStroke=0;canoeFade=0;
    canoeRoot.position=new Vector3(water.x,WaterSurfaceHeight(water.x,water.z),water.z);
-   CancelFishing();inventoryOpen=craftOpen=journalOpen=false;actionQueued=false;moveFinger=runFinger=-1;stick=Vector2.zero;
+   CancelFishing();inventoryOpen=craftOpen=journalOpen=false;actionQueued=false;running=false;moveFinger=runFinger=-1;stick=Vector2.zero;
    player.rotation=canoeHeading;StartCanoeSplash(water);SaveRoots();
   }
   void BoatModel(GameObject prefab,Transform parent){
