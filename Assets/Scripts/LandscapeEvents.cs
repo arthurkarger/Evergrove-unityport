@@ -10,6 +10,135 @@ namespace Evergrove {
   string eventShopMessage="";
   LineRenderer meteorTrail;
   float meteorTimer=5,meteorLife;
+  // A fixed pool of visible fireflies; only the closest organisms receive actual point lights.
+  const int BioFlyCount=32,BioLightCount=4;
+  sealed class BioFly {
+   public Transform root;
+   public MeshRenderer renderer;
+   public MaterialPropertyBlock block;
+   public Vector3 home;
+   public float phase,fade,pulse;
+   public bool placed;
+  }
+  readonly BioFly[] bioFlies=new BioFly[BioFlyCount];
+  readonly Light[] bioLights=new Light[BioLightCount];
+  readonly int[] bioTargets=new int[BioLightCount];
+  System.Random bioRandom;
+  float bioScan,bioClock,bioFade;
+  bool bioInitialized;
+  static bool BioForest(float x,float z){
+   var b=BiomeAt(x,z);
+   return b==Biome.Forest||(ProceduralIsland&&b==Biome.Highland);
+  }
+  void InitBioPool(){
+   if(bioInitialized||moteMesh==null)return;
+   var material=Resources.Load<Material>("LandscapeMote");
+   if(material==null)return;
+   bioRandom=new System.Random(EventHash(day,711));
+   for(int i=0;i<BioFlyCount;i++){
+    var t=Pivot("Bioluminescent firefly",landscape,Vector3.zero);
+    t.gameObject.AddComponent<MeshFilter>().sharedMesh=moteMesh;
+    var r=t.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=material;
+    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;r.enabled=false;
+    var block=new MaterialPropertyBlock();block.SetFloat("_BioGlow",1);
+    bioFlies[i]=new BioFly{root=t,renderer=r,block=block};
+   }
+   for(int i=0;i<BioLightCount;i++){
+    var t=Pivot("Living blue point light",landscape,Vector3.zero);
+    var l=t.gameObject.AddComponent<Light>();l.type=LightType.Point;
+    l.color=new Color(.17f,.58f,1f);l.range=4.1f;l.intensity=0;
+    l.shadows=LightShadows.None;l.renderMode=LightRenderMode.ForcePixel;l.enabled=false;
+    bioLights[i]=l;bioTargets[i]=-1;
+   }
+   bioInitialized=true;
+  }
+  bool PlaceBioFly(BioFly fly){
+   for(int a=0;a<16;a++){
+    float angle=(float)bioRandom.NextDouble()*Mathf.PI*2;
+    float radius=Mathf.Lerp(3.3f,19f,(float)bioRandom.NextDouble());
+    Vector3 p=player.position+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
+    if(Mathf.Abs(p.x)>Extent-2||Mathf.Abs(p.z)>Extent-2||Bank(p.x,p.z)<2.1f||!BioForest(p.x,p.z))continue;
+    bool close=false;
+    foreach(var other in bioFlies)if(other!=fly&&other.placed&&(other.home-p).sqrMagnitude<2.25f){close=true;break;}
+    if(close)continue;
+    p.y=Ground(p.x,p.z);
+    fly.home=p;fly.phase=(float)bioRandom.NextDouble()*Mathf.PI*2;fly.fade=0;fly.placed=true;
+    return true;
+   }
+   return false;
+  }
+  bool BioTarget(int id,out Vector3 p,out float strength){
+   p=Vector3.zero;strength=0;
+   if(id<0)return false;
+   if(id<BioFlyCount){
+    var f=bioFlies[id];if(f==null||!f.placed||!f.renderer.enabled)return false;
+    p=f.root.position;strength=f.pulse*f.fade;
+   }else{
+    int index=id-BioFlyCount;
+    if(index>=4||!EventVisible(index)||eventObjects[index]==null||!eventObjects[index].gameObject.activeSelf)return false;
+    p=eventObjects[index].position+Vector3.up*.48f;
+    strength=.82f+.12f*Mathf.Sin(bioClock*1.4f+index*2.3f);
+   }
+   return true;
+  }
+  void SelectBioLights(int limit){
+   // Stable nearest-source selection, refreshed only a few times per second.
+   for(int i=0;i<BioLightCount;i++){
+    int best=-1;float bestScore=13f*13f;
+    if(i<limit)for(int j=0;j<BioFlyCount+4;j++){
+     bool used=false;for(int k=0;k<i;k++)if(bioTargets[k]==j){used=true;break;}
+     if(used||!BioTarget(j,out var p,out var strength)||strength<.10f)continue;
+     float score=(p-player.position).sqrMagnitude;
+     if(j>=BioFlyCount)score*=.72f;
+     if(bioTargets[i]==j)score*=.78f;
+     if(score<bestScore){bestScore=score;best=j;}
+    }
+    bioTargets[i]=best;
+   }
+  }
+  void UpdateBioluminescence(float dt){
+   bool active=EventForDay(day)==IslandEvent.Glow&&EventNight&&!Stormy;
+   if(!active&&!bioInitialized)return;
+   if(active&&player!=null&&cam!=null)InitBioPool();
+   if(!bioInitialized)return;
+   bioFade=dt<=0?(active?1:0):Mathf.MoveTowards(bioFade,active?1:0,dt*1.4f);
+   if(!active&&bioFade<=0){
+    foreach(var f in bioFlies){f.renderer.enabled=false;f.placed=false;f.fade=0;}
+    for(int i=0;i<BioLightCount;i++){bioLights[i].enabled=false;bioLights[i].intensity=0;bioTargets[i]=-1;}
+    bioScan=0;return;
+   }
+   if(player==null||cam==null)return;
+   int flyLimit=titleQuality==0?12:titleQuality==1?18:titleQuality==2?26:32;
+   int lightLimit=titleQuality==0?2:titleQuality==1?3:4;
+   bioClock+=dt;bioScan-=dt;bool scan=bioScan<=0;
+   if(scan)bioScan=.40f;
+   int placedThisScan=0;
+   for(int i=0;i<BioFlyCount;i++){
+    var f=bioFlies[i];
+    if(f.placed&&(i>=flyLimit||GatherDistance(f.home,player.position)>25f)){
+     f.placed=false;f.renderer.enabled=false;f.fade=0;
+    }
+    if(!f.placed&&active&&i<flyLimit&&scan&&placedThisScan<8){
+     if(PlaceBioFly(f))placedThisScan++;
+    }
+    if(!f.placed)continue;
+    float t=bioClock*.68f+f.phase;
+    Vector3 p=f.home+new Vector3(Mathf.Sin(t)*.83f,.65f+Mathf.Sin(t*1.7f+f.phase)*.32f,Mathf.Cos(t*.79f)*.78f);
+    p.y+=Mathf.Sin(t*.43f)*.25f;
+    f.root.position=p;f.root.rotation=cam.transform.rotation;
+    f.fade=dt<=0?1:Mathf.MoveTowards(f.fade,1,dt*1.1f);
+    f.pulse=.36f+.64f*Mathf.Pow(.5f+.5f*Mathf.Sin(t*2.7f+f.phase),2);
+    f.root.localScale=Vector3.one*(.34f+.15f*f.pulse);
+    f.block.SetColor("_MoteColor",new Color(.12f,.55f,1f,bioFade*f.fade*f.pulse));
+    f.renderer.SetPropertyBlock(f.block);f.renderer.enabled=true;
+   }
+   if(scan||dt<=0)SelectBioLights(lightLimit);
+   for(int i=0;i<BioLightCount;i++){
+    var l=bioLights[i];
+    if(i>=lightLimit||!BioTarget(bioTargets[i],out var p,out var strength)){l.enabled=false;l.intensity=0;continue;}
+    l.transform.position=p;l.intensity=2.6f*strength*bioFade;l.enabled=l.intensity>.015f;
+   }
+  }
   Vector2 meteorStart;
   readonly string[] eventLabels={"","Chuva de meteoros","Naufrágio na praia","Mercador ambulante","Migração de peixes","Noite bioluminescente","Garrafa misteriosa"};
   int EventHash(int d,int salt){
@@ -63,6 +192,7 @@ namespace Evergrove {
      x=origin.x+Mathf.Cos(a)*radius;z=origin.z+Mathf.Sin(a)*radius;
     }else{x=(float)rng.NextDouble()*(Extent-2)*2-Extent+2;z=(float)rng.NextDouble()*(Extent-2)*2-Extent+2;}
     var p=new Vector3(x,0,z);
+    if(i<4&&EventForDay(day)==IslandEvent.Glow&&attempt<900&&!BioForest(x,z))continue;
     if(!EventPointValid(p,beach)||!EventSeparated(p,i))continue;
     p.y=Ground(x,z);return p;
    }
@@ -114,7 +244,7 @@ namespace Evergrove {
    var t=Pivot(model,landscape,eventPoints[i]);
    t.localRotation=Quaternion.Euler(0,EventHash(day,200+i)%360,0);
    if(!FarmModel(model,t)){
-    string color=model=="event_star"?"f7ce71":model=="event_mushroom"?"67daca":model=="event_bottle"?"80b7a0":"aa7850";
+    string color=model=="event_star"?"f7ce71":model=="event_mushroom"?"65cfff":model=="event_bottle"?"80b7a0":"aa7850";
     var type=model=="event_mushroom"||model=="event_bottle"?PrimitiveType.Capsule:model=="event_star"?PrimitiveType.Sphere:PrimitiveType.Cube;
     Vector3 size=model=="event_merchant"?new Vector3(1.5f,1.3f,.8f):model=="event_wreck"?new Vector3(1.8f,.7f,.8f):new Vector3(.35f,.32f,.35f);
     GatherPrimitive(type,t,Vector3.up*size.y*.5f,size,Quaternion.identity,color);
@@ -123,7 +253,7 @@ namespace Evergrove {
     foreach(var r in t.GetComponentsInChildren<Renderer>()){
      var ms=r.sharedMaterials;
      for(int j=0;j<ms.Length;j++)if(ms[j]!=null&&ms[j].HasProperty("_EmissionColor")){
-      var m=new Material(ms[j]);owned.Add(m);m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",model=="event_star"?new Color(.6f,.35f,.08f):new Color(.06f,.5f,.35f));ms[j]=m;
+      var m=new Material(ms[j]);owned.Add(m);m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",model=="event_star"?new Color(.6f,.35f,.08f):new Color(.12f,.65f,1.2f));ms[j]=m;
      }r.sharedMaterials=ms;
     }
    }
@@ -146,6 +276,7 @@ namespace Evergrove {
     if(eventObjects[i]!=null&&eventObjects[i].gameObject.activeSelf!=(model!=null))eventObjects[i].gameObject.SetActive(model!=null);
    }
    UpdateMeteorTrail(dt);
+   UpdateBioluminescence(dt);
   }
   void UpdateMeteorTrail(float dt){
    bool active=EventForDay(day)==IslandEvent.Meteors&&EventNight&&!Stormy;
@@ -222,7 +353,7 @@ namespace Evergrove {
    string message=kind==IslandEvent.None?"":eventLabels[(int)kind];
    string detail="";
    if(kind==IslandEvent.Meteors)detail=EventNight?"Estrelas no céu • fragmentos amanhã":"Começa às 19h • fragmentos amanhã";
-   if(kind==IslandEvent.Glow&&!EventNight)detail="Começa às 19h • 45 folhas por cogumelo";
+   if(kind==IslandEvent.Glow)detail=EventNight?"Vaga-lumes azuis nas florestas":"Começa às 19h • 45 folhas por cogumelo";
    if(kind==IslandEvent.Merchant&&(EventHour<7||EventHour>=19))detail="Atendimento das 7h às 19h";
    if(kind==IslandEvent.Migration)detail="Mais peixes raros • bônus por captura";
    int nearest=-1,remaining=0,stars=0,glow=0;float distance=float.MaxValue;
