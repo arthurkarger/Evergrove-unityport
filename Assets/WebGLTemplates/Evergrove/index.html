@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#142b23">
+<title>Evergrove — Web Demo</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#142b23;color:#f5eddb;font:16px system-ui,sans-serif}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#142b23;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#unity-canvas{width:100%;height:100%;display:block;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;background:#142b23}
+#loading,#rotate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;background:#142b23;z-index:3}
+#loading h1{font-size:clamp(26px,6vw,48px);margin:0;font-weight:650}#loading p,#rotate p{margin:0;color:#c3d6bb}
+progress{width:min(280px,80%);height:12px;accent-color:#a9ca8d}
+#fullscreen{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;width:38px;height:38px;border:1px solid #a9ca8d70;border-radius:10px;background:#142b23b8;color:#f5eddb;font-size:22px;cursor:pointer;touch-action:manipulation}
+#rotate{z-index:4}#rotate strong{font-size:22px}#rotate button{border:0;border-radius:9px;padding:12px 20px;background:#a9ca8d;color:#142b23;font:600 15px system-ui}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="stage">
+<canvas id="unity-canvas" tabindex="0" aria-label="Evergrove"></canvas>
+<div id="loading"><h1>Evergrove</h1><p>Web Demo</p><progress id="progress" max="1" value="0"></progress><p id="status">Carregando a ilha…</p></div>
+<button id="fullscreen" title="Tela cheia" aria-label="Tela cheia" hidden>⛶</button>
+<div id="rotate" hidden><strong>Gire seu celular</strong><p>Jogue Evergrove na horizontal.</p><button id="rotate-fullscreen">Tela cheia</button></div>
+</main>
+<script>
+(function(){
+ const stage=document.getElementById('stage'),canvas=document.getElementById('unity-canvas');
+ const loading=document.getElementById('loading'),progress=document.getElementById('progress'),status=document.getElementById('status');
+ const full=document.getElementById('fullscreen'),rotate=document.getElementById('rotate');
+ const n=navigator;
+ const touch=/Android|iPhone|iPad|iPod|Mobile/i.test(n.userAgent||'')||(n.platform==='MacIntel'&&n.maxTouchPoints>1)||(matchMedia('(pointer: coarse)').matches&&n.maxTouchPoints>0);
+ let instance=null,ready=false;
+ function layout(){rotate.hidden=!(touch&&innerHeight>innerWidth);full.hidden=!ready;}
+ addEventListener('resize',layout);addEventListener('orientationchange',layout);layout();
+ async function fullscreen(){
+  try{
+   if(document.fullscreenElement){await document.exitFullscreen();return;}
+   const request=stage.requestFullscreen||stage.webkitRequestFullscreen;
+   if(request){await request.call(stage);}
+   else if(instance&&typeof instance.SetFullscreen==='function'){instance.SetFullscreen(1);}
+   if(touch&&screen.orientation&&screen.orientation.lock){try{await screen.orientation.lock('landscape');}catch(e){}}
+  }catch(e){status.textContent='A tela cheia não está disponível neste navegador.';}
+ }
+ full.addEventListener('click',fullscreen);
+ document.getElementById('rotate-fullscreen').addEventListener('click',fullscreen);
+ canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
+ const buildUrl='Build';
+ const config={
+ dataUrl:buildUrl+'/{{{ DATA_FILENAME }}}',
+ frameworkUrl:buildUrl+'/{{{ FRAMEWORK_FILENAME }}}',
+ codeUrl:buildUrl+'/{{{ CODE_FILENAME }}}',
+#if SYMBOLS_FILENAME
+ symbolsUrl:buildUrl+'/{{{ SYMBOLS_FILENAME }}}',
+#endif
+ streamingAssetsUrl:'StreamingAssets',
+ companyName:{{{ JSON.stringify(COMPANY_NAME) }}},
+ productName:{{{ JSON.stringify(PRODUCT_NAME) }}},
+ productVersion:{{{ JSON.stringify(PRODUCT_VERSION) }}},
+ devicePixelRatio:touch?Math.min(window.devicePixelRatio||1,1.25):Math.min(window.devicePixelRatio||1,1.5),
+ matchWebGLToCanvasSize:true,
+ showBanner:function(message,type){if(type==='error'){loading.hidden=false;status.textContent=message;}}
+ };
+ const script=document.createElement('script');script.src=buildUrl+'/{{{ LOADER_FILENAME }}}';
+ script.onload=function(){
+  createUnityInstance(canvas,config,function(value){progress.value=value;status.textContent='Carregando a ilha… '+Math.round(value*100)+'%';})
+  .then(function(game){instance=game;ready=true;loading.hidden=true;layout();})
+  .catch(function(error){loading.hidden=false;status.textContent='Não foi possível iniciar o jogo: '+error;});
+ };
+ script.onerror=function(){status.textContent='Não foi possível carregar os arquivos do jogo.';};
+ document.body.appendChild(script);
+})();
+</script>
+</body></html>
