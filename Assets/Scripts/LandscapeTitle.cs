@@ -22,10 +22,10 @@ namespace Evergrove {
   UiTextStyle titleLogo,titleHeading,titleText,titleButton;
   AudioSource titleMusic;
   readonly string[] qualityNames={"Leve","Médio","Alto","Ultra"};
-  static string SlotKey(int slot)=>slot==DeveloperSlot?"evergrove.alpha.sandbox": "evergrove.unity.roots.v1"+(slot==0?"":".slot"+(slot+1));
+  static string SlotKey(int slot)=>WebDemo?"evergrove.webdemo.world.v1":slot==DeveloperSlot?"evergrove.alpha.sandbox": "evergrove.unity.roots.v1"+(slot==0?"":".slot"+(slot+1));
   void InitTitle(){
    titleError=pendingTitleError;pendingTitleError="";
-   titleQuality=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.quality",2),0,3);
+   titleQuality=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.quality",WebDemo?1:2),0,WebDemo?1:3);
    alphaFrameMode=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.alpha.fps",0),0,2);
    masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("evergrove.master",.8f));
    titleVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("evergrove.titlemusic",.45f));
@@ -47,6 +47,7 @@ namespace Evergrove {
    for(int i=0;i<duration*AudioRate;i++){float t=i/(float)AudioRate,env=Mathf.Min(t/.025f,1)*Mathf.Exp(-t*3.5f)*Mathf.Clamp01((duration-t)/.12f);buffer[(start+i)%buffer.Length]+=(Mathf.Sin(t*freq*2*Mathf.PI)+.22f*Mathf.Sin(t*freq*4*Mathf.PI))*env*volume;}
   }
   void ApplyTitleSettings(){
+   if(WebDemo)titleQuality=Mathf.Clamp(titleQuality,0,1);
    ApplyAlphaFrameRate();
    // Four mutually exclusive water shader variants; low/medium compile out refraction.
    Shader.DisableKeyword("EVERGROVE_WATER_MEDIUM");
@@ -70,6 +71,7 @@ namespace Evergrove {
   }
   void StartWorld(int slot){
    titleError="";
+   if(WebDemo){EnterWorld(0);return;}
    if(!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot))){newMapSlot=slot;selectedMap=1;titlePage=4;RerollIslands();return;}
    int map=0;
    try{var data=ReadAlphaSave(slot);if(data==null)throw new InvalidOperationException("Invalid save");map=data.mapId;}catch(Exception ex){Debug.LogWarning(ex.Message);titleError="Não foi possível ler este save. Ele foi preservado.";return;}
@@ -124,7 +126,7 @@ namespace Evergrove {
     else if(TitleMainButton(r,1).Contains(p))titlePage=2;
     else if(!Application.isMobilePlatform&&TitleMainButton(r,2).Contains(p))Application.Quit();
    }else if(titlePage==1){
-    for(int i=0;i<3;i++){
+    for(int i=0;i<AvailableWorldSlots;i++){
      if(SlotButton(r,i).Contains(p)){StartWorld(i);return;}
      if(SlotTrash(r,i).Contains(p)&&(PlayerPrefs.HasKey(SlotKey(i))||PlayerPrefs.HasKey(AlphaBackupKey(i)))){deleteSlot=i;titlePage=3;return;}
     }
@@ -132,8 +134,8 @@ namespace Evergrove {
    }else if(titlePage==6){if(LanguagePointer(p))titlePage=2;
    }else if(titlePage==2){
     if(LanguageEntry(r,true).Contains(p)){titlePage=6;return;}
-    if(DevTitleButton(r).Contains(p)){titlePage=5;return;}
-    for(int i=0;i<4;i++)if(OptionsQuality(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
+    if(!WebDemo&&DevTitleButton(r).Contains(p)){titlePage=5;return;}
+    for(int i=0;i<(WebDemo?2:4);i++)if(OptionsQuality(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
     for(int i=0;i<3;i++)if(AlphaFpsButton(r,i).Contains(p)){alphaFrameMode=i;SaveTitleSettings();return;}
     for(int i=0;i<2;i++){Rect v=OptionsVolume(r,i);if(new Rect(v.x,v.y-8,v.width,v.height+16).Contains(p)){float value=Mathf.Clamp01((p.x-v.x)/v.width);if(i==0)masterVolume=value;else titleVolume=value;SaveTitleSettings();return;}}
     if(DevTitleBack(r).Contains(p))titlePage=0;
@@ -217,17 +219,17 @@ namespace Evergrove {
    InitTitleStyles();Rect a=TitleArea(),p=TitleContent();
    UiImage(new Rect(0,0,Screen.width/UiScale*.90f,Screen.height/UiScale),titleWash,new Rect(0,0,1,1));
    if(titlePage==0){
-    UiLabel(new Rect(p.x,p.y+8,p.width,28),"UM LUGAR PARA CHAMAR DE LAR",titleText);
+    UiLabel(new Rect(p.x,p.y+8,p.width,28),WebDemo?"WEB DEMO":"UM LUGAR PARA CHAMAR DE LAR",titleText);
     titleLogo.fontSize=Mathf.Clamp(Mathf.FloorToInt(p.width/6),36,70);
     UiLabel(new Rect(p.x,p.y+33,p.width+15,104),"Evergrove",titleLogo);
     UiBox(new Rect(p.x,p.y+140,72,3),UiAccentColor,2);
     UiLabel(new Rect(p.x,p.y+154,p.width,38),"Viva no seu próprio ritmo.",titleText);
     TitleBtn(TitleMainButton(p,0),"Jogar",true);TitleBtn(TitleMainButton(p,1),"Opções");
-    if(!Application.isMobilePlatform)TitleBtn(TitleMainButton(p,2),"Sair");
+    if(!Application.isMobilePlatform&&!WebDemo)TitleBtn(TitleMainButton(p,2),"Sair");
    }else if(titlePage==1){
     UiLabel(new Rect(p.x,p.y,p.width,50),"Escolha seu mundo",titleHeading);
-    UiLabel(new Rect(p.x,p.y+50,p.width,28),"Três espaços para suas histórias.",titleText);
-    for(int i=0;i<3;i++){
+    UiLabel(new Rect(p.x,p.y+50,p.width,28),WebDemo?"Uma ilha para experimentar.":"Três espaços para suas histórias.",titleText);
+    for(int i=0;i<AvailableWorldSlots;i++){
      bool exists=PlayerPrefs.HasKey(SlotKey(i))||PlayerPrefs.HasKey(AlphaBackupKey(i));TitleBtn(SlotButton(p,i),"Mundo "+(i+1)+"  •  "+SlotCaption(i),!exists);
      if(exists)TitleBtn(SlotTrash(p,i),"×");
     }
@@ -235,10 +237,10 @@ namespace Evergrove {
    }else if(titlePage==6){DrawLanguagePanel();}
    else if(titlePage==2){
     UiLabel(new Rect(p.x,p.y,p.width*.55f,52),"Opções",titleHeading);TitleBtn(LanguageEntry(p,true),LanguageEntryLabel());UiLabel(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
-    for(int i=0;i<4;i++)TitleBtn(OptionsQuality(p,i),qualityNames[i],titleQuality==i);
+    for(int i=0;i<(WebDemo?2:4);i++)TitleBtn(OptionsQuality(p,i),qualityNames[i],titleQuality==i);
     for(int i=0;i<3;i++)TitleBtn(AlphaFpsButton(p,i),alphaFpsNames[i],alphaFrameMode==i);
     for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;UiLabel(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(value>0)UiBox(new Rect(v.x,v.center.y-6,v.width*value,12),UiAccentColor,6);Circle(new Vector2(v.x+value*v.width,v.center.y),10,UiAccentColor);}
-    TitleBtn(DevTitleButton(p),"Modo dev");TitleBtn(DevTitleBack(p),"Voltar");
+    if(!WebDemo)TitleBtn(DevTitleButton(p),"Modo dev");TitleBtn(DevTitleBack(p),"Voltar");
    }else if(titlePage==5){
     UiLabel(new Rect(p.x,p.y+25,p.width,60),"Modo Desenvolvedor",titleHeading);
     UiLabel(new Rect(p.x,p.y+100,p.width,40),"Ilha temporária para testes.",titleText);
