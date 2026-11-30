@@ -164,7 +164,7 @@ namespace Evergrove {
    float factor=height/bounds.size.y;Vector3 bottom=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
    content.localScale=Vector3.one*factor;content.localPosition=-bottom*factor;
    anchor.transform.position=new Vector3(p.x,Ground(p.x,p.y),p.y);anchor.transform.rotation=Quaternion.Euler(0,angle,0);
-   foreach(var r in renderers){var old=r.sharedMaterials;var replacement=new Material[old.Length];for(int i=0;i<old.Length;i++)replacement[i]=ModelMaterial(artId,old[i],i);r.sharedMaterials=replacement;r.enabled=true;}
+   foreach(var r in renderers){var old=r.sharedMaterials;var replacement=new Material[old.Length];for(int i=0;i<old.Length;i++)replacement[i]=ModelMaterial(artId,old[i],i);r.sharedMaterials=replacement;r.enabled=true;if(id=="fruit_tree")DetailRegisterFruit(r,old);}
    if(id.StartsWith("house_")||id=="bench"){
     Bounds world=renderers[0].bounds;foreach(var rr in renderers)world.Encapsulate(rr.bounds);
     blockers.Add(world);
