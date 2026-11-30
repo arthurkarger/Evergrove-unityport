@@ -66,7 +66,7 @@ namespace Evergrove {
    var actor=new TreeLodActor{filter=filter,renderer=renderer,asset=asset,highMaterials=materials,mediumMaterials=OrderedTreeMaterials(materials,asset.mediumOrder),farMaterials=OrderedTreeMaterials(materials,asset.farOrder),position=position,originalShadow=renderer.shadowCastingMode};
    // Use only on mobile and only for regular opaque shadow casters. The child
    // follows the original transform during wind-independent shakes and felling.
-   if(Application.isMobilePlatform&&actor.originalShadow==ShadowCastingMode.On){
+   if(LightweightRendering&&actor.originalShadow==ShadowCastingMode.On){
     var proxy=new GameObject("Tree shadow LOD");proxy.layer=renderer.gameObject.layer;proxy.transform.SetParent(renderer.transform,false);
     actor.shadowFilter=proxy.AddComponent<MeshFilter>();actor.shadowFilter.sharedMesh=asset.medium;
     actor.shadowRenderer=proxy.AddComponent<MeshRenderer>();actor.shadowRenderer.sharedMaterials=actor.mediumMaterials;
