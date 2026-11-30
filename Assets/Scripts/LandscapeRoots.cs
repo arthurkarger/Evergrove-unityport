@@ -55,7 +55,7 @@ namespace Evergrove {
   [Serializable] sealed class NodeState { public string key; public int hp; }
   [Serializable] sealed class RootsSave {
    public int[] resources,items,discoveries,bagIds,bagAmounts; public int quick=-1; public bool[] tools,wildTools; public Vector3 position;public int day,seed,weatherSeed,mapId;public float clock;
-   public int biomeResourceDay; public int eventDay,eventMask;public Vector3[] eventPoints; public int timeVersion,leaves,rodTier,bait,harvested;public float carrotBuff,potatoBuff;public bool travelerHint;
+   public int biomeResourceDay; public int eventDay,eventMask,meteorStateVersion;public Vector3[] eventPoints;public float[] meteorLandedClock; public int timeVersion,leaves,rodTier,bait,harvested;public float carrotBuff,potatoBuff;public bool travelerHint;
    public HouseLotSave[] houses;public NpcSave[] npcs;public FarmPlot[] plots;public string[] removed;public Vector3[] benches;public int[] benchAngles;public PlacedCraft[] placed;public DropState[] drops;public NodeState[] damaged;
   }
   int ItemCount(int i)=>i<3?gathered[i]:extraItems[i>=32?i-11:i-3];
@@ -321,7 +321,7 @@ namespace Evergrove {
    void SaveRoots(){if(DeveloperWorld||!rootsReady||player==null)return;
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<3)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
-   SyncBag();var s=new RootsSave{biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,mapId=worldMap,timeVersion=1,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
+   SyncBag();var s=new RootsSave{biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,meteorStateVersion=meteorStateVersion,meteorLandedClock=meteorLandedClock,mapId=worldMap,timeVersion=1,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
    string next=JsonUtility.ToJson(s);string previous=PlayerPrefs.GetString(RootsSaveKey,"");
    if(next==previous)return;
    var old=ParseAlphaSave(previous);if(old!=null&&old.mapId==worldMap)PlayerPrefs.SetString(AlphaBackupKey(currentWorldSlot),previous);
@@ -335,7 +335,7 @@ namespace Evergrove {
    if(s.tools!=null)Array.Copy(s.tools,rootTools,Math.Min(s.tools.Length,rootTools.Length));
    if(s.wildTools!=null)Array.Copy(s.wildTools,wildTools,Math.Min(s.wildTools.Length,wildTools.Length));
    if(s.discoveries!=null)Array.Copy(s.discoveries,discoveries,Math.Min(s.discoveries.Length,discoveries.Length));
-   biomeResourceDay=s.biomeResourceDay;eventDay=s.eventDay;eventMask=s.eventMask;eventPoints=s.eventPoints;weatherSeed=s.weatherSeed;day=Mathf.Max(1,s.day);dayClock=Mathf.Clamp(s.timeVersion==0?s.clock*(DaySeconds/120f):s.clock,0,DaySeconds-.001f);selectedSeed=Mathf.Clamp(s.seed,0,6);harvested=Mathf.Clamp(s.harvested,0,1000000);carrotBuff=Mathf.Clamp(s.carrotBuff,0,180);potatoBuff=Mathf.Clamp(s.potatoBuff,0,180);
+   biomeResourceDay=s.biomeResourceDay;eventDay=s.eventDay;eventMask=s.eventMask;eventPoints=s.eventPoints;meteorStateVersion=s.meteorStateVersion;meteorLandedClock=s.meteorLandedClock!=null&&s.meteorLandedClock.Length==4?s.meteorLandedClock:new float[4];weatherSeed=s.weatherSeed;day=Mathf.Max(1,s.day);dayClock=Mathf.Clamp(s.timeVersion==0?s.clock*(DaySeconds/120f):s.clock,0,DaySeconds-.001f);selectedSeed=Mathf.Clamp(s.seed,0,6);harvested=Mathf.Clamp(s.harvested,0,1000000);carrotBuff=Mathf.Clamp(s.carrotBuff,0,180);potatoBuff=Mathf.Clamp(s.potatoBuff,0,180);
    if(s.removed!=null)foreach(var key in s.removed)removedNodes.Add(key);
    var damaged=new Dictionary<string,int>();if(s.damaged!=null)foreach(var n in s.damaged)damaged[n.key]=n.hp;
    for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp,1,3);}
