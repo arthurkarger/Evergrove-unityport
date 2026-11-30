@@ -21,6 +21,9 @@ namespace Evergrove {
    public bool moving; public Vector3 destination; public float speed,gait;
    public float routineTimer,simulationDebt;
    public string activity;
+   public Transform fountainTarget;
+   public Vector3 fountainSpot,fountainOrigin;
+   public float fountainStay,fountainCooldown;
   }
   readonly Dictionary<string,NpcActor> npcActors=new Dictionary<string,NpcActor>(StringComparer.Ordinal);
   NpcActor npcDialogue;
@@ -155,7 +158,12 @@ namespace Evergrove {
   void UpdateNpcs(float dt){
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
-    if(IsLivingResident(a.data.id)&&npcDialogue!=a)TickResidentRoutine(a,dt);
+    if(npcDialogue!=a){
+     bool resident=IsLivingResident(a.data.id);
+     if(resident||a.data.id==PirateId){
+      if(!TickFountainVisit(a,dt,resident)&&resident)TickResidentRoutine(a,dt);
+     }
+    }
      bool detailed=NeedsFullSimulation(a.root.position,7f)||npcDialogue==a;
      a.simulationDebt+=dt;
      if(!detailed&&a.simulationDebt<.12f)continue;
@@ -198,6 +206,63 @@ namespace Evergrove {
   bool ResidentStartMove(NpcActor a,Vector3 dest,float speed){
    if(!ResidentRouteClear(a,dest))return false;
    a.destination=dest;a.speed=speed;a.moving=true;return true;
+  }
+  // Fountains are optional leisure destinations, not replacements for homes or jobs.
+  bool TickFountainVisit(NpcActor a,float dt,bool resident){
+   a.fountainCooldown=Mathf.Max(0,a.fountainCooldown-dt);
+   int hour=ResidentHour;bool leisure=hour>=8&&hour<20&&!Stormy;
+   if(a.fountainTarget!=null){
+    if(!leisure){
+     a.moving=false;FinishFountainVisit(a,resident);return false;
+    }
+    if(a.moving)return true;
+    if(GatherDistance(a.root.position,a.fountainSpot)>.28f){
+     FinishFountainVisit(a,resident);return false;
+    }
+    a.activity="fountain";
+    var dir=a.fountainTarget.position-a.root.position;dir.y=0;
+    if(dir.sqrMagnitude>.01f)a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(dir),1-Mathf.Exp(-dt*5f));
+    a.fountainStay-=dt;
+    if(a.fountainStay<=0){FinishFountainVisit(a,resident);return false;}
+    return true;
+   }
+   if(!leisure||a.moving||a.fountainCooldown>0||villageFountains.Count==0)return false;
+   a.fountainCooldown=UnityEngine.Random.Range(8f,15f);
+   float chance=a.data.id==FisherId?.65f:a.data.id==GardenerId?.45f:.55f;
+   if(Rainy)chance*=.45f;
+   if(UnityEngine.Random.value>chance)return false;
+   Vector3 here=a.root.position;
+   Transform best=null;Vector3 spot=Vector3.zero;float bestScore=float.MaxValue;
+   foreach(var fountain in villageFountains){
+    var center=fountain.root;if(center==null)continue;
+    float distance=GatherDistance(here,center.position);
+    if(distance>16f)continue;
+    if(resident&&GatherDistance(a.data.routineHome,center.position)>19f)continue;
+    int visitors=0;
+    foreach(var other in npcActors.Values)if(other!=a&&other.fountainTarget==center)visitors++;
+    if(visitors>=3)continue;
+    int offset=UnityEngine.Random.Range(0,16);
+    for(int i=0;i<16;i++){
+     float angle=(i+offset)*Mathf.PI/8;
+     float radius=i%2==0?1.75f:2.15f;
+     var q=center.position+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
+     bool reserved=false;
+     foreach(var other in npcActors.Values)if(other!=a&&other.fountainTarget!=null&&GatherDistance(other.fountainSpot,q)<1.15f){reserved=true;break;}
+     if(reserved||!ResidentRouteClear(a,q))continue;
+     float score=GatherDistance(here,q)+visitors*.8f+UnityEngine.Random.value*.45f;
+     if(score<bestScore){best=center;spot=q;bestScore=score;}
+    }
+   }
+   if(best==null||!ResidentStartMove(a,spot,1.05f))return false;
+   a.fountainOrigin=here;a.fountainTarget=best;a.fountainSpot=spot;
+   a.fountainStay=UnityEngine.Random.Range(20f,38f);a.activity="fountain";
+   return true;
+  }
+  void FinishFountainVisit(NpcActor a,bool resident){
+   a.fountainTarget=null;a.fountainCooldown=UnityEngine.Random.Range(35f,65f);
+   a.activity="walk";a.routineTimer=0;
+   // The pirate has no normal work/home routine; return to his original area.
+   if(!resident&&GatherDistance(a.root.position,a.fountainOrigin)>.4f)ResidentStartMove(a,a.fountainOrigin,.95f);
   }
   void TickResidentRoutine(NpcActor a,float dt){
    a.routineTimer-=dt;if(a.routineTimer>0)return;
@@ -291,6 +356,7 @@ namespace Evergrove {
    var pool=new List<ResidentLine>();
    void Add(string key,string line,int weight=2){pool.Add(new ResidentLine(key,line,weight));}
    int hour=ResidentHour;
+   if(a.activity=="fountain"&&a.fountainTarget!=null&&!a.moving){Add("fountain1","O som desta fonte é tão tranquilo. Gosto de descansar aqui.",9);Add("fountain2","A vila ficou mais acolhedora com esta fonte!",8);}
    if(fisher){
     Add("f01","Uma boa pescaria começa com paciência.");Add("f02","Observe a sombra do peixe antes de lançar a linha.");
     Add("f03","O mar e os rios guardam peixes diferentes.");Add("f04","Nem todo peixe raro aparece no mesmo lugar.");
