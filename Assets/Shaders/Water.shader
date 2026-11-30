@@ -30,13 +30,14 @@ Shader "Evergrove/Water" {
  float4 _EvergroveWeather,_EvergroveFishingRipple,_EverWaterImpact;
  float4 _EvergroveFish[6],_EverWaterSpectrum[3],_EverWaterShape;
  float _EverWaterClock,_EverWaterProbe,_EvergroveNight;
- float4 _EvergroveMoon;
+ float4 _EvergroveMoon,_EvergroveSeason,_EvergroveSeasonClimate;
  struct A {float4 pos:POSITION;float4 color:COLOR;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 crest:TEXCOORD2;};
  V vert(A a){
   V o;float3 p=TransformObjectToWorld(a.pos.xyz);float3 world=p;
   float3 dx=float3(1,0,0),dz=float3(0,0,1);
-  float scale=a.color.r*_EverWaterShape.x*(.75+_EvergroveWeather.y*.85);
+  float frozen=smoothstep(.22,.72,_EvergroveSeasonClimate.x)*_EvergroveSeason.w*a.color.g;
+  float scale=a.color.r*_EverWaterShape.x*(.75+_EvergroveWeather.y*.85)*(1-frozen*.98);
   float q=_EverWaterShape.z,t=_EverWaterClock*_EverWaterShape.y;
   [unroll] for(int j=0;j<3;j++){
    float4 wave=_EverWaterSpectrum[j];float2 d=wave.xy;
@@ -206,6 +207,17 @@ Shader "Evergrove/Water" {
   c=lerp(c,lerp(float3(.78,.88,.85),float3(.075,.15,.24),night)*lerp(1,.83,rain),foam);
   c+=ripple*lerp(float3(.05,.075,.08),float3(.045,.08,.13),night)+_EvergroveWeather.w*.14;
   alpha=max(alpha,foam);alpha=lerp(alpha,1,offshore);
+  // Only inland water freezes, with the coast channel preserving the open ocean.
+  float ice=smoothstep(.22,.72,_EvergroveSeasonClimate.x)*_EvergroveSeason.w*(1-smoothstep(.10,.48,sea));
+  if(ice>.001){
+   float cloud=EverNoise(p*.52)*.65+EverNoise(p*3.1)*.35;
+   float vein=1-smoothstep(.009,.035,abs(sin(p.x*2.1+p.y*.87+EverNoise(p*.65)*4.0))*.12);
+   vein*=smoothstep(.48,.72,EverNoise(p*.8+13));
+   float3 frozenColor=lerp(float3(.39,.65,.74),float3(.77,.89,.93),cloud);
+   frozenColor=lerp(frozenColor,float3(.73,.86,.92),vein*.50);
+   frozenColor=lerp(frozenColor,frozenColor*float3(.19,.28,.48),night);
+   c=lerp(c,frozenColor,ice);alpha=lerp(alpha,.97,ice);
+  }
   return half4(max(0,c),saturate(alpha));
  }
  ENDHLSL
