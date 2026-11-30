@@ -362,7 +362,7 @@ namespace Evergrove {
   }
   void Update(){
    if(player==null||cam==null)return;
-   UpdateAlphaMetrics();
+   UpdateAlphaMetrics();UpdateDevPerformance();
    if(titleOpen){UpdateTitle();return;}
    if(HomeInside||homeTransition!=0){HomeTick();return;}
    if(eventShopOpen){UpdateEventShop();return;}
@@ -637,6 +637,6 @@ namespace Evergrove {
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
-  void OnDestroy(){RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
+  void OnDestroy(){DisposePerformance();RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
 }
