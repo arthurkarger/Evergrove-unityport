@@ -42,15 +42,21 @@ namespace Evergrove.Editor {
     PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
     PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
    }
+   if(target==BuildTarget.WebGL){
+    PlayerSettings.productName="Evergrove Web Demo";
+    PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
+    PlayerSettings.WebGL.decompressionFallback=true;
+    PlayerSettings.WebGL.dataCaching=true;
+   }
    AssetDatabase.SaveAssets();
   }
   public static void Build(){
    Prepare();
    var target=EditorUserBuildSettings.activeBuildTarget;
-   if(target!=BuildTarget.Android&&target!=BuildTarget.StandaloneWindows64)throw new Exception("Unsupported target: "+target);
-   string path=target==BuildTarget.Android?"build/Android/Evergrove.apk":"build/StandaloneWindows64/Evergrove.exe";
+   if(target!=BuildTarget.Android&&target!=BuildTarget.StandaloneWindows64&&target!=BuildTarget.WebGL)throw new Exception("Unsupported target: "+target);
+   string path=target==BuildTarget.Android?"build/Android/Evergrove.apk":target==BuildTarget.WebGL?"build/WebGL":"build/StandaloneWindows64/Evergrove.exe";
    Directory.CreateDirectory(Path.GetDirectoryName(path));
-   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=path,target=target,options=BuildOptions.None});
+   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=path,target=target,options=BuildOptions.None,extraScriptingDefines=target==BuildTarget.WebGL?new[]{"EVERGROVE_WEB_DEMO"}:new string[0]});
    if(report.summary.result!=BuildResult.Succeeded)throw new Exception("Build failed: "+report.summary.result);
   }
  }
