@@ -27,6 +27,39 @@ namespace Evergrove {
   readonly List<string> npcDialogueLines=new List<string>();
   int npcDialogueIndex;
   const float NpcTalkRange=2.2f,NpcSeparation=.62f;
+  const string PirateId="evergrove.pirate";
+  readonly string[] pirateGreeting={
+   "Arrr! Uma tempestade levou meu navio direto para esta praia. Ainda bem que encontrei terra firme!",
+   "Já viajei por muitos mares, mas esta ilha tem algo especial.",
+   "Acho que vou ficar por aqui. Se quiser ouvir histórias do mar, é só falar comigo!"
+  };
+  readonly string[] pirateStories={
+   "Meu antigo navio já enfrentou ondas maiores que aquelas árvores!",
+   "O segredo de um bom capitão é saber quando deixar o vento escolher o caminho.",
+   "Às vezes um naufrágio é só o começo de uma nova aventura, marujo.",
+   "Sinto falta do meu navio, mas esta ilha está começando a parecer meu lar.",
+   "Nem todo tesouro precisa ser de ouro. Um lugar tranquilo também vale muito.",
+   "O mar está cheio de histórias. Um dia conto como perdi meu chapéu numa tempestade."
+  };
+  string[] PirateDialogue(NpcActor a){
+   if(!a.data.met){a.data.met=true;a.data.talkCount=1;SaveRoots();return pirateGreeting;}
+   int index=(Mathf.Max(1,a.data.talkCount)-1)%pirateStories.Length;
+   a.data.talkCount=index+2;SaveRoots();return new[]{pirateStories[index]};
+  }
+  void AddPirateCostume(Transform visual){
+   // Original pirate accessories on the existing articulated character rig.
+   GatherPrimitive(PrimitiveType.Cylinder,visual,new Vector3(0,1.66f,-.015f),new Vector3(.92f,.045f,.81f),Quaternion.identity,"30252d");
+   GatherPrimitive(PrimitiveType.Sphere,visual,new Vector3(0,1.78f,-.015f),new Vector3(.76f,.37f,.52f),Quaternion.identity,"42303a");
+   foreach(int side in new[]{-1,1}){
+    GatherPrimitive(PrimitiveType.Sphere,visual,new Vector3(side*.32f,1.74f,-.015f),new Vector3(.44f,.20f,.52f),Quaternion.Euler(0,0,side*24),"30252d");
+   }
+   GatherPrimitive(PrimitiveType.Cylinder,visual,new Vector3(0,1.65f,-.015f),new Vector3(.80f,.022f,.63f),Quaternion.identity,"a57c43");
+   GatherPrimitive(PrimitiveType.Cube,visual,new Vector3(.15f,1.32f,.395f),new Vector3(.145f,.125f,.045f),Quaternion.Euler(0,0,-12),"26222a");
+   GatherPrimitive(PrimitiveType.Cube,visual,new Vector3(0,1.37f,.365f),new Vector3(.64f,.028f,.045f),Quaternion.Euler(0,0,12),"26222a");
+   GatherPrimitive(PrimitiveType.Sphere,visual,new Vector3(0,1.12f,.29f),new Vector3(.30f,.20f,.17f),Quaternion.identity,"50332d");
+   GatherPrimitive(PrimitiveType.Cube,visual,new Vector3(0,.55f,.175f),new Vector3(.46f,.075f,.045f),Quaternion.identity,"483029");
+   GatherPrimitive(PrimitiveType.Cube,visual,new Vector3(0,.55f,.205f),new Vector3(.115f,.092f,.035f),Quaternion.identity,"c79c52");
+  }
 
   public bool SpawnNpc(string id,string displayName,Vector3 position,string[] dialogue=null,
     string skin="e9b58c",string hair="624332",string shirt="438b81",string shorts="415b6c"){
@@ -111,6 +144,7 @@ namespace Evergrove {
     Part("character_shoe",leg,new Vector3(0,-.31f,.045f),new Vector3(.23f,.16f,.33f),"594438");
    }
    }
+   if(data.id==PirateId)AddPirateCostume(a.visual);
    npcActors.Add(data.id,a);return true;
   }
   void UpdateNpcs(float dt){
@@ -349,7 +383,7 @@ namespace Evergrove {
   bool TryTalkToNpc(){var a=NearbyNpc();return a!=null&&BeginNpcDialogue(a);}
   bool BeginNpcDialogue(NpcActor a){
    if(!NpcCanTalk(a))return false;
-   string[] lines=IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue;
+   string[] lines=a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue;
    npcDialogueLines.Clear();
    foreach(var raw in lines){
     if(string.IsNullOrWhiteSpace(raw))continue;
