@@ -183,11 +183,14 @@ namespace Evergrove {
   static float GatherDistance(Vector3 a,Vector3 b){return new Vector2(a.x-b.x,a.z-b.z).magnitude;}
   GatherNode NearestGatherNode(){
    GatherNode best=null;float score=GatherRange+1;
+   Vector3 origin=player.position,forward=player.forward;float rangeSquared=GatherRange*GatherRange;
    foreach(var n in gatherNodes){
     if(n.hp<=0||n.root==null)continue;
-    var delta=n.root.position-player.position;delta.y=0;float dist=delta.magnitude;
+    var delta=n.root.position-origin;delta.y=0;float distanceSquared=delta.sqrMagnitude;
+    if(distanceSquared>rangeSquared)continue;
+    float dist=delta.magnitude;
     if(dist>GatherRange)continue;
-    float facing=Vector3.Dot(player.forward,delta.normalized);
+    float facing=Vector3.Dot(forward,delta.normalized);
     float rank=dist+(1-facing)*.55f;
     if(rank<score){score=rank;best=n;}
    }return best;
