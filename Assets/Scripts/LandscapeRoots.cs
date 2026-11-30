@@ -308,7 +308,7 @@ namespace Evergrove {
    if(!RecipeAffordable(r)){craftFeedback="Materiais insuficientes";return;}
    int id=recipeOutput[r],amount=recipeAmount[r];
    for(int i=0;i<ingredientIds.Length;i++)SetCount(ingredientIds[i],ItemCount(ingredientIds[i])-costs[r,i]);
-   if(!HasBagSpace(id,amount)){
+   if((IsStackItem(id)&&ItemCount(id)>int.MaxValue-amount)||!HasBagSpace(id,amount)){
     for(int i=0;i<ingredientIds.Length;i++)SetCount(ingredientIds[i],ItemCount(ingredientIds[i])+costs[r,i]);
     SyncBag();craftFeedback="Mochila cheia";return;
    }
@@ -365,7 +365,10 @@ namespace Evergrove {
     if(toolDurability[i]==0){if(i>=3&&i<6)rootTools[i-3]=false;else if(i>=6&&i<=7)wildTools[i-6]=false;}
    }
    if(s.discoveries!=null)Array.Copy(s.discoveries,discoveries,Math.Min(s.discoveries.Length,discoveries.Length));
-   biomeResourceDay=s.biomeResourceDay;eventDay=s.eventDay;eventMask=s.eventMask;eventPoints=s.eventPoints;meteorStateVersion=s.meteorStateVersion;meteorLandedClock=s.meteorLandedClock!=null&&s.meteorLandedClock.Length==4?s.meteorLandedClock:new float[4];weatherSeed=s.weatherSeed;day=Mathf.Max(1,s.day);dayClock=Mathf.Clamp(s.timeVersion==0?s.clock*(DaySeconds/120f):s.clock,0,DaySeconds-.001f);selectedSeed=Mathf.Clamp(s.seed,0,6);harvested=Mathf.Clamp(s.harvested,0,1000000);carrotBuff=Mathf.Clamp(s.carrotBuff,0,180);potatoBuff=Mathf.Clamp(s.potatoBuff,0,180);
+   for(int i=0;i<discoveries.Length;i++)discoveries[i]=Mathf.Max(0,discoveries[i]);
+   biomeResourceDay=s.biomeResourceDay;eventDay=s.eventDay;eventMask=s.eventMask;eventPoints=s.eventPoints;meteorStateVersion=s.meteorStateVersion;meteorLandedClock=s.meteorLandedClock!=null&&s.meteorLandedClock.Length==4?s.meteorLandedClock:new float[4];weatherSeed=s.weatherSeed;day=Mathf.Max(1,s.day);dayClock=FiniteSaveValue(s.clock)?Mathf.Clamp(s.timeVersion==0?s.clock*(DaySeconds/120f):s.clock,0,DaySeconds-.001f):0;selectedSeed=Mathf.Clamp(s.seed,0,6);harvested=Mathf.Clamp(s.harvested,0,1000000);carrotBuff=FiniteSaveValue(s.carrotBuff)?Mathf.Clamp(s.carrotBuff,0,180):0;potatoBuff=FiniteSaveValue(s.potatoBuff)?Mathf.Clamp(s.potatoBuff,0,180):0;
+   if(eventPoints!=null&&eventPoints.Length==8)for(int i=0;i<eventPoints.Length;i++)if(!ValidSavedPoint(eventPoints[i]))eventPoints[i]=Vector3.zero;
+   for(int i=0;i<meteorLandedClock.Length;i++)meteorLandedClock[i]=FiniteSaveValue(meteorLandedClock[i])?Mathf.Clamp(meteorLandedClock[i],0,DaySeconds):0;
    if(s.removed!=null)foreach(var key in s.removed)if(!string.IsNullOrEmpty(key))removedNodes.Add(key);
    var damaged=new Dictionary<string,int>();if(s.damaged!=null)foreach(var n in s.damaged)if(n!=null&&!string.IsNullOrEmpty(n.key))damaged[n.key]=n.hp;
    for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp+(s.durabilityVersion==0?2:0),1,GatherNodeMaxHp);}
