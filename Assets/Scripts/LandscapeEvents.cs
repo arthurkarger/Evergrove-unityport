@@ -705,7 +705,7 @@ namespace Evergrove {
     if(detail!="")UiLabel(new Rect(r.x+5,r.y+26,r.width-10,26),detail,uiSmall);
    }
    int i=NearbyEvent();if(i<0)return;var a=EventActionRect(i);UiTile(a,true);
-   string model=EventModel(i);string action=model=="event_merchant"?"Mercador":model=="event_wreck"||model=="event_treasure"?"Vasculhar":"Pegar";UiLabel(a,(Application.isMobilePlatform?"":"E • ")+action,uiDarkCenter);
+   string model=EventModel(i);string action=model=="event_merchant"?"Mercador":model=="event_wreck"||model=="event_treasure"?"Vasculhar":"Pegar";UiLabel(a,(TouchControls?"":"E • ")+action,uiDarkCenter);
   }
   Rect EventShopRow(Rect p,int i)=>new Rect(p.x+20,p.y+82+i*65,p.width-40,58);
   void DrawEventShop(){
@@ -719,7 +719,7 @@ namespace Evergrove {
   void UpdateEventShop(){
    if(Input.GetKeyDown(KeyCode.Escape)){CloseEventShop();return;}
    Vector2 s=Vector2.zero;bool click=false;
-   if(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)){s=Input.mousePosition;click=true;}
+   if(!TouchControls&&Input.GetMouseButtonDown(0)){s=Input.mousePosition;click=true;}
    for(int i=0;i<Input.touchCount&&!click;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){s=t.position;click=true;}}
    if(!click)return;var p=FishingShopPanel();var q=GatherGuiPoint(s);
    if(FishingShopClose(p).Contains(q)||!p.Contains(q)){CloseEventShop();return;}
