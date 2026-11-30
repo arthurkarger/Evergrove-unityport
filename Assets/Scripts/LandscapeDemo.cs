@@ -545,8 +545,8 @@ namespace Evergrove {
    if(buildSelected==BridgeId)return BridgeCanPlace();
    if(!BuildItem(buildSelected)||ItemCount(buildSelected)<=0||farm.ContainsKey(buildCell)||!SoilValid(buildCell))return false;
    Vector3 p=CellPoint(buildCell);
-   if(buildSelected==HomeLotId)return !houseLots.Exists(lot=>lot.resident==HomeOwner)&&HouseLotValid(p);
-   if(buildSelected==HouseLotId)return HouseLotValid(p);
+   if(buildSelected==HomeLotId)return !houseLots.Exists(lot=>lot.resident==HomeOwner)&&HouseLotValid(p,buildRotation);
+   if(buildSelected==HouseLotId)return HouseLotValid(p,buildRotation);
     if(buildSelected==SleepingBagId)return SleepingBagValid(p,buildRotation);
    if(VillageDecor(buildSelected))return VillageDecorValid(buildSelected,p,buildRotation);
    if(GatherDistance(p,player.position)<1.05f||NpcNearPoint(p,1.05f))return false;
