@@ -243,7 +243,7 @@ namespace Evergrove {
   bool RootsAction(){
    var cell=TargetCell();farm.TryGetValue(cell,out var plot);
    if(pendingCraft>=34){
-    if(pendingCraft==HouseLotId||pendingCraft==SleepingBagId||pendingCraft==BridgeId){OpenBuild(pendingCraft);return true;}
+    if(pendingCraft==HouseLotId||pendingCraft==HomeLotId||pendingCraft==SleepingBagId||pendingCraft==BridgeId){OpenBuild(pendingCraft);return true;}
     if(ItemCount(pendingCraft)<1){pendingCraft=-1;return true;}
     if(plot!=null||!SoilValid(cell)){NotifyGather("Local ocupado");return true;}
     SetCount(pendingCraft,ItemCount(pendingCraft)-1);PlaceCraft(pendingCraft,CellPoint(cell));pendingCraft=-1;gatherCooldown=.35f;SaveRoots();return true;
