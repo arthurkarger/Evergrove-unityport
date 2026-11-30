@@ -124,7 +124,7 @@ namespace Evergrove {
    if(titlePage==0){
     if(TitleMainButton(r,0).Contains(p))titlePage=1;
     else if(TitleMainButton(r,1).Contains(p))titlePage=2;
-    else if(!Application.isMobilePlatform&&TitleMainButton(r,2).Contains(p))Application.Quit();
+    else if(!WebDemo&&!Application.isMobilePlatform&&TitleMainButton(r,2).Contains(p))Application.Quit();
    }else if(titlePage==1){
     for(int i=0;i<AvailableWorldSlots;i++){
      if(SlotButton(r,i).Contains(p)){StartWorld(i);return;}
