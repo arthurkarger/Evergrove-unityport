@@ -46,6 +46,8 @@ namespace Evergrove {
    perfCpu=perfGpu=0;perfCpuCount=perfGpuCount=0;
    perfRender="Draw "+PerfCounter(perfDrawCalls)+"  •  Batches "+PerfCounter(perfBatches)+"  •  SetPass "+PerfCounter(perfSetPass);
    perfMemory="Triângulos "+PerfCounter(perfTriangles)+"  •  "+(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576)+" MB";
+   int lod0=0,lod1=0,lod2=0;foreach(var tree in treeLodActors){if(tree.filter==null)continue;if(tree.level==0)lod0++;else if(tree.level==1)lod1++;else lod2++;}
+   perfMemory+="  •  LOD "+lod0+"/"+lod1+"/"+lod2;
    float charge=SystemInfo.batteryLevel;perfBattery=charge>=0?"Bateria "+Mathf.RoundToInt(charge*100)+"%  •  "+SystemInfo.batteryStatus:"Bateria N/D";
   }
   void DrawDevPerformance(){
