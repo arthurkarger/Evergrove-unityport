@@ -113,7 +113,7 @@ namespace Evergrove {
    if(index==2&&fishingBait>994){fishingShopMessage="Limite de iscas atingido.";return;}
    if(leaves<price){fishingShopMessage="Folhas insuficientes.";return;}
    leaves-=price;
-   if(index<2){rodTier=index+1;ApplyRodUpgrade();fishingShopMessage="Vara melhorada! A melhoria é permanente.";}
+   if(index<2){rodTier=index+1;RestoreToolDurability(6);ApplyRodUpgrade();fishingShopMessage="Vara melhorada! A melhoria é permanente.";}
    else{fishingBait+=5;fishingShopMessage="+5 iscas especiais. Uso automático na pesca.";}
    RecordFishingTrade(-1);SaveRoots();PlayGather(pickupClip);
   }

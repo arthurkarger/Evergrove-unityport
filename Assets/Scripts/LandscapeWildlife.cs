@@ -28,7 +28,7 @@ namespace Evergrove {
   bool wildPage,journalOpen,journalBugs;
   int fishingState,fishKind;
   float fishTimer,fishMarker,fishZone,fishWidth,spawnTimer=5f;
-  bool ToolUnlocked(int i)=>i<3||(i<6?rootTools[i-3]:wildTools[i-6]);
+  bool ToolUnlocked(int i)=>i==0||(i>0&&i<=7&&toolDurability[i]>0&&(i<3||(i<6?rootTools[i-3]:wildTools[i-6])));
   int SlotTool(int i)=>wildPage&&i>=4?i+2:i;
   void RefreshWildTools(){if(rodModel!=null)rodModel.gameObject.SetActive(gatherTool==GatherTool.Rod);if(netModel!=null)netModel.gameObject.SetActive(gatherTool==GatherTool.Net);}
   bool ImportedWild(string id,Transform parent){
@@ -226,7 +226,8 @@ namespace Evergrove {
     DrawFishingLine(.02f);
     if(u>=1){
      bool success=reelSuccess;int caught=fishKind,slot=targetFish;
-     CancelFishing();if(success){if(CatchWild(caught)&&slot>=0)swimmingFish[slot]=null;}
+     CancelFishing();if(success){if(CatchWild(caught)&&slot>=0&&slot<swimmingFish.Length)swimmingFish[slot]=null;}
+     if(WearTool(6))SaveRoots();
     }
    }
   }
@@ -267,7 +268,7 @@ namespace Evergrove {
     foreach(var bug in insects){float d=GatherDistance(bug.root.position,player.position);if(d<distance&&bug.root.position.y-player.position.y<1.7f){distance=d;best=bug;}}
     if(best==null){NotifyGather("Aproxime-se de um inseto");return;}
     if(!CatchWild(6+best.kind))return;
-    Destroy(best.root.gameObject);insects.Remove(best);return;
+    Destroy(best.root.gameObject);insects.Remove(best);if(WearTool(7))SaveRoots();return;
    }
    if(fishingState==0){
     if(!CastLocation(out castPoint)){NotifyGather("Vire-se para a água e aproxime-se da margem");return;}

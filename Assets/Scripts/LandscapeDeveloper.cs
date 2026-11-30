@@ -97,6 +97,7 @@ namespace Evergrove {
    UpdateEvents(0);
   }
   void GrantDevResources(){
+   for(int i=1;i<toolDurability.Length;i++)RestoreToolDurability(i);
    for(int i=0;i<rootTools.Length;i++)rootTools[i]=true;
    for(int i=0;i<wildTools.Length;i++)wildTools[i]=true;
    SyncBag();int ok=0;

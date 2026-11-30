@@ -8,13 +8,13 @@ namespace Evergrove {
   readonly string[] itemNames={"Troncos","Gravetos","Pedras","Semente de cenoura","Semente de trigo","Semente de batata","Semente de tomate","Cenoura","Trigo","Batata","Tomate","Bancada","Lambari","Carpa","Perca","Truta","Sardinha","Atum","Borboleta amarela","Borboleta azul","Libélula","Besouro","Joaninha","Libélula dourada"};
   readonly string[] itemIcons={"log","branch","stone","seed_carrot","seed_wheat","seed_potato","seed_tomato","carrot","wheat","potato","tomato","bench","fish_lambari","fish_carp","fish_perch","fish_trout","fish_sardine","fish_tuna","bug_yellow","bug_blue","bug_dragon","bug_beetle","bug_lady","bug_gold"};
   const int IronId=37,HouseLotId=38,SleepingBagId=39,MaxStackId=56;
-  readonly string[] recipes={"Enxada","Regador","Pá","Bancada","Semente de cenoura","Semente de trigo","Semente de batata","Semente de tomate","Vara de pesca","Rede de insetos","Tábuas","Corda","Banquinho","Floreira","Cerca","Lote de casa","Saco de dormir"};
-  readonly string[] recipeIcons={"hoe","water","shovel","bench","seed_carrot","seed_wheat","seed_potato","seed_tomato","rod","net","plank","rope","stool","planter","fence","house_lot","sleeping_bag"};
-  readonly int[,] costs={{1,2,1,0,0,0},{1,1,2,0,0,0},{1,2,2,0,0,0},{4,2,2,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{1,3,0,0,1,0},{1,2,1,0,1,0},{1,0,0,0,0,0},{0,3,0,0,0,0},{0,0,0,3,0,0},{0,0,1,2,0,0},{0,1,0,2,0,0},{15,15,10,0,0,5},{0,3,0,2,2,0}};
+  readonly string[] recipes={"Enxada","Regador","Pá","Bancada","Semente de cenoura","Semente de trigo","Semente de batata","Semente de tomate","Vara de pesca","Rede de insetos","Tábuas","Corda","Banquinho","Floreira","Cerca","Lote de casa","Saco de dormir","Machado inicial","Picareta inicial"};
+  readonly string[] recipeIcons={"hoe","water","shovel","bench","seed_carrot","seed_wheat","seed_potato","seed_tomato","rod","net","plank","rope","stool","planter","fence","house_lot","sleeping_bag","axe","pick"};
+  readonly int[,] costs={{1,2,1,0,0,0},{1,1,2,0,0,0},{1,2,2,0,0,0},{4,2,2,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{1,3,0,0,1,0},{1,2,1,0,1,0},{1,0,0,0,0,0},{0,3,0,0,0,0},{0,0,0,3,0,0},{0,0,1,2,0,0},{0,1,0,2,0,0},{15,15,10,0,0,5},{0,3,0,2,2,0},{0,3,0,0,0,0},{0,4,0,0,0,0}};
   readonly int[] ingredientIds={0,1,2,32,33,IronId};
-  readonly int[] recipeCategory={1,1,1,2,0,0,0,0,1,1,0,0,3,4,5,5,3};
-  readonly int[] recipeOutput={27,28,29,11,3,4,5,6,30,31,32,33,34,35,36,HouseLotId,SleepingBagId};
-  readonly int[] recipeAmount={1,1,1,1,3,3,3,3,1,1,2,1,1,1,1,1,1};
+  readonly int[] recipeCategory={1,1,1,2,0,0,0,0,1,1,0,0,3,4,5,5,3,1,1};
+  readonly int[] recipeOutput={27,28,29,11,3,4,5,6,30,31,32,33,34,35,36,HouseLotId,SleepingBagId,25,26};
+  readonly int[] recipeAmount={1,1,1,1,3,3,3,3,1,1,2,1,1,1,1,1,1,1,1};
   readonly string[] craftCategories={"Materiais","Ferramentas","Utilidades","Móveis","Decoração","Construção"};
   readonly string[] craftCategoryIcons={"log","axe","bench","stool","planter","fence"};
   readonly string[] addedNames={"Tábuas","Corda","Banquinho","Floreira","Cerca","Minério de ferro","Lote de casa","Saco de dormir","Semente de milho","Semente de morango","Semente de flores","Milho","Morango","Flores","Fertilizante","Farinha","Pão","Isca artesanal","Fragmento estelar","Cogumelo luminoso","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre"};
@@ -27,12 +27,12 @@ namespace Evergrove {
   bool IsStackItem(int id)=>id>=0&&(id<ToolBase||id>=32&&id<=MaxStackId);
   string StackName(int id)=>id>=32?addedNames[id-32]:itemNames[id];
   string StackIcon(int id)=>id>=32?addedIcons[id-32]:itemIcons[id];
-  bool AdvancedRecipe(int r)=>r<3||r==8||r==9||r>=12;
+  bool AdvancedRecipe(int r)=>r<3||r==8||r==9||r>=12&&r<=16;
   bool BenchNearby(){if(player==null)return false;foreach(var p in benchPoints)if(GatherDistance(p,player.position)<=2.3f)return true;return false;}
   Vector2 BenchInteractCenter()=>TouchCenter(8);
   void OpenCraft(bool atBench){craftOpen=true;craftAtBench=atBench&&BenchNearby();inventoryOpen=false;journalOpen=false;craftCategory=0;craftSelected=-1;craftFeedback="";CancelFishing();}
   bool InteractBench(){if(inventoryOpen||craftOpen||journalOpen||!BenchNearby())return false;OpenCraft(true);return true;}
-  bool RecipeOwned(int r)=>r<3&&rootTools[r]||r>=8&&r<=9&&wildTools[r-8];
+  bool RecipeOwned(int r)=>recipeOutput[r]>ToolBase&&recipeOutput[r]<=31&&ToolUnlocked(recipeOutput[r]-ToolBase);
   bool RecipeAccessible(int r)=>!AdvancedRecipe(r)||craftAtBench&&BenchNearby();
   bool RecipeAffordable(int r){for(int i=0;i<ingredientIds.Length;i++)if(ItemCount(ingredientIds[i])<costs[r,i])return false;return true;}
   List<int> CategoryRecipes(){var list=new List<int>();for(int i=0;i<recipes.Length;i++)if(recipeCategory[i]==craftCategory)list.Add(i);return list;}
@@ -54,7 +54,7 @@ namespace Evergrove {
   [Serializable] sealed class DropState { public int kind; public Vector3 position; }
   [Serializable] sealed class NodeState { public string key; public int hp; }
   [Serializable] sealed class RootsSave {
-   public int[] resources,items,discoveries,bagIds,bagAmounts; public int quick=-1; public bool[] tools,wildTools; public Vector3 position;public int day,seed,weatherSeed,mapId;public float clock;
+   public int[] resources,items,discoveries,bagIds,bagAmounts,toolWear; public int durabilityVersion; public int quick=-1; public bool[] tools,wildTools; public Vector3 position;public int day,seed,weatherSeed,mapId;public float clock;
    public int biomeResourceDay; public int eventDay,eventMask,meteorStateVersion;public Vector3[] eventPoints;public float[] meteorLandedClock; public int timeVersion,leaves,rodTier,bait,harvested;public float carrotBuff,potatoBuff;public bool travelerHint;
    public HouseLotSave[] houses;public NpcSave[] npcs;public FarmPlot[] plots;public string[] removed;public Vector3[] benches;public int[] benchAngles;public PlacedCraft[] placed;public DropState[] drops;public NodeState[] damaged;
   }
@@ -246,7 +246,7 @@ namespace Evergrove {
     if(!SoilValid(cell)){NotifyGather("Escolha uma área de grama livre");return true;}
     plot=new FarmPlot{x=cell.x,z=cell.y,wet=Rainy};farm.Add(cell,plot);RenderPlot(plot);NotifyGather("Solo preparado");}
    else if(gatherTool==GatherTool.Water){
-    if(plot==null||plot.crop<0){NotifyGather("Aproxime-se de uma plantação");return true;}plot.wet=true;RenderPlot(plot);NotifyGather("Plantação regada");}
+    if(plot==null||plot.crop<0){NotifyGather("Aproxime-se de uma plantação");return true;}if(plot.wet){NotifyGather("Plantação já regada");return true;}plot.wet=true;RenderPlot(plot);NotifyGather("Plantação regada");}
    else if(gatherTool==GatherTool.Shovel){
     if(plot==null){NotifyGather("Aproxime-se de um canteiro");return true;}
     if(plot.crop>=0&&!AddItem(FarmSeedId(plot.crop),1)){NotifyGather("Mochila cheia");return true;}
@@ -260,6 +260,7 @@ namespace Evergrove {
      AddItem(FarmSeedId(plot.crop),1);harvested=Mathf.Min(harvested+1,1000000);if(!HasNpc(GardenerId)&&harvested==15)NotifyGather("15 colheitas! Prepare uma casa para o Jardineiro.");villageCheckClock=0;if(plot.crop==3||plot.crop==5)plot.growth=2;else{plot.crop=-1;plot.growth=0;}plot.fertilized=false;plot.growthFraction=0;plot.wet=Rainy;RenderPlot(plot);NotifyGather(harvested==15&&!HasNpc(GardenerId)?"15 colheitas! Prepare a casa do Jardineiro.":"Colheita realizada");
     }else{NotifyGather("Ainda crescendo");return true;}
    }else return false;
+   int used=(int)gatherTool;if(used>=3&&used<=5)WearTool(used);
    gatherCooldown=.38f;swingClock=.32f;SaveRoots();return true;
   }
   void PlaceBench(Vector3 p,int rotation=0){benchPoints.Add(p);benchRotations.Add(rotation);var t=Pivot("Crafting workbench",landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
@@ -294,9 +295,11 @@ namespace Evergrove {
     for(int i=0;i<ingredientIds.Length;i++)SetCount(ingredientIds[i],ItemCount(ingredientIds[i])+costs[r,i]);
     SyncBag();craftFeedback="Mochila cheia";return;
    }
-   if(r<3)rootTools[r]=true;
-   else if(r==8||r==9)wildTools[r-8]=true;
-   else SetCount(id,ItemCount(id)+amount);
+   if(id>ToolBase&&id<=31){
+    int tool=id-ToolBase;RestoreToolDurability(tool);
+    if(tool>=3&&tool<=5)rootTools[tool-3]=true;
+    else if(tool>=6)wildTools[tool-6]=true;
+   }else SetCount(id,ItemCount(id)+amount);
    if(r>=4&&r<8)selectedSeed=r-4;
    SyncBag();craftFeedback="Fabricado: "+recipes[r];PlayGather(pickupClip);NotifyGather(craftFeedback);SaveRoots();
   }
@@ -316,12 +319,12 @@ namespace Evergrove {
      }
      f.wet=nextRain;RenderPlot(f);
     }
-    RefreshBiomeResources();SaveRoots();
+    RefreshBiomeResources();ReplenishBranches();SaveRoots();
    }
    void SaveRoots(){if(DeveloperWorld||!rootsReady||player==null)return;
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
-   var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<3)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
-   SyncBag();var s=new RootsSave{biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,meteorStateVersion=meteorStateVersion,meteorLandedClock=meteorLandedClock,mapId=worldMap,timeVersion=1,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
+   var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<GatherNodeMaxHp)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
+   SyncBag();var s=new RootsSave{durabilityVersion=1,toolWear=(int[])toolDurability.Clone(),biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,meteorStateVersion=meteorStateVersion,meteorLandedClock=meteorLandedClock,mapId=worldMap,timeVersion=1,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
    string next=JsonUtility.ToJson(s);string previous=PlayerPrefs.GetString(RootsSaveKey,"");
    if(next==previous)return;
    var old=ParseAlphaSave(previous);if(old!=null&&old.mapId==worldMap)PlayerPrefs.SetString(AlphaBackupKey(currentWorldSlot),previous);
@@ -334,11 +337,17 @@ namespace Evergrove {
    if(s.items!=null)Array.Copy(s.items,extraItems,Math.Min(s.items.Length,extraItems.Length));
    if(s.tools!=null)Array.Copy(s.tools,rootTools,Math.Min(s.tools.Length,rootTools.Length));
    if(s.wildTools!=null)Array.Copy(s.wildTools,wildTools,Math.Min(s.wildTools.Length,wildTools.Length));
+   rodTier=Mathf.Clamp(s.rodTier,0,2);
+   for(int i=1;i<toolDurability.Length;i++){
+    RestoreToolDurability(i);
+    if(s.durabilityVersion>=1&&s.toolWear!=null&&s.toolWear.Length==toolDurability.Length)toolDurability[i]=Mathf.Clamp(s.toolWear[i],0,ToolMaxDurability(i));
+    if(toolDurability[i]==0){if(i>=3&&i<6)rootTools[i-3]=false;else if(i>=6)wildTools[i-6]=false;}
+   }
    if(s.discoveries!=null)Array.Copy(s.discoveries,discoveries,Math.Min(s.discoveries.Length,discoveries.Length));
    biomeResourceDay=s.biomeResourceDay;eventDay=s.eventDay;eventMask=s.eventMask;eventPoints=s.eventPoints;meteorStateVersion=s.meteorStateVersion;meteorLandedClock=s.meteorLandedClock!=null&&s.meteorLandedClock.Length==4?s.meteorLandedClock:new float[4];weatherSeed=s.weatherSeed;day=Mathf.Max(1,s.day);dayClock=Mathf.Clamp(s.timeVersion==0?s.clock*(DaySeconds/120f):s.clock,0,DaySeconds-.001f);selectedSeed=Mathf.Clamp(s.seed,0,6);harvested=Mathf.Clamp(s.harvested,0,1000000);carrotBuff=Mathf.Clamp(s.carrotBuff,0,180);potatoBuff=Mathf.Clamp(s.potatoBuff,0,180);
    if(s.removed!=null)foreach(var key in s.removed)removedNodes.Add(key);
    var damaged=new Dictionary<string,int>();if(s.damaged!=null)foreach(var n in s.damaged)damaged[n.key]=n.hp;
-   for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp,1,3);}
+   for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp+(s.durabilityVersion==0?2:0),1,GatherNodeMaxHp);}
    if(s.drops!=null){foreach(var d in gatherDrops)Destroy(d.root.gameObject);gatherDrops.Clear();foreach(var d in s.drops)if(d.kind>=0&&d.kind<9)SpawnGatherDrop(d.kind,d.position);}
    if(s.plots!=null)foreach(var f in s.plots){if(f==null||f.crop < -1||f.crop>6)continue;farm[new Vector2Int(f.x,f.z)]=f;RenderPlot(f);}
    if(s.benches!=null)for(int i=0;i<s.benches.Length;i++)PlaceBench(s.benches[i],s.benchAngles!=null&&i<s.benchAngles.Length?s.benchAngles[i]:0);
@@ -354,7 +363,7 @@ namespace Evergrove {
   Rect RootsPanel(){var s=Screen.safeArea;float k=UiScale,w=Mathf.Min(790,s.width/k-28),h=Mathf.Min(500,s.height/k-30);return new Rect(s.center.x/k-w/2,(Screen.height-s.center.y)/k-h/2,w,h);}
   Rect CraftTab(Rect p,int i){float w=(p.width-32)/6;return new Rect(p.x+16+i*w,p.y+51,w-4,60);}
   float CraftListWidth(Rect p)=>p.width*.52f;
-  Rect RecipeCell(Rect p,int i){float w=(CraftListWidth(p)-25)/2,h=(p.height-180)/3;return new Rect(p.x+16+(i%2)*(w+5),p.y+125+(i/2)*h,w,h-5);}
+  Rect RecipeCell(Rect p,int i){float w=(CraftListWidth(p)-25)/2,h=(p.height-180)/(craftCategory==1?4:3);return new Rect(p.x+16+(i%2)*(w+5),p.y+125+(i/2)*h,w,h-5);}
   Rect CraftDetail(Rect p)=>new Rect(p.x+CraftListWidth(p)+15,p.y+125,p.width-CraftListWidth(p)-31,p.height-180);
   Rect CraftMake(Rect p){var d=CraftDetail(p);return new Rect(d.x+6,p.yMax-48,d.width-12,38);}
   Rect BenchButton(Rect p)=>new Rect(p.x+16,p.yMax-48,CraftListWidth(p)-10,38);

@@ -98,7 +98,7 @@ namespace Evergrove {
     var count=new Rect(r.xMax-26,r.yMax-19,23,17);
     UiBox(count,new Color(.13f,.23f,.19f,.88f),5);
     UiLabel(count,bagAmounts[i].ToString(),uiSmall);
-   }
+   }else DrawToolWear(r,id);
   }
   void BagHUD(){
    var p=BagPanel();

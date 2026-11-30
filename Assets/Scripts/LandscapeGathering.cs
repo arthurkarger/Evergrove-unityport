@@ -6,8 +6,9 @@ namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // 0.2.0: real world resources; tool selection is independent of movement.
   enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel, Rod, Net }
+  const int GatherNodeMaxHp=5;
   sealed class GatherNode {
-   public Transform root; public Bounds obstacle; public bool tree,iron; public int hp=3;
+   public Transform root; public Bounds obstacle; public bool tree,iron; public int hp=GatherNodeMaxHp;
    public Quaternion rotation; public float shake,fall; public Vector3 fallAxis;
   }
   sealed class GatherDrop { public Transform root; public int kind; public float age; public Vector3 point; }
@@ -19,6 +20,41 @@ namespace Evergrove {
   readonly string[] resourceIcons={"log","branch","stone","iron","biome_coconut","biome_hardwood","biome_herb","biome_clay","biome_copper"};
   readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel","rod","net"};
   GatherTool gatherTool;
+  readonly int[] toolDurability={0,50,50,40,60,40,30,40};
+  readonly string[] toolDisplayNames={"Mão","Machado","Picareta","Enxada","Regador","Pá","Vara de pesca","Rede"};
+  int ToolMaxDurability(int i){
+   switch(i){case 1:case 2:return 50;case 3:case 5:case 7:return 40;case 4:return 60;case 6:return 30+rodTier*15;default:return 0;}
+  }
+  void RestoreToolDurability(int i){if(i>0&&i<toolDurability.Length)toolDurability[i]=ToolMaxDurability(i);}
+  bool WearTool(int i){
+   if(i<=0||i>=toolDurability.Length||!ToolUnlocked(i))return false;
+   toolDurability[i]=Mathf.Max(0,toolDurability[i]-1);
+   if(toolDurability[i]>0)return false;
+   if(i>=3&&i<6)rootTools[i-3]=false;
+   else if(i>=6)wildTools[i-6]=false;
+   if((int)gatherTool==i){activeQuick=-1;SelectGatherTool(0);}
+   SyncBag();NotifyGather(toolDisplayNames[i]+" quebrou! Fabrique outra.");return true;
+  }
+  void DrawToolWear(Rect r,int id){
+   int i=id-ToolBase;if(i<1||i>7)return;
+   float fraction=Mathf.Clamp01((float)toolDurability[i]/ToolMaxDurability(i));
+   var bar=new Rect(r.x+7,r.yMax-9,r.width-14,4);
+   UiBox(bar,new Color(.10f,.16f,.13f,.88f),2);
+   if(fraction>0)UiBox(new Rect(bar.x,bar.y,bar.width*fraction,bar.height),fraction>.5f?C("91ca79"):fraction>.2f?C("edc26b"):C("e57964"),2);
+  }
+  void ReplenishBranches(){
+   int count=0;foreach(var drop in gatherDrops)if(drop.kind==1&&drop.root!=null)count++;
+   if(count>=12)return;
+   var rng=new System.Random(unchecked(12031+worldMap*17+day*701));
+   for(int a=0;a<300&&count<12;a++){
+    float angle=(float)rng.NextDouble()*Mathf.PI*2,dist=3+(float)rng.NextDouble()*12;
+    Vector3 p=player.position+new Vector3(Mathf.Cos(angle)*dist,0,Mathf.Sin(angle)*dist);
+    if(Bank(p.x,p.z)<1.6f||!Walkable(p)||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z))))continue;
+    bool close=false;foreach(var drop in gatherDrops)if(GatherDistance(p,drop.point)<1.2f){close=true;break;}
+    if(close)continue;
+    SpawnGatherDrop(1,p);count++;
+   }
+  }
   Transform axeVisual,pickVisual;
   float gatherCooldown,swingClock,gatherNoticeTimer; string gatherNotice="";
   bool inventoryOpen,actionQueued;
@@ -155,8 +191,9 @@ namespace Evergrove {
    if(dir.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(dir);
    swingClock=.32f;gatherCooldown=.42f;node.hp=Mathf.Max(0,node.hp-(potatoBuff>0?2:1));node.shake=.22f;
    PlayGather(node.tree?woodHit:rockHit);
-   NotifyGather(node.hp>0?(node.tree?"Árvore ":node.iron?"Rocha de ferro ":"Rocha ")+(3-node.hp)+"/3":(node.tree?"Árvore derrubada":"Rocha quebrada"));
-   if(node.hp!=0)return;
+   NotifyGather(node.hp>0?(node.tree?"Árvore ":node.iron?"Rocha de ferro ":"Rocha ")+(GatherNodeMaxHp-node.hp)+"/"+GatherNodeMaxHp:(node.tree?"Árvore derrubada":"Rocha quebrada"));
+   int usedTool=(int)gatherTool;
+   if(node.hp!=0){if(WearTool(usedTool))SaveRoots();return;}
    removedNodes.Add(NodeKey(node.root.position));blockers.Remove(node.obstacle);node.fall=.52f;
    var away=dir.normalized;if(away.sqrMagnitude<.01f)away=Vector3.forward;
    node.fallAxis=Vector3.Cross(Vector3.up,away);
@@ -166,6 +203,7 @@ namespace Evergrove {
     if(Bank(p.x,p.z)<1.2f||!Walkable(p))p=node.root.position;
     SpawnGatherDrop(node.tree?0:node.iron&&i<2?3:2,p);
    }
+   WearTool(usedTool);SaveRoots();
   }
   Vector2 GatherSlotCenter(int i){var s=Screen.safeArea;return new Vector2(s.center.x+(i-2.5f)*72*UiScale,s.yMin+49*UiScale);}
   Vector2 GatherActionCenter()=>TouchCenter(2);
@@ -238,7 +276,7 @@ namespace Evergrove {
     var p=GatherGuiPoint(GatherSlotCenter(i));int id=bagIds[BagSize+i];bool active=i==activeQuick;
     UiTile(new Rect(p.x-32,p.y-32,64,64),active);
     if(!Application.isMobilePlatform)UiLabel(new Rect(p.x-30,p.y-29,18,18),(i+1).ToString(),uiSmall);
-    if(id>=0){GatherIcon(BagIcon(id),p,37);if(IsStackItem(id))UiLabel(new Rect(p.x+7,p.y+10,24,18),bagAmounts[BagSize+i].ToString(),uiSmall);}
+    if(id>=0){GatherIcon(BagIcon(id),p,37);if(IsStackItem(id))UiLabel(new Rect(p.x+7,p.y+10,24,18),bagAmounts[BagSize+i].ToString(),uiSmall);else DrawToolWear(new Rect(p.x-32,p.y-32,64,64),id);}
    }
    if(Application.isMobilePlatform){
    if(ToolActionVisible()){
