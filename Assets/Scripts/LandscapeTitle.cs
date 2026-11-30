@@ -129,7 +129,9 @@ namespace Evergrove {
      if(SlotTrash(r,i).Contains(p)&&(PlayerPrefs.HasKey(SlotKey(i))||PlayerPrefs.HasKey(AlphaBackupKey(i)))){deleteSlot=i;titlePage=3;return;}
     }
     if(TitleBack(r).Contains(p))titlePage=0;
+   }else if(titlePage==6){if(LanguagePointer(p))titlePage=2;
    }else if(titlePage==2){
+    if(LanguageEntry(r,true).Contains(p)){titlePage=6;return;}
     if(DevTitleButton(r).Contains(p)){titlePage=5;return;}
     for(int i=0;i<4;i++)if(OptionsQuality(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
     for(int i=0;i<3;i++)if(AlphaFpsButton(r,i).Contains(p)){alphaFrameMode=i;SaveTitleSettings();return;}
@@ -152,7 +154,7 @@ namespace Evergrove {
   void UpdateTitle(){
    titleTime+=Time.unscaledDeltaTime;titleFade=Mathf.MoveTowards(titleFade,0,Time.unscaledDeltaTime*1.6f);TitleCamera();
    if(loadingMap)return;
-   if(Input.GetKeyDown(KeyCode.Escape)){if(titlePage==3||titlePage==4){deleteSlot=-1;newMapSlot=-1;titlePage=1;}else titlePage=0;}
+   if(Input.GetKeyDown(KeyCode.Escape)){if(titlePage==6){titlePage=2;return;}if(titlePage==3||titlePage==4){deleteSlot=-1;newMapSlot=-1;titlePage=1;}else titlePage=0;}
    if(Input.GetKeyDown(KeyCode.Return)&&titlePage==4&&newMapSlot>=0){LoadSelectedMap(newMapSlot,islandChoices[selectedMap-1]);return;}
    if(Input.GetKeyDown(KeyCode.Return)&&titlePage==0)titlePage=1;
    if(Application.isMobilePlatform){for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){TitleInput(GatherGuiPoint(t.position));break;}}}
@@ -230,8 +232,9 @@ namespace Evergrove {
      if(exists)TitleBtn(SlotTrash(p,i),"×");
     }
     TitleBtn(TitleBack(p),"Voltar");
-   }else if(titlePage==2){
-    UiLabel(new Rect(p.x,p.y,p.width,52),"Opções",titleHeading);UiLabel(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
+   }else if(titlePage==6){DrawLanguagePanel();}
+   else if(titlePage==2){
+    UiLabel(new Rect(p.x,p.y,p.width*.55f,52),"Opções",titleHeading);TitleBtn(LanguageEntry(p,true),"Idioma");UiLabel(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
     for(int i=0;i<4;i++)TitleBtn(OptionsQuality(p,i),qualityNames[i],titleQuality==i);
     for(int i=0;i<3;i++)TitleBtn(AlphaFpsButton(p,i),alphaFpsNames[i],alphaFrameMode==i);
     for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;UiLabel(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(value>0)UiBox(new Rect(v.x,v.center.y-6,v.width*value,12),UiAccentColor,6);Circle(new Vector2(v.x+value*v.width,v.center.y),10,UiAccentColor);}
