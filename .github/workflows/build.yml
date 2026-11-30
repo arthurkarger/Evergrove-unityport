@@ -61,6 +61,20 @@ jobs:
             blender -b -t 2 --python-exit-code 1 --python tools/blender_pirate_loot.py
           fi
           for asset in "${assets[@]}"; do test -s "$asset"; done
+      - name: Ensure Beyond biome models
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          for item in isle_golden_oak isle_golden_birch isle_swamp_willow isle_swamp_twisted isle_autumn_shrub isle_mushroom_cluster isle_leaf_pile isle_autumn_rock isle_swamp_reeds isle_swamp_moss isle_swamp_log isle_swamp_fern isle_lily_pad; do
+            if [[ ! -s "Assets/Resources/BeyondArt/$item.fbx" ]]; then missing=true; fi
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q
+            sudo apt-get install -y blender python3-numpy
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_beyond.py
+          fi
+          for item in isle_golden_oak isle_golden_birch isle_swamp_willow isle_swamp_twisted isle_autumn_shrub isle_mushroom_cluster isle_leaf_pile isle_autumn_rock isle_swamp_reeds isle_swamp_moss isle_swamp_log isle_swamp_fern isle_lily_pad; do test -s "Assets/Resources/BeyondArt/$item.fbx"; done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash

@@ -1,0 +1,35 @@
+name: Generate Blender Beyond biomes
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_beyond.py
+      - .github/workflows/blender-beyond.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-beyond
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - run: |
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_beyond.py
+          for item in isle_golden_oak isle_golden_birch isle_swamp_willow isle_swamp_twisted isle_autumn_shrub isle_mushroom_cluster isle_leaf_pile isle_autumn_rock isle_swamp_reeds isle_swamp_moss isle_swamp_log isle_swamp_fern isle_lily_pad; do test -s "Assets/Resources/BeyondArt/$item.fbx"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beyond-biome-models
+          path: Assets/Resources/BeyondArt/*.fbx
+      - run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/BeyondArt
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender Beyond biome models"
+          git pull --rebase origin main
+          git push origin HEAD:main

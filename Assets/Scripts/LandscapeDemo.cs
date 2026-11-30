@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo : MonoBehaviour {
-  static int N=>WebDemo?240:LargeIsland?520:400;
+  static int N=>WebDemo?240:BeyondIsland?560:LargeIsland?520:400;
   static float Extent=>65f*IslandSizeScale;
   const float OceanExtent=256f;const float WaterY=.115f;
   readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
@@ -123,7 +123,7 @@ namespace Evergrove {
   readonly Dictionary<string,GameObject> artPrefabCache=new Dictionary<string,GameObject>();
   GameObject ArtPrefab(string id){
    if(artPrefabCache.TryGetValue(id,out var cached))return cached;
-   var upgraded=Resources.Load<GameObject>("TreeArt/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("VisualRocks/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual012/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual011/"+id);
+   var upgraded=Resources.Load<GameObject>("TreeArt/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("BeyondArt/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("VisualRocks/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual012/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual011/"+id);
    var prefab=upgraded!=null?upgraded:Resources.Load<GameObject>("Generated/"+id+"/"+id);if(prefab==null&&id.StartsWith("isle_"))prefab=Resources.Load<GameObject>("BiomeArt/"+id);artPrefabCache[id]=prefab;return prefab;
   }
   Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";if(raw.StartsWith("FLeaf_")||raw.StartsWith("FWood_")||raw.StartsWith("FFruit_"))return TreeSurfaceMaterial(raw);if(id.StartsWith("isle_")&&raw.Length>=7&&raw[0]=='C')return AvatarMaterial(raw.Substring(1,6));string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","StoneIron","StoneDark","StoneLight","StoneCap","StoneMoss","StoneCrack","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;

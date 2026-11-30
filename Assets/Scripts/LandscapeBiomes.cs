@@ -2,9 +2,9 @@ using System;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
-  enum Biome { Beach,Forest,Meadow,River,Highland }
+  enum Biome { Beach,Forest,Meadow,River,Highland,Golden,Swamp }
   int biomeResourceDay;
-  readonly string[] biomeNames={"Praia costeira","Floresta densa","Planícies verdes","Região fluvial","Terras altas"};
+  readonly string[] biomeNames={"Praia costeira","Floresta densa","Planícies verdes","Região fluvial","Terras altas","Bosque Dourado","Pântano Esmeralda"};
   // Smooth fields, not rigid square borders. Preserve the original village clearing.
   static float ForestField(float x,float z){
    float a=worldMap*.73f;
@@ -52,7 +52,7 @@ namespace Evergrove {
   bool BiomeProp(string name,Vector2 p,float scale,float rotation,bool solid){
    string rockId=name=="isle_coastal_rock"?"rock_coastal":name=="isle_wood_rock"?"rock_wood":name=="isle_river_rock"?"rock_river":name=="isle_moss_rock"?"rock_moss":name=="biome_rock"?"rock_biome":null;
    var prefab=rockId==null?null:ArtPrefab(rockId);bool upgradedRock=prefab!=null;
-   if(prefab==null)prefab=Resources.Load<GameObject>("TreeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("BiomeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("FarmArt/"+name);if(prefab==null)return false;
+   if(prefab==null)prefab=Resources.Load<GameObject>("TreeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("BeyondArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("BiomeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("FarmArt/"+name);if(prefab==null)return false;
    bool palm=name=="biome_palm";
    if(palm&&(Coast(p.x,p.y)<2.15f||Inland(p.x,p.y)<4.2f))return false;
    var root=Pivot(name,landscape,new Vector3(p.x,Ground(p.x,p.y),p.y));
@@ -140,7 +140,8 @@ namespace Evergrove {
   }
   int BiomeBugKind(Vector3 p,float bank){
    var b=BiomeAt(p.x,p.z);float r=UnityEngine.Random.value;
-   if(b==Biome.River)return BugKind(true);
+   if(b==Biome.River||b==Biome.Swamp)return BugKind(true);
+   if(b==Biome.Golden)return r<.50f?3:r<.78f?1:0;
    if(b==Biome.Forest)return r<.55f?3:r<.8f?1:0;
    if(b==Biome.Highland)return r<.62f?3:4;
    if(b==Biome.Beach)return r<.7f?0:4;
