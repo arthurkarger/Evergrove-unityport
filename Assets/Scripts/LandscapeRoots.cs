@@ -61,8 +61,10 @@ namespace Evergrove {
   int ItemCount(int i)=>i<3?gathered[i]:extraItems[i>=32?i-11:i-3];
   void SetCount(int i,int n){if(i<3)gathered[i]=n;else extraItems[i>=32?i-11:i-3]=n;}
   int SlotsUsed(){int n=0;for(int i=0;i<=MaxStackId;i++)if(IsStackItem(i))n+=(ItemCount(i)+98)/99;return n;}
-  bool AddItem(int i,int n){if(!HasBagSpace(i,n))return false;SetCount(i,ItemCount(i)+n);SyncBag();return true;}
+  bool AddItem(int i,int n){if(!IsStackItem(i)||n<=0||ItemCount(i)>int.MaxValue-n||!HasBagSpace(i,n))return false;SetCount(i,ItemCount(i)+n);SyncBag();return true;}
   static string NodeKey(Vector3 p)=>Mathf.RoundToInt(p.x*100)+":"+Mathf.RoundToInt(p.z*100);
+  static bool FiniteSaveValue(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v);
+  static bool ValidSavedPoint(Vector3 p)=>FiniteSaveValue(p.x)&&FiniteSaveValue(p.y)&&FiniteSaveValue(p.z)&&Mathf.Abs(p.x)<=Extent&&Mathf.Abs(p.z)<=Extent;
   void InitRootsArt(){InitSaplingIcon();
    // Figma exports retain a shared 64x64 canvas. Trim alpha for true visual centering.
    foreach(var entry in RootsArt.Png){
@@ -352,6 +354,8 @@ namespace Evergrove {
    if(s.resources!=null)Array.Copy(s.resources,gathered,Math.Min(s.resources.Length,gathered.Length));
    lifetimeLogs=Mathf.Max(s.lifetimeLogs,Mathf.Max(0,gathered[0]));lifetimeFurniture=Mathf.Clamp(s.lifetimeFurniture,0,1000000);netTier=Mathf.Clamp(s.netTier,0,2);apiaryHoney=Mathf.Clamp(s.apiaryHoney,0,999);bugCommissionDay=Mathf.Max(0,s.bugCommissionDay);
    if(s.items!=null)Array.Copy(s.items,extraItems,Math.Min(s.items.Length,extraItems.Length));
+   for(int i=0;i<gathered.Length;i++)gathered[i]=Mathf.Max(0,gathered[i]);
+   for(int i=0;i<extraItems.Length;i++)extraItems[i]=Mathf.Max(0,extraItems[i]);
    if(s.tools!=null)Array.Copy(s.tools,rootTools,Math.Min(s.tools.Length,rootTools.Length));
    if(s.wildTools!=null)Array.Copy(s.wildTools,wildTools,Math.Min(s.wildTools.Length,wildTools.Length));
    rodTier=Mathf.Clamp(s.rodTier,0,2);
@@ -362,16 +366,21 @@ namespace Evergrove {
    }
    if(s.discoveries!=null)Array.Copy(s.discoveries,discoveries,Math.Min(s.discoveries.Length,discoveries.Length));
    biomeResourceDay=s.biomeResourceDay;eventDay=s.eventDay;eventMask=s.eventMask;eventPoints=s.eventPoints;meteorStateVersion=s.meteorStateVersion;meteorLandedClock=s.meteorLandedClock!=null&&s.meteorLandedClock.Length==4?s.meteorLandedClock:new float[4];weatherSeed=s.weatherSeed;day=Mathf.Max(1,s.day);dayClock=Mathf.Clamp(s.timeVersion==0?s.clock*(DaySeconds/120f):s.clock,0,DaySeconds-.001f);selectedSeed=Mathf.Clamp(s.seed,0,6);harvested=Mathf.Clamp(s.harvested,0,1000000);carrotBuff=Mathf.Clamp(s.carrotBuff,0,180);potatoBuff=Mathf.Clamp(s.potatoBuff,0,180);
-   if(s.removed!=null)foreach(var key in s.removed)removedNodes.Add(key);
-   var damaged=new Dictionary<string,int>();if(s.damaged!=null)foreach(var n in s.damaged)damaged[n.key]=n.hp;
+   if(s.removed!=null)foreach(var key in s.removed)if(!string.IsNullOrEmpty(key))removedNodes.Add(key);
+   var damaged=new Dictionary<string,int>();if(s.damaged!=null)foreach(var n in s.damaged)if(n!=null&&!string.IsNullOrEmpty(n.key))damaged[n.key]=n.hp;
    for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp+(s.durabilityVersion==0?2:0),1,GatherNodeMaxHp);}
-   if(s.drops!=null){foreach(var d in gatherDrops)Destroy(d.root.gameObject);gatherDrops.Clear();foreach(var d in s.drops)if(d.kind>=0&&d.kind<=SaplingDrop)SpawnGatherDrop(d.kind,d.position);}
-   if(s.plots!=null)foreach(var f in s.plots){if(f==null||f.crop < -1||f.crop>6)continue;farm[new Vector2Int(f.x,f.z)]=f;RenderPlot(f);}
-   if(s.benches!=null)for(int i=0;i<s.benches.Length;i++)PlaceBench(s.benches[i],s.benchAngles!=null&&i<s.benchAngles.Length?s.benchAngles[i]:0);
-   if(s.placed!=null)foreach(var obj in s.placed){if(obj.id==BridgeId)RestoreWoodenBridge(obj);else PlaceCraft(obj.id,obj.position,obj.rotation);}
+   if(s.drops!=null){foreach(var d in gatherDrops)if(d.root!=null){d.root.gameObject.SetActive(false);Destroy(d.root.gameObject);}gatherDrops.Clear();foreach(var d in s.drops)if(d!=null&&d.kind>=0&&d.kind<=SaplingDrop&&ValidSavedPoint(d.position))SpawnGatherDrop(d.kind,d.position);}
+   if(s.plots!=null)foreach(var f in s.plots){
+    if(f==null||f.crop < -1||f.crop>6||Mathf.Abs((float)f.x)>Extent||Mathf.Abs((float)f.z)>Extent)continue;
+    var cell=new Vector2Int(f.x,f.z);if(farm.ContainsKey(cell))continue;
+    if(f.crop>=0){f.growth=Mathf.Clamp(f.growth,0,CropDays(f.crop));f.growthFraction=FiniteSaveValue(f.growthFraction)?Mathf.Clamp01(f.growthFraction):0;}
+    farm[cell]=f;RenderPlot(f);
+   }
+   if(s.benches!=null)for(int i=0;i<s.benches.Length;i++)if(ValidSavedPoint(s.benches[i]))PlaceBench(s.benches[i],s.benchAngles!=null&&i<s.benchAngles.Length?((s.benchAngles[i]%4)+4)%4:0);
+   if(s.placed!=null)foreach(var obj in s.placed){if(obj==null||!ValidSavedPoint(obj.position))continue;if(obj.id==BridgeId){if(ValidSavedPoint(obj.bridgeEnd))RestoreWoodenBridge(obj);}else PlaceCraft(obj.id,obj.position,((obj.rotation%4)+4)%4);}
    RestoreHouseLots(s.houses);RestorePlantedTrees(s.plantedTrees,damaged);
    RestoreBag(s.bagIds,s.bagAmounts,s.quick);
-   if(Walkable(s.position)){var p=s.position;p.y=WalkingGround(p)+.025f;player.position=p;}
+   if(ValidSavedPoint(s.position)&&Walkable(s.position)){var p=s.position;p.y=WalkingGround(p)+.025f;player.position=p;}
    leaves=Mathf.Max(0,s.leaves);rodTier=Mathf.Clamp(s.rodTier,0,2);fishingBait=Mathf.Clamp(s.bait,0,999);travelerHint=s.travelerHint;
    ApplyRodUpgrade();RestoreNpcState(s.npcs);AssignResidentHouses();
    rootsReady=true;return true;
