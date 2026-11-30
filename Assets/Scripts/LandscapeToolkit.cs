@@ -106,11 +106,12 @@ namespace Evergrove {
    if(image.image!=texture)image.image=texture;
    image.uv=uv;image.scaleMode=ScaleMode.StretchToFill;image.tintColor=Color.white;
   }
-  void UiLabel(Rect r,string text,UiTextStyle look){
+  void UiLabel(Rect r,string text,UiTextStyle look,bool translate=true){
+   if(translate)text=Localize(text);
    var v=NextVisual<Label>();PositionVisual(v,r);
    if(v.text!=text)v.text=text;
    v.AddToClassList("eg-label");
-   v.style.unityFont=look.font!=null?look.font:defaultUiFont;
+   v.style.unityFont=LocaleFont(text,look.font!=null?look.font:defaultUiFont);
    v.style.fontSize=look.fontSize;v.style.unityFontStyleAndWeight=look.fontStyle;
    v.style.unityTextAlign=look.alignment;v.style.color=look.color;v.style.overflow=Overflow.Hidden;v.style.textOverflow=TextOverflow.Ellipsis;
   }
