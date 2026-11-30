@@ -71,8 +71,8 @@ namespace Evergrove {
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
-   InitLivingWorld();InitGathering();InitWildlife();FitApprovedTools();InitTitle();LoadPauseSettings();
-   if(resumeSlot>=0)EnterWorld(resumeSlot);
+   InitLivingWorld();InitGathering();InitWildlife();FitApprovedTools();InitTitle();LoadPauseSettings();InitWebDemoLimit();
+   if(resumeSlot>=0&&!demoFinished)EnterWorld(resumeSlot);
    Debug.Log("Evergrove: island template "+worldMap);
   }
   void Lighting(){
@@ -371,6 +371,7 @@ namespace Evergrove {
   }
   void Update(){
    if(player==null||cam==null)return;
+   if(demoFinished){UpdateDemoEnd();return;}
    UpdateAlphaMetrics();UpdateDevPerformance();
    if(titleOpen){UpdateTitle();return;}
    if(HomeInside||homeTransition!=0){HomeTick();return;}
@@ -382,7 +383,7 @@ namespace Evergrove {
    if(npcDialogue!=null){UpdateNpcDialogue();return;}
    TickVillageProgress();
    UpdateAlphaGuide();
-   if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);UpdateEvents(step);UpdateLivingWorld(step);UpdateNpcs(step);return;}
+   if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);if(demoFinished)return;UpdateEvents(step);UpdateLivingWorld(step);UpdateNpcs(step);return;}
    ReadTouch();
     if(homeTransition!=0)return;
     if(sleepStage!=0)return;
@@ -402,14 +403,15 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);if(sleepStage!=0||homeTransition!=0)return;UpdateWeather(dt);UpdateRoots(dt);UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
+   UpdateGathering(dt);if(sleepStage!=0||homeTransition!=0)return;UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    float k=UiScale;
+   if(demoFinished){DrawDemoEnd();return;}
    if(titleOpen){DrawTitle();return;}
     if(pausePage!=0){DrawPauseUI();return;}
     if(sleepStage!=0){DrawSleepUI();return;}
