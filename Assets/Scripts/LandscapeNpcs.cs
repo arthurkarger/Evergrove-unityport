@@ -46,6 +46,68 @@ namespace Evergrove {
   NpcActor npcDialogue;
   readonly List<string> npcDialogueLines=new List<string>();
   int npcDialogueIndex;
+  int dialogueVisible,dialoguePageLength,dialogueVoiceIndex;
+  float dialogueRevealClock;
+  AudioSource dialogueVoice;
+  AudioClip[] dialogueSyllables;
+  // Original short voiced syllables synthesized locally; no external audio assets.
+  void InitDialogueVoice(){
+   if(dialogueVoice!=null)return;
+   dialogueVoice=SoundSource("NPC dialogue voice",false,.32f);
+   dialogueSyllables=new AudioClip[7];
+   float[] formant1={780,460,300,520,350,620,400};
+   float[] formant2={1320,1850,2280,950,780,1550,1900};
+   const int sampleRate=22050;
+   for(int k=0;k<dialogueSyllables.Length;k++){
+    int n=Mathf.RoundToInt(sampleRate*.075f);var samples=new float[n];
+    float baseHz=178+k*7;
+    for(int i=0;i<n;i++){
+     float t=i/(float)sampleRate,u=i/(float)(n-1);
+     float envelope=Mathf.SmoothStep(0,1,Mathf.Clamp01(u/.13f))*Mathf.Pow(1-u,1.2f);
+     float phase=2*Mathf.PI*baseHz*(t+.045f*t*t);
+     float sum=0,weight=0;
+     for(int h=1;h<=14;h++){
+      float hz=baseHz*h;
+      float resonance=.12f+.85f*Mathf.Exp(-Mathf.Pow((hz-formant1[k])/240,2))+.48f*Mathf.Exp(-Mathf.Pow((hz-formant2[k])/370,2));
+      float amplitude=resonance/Mathf.Sqrt(h);sum+=Mathf.Sin(phase*h)*amplitude;weight+=amplitude;
+     }
+     samples[i]=sum/Mathf.Max(.01f,weight)*envelope*.85f;
+    }
+    var clip=AudioClip.Create("Evergrove voiced syllable "+k,n,1,sampleRate,false);
+    clip.SetData(samples,0);owned.Add(clip);dialogueSyllables[k]=clip;
+   }
+  }
+  void PlayDialogueLetter(char letter){
+   if(soundMuted||!char.IsLetterOrDigit(letter))return;
+   InitDialogueVoice();
+   char c=char.ToLowerInvariant(letter);
+   int vowel="aáàâã".IndexOf(c)>=0?0:"eéê".IndexOf(c)>=0?1:"ií".IndexOf(c)>=0?2:"oóôõ".IndexOf(c)>=0?3:"uú".IndexOf(c)>=0?4:5+(c%2);
+   string id=npcDialogue.data.id;
+   float pitch=id==PirateId?.78f:id==FisherId?.95f:id==GardenerId?1.17f:1.34f;
+   dialogueVoice.pitch=pitch*(1+.085f*Mathf.Sin(dialogueVoiceIndex++*2.17f));
+   dialogueVoice.PlayOneShot(dialogueSyllables[vowel],.85f);
+  }
+  void ResetDialogueReveal(){
+   dialogueVisible=0;dialoguePageLength=0;dialogueRevealClock=.05f;
+   for(int i=0;i<3&&npcDialogueIndex+i<npcDialogueLines.Count;i++)dialoguePageLength+=npcDialogueLines[npcDialogueIndex+i].Length;
+   if(dialogueVoice!=null)dialogueVoice.Stop();
+  }
+  char DialogueLetterAt(int index){
+   for(int i=0;i<3&&npcDialogueIndex+i<npcDialogueLines.Count;i++){
+    string line=npcDialogueLines[npcDialogueIndex+i];if(index<line.Length)return line[index];index-=line.Length;
+   }
+   return ' ';
+  }
+  void TickDialogueReveal(float dt){
+   if(dialogueVisible>=dialoguePageLength)return;
+   dialogueRevealClock-=dt;int steps=0;bool played=false;
+   while(dialogueRevealClock<=0&&dialogueVisible<dialoguePageLength&&steps++<8){
+    char c=DialogueLetterAt(dialogueVisible++);
+    if(!played&&char.IsLetterOrDigit(c)){PlayDialogueLetter(c);played=true;}
+    dialogueRevealClock+=c=='.'||c=='!'||c=='?'?.19f:c==','||c==';'||c==':'?.105f:char.IsWhiteSpace(c)?.018f:.034f;
+   }
+   if(steps>=8)dialogueRevealClock=Mathf.Max(0,dialogueRevealClock);
+  }
   const float NpcTalkRange=2.2f,NpcSeparation=.62f;
   const string PirateId="evergrove.pirate";
   readonly string[] pirateGreeting={
@@ -624,36 +686,47 @@ namespace Evergrove {
     }
    }
    if(npcDialogueLines.Count==0)return false;
-   npcDialogue=a;npcDialogueIndex=0;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;CancelBagDrag();
+   npcDialogue=a;npcDialogueIndex=0;dialogueVoiceIndex=0;ResetDialogueReveal();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;CancelBagDrag();
    var direction=player.position-a.root.position;direction.y=0;if(direction.sqrMagnitude>.001f)a.root.rotation=Quaternion.LookRotation(direction);
    if(IsLivingResident(a.data.id))SaveRoots();
    return true;
   }
-  void CloseNpcDialogue(){if(npcDialogue!=null&&IsLivingResident(npcDialogue.data.id))npcDialogue.routineTimer=0;npcDialogue=null;npcDialogueLines.Clear();npcDialogueIndex=0;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;}
+  void CloseNpcDialogue(){if(dialogueVoice!=null)dialogueVoice.Stop();dialogueVisible=dialoguePageLength=0;if(npcDialogue!=null&&IsLivingResident(npcDialogue.data.id))npcDialogue.routineTimer=0;npcDialogue=null;npcDialogueLines.Clear();npcDialogueIndex=0;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;}
   Rect NpcDialogueRect(){
    var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(680,safe.width/k-32);return new Rect(safe.center.x/k-w/2,(Screen.height-safe.yMin)/k-180,w,156);
   }
   Rect NpcDialogueNext(Rect r)=>new Rect(r.xMax-150,r.yMax-42,134,32);
   Rect NpcDialogueClose(Rect r)=>new Rect(r.xMax-50,r.y+8,40,36);
   void NextNpcDialogue(){
+   if(dialogueVisible<dialoguePageLength){dialogueVisible=dialoguePageLength;if(dialogueVoice!=null)dialogueVoice.Stop();return;}
    npcDialogueIndex+=3;
    if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";CloseNpcDialogue();if(id==FisherId)OpenFishingShop();else if(id==GardenerId)OpenGardenShop();}
+   else ResetDialogueReveal();
   }
   void UpdateNpcDialogue(){
    if(npcDialogue.root==null||Input.GetKeyDown(KeyCode.Escape)){CloseNpcDialogue();return;}
+   float dt=Mathf.Min(Time.unscaledDeltaTime,.1f);
+   TickDialogueReveal(dt);
+   npcDialogue.motionBlend=Mathf.MoveTowards(npcDialogue.motionBlend,0,dt*5f);npcDialogue.idleTime+=dt;
+   AnimateResidentActivity(npcDialogue,false,dt);
    if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.Space)){NextNpcDialogue();return;}
    var r=NpcDialogueRect();
    if(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)){
-    var p=GatherGuiPoint(Input.mousePosition);if(NpcDialogueClose(r).Contains(p))CloseNpcDialogue();else if(NpcDialogueNext(r).Contains(p))NextNpcDialogue();return;
+    var p=GatherGuiPoint(Input.mousePosition);if(NpcDialogueClose(r).Contains(p))CloseNpcDialogue();else if(r.Contains(p))NextNpcDialogue();return;
    }
-   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase!=TouchPhase.Began)continue;var p=GatherGuiPoint(t.position);if(NpcDialogueClose(r).Contains(p)){CloseNpcDialogue();return;}if(NpcDialogueNext(r).Contains(p)){NextNpcDialogue();return;}}
+   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase!=TouchPhase.Began)continue;var p=GatherGuiPoint(t.position);if(NpcDialogueClose(r).Contains(p)){CloseNpcDialogue();return;}if(r.Contains(p)){NextNpcDialogue();return;}}
   }
   void DrawNpcDialogue(){
    var r=NpcDialogueRect();UiPanel(r);
    UiLabel(new Rect(r.x+18,r.y+6,r.width-76,32),npcDialogue.data.displayName,uiHeading);
    UiClose(new Vector2(r.xMax-30,r.y+26));
-   for(int i=0;i<3&&npcDialogueIndex+i<npcDialogueLines.Count;i++)UiLabel(new Rect(r.x+18,r.y+42+i*23,r.width-36,23),npcDialogueLines[npcDialogueIndex+i],uiSecondary);
-   var next=NpcDialogueNext(r);UiTile(next,true);UiLabel(next,npcDialogueIndex+3>=npcDialogueLines.Count?((npcDialogue.data.id==FisherId||npcDialogue.data.id==GardenerId)?"Negociar":"Fechar"):"Continuar",uiDarkCenter);
+   int remaining=dialogueVisible;
+   for(int i=0;i<3&&npcDialogueIndex+i<npcDialogueLines.Count;i++){
+    string line=npcDialogueLines[npcDialogueIndex+i];int count=Mathf.Clamp(remaining,0,line.Length);
+    if(count>0)UiLabel(new Rect(r.x+18,r.y+42+i*23,r.width-36,23),line.Substring(0,count),uiSecondary);
+    remaining-=count;
+   }
+   var next=NpcDialogueNext(r);UiTile(next,true);UiLabel(next,dialogueVisible<dialoguePageLength?"Mostrar tudo":npcDialogueIndex+3>=npcDialogueLines.Count?((npcDialogue.data.id==FisherId||npcDialogue.data.id==GardenerId)?"Negociar":"Fechar"):"Continuar",uiDarkCenter);
   }
  }
 }
