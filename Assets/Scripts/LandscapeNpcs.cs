@@ -512,6 +512,11 @@ namespace Evergrove {
    }else if(gardening){
     float cycle=Mathf.Repeat(t,6.5f);float pour=Mathf.SmoothStep(0,1,Mathf.Clamp01(cycle/.9f))*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((cycle-3.5f)/.8f)));
     ra=-14-pour*43;la=-5-pour*12;rollR=-12;lean=8*pour;headPitch=12*pour;waterFlow=cycle>.9f&&cycle<3.5f;
+   }else if(kind=="party"){
+    // Residents wave, clap and sway independently while facing the shared gathering.
+    float beat=Mathf.Sin(t*3.3f+a.root.position.x*.7f);
+    ra=-38-beat*25;la=-38+beat*25;rollR=-23;rollL=23;
+    lean=beat*5;headYaw=Mathf.Sin(t*1.4f)*8;headPitch=beat*3;
    }else if(kind=="social"||kind=="talk"){
     float gesture=Mathf.Max(0,Mathf.Sin(t*1.7f));ra=-8-gesture*28;la=-5-Mathf.Max(0,Mathf.Sin(t*1.7f+2))*18;rollR=10*gesture;headPitch=Mathf.Sin(t*2)*4;headYaw=Mathf.Sin(t*.9f)*3;
    }else if(kind=="fountain"||kind=="shore"||kind=="explore"){headYaw=Mathf.Sin(t*.65f)*9;headPitch=Mathf.Sin(t*.85f)*3;ra=-3;la=-3;}
