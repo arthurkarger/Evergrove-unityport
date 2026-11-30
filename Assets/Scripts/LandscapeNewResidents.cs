@@ -5,7 +5,7 @@ namespace Evergrove {
   const string CarpenterId="evergrove.carpenter",CookId="evergrove.cook",EntomologistId="evergrove.entomologist";
   const int ApiaryId=73,HoneyId=74,SaladId=75,StewId=76;
   int lifetimeLogs,lifetimeFurniture;
-  int netTier,apiaryHoney;
+  int netTier,apiaryHoney,bugCommissionDay;
   string specialistShop="";
   string specialistNotice="";
   int specialistPage;
@@ -97,6 +97,7 @@ namespace Evergrove {
     if(!AddItem(HoneyId,1)){specialistNotice="Mochila cheia";return;}
     apiaryHoney--;SaveRoots();specialistNotice="Mel recolhido!";return;
    }
+   if(i==5){int id=CommissionBugId();if(bugCommissionDay==day){specialistNotice="Pedido diário já concluído";return;}if(ItemCount(id)<3){specialistNotice="Traga 3 insetos do tipo solicitado";return;}if(leaves>int.MaxValue-240)return;SetCount(id,ItemCount(id)-3);leaves+=240;bugCommissionDay=day;SyncBag();SaveRoots();specialistNotice="Missão concluída! +240 folhas";}
   }
   void UpgradePlayerHouse(int i){
    var house=ReadyHouse(HomeOwner);if(house==null){specialistNotice="Construa sua própria casa primeiro.";return;}
@@ -112,7 +113,7 @@ namespace Evergrove {
   void SpecialistPointer(Vector2 q){
    var p=SpecialistPanel();if(SpecialistClose(p).Contains(q)||!p.Contains(q)){CloseSpecialist();return;}
    if(specialistShop==EntomologistId||specialistShop==CarpenterId)for(int i=0;i<2;i++)if(SpecialistTab(p,i).Contains(q)){specialistPage=i;specialistNotice="";return;}
-   int count=specialistShop==CookId?2:specialistShop==CarpenterId&&specialistPage==1?5:specialistShop==EntomologistId&&specialistPage==1?5:6;
+   int count=specialistShop==CookId?2:specialistShop==CarpenterId&&specialistPage==1?5:specialistShop==EntomologistId&&specialistPage==1?6:6;
    for(int i=0;i<count;i++)if(SpecialistButton(SpecialistRow(p,i)).Contains(q)){SpecialistTrade(i);return;}
   }
   void UpdateSpecialist(){
@@ -134,12 +135,17 @@ namespace Evergrove {
     else if(specialistShop==CarpenterId)action=(180+i*55)+" folhas";
     else if(specialistShop==CookId){name=i==0?"Salada: 1 cenoura + 1 tomate":"Ensopado: 1 batata + 1 lambari";action="Preparar";}
     else if(specialistPage==0){name+=" ×"+ItemCount(id);action="+"+new[]{35,55,70,80,45,160}[i]+" folhas";}
-    else if(i==0)action="350 folhas";else if(i==1){name="Floreira";action="85 folhas";}else if(i==2){name="Rede • nível "+(netTier+1);action=netTier>=2?"Máximo":(netTier==0?350:800)+" folhas";}else if(i==3){name="Mel ×"+ItemCount(HoneyId);action="+110 folhas";}else{name="Mel produzido ×"+apiaryHoney;action="Recolher";}
+    else if(i==0)action="350 folhas";else if(i==1){name="Floreira";action="85 folhas";}else if(i==2){name="Rede • nível "+(netTier+1);action=netTier>=2?"Máximo":(netTier==0?350:800)+" folhas";}else if(i==3){name="Mel ×"+ItemCount(HoneyId);action="+110 folhas";}else if(i==4){name="Mel produzido ×"+apiaryHoney;action="Recolher";}else{id=CommissionBugId();name="Pedido: 3 "+StackName(id);action=bugCommissionDay==day?"Concluído":"+240 folhas";}
     GatherIcon(id==31?"net":StackIcon(id),new Vector2(r.x+25,r.center.y),34);
     UiLabel(new Rect(r.x+48,r.y,r.width-202,r.height),name,uiSecondary);PauseButton(SpecialistButton(r),action,true);
    }
    UiLabel(new Rect(p.x+20,p.yMax-51,p.width-40,38),specialistNotice,uiSmall);
   }
+  int SeasonalBugKind(Vector3 p,float bank){
+   if(UnityEngine.Random.value<.45f){int season=SeasonIndex(day);if(season==0)return UnityEngine.Random.value<.6f?0:4;if(season==1)return bank<3.5f?2:1;if(season==2)return UnityEngine.Random.value<.75f?3:4;return 3;}
+   return BiomeBugKind(p,bank);
+  }
+  int CommissionBugId()=>18+new[]{0,1,3,3}[SeasonIndex(day)];
   bool ApiaryPollination(FarmPlot f){
    Vector3 p=new Vector3(f.x,0,f.z);
    foreach(var obj in placedCrafts)if(obj.id==ApiaryId&&GatherDistance(obj.position,p)<=5f)return true;
