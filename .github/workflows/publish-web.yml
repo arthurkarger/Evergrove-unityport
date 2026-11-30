@@ -1,0 +1,92 @@
+name: Publish Evergrove Web Demo
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Optional WebGL build run ID (blank = latest available WebGL artifact)"
+        required: false
+        type: string
+  workflow_run:
+    workflows: ["Build Evergrove (Android / PC / Web Demo)"]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: evergrove-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Locate WebGL artifact
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REQUESTED_RUN: ${{ inputs.build_run_id || github.event.workflow_run.id }}
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$REQUESTED_RUN" ]]; then
+            [[ "$REQUESTED_RUN" =~ ^[0-9]+$ ]]
+            endpoint="repos/$REPO/actions/runs/$REQUESTED_RUN/artifacts"
+          else
+            endpoint="repos/$REPO/actions/artifacts"
+          fi
+          run_id=$(gh api --paginate "$endpoint?per_page=100" --jq '.artifacts[] | select(.name == "Evergrove-WebGL" and .expired == false and .workflow_run.head_branch == "main") | .workflow_run.id' | sed -n '1p')
+          if [[ -z "$run_id" ]]; then
+            if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+              echo "No WebGL artifact; skipping."
+              exit 0
+            fi
+            echo "::error::No available WebGL artifact. Generate a WebGL build first."
+            exit 1
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - name: Download existing WebGL build
+        if: steps.artifact.outputs.run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: Evergrove-WebGL
+          path: site
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.artifact.outputs.run_id }}
+      - name: Validate browser build
+        if: steps.artifact.outputs.run_id != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s site/index.html
+          test -d site/Build
+          python3 - <<'PY'
+          import pathlib, re
+          root = pathlib.Path('site')
+          html = (root / 'index.html').read_text()
+          files = re.findall(r"buildUrl\s*\+\s*['\"]/([^'\"\s]+)['\"]", html)
+          assert files, "No WebGL file references found"
+          for name in files:
+              f = root / 'Build' / name
+              assert f.is_file() and f.stat().st_size, f"Missing {f}"
+          PY
+          touch site/.nojekyll
+      - name: Configure Pages
+        if: steps.artifact.outputs.run_id != ''
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        if: steps.artifact.outputs.run_id != ''
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy
+        if: steps.artifact.outputs.run_id != ''
+        id: deployment
+        uses: actions/deploy-pages@v4
