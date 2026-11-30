@@ -166,7 +166,7 @@ namespace Evergrove {
    foreach(var a in detailRetired)detailUmbrellas.Remove(a);
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
-    bool open=weatherRain>.23f&&seasonSnow<.25f&&!Stormy&&GatherDistance(a.root.position,player.position)<30f&&a.activity!="fish"&&a.activity!="garden";
+    bool open=ResidentOutdoor(a)&&weatherRain>.23f&&seasonSnow<.25f&&!Stormy&&GatherDistance(a.root.position,player.position)<30f&&a.activity!="fish"&&a.activity!="garden";
     if(!detailUmbrellas.TryGetValue(a,out var umbrella)){if(!open)continue;umbrella=DetailMakeUmbrella(a);detailUmbrellas[a]=umbrella;}
     if(umbrella==null)continue;
     if(umbrella.gameObject.activeSelf!=open)umbrella.gameObject.SetActive(open);
