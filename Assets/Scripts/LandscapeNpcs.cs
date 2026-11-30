@@ -200,7 +200,7 @@ namespace Evergrove {
    if(data==null||string.IsNullOrWhiteSpace(data.id)||string.IsNullOrWhiteSpace(data.displayName)||npcActors.ContainsKey(data.id)||!NpcValidPoint(data.position,null,false))return false;
    string skin=NpcColor(data.skin,"e9b58c"),hair=NpcColor(data.hair,"624332"),shirt=NpcColor(data.shirt,"438b81"),shorts=NpcColor(data.shorts,"415b6c");
    data.skin=skin;data.hair=hair;data.shirt=shirt;data.shorts=shorts;
-   var p=data.position;p.y=Ground(p.x,p.z)+.025f;
+   var p=data.position;p.y=WalkingGround(p)+.025f;
    if(IsLivingResident(data.id)||data.id==PirateId){
     if(!data.routineHomeSet||!NpcValidPoint(data.routineHome,null,false)){data.routineHome=p;data.routineHomeSet=true;}
     data.friendship=Mathf.Clamp(data.friendship,0,10);
@@ -252,7 +252,7 @@ namespace Evergrove {
       int checks=Mathf.Max(1,Mathf.CeilToInt(step.magnitude/.15f));bool clear=true;
        for(int j=1;j<=checks;j++){var q=Vector3.Lerp(p,next,(float)j/checks);if(!NpcValidPoint(q,a,true)||((IsLivingResident(a.data.id)||a.data.id==PirateId)&&!ResidentPlotClear(q))){clear=false;break;}}
        if(clear){
-       next.y=Ground(next.x,next.z)+.025f;a.root.position=next;
+       next.y=WalkingGround(next)+.025f;a.root.position=next;
        a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(delta),1-Mathf.Exp(-stepTime*12));walking=true;
       }else{a.blockedTime+=stepTime;if(a.blockedTime>.85f){a.moving=false;a.route=null;a.scheduleRetry=.8f;a.failedRoutes++;a.blockedTime=0;}}
       if(clear)a.blockedTime=0;
