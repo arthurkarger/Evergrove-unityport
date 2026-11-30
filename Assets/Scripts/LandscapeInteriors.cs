@@ -42,7 +42,7 @@ namespace Evergrove {
    return best;
   }
   Rect HomeDoorButton(){var s=Screen.safeArea;float k=UiScale;return new Rect(s.xMax/k-270,(Screen.height-s.yMax)/k+165,226,54);}
-  void HomeDoorHUD(){var h=NearbyHome();if(h==null)return;UiTile(HomeDoorButton(),true);UiLabel(HomeDoorButton(),h.resident==HomeOwner?"Entrar em casa":"Visitar casa",uiDarkCenter);}
+  void HomeDoorHUD(){var h=NearbyHome();if(h==null)return;UiTile(HomeDoorButton(),true);UiLabel(HomeDoorButton(),h.resident==HomeOwner?"Entrar em casa":h.resident!=null&&npcActors.TryGetValue(h.resident,out var occupant)&&occupant.data.atHome?"Visitar • Em casa":"Visitar • Ausente",uiDarkCenter);}
   bool HomeDoorPointer(Vector2 screen)=>HomeDoorButton().Contains(GatherGuiPoint(screen))&&TryEnterHome();
   bool TryEnterHome(){
    var lot=NearbyHome();if(lot==null||homeTransition!=0)return false;
