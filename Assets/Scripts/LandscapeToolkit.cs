@@ -43,6 +43,20 @@ namespace Evergrove {
   Font defaultUiFont;
   int visualCursor;
   readonly List<VisualElement> visualPool=new List<VisualElement>();
+  // The pooled UI is retained: never invalidate layout or text styles for unchanged controls.
+  sealed class VisualCache {
+   public bool positioned,boxReady,imageReady,labelReady,visible;
+   public Rect rect,uv;
+   public Color color;
+   public float radius,labelWidth;
+   public int language,fontSize;
+   public Font font;
+   public FontStyle fontStyle;
+   public TextAnchor alignment;
+   public string text;
+  }
+  readonly List<VisualCache> visualCache=new List<VisualCache>();
+  VisualCache currentVisual;
   float lastUiScale=-1;
   void InitToolkit(){
    if(gameDocument!=null)return;
@@ -75,50 +89,68 @@ namespace Evergrove {
   }
   T NextVisual<T>() where T:VisualElement,new(){
    T v;
+   bool created=false;
    if(visualCursor>=visualPool.Count){
-    v=new T();visualPool.Add(v);gameSurface.Add(v);
+    v=new T();visualPool.Add(v);visualCache.Add(new VisualCache());gameSurface.Add(v);created=true;
    }else if(visualPool[visualCursor].GetType()==typeof(T)){v=(T)visualPool[visualCursor];}
    else{
     visualPool[visualCursor].RemoveFromHierarchy();
-    v=new T();visualPool[visualCursor]=v;gameSurface.Insert(visualCursor,v);
+    v=new T();visualPool[visualCursor]=v;visualCache[visualCursor]=new VisualCache();gameSurface.Insert(visualCursor,v);created=true;
    }
-   visualCursor++;
-   v.pickingMode=PickingMode.Ignore;v.style.position=Position.Absolute;v.style.display=DisplayStyle.Flex;
+   currentVisual=visualCache[visualCursor++];
+   if(created){v.pickingMode=PickingMode.Ignore;v.style.position=Position.Absolute;}
+   if(!currentVisual.visible){v.style.display=DisplayStyle.Flex;currentVisual.visible=true;}
    return v;
   }
   void PositionVisual(VisualElement v,Rect r){
-   v.style.left=r.x;v.style.top=r.y;v.style.width=Mathf.Max(0,r.width);v.style.height=Mathf.Max(0,r.height);
+   if(currentVisual.positioned&&currentVisual.rect.Equals(r))return;
+   var old=currentVisual.rect;bool first=!currentVisual.positioned;
+   if(first||old.x!=r.x)v.style.left=r.x;
+   if(first||old.y!=r.y)v.style.top=r.y;
+   if(first||old.width!=r.width)v.style.width=Mathf.Max(0,r.width);
+   if(first||old.height!=r.height)v.style.height=Mathf.Max(0,r.height);
+   currentVisual.rect=r;currentVisual.positioned=true;
   }
   void RenderToolkit(){
    InitToolkit();if(gameSurface==null)return;
    if(!Mathf.Approximately(lastUiScale,UiScale)){lastUiScale=UiScale;gamePanel.scale=lastUiScale;}
    visualCursor=0;DrawGameUI();DrawDevPerformance();DrawHomeFade();
-   for(int i=visualCursor;i<visualPool.Count;i++)visualPool[i].style.display=DisplayStyle.None;
+   for(int i=visualCursor;i<visualPool.Count;i++)if(visualCache[i].visible){visualPool[i].style.display=DisplayStyle.None;visualCache[i].visible=false;}
   }
   void UiBox(Rect r,Color color,float radius){
    var v=NextVisual<VisualElement>();
-   PositionVisual(v,r);v.style.backgroundColor=color;
-   v.style.borderTopLeftRadius=radius;v.style.borderTopRightRadius=radius;v.style.borderBottomLeftRadius=radius;v.style.borderBottomRightRadius=radius;
+   PositionVisual(v,r);var state=currentVisual;
+   if(!state.boxReady||!state.color.Equals(color)){v.style.backgroundColor=color;state.color=color;}
+   if(!state.boxReady||state.radius!=radius){v.style.borderTopLeftRadius=radius;v.style.borderTopRightRadius=radius;v.style.borderBottomLeftRadius=radius;v.style.borderBottomRightRadius=radius;state.radius=radius;}
+   state.boxReady=true;
   }
   void Circle(Vector2 c,float r,Color color){UiBox(new Rect(c.x-r,c.y-r,r*2,r*2),color,r);}
   void UiImage(Rect r,Texture2D texture,Rect uv){
    var image=NextVisual<Image>();PositionVisual(image,r);
    if(image.image!=texture)image.image=texture;
-   image.uv=uv;image.scaleMode=ScaleMode.StretchToFill;image.tintColor=Color.white;
+   var state=currentVisual;
+   if(!state.imageReady||!state.uv.Equals(uv)){image.uv=uv;state.uv=uv;}
+   if(!state.imageReady){image.scaleMode=ScaleMode.StretchToFill;image.tintColor=Color.white;state.imageReady=true;}
   }
   void UiLabel(Rect r,string text,UiTextStyle look,bool translate=true){
    if(translate)text=Localize(text);
    var v=NextVisual<Label>();PositionVisual(v,r);
+   var state=currentVisual;bool first=!state.labelReady;
+   bool changed=first||state.text!=text||state.language!=Language;
    if(v.text!=text)v.text=text;
-   v.AddToClassList("eg-label");
-   v.style.unityFont=LocaleFont(text,look.font!=null?look.font:defaultUiFont);
-   v.style.fontSize=LocalizedLabelSize(text,look.fontSize,r);v.style.unityFontStyleAndWeight=look.fontStyle;
-   v.style.unityTextAlign=look.alignment;v.style.color=look.color;v.style.overflow=Overflow.Hidden;v.style.textOverflow=TextOverflow.Ellipsis;
+   if(first){v.AddToClassList("eg-label");v.style.overflow=Overflow.Hidden;v.style.textOverflow=TextOverflow.Ellipsis;}
+   Font fallback=look.font!=null?look.font:defaultUiFont;
+   if(changed||state.font!=fallback){v.style.unityFont=LocaleFont(text,fallback);state.font=fallback;}
+   if(changed||state.fontSize!=look.fontSize||state.labelWidth!=r.width){v.style.fontSize=LocalizedLabelSize(text,look.fontSize,r);state.fontSize=look.fontSize;state.labelWidth=r.width;}
+   if(first||state.fontStyle!=look.fontStyle){v.style.unityFontStyleAndWeight=look.fontStyle;state.fontStyle=look.fontStyle;}
+   if(first||state.alignment!=look.alignment){v.style.unityTextAlign=look.alignment;state.alignment=look.alignment;}
+   if(first||!state.color.Equals(look.color)){v.style.color=look.color;state.color=look.color;}
+   state.text=text;state.language=Language;state.labelReady=true;
   }
   void DisposeToolkit(){
    if(gameDocument!=null)Destroy(gameDocument.gameObject);
    if(gamePanel!=null)Destroy(gamePanel);
-   visualPool.Clear();
+   visualPool.Clear();visualCache.Clear();currentVisual=null;
   }
  }
 }
