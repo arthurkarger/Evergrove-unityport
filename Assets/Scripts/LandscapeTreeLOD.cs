@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // Original Blender meshes remain the close-up level. A lower level retains
@@ -12,6 +13,7 @@ namespace Evergrove {
    public MeshFilter filter; public MeshRenderer renderer;public TreeLodAsset asset;
    public Material[] highMaterials,mediumMaterials,farMaterials;
    public int level;public Vector3 position;
+   public MeshFilter shadowFilter;public MeshRenderer shadowRenderer;public ShadowCastingMode originalShadow;
   }
   readonly Dictionary<string,TreeLodAsset> treeLodAssets=new Dictionary<string,TreeLodAsset>();
   readonly List<TreeLodActor> treeLodActors=new List<TreeLodActor>();
@@ -39,8 +41,8 @@ namespace Evergrove {
   TreeLodAsset GetTreeLodAsset(string id,GameObject original){
    if(treeLodAssets.TryGetValue(id,out var cached))return cached;
    treeLodAssets[id]=null;
-   // Fruit trees use a separate per-season mesh morph; never replace that mesh.
-   if(id=="fruit_tree"||original==null)return null;
+   // Fruit trees use their own seasonal LOD controller, sharing these validated assets.
+   if(original==null)return null;
    var medium=Resources.Load<GameObject>("TreeLOD/medium/"+id);
    var far=Resources.Load<GameObject>("TreeLOD/far/"+id);
    if(medium==null||far==null)return null;
@@ -61,7 +63,31 @@ namespace Evergrove {
    var renderer=renderers[0];var filter=renderer.GetComponent<MeshFilter>();
    if(filter==null||filter.sharedMesh!=asset.high)return;
    var materials=renderer.sharedMaterials;if(materials.Length!=asset.mediumOrder.Length)return;
-   treeLodActors.Add(new TreeLodActor{filter=filter,renderer=renderer,asset=asset,highMaterials=materials,mediumMaterials=OrderedTreeMaterials(materials,asset.mediumOrder),farMaterials=OrderedTreeMaterials(materials,asset.farOrder),position=position});
+   var actor=new TreeLodActor{filter=filter,renderer=renderer,asset=asset,highMaterials=materials,mediumMaterials=OrderedTreeMaterials(materials,asset.mediumOrder),farMaterials=OrderedTreeMaterials(materials,asset.farOrder),position=position,originalShadow=renderer.shadowCastingMode};
+   // Use only on mobile and only for regular opaque shadow casters. The child
+   // follows the original transform during wind-independent shakes and felling.
+   if(Application.isMobilePlatform&&actor.originalShadow==ShadowCastingMode.On){
+    var proxy=new GameObject("Tree shadow LOD");proxy.layer=renderer.gameObject.layer;proxy.transform.SetParent(renderer.transform,false);
+    actor.shadowFilter=proxy.AddComponent<MeshFilter>();actor.shadowFilter.sharedMesh=asset.medium;
+    actor.shadowRenderer=proxy.AddComponent<MeshRenderer>();actor.shadowRenderer.sharedMaterials=actor.mediumMaterials;
+    actor.shadowRenderer.shadowCastingMode=ShadowCastingMode.ShadowsOnly;actor.shadowRenderer.receiveShadows=false;
+    actor.shadowRenderer.lightProbeUsage=LightProbeUsage.Off;actor.shadowRenderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
+    actor.shadowRenderer.enabled=false;
+   }
+   treeLodActors.Add(actor);
+   UpdateTreeShadow(actor);
+  }
+  void UpdateTreeShadow(TreeLodActor tree){
+   if(tree.shadowRenderer==null||tree.shadowFilter==null)return;
+   // The Ultra preset keeps original shadows; Low has no sun shadows.
+   // Far visible LODs already use the cheap mesh and need no second renderer.
+   bool useProxy=tree.renderer.enabled&&titleQuality>0&&titleQuality<3&&tree.level<2;
+   if(useProxy){
+    Mesh mesh=tree.level==0?tree.asset.medium:tree.asset.far;
+    if(tree.shadowFilter.sharedMesh!=mesh){tree.shadowFilter.sharedMesh=mesh;tree.shadowRenderer.sharedMaterials=tree.level==0?tree.mediumMaterials:tree.farMaterials;}
+    if(tree.renderer.shadowCastingMode!=ShadowCastingMode.Off)tree.renderer.shadowCastingMode=ShadowCastingMode.Off;
+   }else if(tree.renderer.shadowCastingMode!=tree.originalShadow)tree.renderer.shadowCastingMode=tree.originalShadow;
+   if(tree.shadowRenderer.enabled!=useProxy)tree.shadowRenderer.enabled=useProxy;
   }
   void UpdateTreeLods(){
    if(cam==null||player==null||HomeInside||Time.unscaledTime<nextTreeLod)return;
@@ -76,11 +102,14 @@ namespace Evergrove {
     if(level==0){if(d>(near+1)*(near+1))level=d>(far+1)*(far+1)?2:1;}
     else if(level==1){if(d<(near-1)*(near-1))level=0;else if(d>(far+1)*(far+1))level=2;}
     else if(d<(far-1)*(far-1))level=d<(near-1)*(near-1)?0:1;
-    if(level==tree.level)continue;
-    tree.filter.sharedMesh=level==0?tree.asset.high:level==1?tree.asset.medium:tree.asset.far;
-    tree.renderer.sharedMaterials=level==0?tree.highMaterials:level==1?tree.mediumMaterials:tree.farMaterials;
-    tree.level=level;
+    if(level!=tree.level){
+     tree.filter.sharedMesh=level==0?tree.asset.high:level==1?tree.asset.medium:tree.asset.far;
+     tree.renderer.sharedMaterials=level==0?tree.highMaterials:level==1?tree.mediumMaterials:tree.farMaterials;
+     tree.level=level;
+    }
+    UpdateTreeShadow(tree);
    }
+   UpdateFruitLods(center);
   }
  }
 }
