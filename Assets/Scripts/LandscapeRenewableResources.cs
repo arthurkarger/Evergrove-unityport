@@ -49,7 +49,14 @@ namespace Evergrove {
   void RenewNaturalResources(){
    // Restoring a node never moves it or overwrites a new player-built object.
    // Existing damaged nodes heal every day, and missing ones return when clear.
-   foreach(var n in gatherNodes)if(n.hp>0)n.hp=GatherNodeMaxHp;
+   // A day can roll over while a chopped tree is still playing its fall animation.
+   // Retire the depleted visual before rebuilding the same deterministic resource.
+   for(int i=gatherNodes.Count-1;i>=0;i--){
+    var n=gatherNodes[i];
+    if(n.hp>0){n.hp=GatherNodeMaxHp;continue;}
+    if(n.root!=null){n.root.gameObject.SetActive(false);Destroy(n.root.gameObject);}
+    gatherNodes.RemoveAt(i);
+   }
    if(removedNodes.Count==0)return;
    foreach(var r in naturalResources){
     if(!removedNodes.Contains(r.key))continue;
@@ -79,7 +86,7 @@ namespace Evergrove {
    }
   }
   void RenderSapling(PlantedTree t){
-   if(t.visual!=null){Destroy(t.visual.gameObject);blockers.Remove(t.reserved);}
+   if(t.visual!=null){t.visual.gameObject.SetActive(false);Destroy(t.visual.gameObject);blockers.Remove(t.reserved);}
    var p=CellPoint(new Vector2Int(t.x,t.z));t.visual=Pivot("Broto de árvore",landscape,p);
    t.reserved=new Bounds(p+Vector3.up*.5f,new Vector3(.65f,1,.65f));blockers.Add(t.reserved);
    SaplingArt(t.visual,Mathf.Clamp(day-t.plantedDay,0,2));
@@ -102,7 +109,7 @@ namespace Evergrove {
    foreach(var t in plantedTrees){
     if(t.mature)continue;
     if(day-t.plantedDay<3){RenderSapling(t);continue;}
-    if(t.visual!=null){Destroy(t.visual.gameObject);blockers.Remove(t.reserved);t.visual=null;}
+    if(t.visual!=null){t.visual.gameObject.SetActive(false);Destroy(t.visual.gameObject);blockers.Remove(t.reserved);t.visual=null;}
     if(!GrowPlantedTree(t))RenderSapling(t);
    }
   }
