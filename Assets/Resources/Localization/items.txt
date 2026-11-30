@@ -153,3 +153,7 @@ Usar bancada|Use workbench|Usar banco|作業台を使う|使用工作台
 E • Pegar recurso|E • Pick up resource|E • Recoger recurso|E • 資源を拾う|E • 拾取资源
 E • Usar bancada|E • Use workbench|E • Usar banco|E • 作業台を使う|E • 使用工作台
 Clique esquerdo / Espaço • Usar ferramenta|Left click / Space • Use tool|Clic izquierdo / Espacio • Usar herramienta|左クリック / Space • 道具を使う|左键 / 空格 • 使用工具
+Broto de árvore|Tree sapling|Brote de árbol|木の苗|树苗
+Plantar broto|Plant sapling|Plantar brote|苗を植える|种植树苗
+Escolha um espaço livre para plantar|Choose an empty spot to plant|Elige un espacio libre para plantar|空いている場所に植えよう|选择空地种植
+Broto plantado! Cresce em 3 dias.|Sapling planted! Grows in 3 days.|¡Brote plantado! Crece en 3 días.|苗を植えた！3日で成長するよ。|树苗已种下！3天后长成。
