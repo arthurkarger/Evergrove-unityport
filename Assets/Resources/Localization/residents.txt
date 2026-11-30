@@ -165,3 +165,20 @@ Um lugar vira lar aos poucos.|A place becomes home little by little.|Un lugar se
 Os melhores encontros acontecem quando menos se espera.|The best encounters happen when you least expect them.|Los mejores encuentros ocurren cuando menos los esperas.|素敵な出会いは思いがけない時に訪れる。|最好的相遇总是在意想不到的时候发生。
 As plantas devem estar adorando esse tempo.|The plants must be loving this weather.|Las plantas deben estar encantadas con este tiempo.|植物はこの天気を喜んでいるだろうね。|植物一定很喜欢这样的天气。
 O vento parece querer me levar para outra aventura.|The wind seems to want to take me on another adventure.|El viento parece querer llevarme a otra aventura.|風がまた冒険に連れて行ってくれそうだね。|风似乎想带我踏上另一段冒险。
+Acho que vou ficar por aqui. Tenho um mapa do tesouro para vender a cada dia!|I think I'll stay here. I have one treasure map to sell each day!|Creo que me quedaré aquí. ¡Tengo un mapa del tesoro para vender cada día!|ここに残ることにしたよ。毎日宝の地図を1枚売るよ！|我想留在这里。每天都有一张藏宝图出售！
+Mapa do tesouro|Treasure map|Mapa del tesoro|宝の地図|藏宝图
+Mapa de hoje esgotado. Volte amanhã.|Today's map is sold out. Come back tomorrow.|El mapa de hoy está agotado. Vuelve mañana.|今日の地図は売り切れだよ。また明日！|今天的地图卖完了。明天再来吧。
+Encontre o tesouro atual primeiro.|Find your current treasure first.|Encuentra primero tu tesoro actual.|まず今の宝を見つけてね。|先找到当前的宝藏吧。
+Um mapa por dia.|One map per day.|Un mapa al día.|1日1枚。|每天一张地图。
+Siga a trilha pontilhada. Use uma pá no X.|Follow the dotted trail. Dig at the X.|Sigue la línea punteada. Cava en la X.|点線をたどって、X印を掘ろう。|沿着虚线走，在X处挖掘。
+Mapa ativo|Active map|Mapa activo|使用中の地図|进行中的地图
+Comprar • 100 folhas|Buy • 100 leaves|Comprar • 100 hojas|購入 • 100リーフ|购买 • 100叶币
+Esgotado|Sold out|Agotado|売り切れ|售罄
+Não encontrei um local livre para o tesouro.|I couldn't find a clear spot for the treasure.|No encontré un lugar libre para el tesoro.|宝を埋める空き地が見つからないよ。|找不到合适的藏宝地点。
+Mapa comprado! Siga a trilha pontilhada.|Map purchased! Follow the dotted trail.|¡Mapa comprado! Sigue la línea punteada.|地図を買った！点線をたどろう。|已购买地图！沿着虚线走。
+Use a pá no X|Dig at the X|Cava en la X|X印を掘ろう|在X处挖掘
+Tesouro|Treasure|Tesoro|宝|宝藏
+Escolha um solo livre para escavar.|Choose clear ground to dig.|Elige un terreno libre para cavar.|空いている地面を掘ろう。|选择空地挖掘。
+Aguarde os buracos desaparecerem.|Wait for the holes to disappear.|Espera a que desaparezcan los agujeros.|穴が消えるまで待とう。|等洞消失后再挖。
+Tesouro encontrado!|Treasure found!|¡Tesoro encontrado!|宝を発見！|找到宝藏了！
+Buraco escavado|Hole dug|Agujero cavado|穴を掘った|已挖出洞
