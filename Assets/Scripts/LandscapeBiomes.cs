@@ -50,7 +50,7 @@ namespace Evergrove {
    return b;
   }
   bool BiomeProp(string name,Vector2 p,float scale,float rotation,bool solid){
-   var prefab=Resources.Load<GameObject>("BiomeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("FarmArt/"+name);if(prefab==null)return false;
+   var prefab=Resources.Load<GameObject>("TreeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("BiomeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("FarmArt/"+name);if(prefab==null)return false;
    bool palm=name=="biome_palm";
    if(palm&&(Coast(p.x,p.y)<2.15f||Inland(p.x,p.y)<4.2f))return false;
    var root=Pivot(name,landscape,new Vector3(p.x,Ground(p.x,p.y),p.y));
@@ -78,7 +78,7 @@ namespace Evergrove {
    foreach(var col in obj.GetComponentsInChildren<Collider>(true))col.enabled=false;
    foreach(var rr in rs){
     var ms=rr.sharedMaterials;
-    for(int i=0;i<ms.Length;i++){string raw=ms[i]!=null?ms[i].name:"";string hex=raw.Length>=7&&raw[0]=='C'?raw.Substring(1,6):"739b50";ms[i]=AvatarMaterial(hex);}
+    for(int i=0;i<ms.Length;i++){string raw=ms[i]!=null?ms[i].name:"";string hex=raw.Length>=7&&raw[0]=='C'?raw.Substring(1,6):"739b50";ms[i]=raw.StartsWith("FLeaf_")||raw.StartsWith("FWood_")||raw.StartsWith("FFruit_")?TreeSurfaceMaterial(raw):AvatarMaterial(hex);}
     rr.sharedMaterials=ms;rr.enabled=true;
    }
    if(solid)blockers.Add(new Bounds(root.position+Vector3.up*.6f,new Vector3(.7f*scale,1.2f,.7f*scale)));
