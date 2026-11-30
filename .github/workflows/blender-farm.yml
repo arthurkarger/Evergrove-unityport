@@ -1,0 +1,37 @@
+name: Blender farm assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_farm.py
+      - .github/workflows/blender-farm.yml
+permissions:
+  contents: write
+concurrency:
+  group: blender-farm
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y blender python3-numpy
+      - name: Generate and validate 33 farm models
+        run: |
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_farm.py
+          test "$(find Assets/Resources/FarmArt -name '*.fbx' | wc -l)" -eq 33
+      - name: Publish farm assets
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/FarmArt
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Export Blender farm models"
+          git pull --rebase origin main
+          git push origin HEAD:main
