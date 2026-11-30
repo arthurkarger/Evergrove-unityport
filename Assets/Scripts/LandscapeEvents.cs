@@ -8,8 +8,41 @@ namespace Evergrove {
   readonly Transform[] eventObjects=new Transform[8];
   bool eventShopOpen;
   string eventShopMessage="";
-  LineRenderer meteorTrail;
-  float meteorTimer=5,meteorLife;
+  LineRenderer meteorTrail,meteorCoreTrail,meteorShock;
+  Transform meteorBody;
+  Light meteorLight;
+  ParticleSystem meteorSparks,meteorDust;
+  Material meteorHotMaterial,meteorTrailMaterial;
+  float meteorTimer=5,meteorLife,meteorImpactFx;
+  Vector3 meteorOrigin,meteorDestination,meteorImpactPosition;
+  int meteorFlightSlot=-1;
+  const float MeteorFlightSeconds=2.2f;
+  readonly Transform[] meteorCraters=new Transform[4];
+  readonly Mesh[] meteorCraterMeshes=new Mesh[4];
+  float[] meteorLandedClock=new float[4];
+  int meteorStateVersion;
+  bool MeteorLanded(int i)=>(eventMask&(1<<(i+4)))!=0;
+  bool MeteorExpired(int i){
+   if(!MeteorLanded(i))return false;
+   return EventForDay(day-1)==IslandEvent.Meteors&&EventForDay(day)!=IslandEvent.Meteors
+     &&dayClock>=meteorLandedClock[i-4];
+  }
+  bool MeteorSite(int i)=>i>=4&&eventPoints!=null&&eventPoints.Length==8&&eventPoints[i]!=Vector3.zero&&MeteorLanded(i)&&!MeteorExpired(i);
+  bool MeteorEventToday=>EventForDay(day)==IslandEvent.Meteors;
+  bool MeteorEventYesterday=>EventForDay(day-1)==IslandEvent.Meteors;
+  void ClearMeteorVisuals(){
+   for(int i=0;i<4;i++){
+    if(meteorCraters[i]!=null){meteorCraters[i].gameObject.SetActive(false);Destroy(meteorCraters[i].gameObject);}
+    if(meteorCraterMeshes[i]!=null){owned.Remove(meteorCraterMeshes[i]);Destroy(meteorCraterMeshes[i]);}
+    meteorCraters[i]=null;meteorCraterMeshes[i]=null;
+   }
+   StopMeteorFlight();
+   meteorImpactFx=0;
+   if(meteorShock!=null)meteorShock.enabled=false;
+   if(meteorLight!=null)meteorLight.enabled=false;
+   if(meteorSparks!=null)meteorSparks.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+   if(meteorDust!=null)meteorDust.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+  }
   // A fixed pool of visible fireflies; only the closest organisms receive actual point lights.
   const int BioFlyCount=32,BioLightCount=4;
   sealed class BioFly {
@@ -139,7 +172,6 @@ namespace Evergrove {
     l.transform.position=p;l.intensity=2.6f*strength*bioFade;l.enabled=l.intensity>.015f;
    }
   }
-  Vector2 meteorStart;
   readonly string[] eventLabels={"","Chuva de meteoros","Naufrágio na praia","Mercador ambulante","Migração de peixes","Noite bioluminescente","Garrafa misteriosa"};
   int EventHash(int d,int salt){
    uint n=unchecked((uint)weatherSeed+(uint)d*747796405u+(uint)salt*2891336453u);
@@ -211,7 +243,7 @@ namespace Evergrove {
     string model=EventModel(i);
     if(model==null||EventClaimed(i))continue;
     bool beach=model=="event_wreck"||model=="event_bottle";
-    if(eventPoints[i]!=Vector3.zero&&EventPointValid(eventPoints[i],beach))continue;
+    if(eventPoints[i]!=Vector3.zero&&(i>=4&&MeteorLanded(i)||EventPointValid(eventPoints[i],beach)))continue;
     Vector3 next=EventPoint(i,beach);
     if(next==eventPoints[i])continue;
     eventPoints[i]=next;changed=true;
@@ -219,11 +251,44 @@ namespace Evergrove {
    return changed;
   }
   void ResetEventDay(){
-   eventDay=day;eventMask=0;eventPoints=new Vector3[8];
+   var oldPoints=eventPoints;int oldMask=eventMask,oldDay=eventDay;
+   var oldClock=meteorLandedClock;
+   eventDay=day;eventMask=0;eventPoints=new Vector3[8];meteorLandedClock=new float[4];
+   if(MeteorEventYesterday&&!MeteorEventToday){
+    // Preserve the actual impact coordinates and collection flags across dawn.
+    if(oldDay==day-1&&oldPoints!=null&&oldPoints.Length==8){
+     for(int i=4;i<8;i++){
+      eventPoints[i]=oldPoints[i];
+      if((oldMask&(1<<i))!=0)eventMask|=1<<i;
+      if((oldMask&(1<<(i+4)))!=0){
+       eventMask|=1<<(i+4);
+       meteorLandedClock[i-4]=oldClock!=null&&oldClock.Length==4?oldClock[i-4]:DaySeconds*.8f;
+      }
+     }
+    }
+    // Sleeping before the shower simulates missed impacts at night, not a lost event.
+    for(int i=4;i<8;i++){
+     if(eventPoints[i]==Vector3.zero)eventPoints[i]=EventPoint(i,false);
+     if(eventPoints[i]!=Vector3.zero&&!MeteorLanded(i)){
+      eventMask|=1<<(i+4);meteorLandedClock[i-4]=DaySeconds*(.66f+(i-4)*.055f);
+     }
+    }
+   }
+   meteorStateVersion=1;
    RepairEventPoints();SaveRoots();
   }
+  void MigrateMeteorSave(){
+   if(meteorLandedClock==null||meteorLandedClock.Length!=4)meteorLandedClock=new float[4];
+   if(meteorStateVersion!=0)return;
+   meteorStateVersion=1;
+   if(MeteorEventYesterday&&!MeteorEventToday)for(int i=4;i<8;i++){
+    if(eventPoints[i]==Vector3.zero)continue;
+    eventMask|=1<<(i+4);meteorLandedClock[i-4]=DaySeconds*.85f;
+   }
+   SaveRoots();
+  }
   string EventModel(int i){
-   if(i>=4)return EventForDay(day-1)==IslandEvent.Meteors?"event_star":null;
+   if(i>=4)return MeteorEventToday||MeteorEventYesterday?"event_star":null;
    switch(EventForDay(day)){
     case IslandEvent.Wreck:return i==0?"event_wreck":null;
     case IslandEvent.Merchant:return i==0?"event_merchant":null;
@@ -233,7 +298,7 @@ namespace Evergrove {
   }
   bool EventVisible(int i){
    if(eventPoints==null||eventPoints.Length!=8||eventPoints[i]==Vector3.zero||EventClaimed(i)||EventModel(i)==null)return false;
-   if(i>=4)return true;
+   if(i>=4)return MeteorSite(i);
    var e=EventForDay(day);
    if(e==IslandEvent.Glow)return EventNight;
    if(e==IslandEvent.Bottle&&i==1)return EventClaimed(0);
@@ -262,8 +327,9 @@ namespace Evergrove {
   void UpdateEvents(float dt){
    if(!rootsReady)return;
    bool newDay=eventDay!=day||eventPoints==null||eventPoints.Length!=8;
-   if(newDay)ResetEventDay();
+   if(newDay)ResetEventDay();else MigrateMeteorSave();
    if(eventRenderedDay!=day){
+    ClearMeteorVisuals();
     if(!newDay&&RepairEventPoints())SaveRoots();
     foreach(var t in eventObjects)if(t!=null){t.gameObject.SetActive(false);Destroy(t.gameObject);}
     Array.Clear(eventObjects,0,eventObjects.Length);eventRenderedDay=day;meteorTimer=3;
@@ -276,32 +342,184 @@ namespace Evergrove {
     if(eventObjects[i]!=null&&eventObjects[i].gameObject.activeSelf!=(model!=null))eventObjects[i].gameObject.SetActive(model!=null);
    }
    UpdateMeteorTrail(dt);
+   UpdateMeteorCraters();
    UpdateBioluminescence(dt);
   }
+  Material MeteorHot(){
+   if(meteorHotMaterial!=null)return meteorHotMaterial;
+   meteorHotMaterial=Copy("LandscapeLit");meteorHotMaterial.SetColor("_BaseColor",new Color(.44f,.19f,.09f));
+   meteorHotMaterial.EnableKeyword("_EMISSION");meteorHotMaterial.SetColor("_EmissionColor",new Color(3.2f,.75f,.15f));
+   meteorHotMaterial.SetFloat("_Smoothness",.12f);return meteorHotMaterial;
+  }
+  LineRenderer MeteorLine(string name,int count,float width,Color color,bool loop=false){
+   if(meteorTrailMaterial==null){
+    var shader=Shader.Find("Sprites/Default");if(shader==null)shader=Resources.Load<Material>("LandscapeMote").shader;
+    meteorTrailMaterial=new Material(shader);owned.Add(meteorTrailMaterial);
+   }
+   var root=Pivot(name,landscape,Vector3.zero);var line=root.gameObject.AddComponent<LineRenderer>();
+   line.sharedMaterial=meteorTrailMaterial;line.useWorldSpace=true;line.positionCount=count;line.loop=loop;
+   line.startWidth=width;line.endWidth=width*.08f;line.numCapVertices=4;line.numCornerVertices=3;
+   line.startColor=color;line.endColor=new Color(color.r,color.g,color.b,0);
+   line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;line.receiveShadows=false;line.enabled=false;
+   return line;
+  }
+  ParticleSystem MeteorParticles(string name,Color tint,float size,float speed,float life,float gravity){
+   var root=Pivot(name,landscape,Vector3.zero);
+   var ps=root.gameObject.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+   var main=ps.main;main.loop=false;main.playOnAwake=false;main.duration=.35f;main.startLifetime=new ParticleSystem.MinMaxCurve(life*.45f,life);
+   main.startSpeed=new ParticleSystem.MinMaxCurve(speed*.30f,speed);main.startSize=new ParticleSystem.MinMaxCurve(size*.35f,size);
+   main.gravityModifier=gravity;main.simulationSpace=ParticleSystemSimulationSpace.World;main.maxParticles=96;
+   var emission=ps.emission;emission.enabled=false;
+   var shape=ps.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Hemisphere;shape.radius=.16f;
+   root.rotation=Quaternion.Euler(-90,0,0);
+   var render=ps.GetComponent<ParticleSystemRenderer>();render.renderMode=ParticleSystemRenderMode.Billboard;
+   var mat=Copy("LandscapeMote");mat.SetColor("_MoteColor",tint);mat.SetFloat("_BioGlow",0);render.sharedMaterial=mat;
+   render.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;render.receiveShadows=false;
+   var sizeOverLife=ps.sizeOverLifetime;sizeOverLife.enabled=true;sizeOverLife.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.7f),new Keyframe(.25f,1),new Keyframe(1,0)));
+   return ps;
+  }
+  void InitMeteorFx(){
+   if(meteorBody!=null)return;
+   meteorBody=Pivot("Physical falling meteor",landscape,Vector3.zero);
+   var rock=GatherPrimitive(PrimitiveType.Sphere,meteorBody,Vector3.zero,new Vector3(.48f,.39f,.42f),Quaternion.Euler(25,18,34),"3d2723");
+   rock.GetComponent<Renderer>().sharedMaterial=MeteorHot();
+   for(int j=0;j<5;j++){
+    float a=j*2.4f;var chunk=GatherPrimitive(PrimitiveType.Sphere,meteorBody,new Vector3(Mathf.Cos(a)*.17f,(j%2-.5f)*.18f,Mathf.Sin(a)*.17f),new Vector3(.24f,.19f,.20f),Quaternion.Euler(j*24,j*63,j*17),"352828");
+    chunk.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   }
+   meteorBody.gameObject.SetActive(false);
+   meteorTrail=MeteorLine("Meteor incandescent trail",22,.83f,new Color(1,.31f,.06f,.82f));
+   meteorCoreTrail=MeteorLine("Meteor white-hot core trail",22,.28f,new Color(1,.86f,.47f,1));
+   meteorShock=MeteorLine("Impact shockwave",48,.12f,new Color(1,.58f,.18f,.9f),true);
+   var light=Pivot("Meteor dynamic light",landscape,Vector3.zero);
+   meteorLight=light.gameObject.AddComponent<Light>();meteorLight.type=LightType.Point;meteorLight.color=new Color(1,.36f,.11f);
+   meteorLight.shadows=LightShadows.None;meteorLight.renderMode=LightRenderMode.ForcePixel;meteorLight.enabled=false;
+   meteorSparks=MeteorParticles("Meteor incandescent debris",new Color(1,.64f,.15f,.95f),.21f,7.5f,1.6f,1.1f);
+   meteorDust=MeteorParticles("Meteor impact dust",new Color(.60f,.35f,.22f,.36f),1.2f,2.6f,2.5f,.12f);
+  }
+  void StopMeteorFlight(){
+   meteorLife=0;meteorFlightSlot=-1;
+   if(meteorBody!=null)meteorBody.gameObject.SetActive(false);
+   if(meteorTrail!=null)meteorTrail.enabled=false;
+   if(meteorCoreTrail!=null)meteorCoreTrail.enabled=false;
+  }
+  bool MeteorSafe(Vector3 p){
+   if(!EventPointValid(p,false)||Bank(p.x,p.z)<2.6f||GatherDistance(p,player.position)<3.5f)return false;
+   foreach(var b in blockers)if(p.x>b.min.x-1.4f&&p.x<b.max.x+1.4f&&p.z>b.min.z-1.4f&&p.z<b.max.z+1.4f)return false;
+   foreach(var plot in farm.Values)if(GatherDistance(CellPoint(new Vector2Int(plot.x,plot.z)),p)<2f)return false;
+   return true;
+  }
+  bool FindMeteorLanding(int i,out Vector3 target){
+   target=Vector3.zero;
+   // Prioritize a visible empty clearing, rather than a random offscreen point.
+   for(int a=0;a<128;a++){
+    float angle=UnityEngine.Random.Range(0,Mathf.PI*2),radius=UnityEngine.Random.Range(4f,9f);
+    Vector3 p=player.position+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
+    if(!MeteorSafe(p)||!EventSeparated(p,i))continue;
+    p.y=Ground(p.x,p.z);var v=cam.WorldToViewportPoint(p);
+    if(v.z>0&&v.x>.08f&&v.x<.92f&&v.y>.09f&&v.y<.86f){target=p;return true;}
+   }
+   var fallback=eventPoints[i];
+   if(fallback!=Vector3.zero&&MeteorSafe(fallback)&&EventSeparated(fallback,i)){target=fallback;return true;}
+   return false;
+  }
+  Vector3 MeteorPath(float u){
+   return Vector3.Lerp(meteorOrigin,meteorDestination,u*u*.35f+u*.65f);
+  }
+  void BeginMeteor(int i,Vector3 target){
+   InitMeteorFx();eventPoints[i]=target;meteorFlightSlot=i;meteorDestination=target+Vector3.up*.10f;
+   Vector3 direction=cam.transform.right*UnityEngine.Random.Range(7f,11f);
+   if(UnityEngine.Random.value<.5f)direction=-direction;
+   direction.y=0;
+   meteorOrigin=meteorDestination+Vector3.up*23f+direction;
+   meteorLife=MeteorFlightSeconds;meteorBody.position=meteorOrigin;meteorBody.gameObject.SetActive(true);
+   meteorTrail.enabled=meteorCoreTrail.enabled=true;meteorLight.enabled=true;meteorLight.range=7;
+   meteorLight.intensity=4;meteorImpactFx=0;meteorShock.enabled=false;
+  }
+  void LandMeteor(){
+   int i=meteorFlightSlot;if(i<4||i>=8)return;
+   var p=eventPoints[i];eventMask|=1<<(i+4);meteorLandedClock[i-4]=dayClock;
+   StopMeteorFlight();meteorImpactPosition=p;meteorImpactFx=1.45f;
+   meteorLight.transform.position=p+Vector3.up*.6f;meteorLight.range=8;meteorLight.intensity=9;meteorLight.enabled=true;
+   meteorSparks.transform.position=p+Vector3.up*.20f;meteorDust.transform.position=p+Vector3.up*.12f;
+   meteorSparks.Emit(58);meteorDust.Emit(30);
+   NotifyGather("Meteoro caiu! Fragmento disponível por 24 horas.");
+   SaveRoots();
+  }
   void UpdateMeteorTrail(float dt){
-   bool active=EventForDay(day)==IslandEvent.Meteors&&EventNight&&!Stormy;
-   if(!active){if(meteorTrail!=null)meteorTrail.enabled=false;meteorLife=0;return;}
-   meteorTimer-=dt;
-   if(meteorTimer<=0){
-    meteorTimer=UnityEngine.Random.Range(5f,11f);meteorLife=1.1f;
-    meteorStart=new Vector2(UnityEngine.Random.Range(.15f,.95f),UnityEngine.Random.Range(.70f,.98f));
-    if(meteorTrail==null){
-     var shader=Shader.Find("Sprites/Default");if(shader==null)return;
-     var g=new GameObject("Shooting star");g.transform.SetParent(transform,false);meteorTrail=g.AddComponent<LineRenderer>();
-     var mat=new Material(shader);owned.Add(mat);meteorTrail.sharedMaterial=mat;
-     meteorTrail.positionCount=2;meteorTrail.startWidth=.005f;meteorTrail.endWidth=.025f;
-     meteorTrail.startColor=new Color(1,.8f,.45f,0);meteorTrail.endColor=new Color(1,.93f,.73f,1);
-     meteorTrail.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;meteorTrail.receiveShadows=false;
+   if(meteorImpactFx>0){
+    meteorImpactFx=Mathf.Max(0,meteorImpactFx-dt);
+    float u=1-meteorImpactFx/1.45f;
+    meteorLight.intensity=9*Mathf.Pow(1-u,3);meteorLight.enabled=meteorImpactFx>0;
+    meteorShock.enabled=u<.58f;
+    if(meteorShock.enabled){
+     float radius=.18f+u*5.4f;
+     var color=new Color(1,.53f,.13f,(1-u/.58f)*.72f);
+     meteorShock.startColor=meteorShock.endColor=color;
+     meteorShock.startWidth=meteorShock.endWidth=.10f*(1-u/.58f)+.025f;
+     for(int j=0;j<meteorShock.positionCount;j++){
+      float a=j*Mathf.PI*2/meteorShock.positionCount;
+      float x=meteorImpactPosition.x+Mathf.Cos(a)*radius,z=meteorImpactPosition.z+Mathf.Sin(a)*radius;
+      meteorShock.SetPosition(j,new Vector3(x,Ground(x,z)+.09f,z));
+     }
     }
    }
-   if(meteorTrail==null)return;
-   meteorLife=Mathf.Max(0,meteorLife-dt);meteorTrail.enabled=meteorLife>0;
-   if(meteorLife<=0)return;
-   float u=1-meteorLife/1.1f;
-   var a=meteorStart+new Vector2(-.22f,-.16f)*Mathf.Max(0,u-.25f);
-   var b=meteorStart+new Vector2(-.22f,-.16f)*u;
-   meteorTrail.SetPosition(0,cam.ViewportToWorldPoint(new Vector3(a.x,a.y,cam.nearClipPlane+.6f)));
-   meteorTrail.SetPosition(1,cam.ViewportToWorldPoint(new Vector3(b.x,b.y,cam.nearClipPlane+.6f)));
+   if(!MeteorEventToday||!EventNight||Stormy){StopMeteorFlight();if(meteorImpactFx<=0&&meteorLight!=null)meteorLight.enabled=false;return;}
+   if(meteorFlightSlot>=4){
+    meteorLife=Mathf.Max(0,meteorLife-dt);
+    float u=1-meteorLife/MeteorFlightSeconds;
+    meteorBody.position=MeteorPath(u);meteorBody.Rotate(90*dt,145*dt,70*dt,Space.Self);
+    for(int j=0;j<22;j++){
+     float q=j/21f;var pos=MeteorPath(Mathf.Max(0,u-q*.38f));
+     meteorTrail.SetPosition(j,pos);meteorCoreTrail.SetPosition(j,pos);
+    }
+    meteorLight.transform.position=meteorBody.position;meteorLight.intensity=4+u*2;
+    if(meteorLife<=0){LandMeteor();meteorTimer=5.5f;}
+    return;
+   }
+   if(dt<=0)return;
+   meteorTimer-=dt;if(meteorTimer>0||meteorImpactFx>0)return;
+   meteorTimer=2.5f;
+   for(int i=4;i<8;i++)if(!MeteorLanded(i)&&!EventClaimed(i)&&FindMeteorLanding(i,out var target)){BeginMeteor(i,target);break;}
+  }
+  Transform CreateMeteorCrater(int i){
+   var p=eventPoints[i];var root=Pivot("Temporary meteor crater",landscape,p);
+   const int n=32,rings=5;
+   var vertices=new Vector3[n*rings];var tris=new System.Collections.Generic.List<int>[4];
+   for(int j=0;j<4;j++)tris[j]=new System.Collections.Generic.List<int>();
+   float[] radii={.015f,.36f,.76f,.99f,1.32f},heights={.025f,.04f,.12f,.24f,.025f};
+   for(int ring=0;ring<rings;ring++)for(int j=0;j<n;j++){
+    float a=j*Mathf.PI*2/n,warp=1+.08f*Mathf.Sin(a*5+i)+.055f*Mathf.Cos(a*9+i*2);
+    float x=Mathf.Cos(a)*radii[ring]*warp,z=Mathf.Sin(a)*radii[ring]*warp;
+    float y=Ground(p.x+x,p.z+z)-p.y+heights[ring];
+    vertices[ring*n+j]=new Vector3(x,y,z);
+    if(ring==rings-1)continue;
+    int k=ring*n+j,next=ring*n+(j+1)%n;
+    tris[ring].Add(k);tris[ring].Add(k+n);tris[ring].Add(next);
+    tris[ring].Add(next);tris[ring].Add(k+n);tris[ring].Add(next+n);
+   }
+   var mesh=new Mesh{name="Scorched crater bowl and raised rim"};mesh.vertices=vertices;mesh.subMeshCount=4;
+   for(int j=0;j<4;j++)mesh.SetTriangles(tris[j],j);
+   mesh.RecalculateNormals();mesh.RecalculateBounds();owned.Add(mesh);meteorCraterMeshes[i-4]=mesh;
+   root.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+   var renderer=root.gameObject.AddComponent<MeshRenderer>();
+   renderer.sharedMaterials=new[]{AvatarMaterial("251a1b"),AvatarMaterial("3c2924"),AvatarMaterial("71513d"),AvatarMaterial("4b352a")};
+   renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   for(int j=0;j<9;j++){
+    float a=j*2.39996f+i,rad=.90f+.16f*Mathf.Sin(j*7.2f);
+    float x=Mathf.Cos(a)*rad,z=Mathf.Sin(a)*rad,y=Ground(p.x+x,p.z+z)-p.y+.19f;
+    float s=.12f+.09f*(.5f+.5f*Mathf.Sin(j*4.3f));
+    var stone=GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(x,y,z),new Vector3(s*1.7f,s,s*1.3f),Quaternion.Euler(j*19,j*41,j*13),j%2==0?"48342c":"735344");
+    stone.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+   }
+   return root;
+  }
+  void UpdateMeteorCraters(){
+   for(int i=4;i<8;i++){
+    bool visible=MeteorSite(i);
+    if(visible&&meteorCraters[i-4]==null)meteorCraters[i-4]=CreateMeteorCrater(i);
+    if(meteorCraters[i-4]!=null&&meteorCraters[i-4].gameObject.activeSelf!=visible)meteorCraters[i-4].gameObject.SetActive(visible);
+   }
   }
   int NearbyEvent(){
    if(player==null||inventoryOpen||craftOpen||journalOpen||fishingState!=0||buildOpen||npcDialogue!=null||eventShopOpen||fishingShopOpen)return -1;
@@ -320,7 +538,7 @@ namespace Evergrove {
    string model=EventModel(i);
    if(model=="event_merchant"){eventShopOpen=true;eventShopMessage="";CancelFishing();moveFinger=runFinger=-1;stick=Vector2.zero;actionQueued=false;return true;}
    int reward=model=="event_star"?50:model=="event_mushroom"?51:model=="event_wreck"?37:model=="event_treasure"?35:-1;
-   int count=model=="event_wreck"?3:1;
+   int count=model=="event_wreck"?3:model=="event_star"?2:1;
    if(reward>=0&&!AddItem(reward,count)){NotifyGather("Mochila cheia");return true;}
    eventMask|=1<<i;
    if(model=="event_bottle"){
@@ -330,7 +548,7 @@ namespace Evergrove {
    }else{
     int coins=model=="event_wreck"?180:model=="event_treasure"?300:model=="event_star"?60:45;
     leaves=(int)Math.Min(int.MaxValue,(long)leaves+coins);
-    NotifyGather(model=="event_star"?"Fragmento estelar + 60 folhas":model=="event_mushroom"?"Cogumelo luminoso + 45 folhas":model=="event_wreck"?"Destroços: 3 ferros + 180 folhas":"Tesouro: floreira + 300 folhas!");
+    NotifyGather(model=="event_star"?"2 fragmentos estelares + 60 folhas":model=="event_mushroom"?"Cogumelo luminoso + 45 folhas":model=="event_wreck"?"Destroços: 3 ferros + 180 folhas":"Tesouro: floreira + 300 folhas!");
    }
    if(eventObjects[i]!=null)eventObjects[i].gameObject.SetActive(false);
    PlayGather(pickupClip);SaveRoots();return true;
@@ -352,26 +570,26 @@ namespace Evergrove {
    bool fragments=EventForDay(day-1)==IslandEvent.Meteors;
    string message=kind==IslandEvent.None?"":eventLabels[(int)kind];
    string detail="";
-   if(kind==IslandEvent.Meteors)detail=EventNight?"Estrelas no céu • fragmentos amanhã":"Começa às 19h • fragmentos amanhã";
+   if(kind==IslandEvent.Meteors)detail=EventNight?"Meteoros caindo • procure as crateras":"Começa às 19h • impactos reais";
    if(kind==IslandEvent.Glow)detail=EventNight?"Vaga-lumes azuis nas florestas":"Começa às 19h • 45 folhas por cogumelo";
    if(kind==IslandEvent.Merchant&&(EventHour<7||EventHour>=19))detail="Atendimento das 7h às 19h";
    if(kind==IslandEvent.Migration)detail="Mais peixes raros • bônus por captura";
    int nearest=-1,remaining=0,stars=0,glow=0;float distance=float.MaxValue;
    if(eventPoints!=null&&eventPoints.Length==8){
     for(int j=0;j<8;j++){
-     if(EventModel(j)==null||EventClaimed(j)||eventPoints[j]==Vector3.zero)continue;
+     if(EventModel(j)==null||EventClaimed(j)||eventPoints[j]==Vector3.zero||(j>=4&&!MeteorSite(j)))continue;
      remaining++;if(j>=4)stars++;else if(kind==IslandEvent.Glow)glow++;
      if(!EventVisible(j))continue;
      float d=GatherDistance(player.position,eventPoints[j]);
      if(d<distance){nearest=j;distance=d;}
     }
    }
-   if(fragments&&kind==IslandEvent.None)message="Fragmentos estelares";
+   if(fragments&&kind==IslandEvent.None&&stars>0)message="Fragmentos estelares • duram 24h";
    if(nearest>=0){
     string progress=nearest>=4?" ("+stars+" restantes)":kind==IslandEvent.Glow?" ("+glow+" restantes)":"";
     string target=EventTargetName(nearest)+progress+": "+EventDirection(eventPoints[nearest]);
     detail=detail==""?target:detail+" • "+target;
-   }else if((kind==IslandEvent.Wreck||kind==IslandEvent.Bottle||kind==IslandEvent.Glow||fragments)&&remaining==0&&detail=="")detail="Coleta concluída ou sem locais disponíveis";
+   }else if((kind==IslandEvent.Wreck||kind==IslandEvent.Bottle||kind==IslandEvent.Glow)&&remaining==0&&detail=="")detail="Coleta concluída ou sem locais disponíveis";
    if(message!=""||detail!=""){
     var s=Screen.safeArea;float k=UiScale,w=Mathf.Min(450,s.width/k-40);
     var r=new Rect(s.center.x/k-w/2,(Screen.height-s.yMax)/k+136,w,detail==""?30:56);
