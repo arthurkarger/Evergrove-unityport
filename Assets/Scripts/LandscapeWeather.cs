@@ -87,10 +87,15 @@ namespace Evergrove {
    float blend=dt==0?1f:1-Mathf.Exp(-dt*.65f);
    weatherRain=Mathf.Lerp(weatherRain,Rainy?(Stormy?1f:.62f):0f,blend);
    weatherWind=Mathf.Lerp(weatherWind,Stormy?1f:Windy?.85f:Rainy?.32f:.18f,blend);
-   // Day lasts two minutes in this version. Sunrise at the day boundary, evening then night.
+   // 14-minute day, starting at 06:00; dawn and dusk tint the light independently.
    float progress=Mathf.Clamp01(dayClock/DaySeconds);
-   float sunlight=Mathf.Clamp01(Mathf.Sin(progress*Mathf.PI*1.44f+.28f)*1.3f+.10f);
-   weatherDaylight=Mathf.Lerp(weatherDaylight,Mathf.Lerp(.26f,1f,sunlight),dt==0?1:blend);
+   float hour=6+progress*24;
+   float h=hour%24;
+   float sunlight=Smooth(5.5f,8f,h)*(1-Smooth(17f,19.5f,h));
+   float dawn=Mathf.Clamp01(1-Mathf.Abs(h-6.3f)/2.1f);
+   float dusk=Mathf.Clamp01(1-Mathf.Abs(h-18.2f)/2.5f);
+   float twilight=Mathf.Max(dawn,dusk);
+   weatherDaylight=Mathf.Lerp(weatherDaylight,Mathf.Lerp(.10f,1f,sunlight),dt==0?1:blend);
    weatherFlash=Mathf.MoveTowards(weatherFlash,0,dt*3.8f);
    if(Stormy){thunderClock-=dt;if(thunderClock<=0){weatherFlash=.38f;thunderClock=UnityEngine.Random.Range(12f,27f);thunderDelay=UnityEngine.Random.Range(.45f,1.15f);}}
    if(thunderDelay>=0){thunderDelay-=dt;if(thunderDelay<0&&!soundMuted&&thunderAudio!=null)thunderAudio.PlayOneShot(thunderClip);}
@@ -98,15 +103,19 @@ namespace Evergrove {
    float light=weatherDaylight*(1-weatherRain*.38f);
    var sun=RenderSettings.sun;
    if(sun!=null){
-    sun.intensity=.32f+.88f*light+weatherFlash*.7f;
-    Color warm=Color.Lerp(C("9ab1de"),C("fff2de"),weatherDaylight);sun.color=Color.Lerp(warm,C("b5c6da"),weatherRain*.65f);
+    sun.intensity=.09f+1.10f*light+weatherFlash*.7f;
+    Color warm=Color.Lerp(C("8299cc"),C("fff2de"),weatherDaylight);
+    warm=Color.Lerp(warm,Color.Lerp(C("ffb6b1"),C("ff945c"),dusk),twilight*.88f);
+    sun.color=Color.Lerp(warm,C("a7b8d4"),weatherRain*.65f);
     sun.shadowStrength=Mathf.Lerp(.35f,.78f,light);
     sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(20,63,Mathf.Sin(progress*Mathf.PI)),-64+progress*115,0);
    }
-   RenderSettings.ambientSkyColor=Color.Lerp(C("546b99"),C("c7dff3"),light);
-   RenderSettings.ambientEquatorColor=Color.Lerp(C("505c79"),C("b2c09b"),light);
-   RenderSettings.ambientGroundColor=Color.Lerp(C("454962"),C("7a795d"),light);
-   cam.backgroundColor=Color.Lerp(Color.Lerp(C("32486b"),C("b0d3dc"),weatherDaylight),C("8396aa"),weatherRain*.8f);
+   RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(C("1c2845"),C("c7dff3"),light),C("d99099"),twilight*.55f*(1-weatherRain));
+   RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(C("202943"),C("b2c09b"),light),C("b77870"),twilight*.4f*(1-weatherRain));
+   RenderSettings.ambientGroundColor=Color.Lerp(C("171f33"),C("7a795d"),light);
+   Color clearSky=Color.Lerp(C("14213b"),C("b0d3dc"),weatherDaylight);
+   clearSky=Color.Lerp(clearSky,Color.Lerp(C("f2a8b6"),C("ee9a69"),dusk),twilight*.9f);
+   cam.backgroundColor=Color.Lerp(clearSky,Color.Lerp(C("253249"),C("8396aa"),weatherDaylight),weatherRain*.8f);
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(weatherRain,weatherWind,weatherDaylight,weatherFlash));
    if(rainParticles!=null){
     Vector3 rainFocus=buildOpen?buildFocus:player.position;

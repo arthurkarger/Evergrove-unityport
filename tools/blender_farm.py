@@ -102,3 +102,68 @@ for name in ("hoe","shovel","water"):
         if name=="hoe":box((0,-.44,-.05),(.27,.11,.08),"afc0b9")
         else:ell((0,-.49,0),(.115,.14,.034),"afc0b9")
     export(name)
+
+# Event assets, authored in Blender; share the existing FarmArt resource pipeline.
+# All exported models are triangulation-budget validated by export().
+clear()
+# faceted star: alternating points with a solid thickness
+verts=[]
+for z in (.04,.20):
+    for i in range(10):
+        a=math.pi/2+i*math.pi/5
+        r=.19 if i%2==0 else .085
+        verts.append((math.cos(a)*r,math.sin(a)*r,z))
+faces=[tuple(reversed(range(10))),tuple(range(10,20))]+[(i,(i+1)%10,(i+1)%10+10,i+10) for i in range(10)]
+mesh=bpy.data.meshes.new("Star fragment");mesh.from_pydata(verts,[],faces);mesh.update()
+o=bpy.data.objects.new("Star fragment",mesh);bpy.context.collection.objects.link(o);o.data.materials.append(material("f6c86b"))
+export("event_star")
+# mushroom cluster
+for x,y,s in ((0,0,1),(.19,.06,.65),(-.15,.09,.55)):
+    stem((x,y,.02),(x,y,.25*s),.047*s,.028*s,"b8dfca")
+    ell((x,y,.27*s),(.18*s,.18*s,.085*s),"65c6bf")
+    for a in range(4):
+        ang=a*math.tau/4
+        ell((x+.09*s*math.cos(ang),y+.09*s*math.sin(ang),.33*s),(.022*s,.022*s,.008*s),"ddf6d9")
+export("event_mushroom")
+# bottle with parchment and cork
+ell((0,0,.15),(.09,.09,.16),"75b2a5")
+stem((0,0,.23),(0,0,.37),.046,.035,"6aa495")
+stem((0,0,.37),(0,0,.405),.034,.038,"c19564")
+box((0,-.081,.16),(.11,.018,.11),"e9d9ac",.005)
+export("event_bottle")
+# chest with banded lid and latch
+box((0,0,.16),(.58,.39,.32),"936039",.035)
+box((0,0,.35),(.61,.41,.15),"bc8752",.045)
+for x in (-.21,.21):
+    box((x,-.20,.24),(.048,.025,.37),"b6a074",.006)
+    box((x,0,.43),(.048,.40,.022),"b6a074",.006)
+box((0,-.22,.28),(.095,.035,.09),"e2bd72",.009)
+export("event_treasure")
+# wreck: ribbed hull, broken planks and cargo
+for i in range(9):
+    y=(i-4)*.18;w=.46*(1-.075*abs(i-4))
+    box((0,y,.12),(.75*w/.46,.17,.16),"976341",.025)
+    for side in (-1,1):
+        stem((side*w*.68,y,.10),(side*w,y,.46),.045,.036,"b27f53")
+for side in (-1,1):
+    for k in range(3):
+        for j in range(2):
+            box((side*(.28+.06*k),-.40+j*.72,.20+k*.105),(.105,.68,.12),"a16c43",.02)
+stem((.06,.15,.16),(.21,.28,.87),.062,.036,"805033")
+box((-.05,-.25,.34),(.31,.29,.29),"bc8d56",.02)
+export("event_wreck")
+# market: wheeled cart with canopy, goods and a handcrafted merchant
+box((0,0,.64),(1.27,.65,.13),"a77547",.035)
+for x in (-.5,.5):
+    for y in (-.25,.25):
+        stem((x,y,.1),(x,y,1.51),.035,.035,"86603d")
+    ell((x,0,.24),(.085,.23,.23),"705239")
+for j in range(7):
+    box((-.54+j*.18,0,1.53),(.18,.89,.07),"e2b769" if j%2==0 else "a95e54",.02)
+for j in range(5):
+    ell((-.48+j*.22,-.19,.76),(.075,.075,.075),"d48c50" if j%2==0 else "769f5f")
+ell((0,.17,1.12),(.19,.15,.23),"5e8d83")
+ell((0,.15,1.39),(.19,.17,.18),"d7aa83")
+ell((0,.15,1.51),(.23,.20,.055),"a88049")
+for x in (-.067,.067):ell((x,-.009,1.40),(.015,.012,.018),"473a31")
+export("event_merchant")

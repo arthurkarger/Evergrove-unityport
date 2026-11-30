@@ -249,10 +249,12 @@ namespace Evergrove {
    bool sea=Coast(p.x,p.z)<Inland(p.x,p.z);
    if(sea){
     float tuna=Mathf.Lerp(Stormy?.075f:Rainy?.05f:.035f,Stormy?.65f:Rainy?.55f:.45f,remote);
+    if(MigrationActive)tuna=Mathf.Min(.82f,tuna*1.55f+.035f);
     return u<tuna?5:4;
    }
    float trout=Mathf.Lerp(Stormy?.045f:Rainy?.025f:.015f,Stormy?.45f:Rainy?.35f:.28f,remote);
    float perch=(Stormy?.23f:Rainy?.14f:.18f)*uncommonFactor;
+   if(MigrationActive){trout=Mathf.Min(.65f,trout*1.55f+.025f);perch=Mathf.Min(.28f,perch*1.15f);}
    if(u<trout)return 3;
    if(u<trout+perch)return 2;
    // Preserve the balance of common river fish after removing rare weight.

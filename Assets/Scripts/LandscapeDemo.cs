@@ -356,13 +356,14 @@ namespace Evergrove {
    if(player==null||cam==null)return;
    UpdateAlphaMetrics();
    if(titleOpen){UpdateTitle();return;}
+   if(eventShopOpen){UpdateEventShop();return;}
     if(UpdateSleepInput())return;
     if(UpdatePauseInput())return;
    if(fishingShopOpen){UpdateFishingShop();return;}
    if(npcDialogue!=null){UpdateNpcDialogue();return;}
    TickVillageProgress();
    UpdateAlphaGuide();
-   if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);UpdateLivingWorld(step);UpdateNpcs(step);return;}
+   if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);UpdateEvents(step);UpdateLivingWorld(step);UpdateNpcs(step);return;}
    ReadTouch();
     if(sleepStage!=0)return;
    if(npcDialogue!=null||fishingShopOpen)return;
@@ -381,7 +382,7 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M)||(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&Vector2.Distance((Vector2)Input.mousePosition,SoundCenter())<38*UiScale))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);if(sleepStage!=0)return;UpdateWeather(dt);UpdateRoots(dt);UpdateWildlife(dt);UpdateNpcs(dt);
+   UpdateGathering(dt);if(sleepStage!=0)return;UpdateWeather(dt);UpdateRoots(dt);UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
    UpdateLivingWorld(dt);
 
   }
@@ -394,6 +395,7 @@ namespace Evergrove {
     if(sleepStage!=0){DrawSleepUI();return;}
    if(buildOpen){DrawBuildHUD();return;}
    if(fishingShopOpen){DrawFishingShop();return;}
+    if(eventShopOpen){DrawEventShop();return;}
    if(npcDialogue!=null){DrawNpcDialogue();return;}
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
    var status=new Rect(x,y,204,76);
@@ -411,7 +413,7 @@ namespace Evergrove {
     Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));
     }UiControl(b,52,"run",46,running);
    }else UiLabel(new Rect(x,y+83,600,25),"WASD • Shift • E: usar • I: mochila • C: criar • J: diário",uiSecondary);
-   WeatherHUD();GatherHUD();DrawPauseEntry();
+   WeatherHUD();GatherHUD();DrawPauseEntry();DrawEventHUD();
    if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawNpcPrompt();DrawSleepPrompt();}
   }
 

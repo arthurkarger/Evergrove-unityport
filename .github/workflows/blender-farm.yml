@@ -21,10 +21,10 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y blender python3-numpy
-      - name: Generate and validate 33 farm models
+      - name: Generate and validate 39 farm and event models
         run: |
           blender -b -t 2 --python-exit-code 1 --python tools/blender_farm.py
-          test "$(find Assets/Resources/FarmArt -name '*.fbx' | wc -l)" -eq 33
+          test "$(find Assets/Resources/FarmArt -name '*.fbx' | wc -l)" -eq 39
       - name: Publish farm assets
         if: github.ref == 'refs/heads/main'
         run: |

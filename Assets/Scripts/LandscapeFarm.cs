@@ -14,12 +14,13 @@ namespace Evergrove {
    if(carrotBuff>0){carrotBuff=Mathf.Max(0,carrotBuff-dt);if(carrotBuff==0)NotifyGather("O efeito da cenoura acabou.");}
    if(potatoBuff>0){potatoBuff=Mathf.Max(0,potatoBuff-dt);if(potatoBuff==0)NotifyGather("O efeito da batata acabou.");}
   }
-  bool FarmItemUsable(int id)=>id==7||id==8||id==9||id==10||id==43||id==44||id==46||id==47||id==48||id==49;
-  string FarmUseLabel(int id)=>id==10?"Preparar lanche":id==8?"Moer trigo":id==43?"Fazer isca":id==44?"Presentear":id==46?"Fertilizar":id==47?"Fazer pão":id==49?"Usar isca":id==48?"Comer pão":"Comer";
+  bool FarmItemUsable(int id)=>id==51||id==7||id==8||id==9||id==10||id==43||id==44||id==46||id==47||id==48||id==49;
+  string FarmUseLabel(int id)=>id==51?"Comer cogumelo":id==10?"Preparar lanche":id==8?"Moer trigo":id==43?"Fazer isca":id==44?"Presentear":id==46?"Fertilizar":id==47?"Fazer pão":id==49?"Usar isca":id==48?"Comer pão":"Comer";
   Rect FarmUseRect(Rect p)=>new Rect(p.x+10,p.yMax-28,p.width-20,26);
   void UseFarmItem(int id){
    if(!FarmItemUsable(id)||ItemCount(id)<=0)return;
-   if(id==7||id==9){SetCount(id,ItemCount(id)-1);if(id==7)carrotBuff=180;else potatoBuff=180;NotifyGather(id==7?"Corrida +25% por 3 minutos!":"Força aumentada por 3 minutos!");}
+   if(id==51){SetCount(id,ItemCount(id)-1);carrotBuff=Mathf.Max(carrotBuff,240);NotifyGather("Cogumelo luminoso: corrida +25% por 4 minutos!");}
+   else if(id==7||id==9){SetCount(id,ItemCount(id)-1);if(id==7)carrotBuff=180;else potatoBuff=180;NotifyGather(id==7?"Corrida +25% por 3 minutos!":"Força aumentada por 3 minutos!");}
    else if(id==10){
     if(!BenchNearby()||ItemCount(48)<1){NotifyGather("Prepare um pão e aproxime-se da bancada");return;}
     SetCount(10,ItemCount(10)-1);SetCount(48,ItemCount(48)-1);carrotBuff=Mathf.Max(carrotBuff,120);NotifyGather("Lanche de tomate: corrida +25% por 2 minutos!");
@@ -101,6 +102,8 @@ namespace Evergrove {
    }return true;
   }
   void InitFarmIcons(){
+   ItemArt("event_star",p=>{p.Poly("f6c86b",50,8,62,37,92,40,69,59,75,90,50,72,25,90,31,59,8,40,38,37);p.Poly("fff3bb",50,18,59,42,50,64,41,42);});
+   ItemArt("event_mushroom",p=>{p.Box(43,48,14,37,"b3d7c7");p.Ell(50,42,36,25,"61bfbf");p.Ell(50,31,18,9,"b5f2e2");p.Ell(29,43,5,5,"e4f9d2");p.Ell(67,39,6,5,"e4f9d2");});
    SeedArt("seed_corn","e2bc53",1);SeedArt("seed_berry","d16e65",3);SeedArt("seed_flower","e1ac74",0);
    ItemArt("corn",p=>{p.Ell(50,47,19,34,"e5bf56",-18);for(int j=0;j<5;j++)for(int i=0;i<3;i++)p.Ell(39+i*9,26+j*10,4,5,"f6d779");p.Poly("6e9950",25,44,44,67,59,86,35,77);});
    ItemArt("berry",p=>{p.Poly("d95c57",20,35,36,24,62,24,81,36,71,62,50,88,29,63);p.Poly("649848",28,24,43,31,51,13,59,30,76,24,63,40,43,38);for(int j=0;j<3;j++)for(int i=0;i<3;i++)p.Ell(35+i*13,44+j*10,2,3,"f5d0a2");});
