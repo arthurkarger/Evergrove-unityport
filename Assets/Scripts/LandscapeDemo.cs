@@ -401,9 +401,9 @@ namespace Evergrove {
   void DrawGameUI(){
    float k=UiScale;
    if(titleOpen){DrawTitle();return;}
-   if(HomeInside){HomeDraw();return;}
     if(pausePage!=0){DrawPauseUI();return;}
     if(sleepStage!=0){DrawSleepUI();return;}
+   if(HomeInside){HomeDraw();return;}
    if(buildOpen){DrawBuildHUD();return;}
    if(fishingShopOpen){DrawFishingShop();return;}
     if(eventShopOpen){DrawEventShop();return;}
