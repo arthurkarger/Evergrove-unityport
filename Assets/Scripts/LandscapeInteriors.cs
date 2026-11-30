@@ -12,6 +12,9 @@ namespace Evergrove {
   [Serializable] sealed class HomeFurnitureSave {public int id,rotation;public float x,z;public bool lampOff;}
   HouseLotSave insideHouse;
   Transform homeRoom;
+  bool ExpandedHome=>OwnHome&&insideHouse.homeExpanded;
+  float HomeWidthScale=>ExpandedHome?1.5f:1f;
+  int homeGridColumns;
   Vector3 homeReturn;
   Quaternion homeReturnRotation;
   const float HomeY=300;
@@ -78,7 +81,7 @@ namespace Evergrove {
   void HomeCamera(bool instant){
    Vector3 target=HomePosition(0,1);
    float k=instant?1:1-Mathf.Exp(-Time.unscaledDeltaTime*10);
-   cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,homeEdit?5.7f:5.3f,k);
+   cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,Mathf.Max(homeEdit?5.7f:5.3f,ExpandedHome?6.8f/Mathf.Max(.75f,cam.aspect):0),k);
    Vector3 offset=homeEdit?new Vector3(0,14,-9):new Vector3(0,8,-13);
    cam.transform.position=Vector3.Lerp(cam.transform.position,target+offset,k);
    cam.transform.rotation=Quaternion.Slerp(cam.transform.rotation,Quaternion.LookRotation(-offset,Vector3.up),k);
@@ -87,10 +90,11 @@ namespace Evergrove {
   void HomeRenderRoom(){
    for(int i=homeRoom.childCount-1;i>=0;i--){var o=homeRoom.GetChild(i).gameObject;o.SetActive(false);Destroy(o);}
    homeGhost=null;homeGhostId=-1;homeGhostRenderers=null;homeGrid=null;homeLights.Clear();homeVisuals.Clear();
-   if(!LoadHouseMesh(homeRoom,"interior_"+insideHouse.interiorStyle)){
-    GatherPrimitive(PrimitiveType.Cube,homeRoom,new Vector3(0,-.12f,0),new Vector3(8,.24f,6.5f),Quaternion.identity,"c69b6c");
-    GatherPrimitive(PrimitiveType.Cube,homeRoom,new Vector3(0,1.45f,3.2f),new Vector3(8,2.9f,.2f),Quaternion.identity,"e9d8af");
-    foreach(int sign in new[]{-1,1})GatherPrimitive(PrimitiveType.Cube,homeRoom,new Vector3(sign*3.95f,1.45f,0),new Vector3(.18f,2.9f,6.5f),Quaternion.identity,"d5c398");
+   var shell=Pivot("Room architecture",homeRoom,Vector3.zero);shell.localScale=new Vector3(HomeWidthScale,1,1);
+   if(!LoadHouseMesh(shell,"interior_"+insideHouse.interiorStyle)){
+    GatherPrimitive(PrimitiveType.Cube,shell,new Vector3(0,-.12f,0),new Vector3(8,.24f,6.5f),Quaternion.identity,"c69b6c");
+    GatherPrimitive(PrimitiveType.Cube,shell,new Vector3(0,1.45f,3.2f),new Vector3(8,2.9f,.2f),Quaternion.identity,"e9d8af");
+    foreach(int sign in new[]{-1,1})GatherPrimitive(PrimitiveType.Cube,shell,new Vector3(sign*3.95f,1.45f,0),new Vector3(.18f,2.9f,6.5f),Quaternion.identity,"d5c398");
    }
    foreach(var item in insideHouse.furniture){if(!HomeFurniture(item.id)){homeVisuals.Add(null);continue;}homeVisuals.Add(HomeRenderItem(item,homeRoom));}
    HomeRefreshLights();HomeShowGrid();if(homeEdit&&homeTargetSet)HomeRefreshGhost();
@@ -106,7 +110,7 @@ namespace Evergrove {
   bool HomeValid(int id,Vector2 p,int rotation,int ignore=-1){
    if(!HomeFurniture(id))return false;
    var h=HomeHalf(id,rotation);
-   if(Mathf.Abs(p.x)+h.x>3.7f||Mathf.Abs(p.y)+h.y>3f)return false;
+   if(Mathf.Abs(p.x)+h.x>3.7f*HomeWidthScale||Mathf.Abs(p.y)+h.y>3f)return false;
    if(Mathf.Abs(p.x)<h.x+.82f&&p.y-h.y< -1.95f)return false;
    if(Mathf.Abs(player.position.x-p.x)<h.x+.3f&&Mathf.Abs(player.position.z-p.y)<h.y+.3f)return false;
    for(int i=0;i<insideHouse.furniture.Count;i++){
@@ -117,7 +121,7 @@ namespace Evergrove {
    return true;
   }
   bool HomeWalkable(Vector3 p){
-   if(Mathf.Abs(p.x)>3.55f||Mathf.Abs(p.z)>2.85f)return false;
+   if(Mathf.Abs(p.x)>3.55f*HomeWidthScale||Mathf.Abs(p.z)>2.85f)return false;
    foreach(var o in insideHouse.furniture){if(!HomeFurniture(o.id))continue;var h=HomeHalf(o.id,o.rotation);if(Mathf.Abs(p.x-o.x)<h.x+.26f&&Mathf.Abs(p.z-o.z)<h.y+.26f)return false;}
    return true;
   }
@@ -144,7 +148,7 @@ namespace Evergrove {
     }
     if(best>=0){var item=insideHouse.furniture[best];homeMove=best;homeSelected=item.id;homeRotation=item.rotation;homeCell=new Vector2(item.x,item.z);homeTargetSet=true;HomeRefreshGhost();return;}
    }
-   if(Mathf.Abs(at.x)>4.3f||Mathf.Abs(at.y)>3.5f)return;
+   if(Mathf.Abs(at.x)>4.3f*HomeWidthScale||Mathf.Abs(at.y)>3.5f)return;
    var snapped=new Vector2(Mathf.Round(at.x*2)*.5f,Mathf.Round(at.y*2)*.5f);if(homeTargetSet&&snapped==homeCell)return;homeCell=snapped;homeTargetSet=true;HomeRefreshGhost();
   }
   void HomeCommit(){
@@ -265,10 +269,12 @@ namespace Evergrove {
   }
   void HomeShowGrid(){
    if(homeGrid==null&&homeEdit){
-    if(homeGridMesh==null){
+    int columns=ExpandedHome?11:7;
+    if(homeGridMesh==null||homeGridColumns!=columns){
+     if(homeGridMesh!=null){owned.Remove(homeGridMesh);Destroy(homeGridMesh);}homeGridColumns=columns;
      var vertices=new List<Vector3>();var indices=new List<int>();
-     for(int x=-7;x<=7;x++){indices.Add(vertices.Count);vertices.Add(new Vector3(x*.5f,.012f,-3));indices.Add(vertices.Count);vertices.Add(new Vector3(x*.5f,.012f,3));}
-     for(int z=-6;z<=6;z++){indices.Add(vertices.Count);vertices.Add(new Vector3(-3.5f,.012f,z*.5f));indices.Add(vertices.Count);vertices.Add(new Vector3(3.5f,.012f,z*.5f));}
+     for(int x=-columns;x<=columns;x++){indices.Add(vertices.Count);vertices.Add(new Vector3(x*.5f,.012f,-3));indices.Add(vertices.Count);vertices.Add(new Vector3(x*.5f,.012f,3));}
+     for(int z=-6;z<=6;z++){indices.Add(vertices.Count);vertices.Add(new Vector3(-columns*.5f,.012f,z*.5f));indices.Add(vertices.Count);vertices.Add(new Vector3(columns*.5f,.012f,z*.5f));}
      homeGridMesh=new Mesh{name="Interior decoration grid"};homeGridMesh.SetVertices(vertices);var normals=new Vector3[vertices.Count];for(int i=0;i<normals.Length;i++)normals[i]=Vector3.up;homeGridMesh.normals=normals;homeGridMesh.SetIndices(indices,MeshTopology.Lines,0);homeGridMesh.RecalculateBounds();owned.Add(homeGridMesh);
     }
     homeGrid=Pivot("Interior snap grid",homeRoom,Vector3.zero);homeGrid.gameObject.AddComponent<MeshFilter>().sharedMesh=homeGridMesh;
