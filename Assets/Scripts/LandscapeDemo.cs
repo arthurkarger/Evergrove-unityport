@@ -14,7 +14,8 @@ namespace Evergrove {
   Vector3 focus;float gait, fps;int moveFinger=-1,runFinger=-1;Vector2 stick;bool running;
   UiTextStyle uiLabel,uiRun;
   const float PlayerRadius=.32f, WalkSpeed=3.2f, RunSpeed=5.3f;
-  static Color C(string s){ColorUtility.TryParseHtmlString("#"+s,out var c);return c;}
+  static readonly Dictionary<string,Color> paletteCache=new Dictionary<string,Color>(StringComparer.Ordinal);
+  static Color C(string s){if(paletteCache.TryGetValue(s,out var c))return c;ColorUtility.TryParseHtmlString("#"+s,out c);if(paletteCache.Count<2048)paletteCache[s]=c;return c;}
   Material Copy(string asset){var original=Resources.Load<Material>(asset);if(original==null)throw new InvalidOperationException("Missing "+asset);var m=new Material(original);owned.Add(m);return m;}
   static float Smooth(float a,float b,float x){return Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));}
   static int worldMap; // 0: legacy, 1–4: uninhabited island templates.
