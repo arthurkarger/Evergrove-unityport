@@ -118,7 +118,7 @@ namespace Evergrove {
   }
   void UpdateSpecialist(){
    if(Input.GetKeyDown(KeyCode.Escape)){CloseSpecialist();return;}
-   if(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0))SpecialistPointer(GatherGuiPoint(Input.mousePosition));
+   if(!TouchControls&&Input.GetMouseButtonDown(0))SpecialistPointer(GatherGuiPoint(Input.mousePosition));
    for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){SpecialistPointer(GatherGuiPoint(t.position));break;}}
   }
   void DrawSpecialist(){
