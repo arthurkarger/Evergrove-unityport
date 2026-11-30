@@ -365,6 +365,7 @@ namespace Evergrove {
    UpdateAlphaMetrics();UpdateDevPerformance();
    if(titleOpen){UpdateTitle();return;}
    if(HomeInside||homeTransition!=0){HomeTick();return;}
+   if(SpecialistOpen){UpdateSpecialist();return;}
    if(eventShopOpen){UpdateEventShop();return;}
     if(UpdateSleepInput())return;
     if(UpdatePauseInput())return;
@@ -403,6 +404,7 @@ namespace Evergrove {
    if(titleOpen){DrawTitle();return;}
     if(pausePage!=0){DrawPauseUI();return;}
     if(sleepStage!=0){DrawSleepUI();return;}
+   if(SpecialistOpen){DrawSpecialist();return;}
    if(HomeInside){if(npcDialogue!=null)DrawNpcDialogue();else if(fishingShopOpen)DrawFishingShop();else HomeDraw();return;}
    if(buildOpen){DrawBuildHUD();return;}
    if(fishingShopOpen){DrawFishingShop();return;}
@@ -446,9 +448,9 @@ namespace Evergrove {
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
   readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench"};
-  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId};
-  bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==HomeLotId||id==SleepingBagId||id==BridgeId||VillageDecor(id);
-  int BuildItemCategory(int id)=>id==34||id==SleepingBagId||id==60?1:id==35||VillageDecor(id)?2:id==36||id==HouseLotId||id==HomeLotId||id==BridgeId?3:4;
+  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId};
+  bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==HomeLotId||id==SleepingBagId||id==BridgeId||id==ApiaryId||VillageDecor(id);
+  int BuildItemCategory(int id)=>id==34||id==SleepingBagId||id==60?1:id==35||id==ApiaryId||VillageDecor(id)?2:id==36||id==HouseLotId||id==HomeLotId||id==BridgeId?3:4;
   Vector2 BuildEntryCenter()=>TouchCenter(6);
   bool BuildEntryPointer(Vector2 p){
    if(!Application.isMobilePlatform)return false;
@@ -521,7 +523,8 @@ namespace Evergrove {
      var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.transform.SetParent(buildGhost.transform,false);o.transform.localPosition=pos;o.transform.localScale=size;
      var col=o.GetComponent<Collider>();if(col!=null)col.enabled=false;var r=o.GetComponent<MeshRenderer>();r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
     };
-    if(VillageDecor(buildSelected)){RenderVillageDecor(buildSelected,buildGhost.transform);}
+    if(buildSelected==ApiaryId){if(!LoadHouseMesh(buildGhost.transform,"apiary"))piece(new Vector3(0,.55f,0),new Vector3(1,1.1f,.8f));}
+    else if(VillageDecor(buildSelected)){RenderVillageDecor(buildSelected,buildGhost.transform);}
     else if(buildSelected==HouseLotId||buildSelected==HomeLotId){piece(new Vector3(0,.12f,0),new Vector3(3.9f,.24f,3.9f));piece(new Vector3(0,1.25f,0),new Vector3(2.9f,2.1f,2.7f));}
     else if(buildSelected==SleepingBagId){piece(new Vector3(0,.10f,0),new Vector3(.75f,.20f,1.55f));piece(new Vector3(0,.22f,.52f),new Vector3(.60f,.16f,.40f));}
      else if(buildSelected==11||buildSelected==34){
@@ -547,6 +550,7 @@ namespace Evergrove {
    Vector3 p=CellPoint(buildCell);
    if(buildSelected==HomeLotId)return !houseLots.Exists(lot=>lot.resident==HomeOwner)&&HouseLotValid(p,buildRotation);
    if(buildSelected==HouseLotId)return HouseLotValid(p,buildRotation);
+   if(buildSelected==ApiaryId){for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){var q=p+new Vector3(x*.55f,0,z*.55f);if(!Walkable(q)||Bank(q.x,q.z)<1.5f||Mathf.Abs(Ground(q.x,q.z)-p.y)>.3f)return false;} }
     if(buildSelected==SleepingBagId)return SleepingBagValid(p,buildRotation);
    if(VillageDecor(buildSelected))return VillageDecorValid(buildSelected,p,buildRotation);
    if(GatherDistance(p,player.position)<1.05f||NpcNearPoint(p,1.05f))return false;
