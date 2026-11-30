@@ -1,0 +1,35 @@
+name: Generate Blender village decorations
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_village_decor.py
+      - .github/workflows/blender-village-decor.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-village-decor
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender
+      - run: |
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_village_decor.py
+          for item in bench lamp fountain sign pot; do test -s "Assets/Resources/VillageArt/decor_$item.fbx"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: village-decor-fbx
+          path: Assets/Resources/VillageArt/*.fbx
+      - run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/VillageArt
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender village decorations"
+          git pull --rebase origin main
+          git push origin HEAD:main

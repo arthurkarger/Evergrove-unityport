@@ -7,14 +7,14 @@ namespace Evergrove {
   // Stack ids: existing resources 0-2, seeds 3-6, harvested produce 7-10, bench 11.
   readonly string[] itemNames={"Troncos","Gravetos","Pedras","Semente de cenoura","Semente de trigo","Semente de batata","Semente de tomate","Cenoura","Trigo","Batata","Tomate","Bancada","Lambari","Carpa","Perca","Truta","Sardinha","Atum","Borboleta amarela","Borboleta azul","Libélula","Besouro","Joaninha","Libélula dourada"};
   readonly string[] itemIcons={"log","branch","stone","seed_carrot","seed_wheat","seed_potato","seed_tomato","carrot","wheat","potato","tomato","bench","fish_lambari","fish_carp","fish_perch","fish_trout","fish_sardine","fish_tuna","bug_yellow","bug_blue","bug_dragon","bug_beetle","bug_lady","bug_gold"};
-  const int IronId=37,HouseLotId=38,SleepingBagId=39,MaxStackId=56;
-  readonly string[] recipes={"Enxada","Regador","Pá","Bancada","Semente de cenoura","Semente de trigo","Semente de batata","Semente de tomate","Vara de pesca","Rede de insetos","Tábuas","Corda","Banquinho","Floreira","Cerca","Lote de casa","Saco de dormir","Machado inicial","Picareta inicial","Machado de ferro","Picareta de ferro","Enxada de ferro"};
-  readonly string[] recipeIcons={"hoe","water","shovel","bench","seed_carrot","seed_wheat","seed_potato","seed_tomato","rod","net","plank","rope","stool","planter","fence","house_lot","sleeping_bag","axe","pick","iron_axe","iron_pick","iron_hoe"};
-  readonly int[,] costs={{1,2,1,0,0,0},{1,1,2,0,0,0},{1,2,2,0,0,0},{4,2,2,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{1,3,0,0,1,0},{1,2,1,0,1,0},{1,0,0,0,0,0},{0,3,0,0,0,0},{0,0,0,3,0,0},{0,0,1,2,0,0},{0,1,0,2,0,0},{15,15,10,0,0,5},{0,3,0,2,2,0},{0,3,0,0,0,0},{0,4,0,0,0,0},{0,2,0,0,0,3},{0,2,0,0,0,3},{0,2,0,0,0,2}};
+  const int IronId=37,HouseLotId=38,SleepingBagId=39,MaxStackId=64;
+  readonly string[] recipes={"Enxada","Regador","Pá","Bancada","Semente de cenoura","Semente de trigo","Semente de batata","Semente de tomate","Vara de pesca","Rede de insetos","Tábuas","Corda","Banquinho","Floreira","Cerca","Lote de casa","Saco de dormir","Machado inicial","Picareta inicial","Machado de ferro","Picareta de ferro","Enxada de ferro","Banco de praça","Poste de luz","Fonte de pedra","Placa de madeira","Vaso de flores"};
+  readonly string[] recipeIcons={"hoe","water","shovel","bench","seed_carrot","seed_wheat","seed_potato","seed_tomato","rod","net","plank","rope","stool","planter","fence","house_lot","sleeping_bag","axe","pick","iron_axe","iron_pick","iron_hoe","decor_bench","decor_lamp","decor_fountain","decor_sign","decor_pot"};
+  readonly int[,] costs={{1,2,1,0,0,0},{1,1,2,0,0,0},{1,2,2,0,0,0},{4,2,2,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{1,3,0,0,1,0},{1,2,1,0,1,0},{1,0,0,0,0,0},{0,3,0,0,0,0},{0,0,0,3,0,0},{0,0,1,2,0,0},{0,1,0,2,0,0},{15,15,10,0,0,5},{0,3,0,2,2,0},{0,3,0,0,0,0},{0,4,0,0,0,0},{0,2,0,0,0,3},{0,2,0,0,0,3},{0,2,0,0,0,2},{0,0,2,5,0,0},{0,0,2,2,0,2},{0,0,12,0,0,2},{0,1,0,3,0,0},{0,0,3,0,0,0}};
   readonly int[] ingredientIds={0,1,2,32,33,IronId};
-  readonly int[] recipeCategory={1,1,1,2,0,0,0,0,1,1,0,0,3,4,5,5,3,1,1,6,6,6};
-  readonly int[] recipeOutput={27,28,29,11,3,4,5,6,30,31,32,33,34,35,36,HouseLotId,SleepingBagId,25,26,57,58,59};
-  readonly int[] recipeAmount={1,1,1,1,3,3,3,3,1,1,2,1,1,1,1,1,1,1,1,1,1,1};
+  readonly int[] recipeCategory={1,1,1,2,0,0,0,0,1,1,0,0,3,4,5,5,3,1,1,6,6,6,3,4,4,4,4};
+  readonly int[] recipeOutput={27,28,29,11,3,4,5,6,30,31,32,33,34,35,36,HouseLotId,SleepingBagId,25,26,57,58,59,60,61,62,63,64};
+  readonly int[] recipeAmount={1,1,1,1,3,3,3,3,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1};
   readonly string[] craftCategories={"Materiais","Ferramentas","Utilidades","Móveis","Decoração","Construção","Ferro"};
   readonly string[] craftCategoryIcons={"log","axe","bench","stool","planter","fence","iron"};
   readonly string[] addedNames={"Tábuas","Corda","Banquinho","Floreira","Cerca","Minério de ferro","Lote de casa","Saco de dormir","Semente de milho","Semente de morango","Semente de flores","Milho","Morango","Flores","Fertilizante","Farinha","Pão","Isca artesanal","Fragmento estelar","Cogumelo luminoso","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre"};
@@ -24,9 +24,9 @@ namespace Evergrove {
   bool craftAtBench;
   int craftCategory,craftSelected=-1,pendingCraft=-1;
   string craftFeedback="";
-  bool IsStackItem(int id)=>id>=0&&(id<ToolBase||id>=32&&id<=MaxStackId);
-  string StackName(int id)=>id>=32?addedNames[id-32]:itemNames[id];
-  string StackIcon(int id)=>id>=32?addedIcons[id-32]:itemIcons[id];
+  bool IsStackItem(int id)=>id>=0&&(id<ToolBase||id>=32&&id<=56||id>=60&&id<=MaxStackId);
+  string StackName(int id)=>VillageDecor(id)?decorNames[id-60]:id>=32?addedNames[id-32]:itemNames[id];
+  string StackIcon(int id)=>VillageDecor(id)?decorIcons[id-60]:id>=32?addedIcons[id-32]:itemIcons[id];
   bool AdvancedRecipe(int r)=>r<3||r==8||r==9||r>=12&&r<=16||r>=19;
   bool BenchNearby(){if(player==null)return false;foreach(var p in benchPoints)if(GatherDistance(p,player.position)<=2.3f)return true;return false;}
   Vector2 BenchInteractCenter()=>TouchCenter(8);
@@ -37,7 +37,7 @@ namespace Evergrove {
   bool RecipeAffordable(int r){for(int i=0;i<ingredientIds.Length;i++)if(ItemCount(ingredientIds[i])<costs[r,i])return false;return true;}
   List<int> CategoryRecipes(){var list=new List<int>();for(int i=0;i<recipes.Length;i++)if(recipeCategory[i]==craftCategory)list.Add(i);return list;}
 
-  readonly int[] extraItems=new int[46];
+  readonly int[] extraItems=new int[54];
   readonly bool[] rootTools=new bool[3];
   readonly Transform[] rootToolModels=new Transform[3];
   readonly Dictionary<string,Rect> iconUV=new Dictionary<string,Rect>();
@@ -75,7 +75,7 @@ namespace Evergrove {
     var t=new Texture2D(2,2,TextureFormat.RGBA32,false);
     if(t.LoadImage(Convert.FromBase64String(entry.Value),false)){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;gatherIcons[entry.Key]=t;owned.Add(t);}else Destroy(t);
    }
-   InitItemIllustrations();InitFarmIcons();InitBiomeIcons();
+   InitItemIllustrations();InitFarmIcons();InitBiomeIcons();InitVillageDecorIcons();
    ItemArt("rod_long",p=>{p.Line(20,88,80,13,7,"426f73");p.Line(20,88,35,69,12,"735036");p.Ell(40,65,13,13,"b8d6db");p.Ell(40,65,7,7,"426f73");p.Line(80,13,83,62,2,"d8e8e2");});
    ItemArt("rod_pro",p=>{p.Line(16,91,87,9,7,"344957");p.Line(16,91,33,71,12,"302c2a");p.Ell(39,66,15,15,"d9b26d");p.Ell(39,66,8,8,"344957");p.Line(87,9,91,61,2,"e5e8e0");});
    ItemArt("iron_axe",p=>{p.Line(25,86,66,20,12,"79543a");p.Poly("7d939e",57,16,77,17,88,30,71,52,44,41);p.Poly("e2edf0",76,18,88,30,71,52,67,42);p.Line(55,31,64,37,4,"455863");});
@@ -275,6 +275,7 @@ namespace Evergrove {
   }
   void PlaceCraft(int id,Vector3 p,int rotation=0){
    if(id==SleepingBagId){PlaceSleepingBag(p,rotation);return;}
+   if(VillageDecor(id)){PlaceVillageDecor(id,p,rotation);return;}
     if(id<34||id>36)return;
    placedCrafts.Add(new PlacedCraft{id=id,position=p,rotation=rotation});
    var t=Pivot(StackName(id),landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
@@ -308,7 +309,7 @@ namespace Evergrove {
    if(r>=4&&r<8)selectedSeed=r-4;
    SyncBag();craftFeedback="Fabricado: "+recipes[r];PlayGather(pickupClip);NotifyGather(craftFeedback);SaveRoots();
   }
-  void UpdateRoots(float dt){if(!rootsReady)return;TickFarmBuffs(Time.unscaledDeltaTime);dayClock+=Time.unscaledDeltaTime;saveClock+=Time.unscaledDeltaTime;
+  void UpdateRoots(float dt){if(!rootsReady)return;UpdateVillageDecorLights();TickFarmBuffs(Time.unscaledDeltaTime);dayClock+=Time.unscaledDeltaTime;saveClock+=Time.unscaledDeltaTime;
    if(dayClock>=DaySeconds){AdvanceWorldDay(dayClock-DaySeconds);}
     if(saveClock>=12){saveClock=0;SaveRoots();}
    }

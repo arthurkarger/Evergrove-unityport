@@ -444,9 +444,9 @@ namespace Evergrove {
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
   readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench"};
-  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId};
-  bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==SleepingBagId;
-  int BuildItemCategory(int id)=>id==34||id==SleepingBagId?1:id==35?2:id==36||id==HouseLotId?3:4;
+  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64};
+  bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==SleepingBagId||VillageDecor(id);
+  int BuildItemCategory(int id)=>id==34||id==SleepingBagId||id==60?1:id==35||VillageDecor(id)?2:id==36||id==HouseLotId?3:4;
   Vector2 BuildEntryCenter()=>TouchCenter(6);
   bool BuildEntryPointer(Vector2 p){
    if(!Application.isMobilePlatform)return false;
@@ -500,6 +500,7 @@ namespace Evergrove {
    float hx=buildSelected==11&&buildRotation%2==0 ? .55f : .5f,hz=buildSelected==11&&buildRotation%2!=0 ? .55f : .5f;
    if(buildSelected==HouseLotId){hx=2f;hz=2f;}
     if(buildSelected==SleepingBagId){hx=buildRotation%2==0?.5f:1f;hz=buildRotation%2==0?1f:.5f;}
+   if(VillageDecor(buildSelected)){var half=DecorHalf(buildSelected,buildRotation);hx=half.x;hz=half.y;}
    float x0=buildCell.x-hx,z0=buildCell.y-hz,x1=buildCell.x+hx,z1=buildCell.y+hz;
    var v=new List<Vector3>();var tri=new List<int>();
    // Outline and translucent-looking footprint without a costly transparent material.
@@ -517,7 +518,8 @@ namespace Evergrove {
      var o=GameObject.CreatePrimitive(PrimitiveType.Cube);o.transform.SetParent(buildGhost.transform,false);o.transform.localPosition=pos;o.transform.localScale=size;
      var col=o.GetComponent<Collider>();if(col!=null)col.enabled=false;var r=o.GetComponent<MeshRenderer>();r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;
     };
-    if(buildSelected==HouseLotId){piece(new Vector3(0,.12f,0),new Vector3(3.9f,.24f,3.9f));piece(new Vector3(0,1.25f,0),new Vector3(2.9f,2.1f,2.7f));}
+    if(VillageDecor(buildSelected)){RenderVillageDecor(buildSelected,buildGhost.transform);}
+    else if(buildSelected==HouseLotId){piece(new Vector3(0,.12f,0),new Vector3(3.9f,.24f,3.9f));piece(new Vector3(0,1.25f,0),new Vector3(2.9f,2.1f,2.7f));}
     else if(buildSelected==SleepingBagId){piece(new Vector3(0,.10f,0),new Vector3(.75f,.20f,1.55f));piece(new Vector3(0,.22f,.52f),new Vector3(.60f,.16f,.40f));}
      else if(buildSelected==11||buildSelected==34){
      bool bench=buildSelected==11;float h=bench ? .7f : .48f,w=bench ? 1.05f : .7f;
@@ -541,6 +543,7 @@ namespace Evergrove {
    Vector3 p=CellPoint(buildCell);
    if(buildSelected==HouseLotId)return HouseLotValid(p);
     if(buildSelected==SleepingBagId)return SleepingBagValid(p,buildRotation);
+   if(VillageDecor(buildSelected))return VillageDecorValid(buildSelected,p,buildRotation);
    if(GatherDistance(p,player.position)<1.05f||NpcNearPoint(p,1.05f))return false;
    foreach(var obj in gatherDrops)if(obj.root!=null&&GatherDistance(p,obj.point)<.8f)return false;
    return true;
