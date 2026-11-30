@@ -24,6 +24,15 @@ namespace Evergrove {
    public Transform fountainTarget;
    public Vector3 fountainSpot,fountainOrigin;
    public float fountainStay,fountainCooldown;
+   public int scheduleDay=-1,scheduleSlot=-1;
+   public string scheduleActivity;
+   public Vector3 scheduleGoal,scheduleLook;
+   public bool scheduleGoalSet;
+   public float scheduleRetry;
+   public List<Vector3> route;
+   public int routeIndex;
+   public Transform workProp;
+   public string workPropKind;
   }
   readonly Dictionary<string,NpcActor> npcActors=new Dictionary<string,NpcActor>(StringComparer.Ordinal);
   NpcActor npcDialogue;
@@ -83,11 +92,11 @@ namespace Evergrove {
   }
   public bool MoveNpcTo(string id,Vector3 destination,float speed=1.35f){
    if(!rootsReady||titleOpen||id==null||!npcActors.TryGetValue(id,out var a)||!NpcValidPoint(destination,a,false)||float.IsNaN(speed)||float.IsInfinity(speed))return false;
-   a.destination=destination;a.speed=Mathf.Clamp(speed,.2f,3f);a.moving=true;return true;
+   a.route=null;a.destination=destination;a.speed=Mathf.Clamp(speed,.2f,3f);a.moving=true;return true;
   }
   public bool StopNpc(string id){
    if(id==null||!npcActors.TryGetValue(id,out var a))return false;
-   a.moving=false;return true;
+   a.route=null;a.moving=false;return true;
   }
   public bool HasNpc(string id)=>id!=null&&npcActors.ContainsKey(id);
   public int NpcCount=>npcActors.Count;
@@ -122,7 +131,7 @@ namespace Evergrove {
    string skin=NpcColor(data.skin,"e9b58c"),hair=NpcColor(data.hair,"624332"),shirt=NpcColor(data.shirt,"438b81"),shorts=NpcColor(data.shorts,"415b6c");
    data.skin=skin;data.hair=hair;data.shirt=shirt;data.shorts=shorts;
    var p=data.position;p.y=Ground(p.x,p.z)+.025f;
-   if(IsLivingResident(data.id)){
+   if(IsLivingResident(data.id)||data.id==PirateId){
     if(!data.routineHomeSet||!NpcValidPoint(data.routineHome,null,false)){data.routineHome=p;data.routineHomeSet=true;}
     data.friendship=Mathf.Clamp(data.friendship,0,10);
    }
@@ -158,33 +167,29 @@ namespace Evergrove {
   void UpdateNpcs(float dt){
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
-    if(npcDialogue!=a){
-     bool resident=IsLivingResident(a.data.id);
-     if(resident||a.data.id==PirateId){
-      if(!TickFountainVisit(a,dt,resident)&&resident)TickResidentRoutine(a,dt);
-     }
-    }
+    if(npcDialogue!=a&&(IsLivingResident(a.data.id)||a.data.id==PirateId))TickResidentRoutine(a,dt);
      bool detailed=NeedsFullSimulation(a.root.position,7f)||npcDialogue==a;
      a.simulationDebt+=dt;
      if(!detailed&&a.simulationDebt<.12f)continue;
      float stepTime=a.simulationDebt;a.simulationDebt=0;
     var p=a.root.position;var delta=a.destination-p;delta.y=0;bool walking=false;
     if(a.moving&&npcDialogue!=a){
-     if(delta.sqrMagnitude<.0025f)a.moving=false;
+     if(delta.sqrMagnitude<.0025f){if(a.route!=null&&++a.routeIndex<a.route.Count)a.destination=a.route[a.routeIndex];else{a.route=null;a.moving=false;}}
      else{
       var step=Vector3.ClampMagnitude(delta,a.speed*stepTime);var next=p+step;
       int checks=Mathf.Max(1,Mathf.CeilToInt(step.magnitude/.15f));bool clear=true;
-       for(int j=1;j<=checks;j++){var q=Vector3.Lerp(p,next,(float)j/checks);if(!NpcValidPoint(q,a,true)||(IsLivingResident(a.data.id)&&!ResidentPlotClear(q))){clear=false;break;}}
+       for(int j=1;j<=checks;j++){var q=Vector3.Lerp(p,next,(float)j/checks);if(!NpcValidPoint(q,a,true)||((IsLivingResident(a.data.id)||a.data.id==PirateId)&&!ResidentPlotClear(q))){clear=false;break;}}
        if(clear){
        next.y=Ground(next.x,next.z)+.025f;a.root.position=next;
        a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(delta),1-Mathf.Exp(-stepTime*12));walking=true;
-      }else a.moving=false; // caller may supply a new route; no autonomous pathfinding or schedule.
+      }else{a.moving=false;a.route=null;a.scheduleRetry=.7f;}
      }
     }
     a.gait+=stepTime*(walking?9:2);if(!detailed)continue;float swing=walking?Mathf.Sin(a.gait)*30:0;
     a.leftLeg.localRotation=Quaternion.Euler(swing,0,0);a.rightLeg.localRotation=Quaternion.Euler(-swing,0,0);
     a.leftArm.localRotation=Quaternion.Euler(-swing*.75f,0,0);a.rightArm.localRotation=Quaternion.Euler(swing*.75f,0,0);
     a.visual.localPosition=Vector3.up*(walking?Mathf.Abs(Mathf.Sin(a.gait))*.035f:Mathf.Sin(a.gait)*.012f);
+    AnimateResidentActivity(a,walking||a.moving);
    }
   }
 
@@ -203,123 +208,172 @@ namespace Evergrove {
    }
    return true;
   }
-  bool ResidentStartMove(NpcActor a,Vector3 dest,float speed){
-   if(!ResidentRouteClear(a,dest))return false;
-   a.destination=dest;a.speed=speed;a.moving=true;return true;
-  }
-  // Fountains are optional leisure destinations, not replacements for homes or jobs.
-  bool TickFountainVisit(NpcActor a,float dt,bool resident){
-   a.fountainCooldown=Mathf.Max(0,a.fountainCooldown-dt);
-   int hour=ResidentHour;bool leisure=hour>=8&&hour<20&&!Stormy;
-   if(a.fountainTarget!=null){
-    if(!leisure){
-     a.moving=false;FinishFountainVisit(a,resident);return false;
-    }
-    if(a.moving)return true;
-    if(GatherDistance(a.root.position,a.fountainSpot)>.28f){
-     FinishFountainVisit(a,resident);return false;
-    }
-    a.activity="fountain";
-    var dir=a.fountainTarget.position-a.root.position;dir.y=0;
-    if(dir.sqrMagnitude>.01f)a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(dir),1-Mathf.Exp(-dt*5f));
-    a.fountainStay-=dt;
-    if(a.fountainStay<=0){FinishFountainVisit(a,resident);return false;}
-    return true;
-   }
-   if(!leisure||a.moving||a.fountainCooldown>0||villageFountains.Count==0)return false;
-   a.fountainCooldown=UnityEngine.Random.Range(8f,15f);
-   float chance=a.data.id==FisherId?.65f:a.data.id==GardenerId?.45f:.55f;
-   if(Rainy)chance*=.45f;
-   if(UnityEngine.Random.value>chance)return false;
-   Vector3 here=a.root.position;
-   Transform best=null;Vector3 spot=Vector3.zero;float bestScore=float.MaxValue;
-   foreach(var fountain in villageFountains){
-    var center=fountain.root;if(center==null)continue;
-    float distance=GatherDistance(here,center.position);
-    if(distance>16f)continue;
-    if(resident&&GatherDistance(a.data.routineHome,center.position)>19f)continue;
-    int visitors=0;
-    foreach(var other in npcActors.Values)if(other!=a&&other.fountainTarget==center)visitors++;
-    if(visitors>=3)continue;
-    int offset=UnityEngine.Random.Range(0,16);
-    for(int i=0;i<16;i++){
-     float angle=(i+offset)*Mathf.PI/8;
-     float radius=i%2==0?1.75f:2.15f;
-     var q=center.position+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-     bool reserved=false;
-     foreach(var other in npcActors.Values)if(other!=a&&other.fountainTarget!=null&&GatherDistance(other.fountainSpot,q)<1.15f){reserved=true;break;}
-     if(reserved||!ResidentRouteClear(a,q))continue;
-     float score=GatherDistance(here,q)+visitors*.8f+UnityEngine.Random.value*.45f;
-     if(score<bestScore){best=center;spot=q;bestScore=score;}
-    }
-   }
-   if(best==null||!ResidentStartMove(a,spot,1.05f))return false;
-   a.fountainOrigin=here;a.fountainTarget=best;a.fountainSpot=spot;
-   a.fountainStay=UnityEngine.Random.Range(20f,38f);a.activity="fountain";
+  // Bounded grid A*: used only when the direct route is obstructed.
+  // Dynamic actors are checked during movement; terrain and placed props are checked here.
+  bool RouteTerrain(Vector3 p)=>Mathf.Abs(p.x)<Extent-1&&Mathf.Abs(p.z)<Extent-1&&Walkable(p)&&ResidentPlotClear(p);
+  bool RouteSegment(Vector3 a,Vector3 b){
+   int n=Mathf.Max(1,Mathf.CeilToInt(GatherDistance(a,b)/.30f));
+   for(int i=1;i<=n;i++)if(!RouteTerrain(Vector3.Lerp(a,b,(float)i/n)))return false;
    return true;
   }
-  void FinishFountainVisit(NpcActor a,bool resident){
-   a.fountainTarget=null;a.fountainCooldown=UnityEngine.Random.Range(35f,65f);
-   a.activity="walk";a.routineTimer=0;
-   // The pirate has no normal work/home routine; return to his original area.
-   if(!resident&&GatherDistance(a.root.position,a.fountainOrigin)>.4f)ResidentStartMove(a,a.fountainOrigin,.95f);
+  bool ResidentStartMove(NpcActor a,Vector3 dest,float speed){
+   if(!NpcValidPoint(dest,a,true)||!ResidentPlotClear(dest))return false;
+   a.route=null;a.routeIndex=0;
+   if(ResidentRouteClear(a,dest)){a.destination=dest;a.speed=speed;a.moving=true;return true;}
+   const float grid=.85f;
+   Vector2Int Key(Vector3 p)=>new Vector2Int(Mathf.RoundToInt(p.x/grid),Mathf.RoundToInt(p.z/grid));
+   Vector3 Pos(Vector2Int k)=>new Vector3(k.x*grid,0,k.y*grid);
+   Vector2Int from=Key(a.root.position),goal=Key(dest);
+   var open=new List<Vector2Int>();var closed=new HashSet<Vector2Int>();
+   var parents=new Dictionary<Vector2Int,Vector2Int>();var cost=new Dictionary<Vector2Int,float>();
+   // Start from reachable grid cells rather than snapping the NPC into an obstacle.
+   for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+    var k=from+new Vector2Int(dx,dz);var p=Pos(k);
+    if(!RouteTerrain(p)||!RouteSegment(a.root.position,p))continue;
+    open.Add(k);cost[k]=GatherDistance(a.root.position,p);parents[k]=k;
+   }
+   for(int iteration=0;iteration<1400&&open.Count>0;iteration++){
+    int best=0;float priority=float.MaxValue;
+    for(int j=0;j<open.Count;j++){float score=cost[open[j]]+Vector2Int.Distance(open[j],goal)*grid;if(score<priority){priority=score;best=j;}}
+    var current=open[best];open.RemoveAt(best);if(!closed.Add(current))continue;
+    var p=Pos(current);
+    if(GatherDistance(p,dest)<=grid*1.5f&&RouteSegment(p,dest)){
+     var route=new List<Vector3>();var k=current;
+     while(true){route.Add(Pos(k));var prev=parents[k];if(prev==k)break;k=prev;}
+     route.Reverse();route.Add(dest);
+     // Simplify the route without cutting corners through obstacles.
+     var smooth=new List<Vector3>();Vector3 last=a.root.position;int i=0;
+     while(i<route.Count){int j=route.Count-1;while(j>i&&!RouteSegment(last,route[j]))j--;smooth.Add(route[j]);last=route[j];i=j+1;}
+     a.route=smooth;a.routeIndex=0;a.destination=smooth[0];a.speed=speed;a.moving=true;return true;
+    }
+    for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+     if(dx==0&&dz==0)continue;
+     var next=current+new Vector2Int(dx,dz);if(closed.Contains(next))continue;
+     // Bound search around the journey so a remote inaccessible goal cannot stall the game.
+     if(Vector2Int.Distance(next,from)>Vector2Int.Distance(goal,from)+18)continue;
+     float nextCost=cost[current]+grid*(dx!=0&&dz!=0?1.4142f:1f);
+     if(cost.TryGetValue(next,out float old)&&old<=nextCost)continue;
+     if(!RouteSegment(p,Pos(next)))continue;
+     parents[next]=current;cost[next]=nextCost;if(!open.Contains(next))open.Add(next);
+    }
+   }
+   return false;
+  }
+  int RoutineSlot(NpcActor a,int h,out string task){
+   if(Stormy||h<6||h>=21){task="rest";return 0;}
+   bool fisher=a.data.id==FisherId,gardener=a.data.id==GardenerId,pirate=a.data.id==PirateId;
+   if(h<8){task="home";return 1;}
+   if(h<12){task=fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 2;}
+   if(h<14){task="fountain";return 3;}
+   if(h<17){task=fisher?"fish":gardener?"garden":pirate?"shore":"social";return 4;}
+   if(h<19){task="social";return 5;}
+   task="fountain";return 6;
+  }
+  bool PickRoutineGoal(NpcActor a,string task,out Vector3 goal,out Vector3 look){
+   Vector3 home=a.data.routineHome,here=a.root.position;goal=home;look=home;
+   var candidates=new List<Vector3>();var faces=new List<Vector3>();var scores=new List<float>();
+   void Offer(Vector3 p,Vector3 face,float score){
+    if(!NpcValidPoint(p,a,true)||!ResidentPlotClear(p))return;
+    int i=scores.Count;while(i>0&&scores[i-1]>score)i--;
+    if(i>=8)return;candidates.Insert(i,p);faces.Insert(i,face);scores.Insert(i,score);
+    if(scores.Count>8){scores.RemoveAt(8);candidates.RemoveAt(8);faces.RemoveAt(8);}
+   }
+   if(task=="rest"||task=="home"){
+    Offer(home,home+Vector3.forward,0);
+    for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;Offer(home+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.1f,home,1);}
+   }else if(task=="fountain"){
+    foreach(var f in villageFountains){
+     if(f.root==null||GatherDistance(home,f.root.position)>24f)continue;
+     int visitors=0;foreach(var other in npcActors.Values)if(other!=a&&other.fountainTarget==f.root)visitors++;
+     if(visitors>=3)continue;
+     for(int i=0;i<16;i++){
+      float angle=i*Mathf.PI/8;var p=f.root.position+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*2f;
+      bool reserved=false;foreach(var other in npcActors.Values)if(other!=a&&other.fountainTarget!=null&&GatherDistance(other.fountainSpot,p)<1.15f){reserved=true;break;}
+      if(!reserved)Offer(p,f.root.position,GatherDistance(here,p)+visitors*.8f);
+     }
+    }
+   }else if(task=="garden"){
+    foreach(var plot in farm.Values){
+     var center=CellPoint(new Vector2Int(plot.x,plot.z));if(GatherDistance(home,center)>24f)continue;
+     for(int i=0;i<4;i++){float angle=i*Mathf.PI/2;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.25f;Offer(p,center,GatherDistance(here,p)+(plot.crop<0?4:0));}
+    }
+   }else if(task=="social"){
+    foreach(var other in npcActors.Values){
+     if(other==a||other.root==null||GatherDistance(home,other.root.position)>24f)continue;
+     var center=other.root.position;
+     for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.65f;Offer(p,center,GatherDistance(here,p));}
+    }
+   }else if(task=="fish"||task=="shore"){
+    // Survey the actual shoreline around home; choose a dry spot with water directly ahead.
+    for(int ring=1;ring<=12;ring++)for(int i=0;i<24;i++){
+     float angle=i*Mathf.PI/12;var p=home+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*ring*2f;
+     float bank=Bank(p.x,p.z);if(bank<1.15f||bank>3.0f)continue;
+     Vector3 face=p;float low=bank;
+     for(int j=0;j<8;j++){float ang=j*Mathf.PI/4;var q=p+new Vector3(Mathf.Cos(ang),0,Mathf.Sin(ang))*2f;float b=Bank(q.x,q.z);if(b<low){low=b;face=q;}}
+     if(low<-.35f)Offer(p,face,GatherDistance(here,p)+Mathf.Abs(bank-1.65f)*2);
+    }
+   }else if(task=="explore"){
+    // A fixed daily scenic stop, not a new random destination every few seconds.
+    int hash=unchecked(day*137+a.data.id.Length*79+a.scheduleSlot*31);
+    for(int i=0;i<16;i++){
+     float angle=(hash+i*23)*Mathf.Deg2Rad;
+     var p=home+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(6f+(i%3)*3f);
+     if(Bank(p.x,p.z)>3)Offer(p,p+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*2,i);
+    }
+   }
+   // If an optional destination does not exist yet, use a quiet spot near home.
+   if(candidates.Count==0){for(int i=0;i<8;i++){float ang=i*Mathf.PI/4;var p=home+new Vector3(Mathf.Cos(ang),0,Mathf.Sin(ang))*2f;Offer(p,home,i);}}
+   for(int i=0;i<candidates.Count;i++){
+    if(GatherDistance(here,candidates[i])>.25f&&!ResidentStartMove(a,candidates[i],task=="rest"?.85f:1.15f))continue;
+    goal=candidates[i];look=faces[i];return true;
+   }
+   return false;
   }
   void TickResidentRoutine(NpcActor a,float dt){
-   a.routineTimer-=dt;if(a.routineTimer>0)return;
-   a.routineTimer=UnityEngine.Random.Range(7f,13f);
+   int slot=RoutineSlot(a,ResidentHour,out string task);
+   if(a.scheduleDay!=day||a.scheduleSlot!=slot){
+    a.scheduleDay=day;a.scheduleSlot=slot;a.scheduleActivity=task;a.scheduleGoalSet=false;
+    a.moving=false;a.route=null;a.fountainTarget=null;a.scheduleRetry=0;
+   }
    if(a.moving)return;
-   int hour=ResidentHour;bool fisher=a.data.id==FisherId;
-   var here=a.root.position;var home=a.data.routineHome;
-   if(hour<6||hour>=21||Stormy){
-    a.activity="rest";
-    if(GatherDistance(here,home)>1.5f&&ResidentStartMove(a,home,.85f))return;
-    // If the route is blocked, try short safe steps toward the resting area.
-    if(GatherDistance(here,home)>1.5f){
-     var towards=home-here;towards.y=0;
-     for(int i=0;i<5;i++){
-      var direction=Quaternion.Euler(0,i==0?0:(i%2==1?1:-1)*((i+1)/2)*40,0)*towards.normalized;
-      if(ResidentStartMove(a,here+direction*Mathf.Min(2f,towards.magnitude),.85f))return;
-     }
-    }
+   a.scheduleRetry-=dt;
+   if(!a.scheduleGoalSet){
+    if(a.scheduleRetry>0)return;
+    if(!PickRoutineGoal(a,task,out a.scheduleGoal,out a.scheduleLook)){a.scheduleRetry=5f;a.activity="rest";return;}
+    a.scheduleGoalSet=true;a.activity=task;
+    if(task=="fountain")foreach(var f in villageFountains)if(f.root!=null&&GatherDistance(f.root.position,a.scheduleLook)<.1f){a.fountainTarget=f.root;a.fountainSpot=a.scheduleGoal;break;}
     return;
    }
-   // Sometimes visit the other resident; proximity and eye contact simulate a social encounter.
-   if(hour>=11&&hour<17&&UnityEngine.Random.value<.30f&&npcActors.TryGetValue(fisher?TravelerId:FisherId,out var other)&&other.root!=null){
-    var diff=other.root.position-here;diff.y=0;float distance=diff.magnitude;
-    if(distance>.9f&&distance<10f){
-     a.activity="visit";
-     if(distance<=2.2f){
-      a.root.rotation=Quaternion.LookRotation(diff);
-      if(!other.moving&&npcDialogue!=other)other.root.rotation=Quaternion.LookRotation(-diff);
-      if(a.data.lastSocialDay!=day){a.data.lastSocialDay=day;a.data.socialBond=Mathf.Min(10,a.data.socialBond+1);}
-      return;
-     }
-     if(ResidentStartMove(a,other.root.position-diff.normalized*1.5f,1.05f))return;
-    }
-   }
-   bool shore=fisher&&((hour>=6&&hour<11)||(hour>=15&&hour<20));
-   a.activity=shore?"shore":"walk";
-   float currentBank=Bank(here.x,here.z);
-   if(shore&&currentBank>=1.05f&&currentBank<3.1f&&UnityEngine.Random.value<.65f){
-    // Face the water without walking into it; does not spawn fish or affect player catches.
-    Vector3 best=Vector3.zero;float lowest=currentBank;
-    for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;var dir=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle));
-     var q=here+dir*1.5f;float b=Bank(q.x,q.z);if(b<lowest){lowest=b;best=dir;}}
-    if(best.sqrMagnitude>.01f)a.root.rotation=Quaternion.LookRotation(best);
+   if(GatherDistance(a.root.position,a.scheduleGoal)>.32f){
+    if(a.scheduleRetry<=0){if(!ResidentStartMove(a,a.scheduleGoal,1.05f)){a.scheduleGoalSet=false;a.fountainTarget=null;a.scheduleRetry=4f;}else a.scheduleRetry=2f;}
     return;
    }
-   Vector3 target=here;float bestScore=float.MaxValue;
-   for(int i=0;i<12;i++){
-    float angle=UnityEngine.Random.Range(0f,Mathf.PI*2);
-    float distance=UnityEngine.Random.Range(1.8f,shore?8f:4.5f);
-    var q=here+new Vector3(Mathf.Sin(angle)*distance,0,Mathf.Cos(angle)*distance);
-    if(GatherDistance(q,home)>14f||!ResidentRouteClear(a,q))continue;
-    float bank=Bank(q.x,q.z);
-    float score=shore?Mathf.Abs(bank-1.8f)+distance*.08f:UnityEngine.Random.value;
-    if(score<bestScore){target=q;bestScore=score;}
+   a.activity=task;
+   Vector3 look=a.scheduleLook-a.root.position;look.y=0;
+   if(look.sqrMagnitude>.01f)a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(look),1-Mathf.Exp(-dt*4f));
+   if(task=="social"){
+    foreach(var other in npcActors.Values)if(other!=a&&other.root!=null&&GatherDistance(a.root.position,other.root.position)<2.2f&&!other.moving){
+     if(a.data.lastSocialDay!=day){a.data.lastSocialDay=day;a.data.socialBond=Mathf.Min(10,a.data.socialBond+1);}break;
+    }
    }
-   if(bestScore<float.MaxValue)ResidentStartMove(a,target,fisher ? .95f : 1.2f);
-   else a.activity="rest";
+  }
+  void AnimateResidentActivity(NpcActor a,bool moving){
+   string kind=!moving&&npcDialogue!=a&&a.scheduleGoalSet&&GatherDistance(a.root.position,a.scheduleGoal)<.35f?a.activity:"";
+   bool fishing=kind=="fish"&&Bank(a.scheduleLook.x,a.scheduleLook.z)<0;
+   bool gardening=kind=="garden"&&farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(a.scheduleLook.x),Mathf.RoundToInt(a.scheduleLook.z)));
+   string prop=fishing?"rod":gardening?"water":"";
+   if(a.workPropKind!=prop){
+    if(a.workProp!=null){a.workProp.gameObject.SetActive(false);Destroy(a.workProp.gameObject);}
+    a.workProp=null;a.workPropKind=prop;
+    if(prop!=""){
+     a.workProp=Pivot("NPC work "+prop,a.rightArm,new Vector3(0,-.32f,.055f));
+     if(fishing){if(!ImportedWild("rod",a.workProp))GatherPrimitive(PrimitiveType.Cylinder,a.workProp,new Vector3(0,0,.48f),new Vector3(.045f,.48f,.045f),Quaternion.Euler(90,0,0),"a36e44");}
+     else if(!FarmModel("water",a.workProp))GatherPrimitive(PrimitiveType.Cube,a.workProp,new Vector3(0,0,.18f),new Vector3(.22f,.20f,.28f),Quaternion.identity,"91afb2");
+    }
+   }
+   if(fishing){float cycle=Mathf.Repeat(Time.time+a.gait*.1f,12f);float cast=cycle<1.2f?Mathf.Sin(cycle/1.2f*Mathf.PI):0;a.rightArm.localRotation=Quaternion.Euler(-20-cast*75,0,-12);a.leftArm.localRotation=Quaternion.Euler(-12,0,12);}
+   else if(gardening){a.rightArm.localRotation=Quaternion.Euler(-32-Mathf.Sin(Time.time*1.8f)*18,0,-10);}
+   else if(kind=="rest"){a.leftArm.localRotation=Quaternion.Euler(4,0,-5);a.rightArm.localRotation=Quaternion.Euler(4,0,5);}
   }
   sealed class ResidentLine {
    public string key,text;public int weight;
