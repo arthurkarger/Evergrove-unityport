@@ -12,6 +12,7 @@ namespace Evergrove {
   string developerNotice="";
   int developerSeason=-1;
   bool developerSeasonPage;
+  bool developerGradualSeason;
   Rect DevTitleButton(Rect p){var r=TitleBack(p);return new Rect(r.x,r.y,(r.width-10)*.5f,r.height);}
   Rect DevTitleBack(Rect p){var r=TitleBack(p);return new Rect(r.center.x+5,r.y,(r.width-10)*.5f,r.height);}
   Rect DevOptionsButton(Rect p)=>new Rect(p.x+40,p.yMax-74,(p.width-92)*.5f,50);
@@ -87,13 +88,15 @@ namespace Evergrove {
    float gap=16,w=(p.width-64-gap)*.5f;
    return new Rect(p.x+32+(i%2)*(w+gap),p.y+116+(i/2)*76,w,62);
   }
-  Rect DevSeasonNatural(Rect p)=>new Rect(p.x+32,p.y+276,p.width-64,48);
+  Rect DevSeasonNatural(Rect p)=>new Rect(p.x+32,p.y+276,(p.width-76)*.5f,48);
+  Rect DevSeasonTransition(Rect p)=>new Rect(p.center.x+6,p.y+276,(p.width-76)*.5f,48);
   void DrawDeveloperSeasonPanel(){
    var p=DeveloperPanel();UiPanel(p);
    UiLabel(new Rect(p.x+24,p.y+12,p.width-48,40),"Estações do ano",uiHeading);
    UiLabel(new Rect(p.x+24,p.y+53,p.width-48,34),"Atual: "+SeasonNames[SeasonIndex(day)]+(developerSeason<0?" • Calendário natural":" • Estação forçada"),uiSecondary);
    for(int i=0;i<4;i++)PauseButton(DevSeasonCell(p,i),SeasonNames[i],SeasonIndex(day)==i);
-   PauseButton(DevSeasonNatural(p),"Restaurar calendário natural",developerSeason<0);
+   PauseButton(DevSeasonNatural(p),"Calendário natural",developerSeason<0);
+   PauseButton(DevSeasonTransition(p),developerGradualSeason?"Transição gradual: SIM":"Transição gradual: NÃO",developerGradualSeason);
    UiLabel(new Rect(p.x+24,p.y+333,p.width-48,38),"A mudança não altera o dia, inventário ou saves normais.",uiSmall);
    UiLabel(new Rect(p.x+24,p.yMax-106,p.width-48,34),developerNotice==""?"Escolha uma estação para testar.":developerNotice,uiSmall);
    PauseButton(DevFooter(p,0),"Voltar ao painel");
@@ -106,11 +109,14 @@ namespace Evergrove {
    if(DevFooter(p,1).Contains(q)){developerSeasonPage=false;pausePage=4;return;}
    if(DevFooter(p,2).Contains(q)){developerSeasonPage=false;ResumePause();return;}
    for(int i=0;i<4;i++)if(DevSeasonCell(p,i).Contains(q)){DevSetSeason(i);return;}
-   if(DevSeasonNatural(p).Contains(q))DevSetSeason(-1);
+   if(DevSeasonNatural(p).Contains(q)){DevSetSeason(-1);return;}
+   if(DevSeasonTransition(p).Contains(q)){developerGradualSeason=!developerGradualSeason;developerNotice=developerGradualSeason?"Transição ao voltar ao jogo.":"Mudança imediata ativada.";return;}
   }
   void DevSetSeason(int index){
    if(!DeveloperWorld)return;
    developerSeason=index;
+   snowCacheDay=-1;
+   if(developerGradualSeason){developerNotice="Transição preparada: "+SeasonNames[SeasonIndex(day)];return;}
    if(seasonalSnow!=null)seasonalSnow.Clear();
    if(seasonalLeaves!=null)seasonalLeaves.Clear();
    if(seasonalPetals!=null)seasonalPetals.Clear();

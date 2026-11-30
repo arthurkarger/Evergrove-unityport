@@ -19,7 +19,7 @@ Shader "Evergrove/Terrain" {
  TEXTURE2D(_BankTex); SAMPLER(sampler_BankTex);
  float _MapExtent; float _ShowPath;
  float4 _EvergroveWeather; float _EvergroveNight;
- float4 _EvergroveSeason; TEXTURE2D(_SeasonGround); SAMPLER(sampler_SeasonGround);
+ float4 _EvergroveSeason; float4 _EvergroveSeasonClimate; TEXTURE2D(_SeasonGround); SAMPLER(sampler_SeasonGround);
  struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;half4 color:COLOR;};
  V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.color=a.color;return o;}
@@ -61,7 +61,8 @@ Shader "Evergrove/Terrain" {
   baseColor=lerp(baseColor,baseColor*half3(1.10,.83,.61),seasons.y*vegetation*.40);
   half autumnMask=vegetation*seasons.z;
   baseColor=lerp(baseColor,half3(.42,.23,.085)*(.72+detail.g*.60+macro*.22),autumnMask*.66);
-  half snowMask=seasons.w*smoothstep(.12,.78,grass)*smoothstep(.33,.84,normalize(i.normal).y)*(1-path*.37)*smoothstep(.22,.58,macro+detail.b*.30);
+  half snowCover=saturate(_EvergroveSeasonClimate.x);
+  half snowMask=smoothstep(0,.20,snowCover)*smoothstep(.12,.78,grass)*smoothstep(.33,.84,normalize(i.normal).y)*(1-path*.37)*smoothstep(.45,.68,macro*.48+detail.b*.30+snowCover*.60);
   baseColor=lerp(baseColor,half3(.76,.84,.91)*(.86+detail.r*.20+grain*.07),snowMask);
   half3 n=normalize(i.normal);
   Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
@@ -76,7 +77,7 @@ Shader "Evergrove/Terrain" {
     lighting+=extra.color*extra.distanceAttenuation*saturate(dot(n,extra.direction));
    }
   #endif
-  float rain=_EvergroveWeather.x;
+  float rain=_EvergroveSeasonClimate.z*(1-snowMask*.65);
   baseColor*=lerp(1,.76,rain);
   // Rain darkens the existing ground without creating standing water.
   // Only the beach receives a thin animated swash, matched to the ocean wave phase.

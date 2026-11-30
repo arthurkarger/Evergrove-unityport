@@ -14,12 +14,17 @@ namespace Evergrove {
    }
    return kind==WeatherKind.Clear?"Ensolarado":kind==WeatherKind.Rain?"Chuva":kind==WeatherKind.Wind?"Ventania":"Tempestade";
   }
+  const float SeasonTransitionDays=4f;
   Vector4 seasonBlend;
+  float seasonSnow,seasonTemperature,seasonSurfaceApplied=-1;
+  int snowCacheDay=-1,snowCacheOverride=-2;
+  float snowAtDawn,snowAtDusk;
   bool seasonReady;
   ParticleSystem seasonalSnow,seasonalLeaves,seasonalPetals;
   readonly Dictionary<Material,Vector4> seasonSurfaces=new Dictionary<Material,Vector4>();
   void ResetSeasons(){
    Shader.SetGlobalVector("_EvergroveSeason",Vector4.zero);
+   Shader.SetGlobalVector("_EvergroveSeasonClimate",Vector4.zero);
    Shader.SetGlobalTexture("_SeasonGround",Texture2D.grayTexture);
   }
   void RegisterSeasonSurface(Material m,float amount){
@@ -28,7 +33,7 @@ namespace Evergrove {
    ApplySeasonSurface(m,seasonSurfaces[m]);
   }
   void ApplySeasonSurface(Material m,Vector4 original){
-   m.SetColor("_BaseColor",Color.Lerp(new Color(original.x,original.y,original.z,1),C("d8e5ec"),seasonBlend.w*original.w));
+   m.SetColor("_BaseColor",Color.Lerp(new Color(original.x,original.y,original.z,1),C("d8e5ec"),seasonSnow*original.w));
   }
   void InitSeasons(){
    if(seasonReady)return;
@@ -69,19 +74,63 @@ namespace Evergrove {
    var e=ps.emission;e.rateOverTime=rate;
    var v=ps.velocityOverLifetime;v.x=new ParticleSystem.MinMaxCurve(.2f+weatherWind*1.5f);
   }
+  // Continuous calendar: four days on either side of the boundary.
+  Vector4 CalendarSeasons(float date){
+   if(DeveloperWorld&&developerSeason>=0){Vector4 forced=Vector4.zero;forced[developerSeason]=1;return forced;}
+   date=Mathf.Max(0,date);
+   int index=Mathf.FloorToInt(date/SeasonDays)%4;
+   float local=date%SeasonDays;
+   Vector4 result=Vector4.zero;result[index]=1;
+   // No imaginary previous winter on a new world's first morning.
+   if(local<SeasonTransitionDays&&date>=SeasonDays){
+    float blend=.5f+.5f*Mathf.SmoothStep(0,1,local/SeasonTransitionDays);
+    result[index]=blend;result[(index+3)%4]=1-blend;
+   }else if(local>SeasonDays-SeasonTransitionDays){
+    float blend=.5f*Mathf.SmoothStep(0,1,(local-(SeasonDays-SeasonTransitionDays))/SeasonTransitionDays);
+    result[index]=1-blend;result[(index+1)%4]=blend;
+   }
+   return result;
+  }
+  float SeasonalTemperature(Vector4 seasons)=>Vector4.Dot(seasons,new Vector4(.54f,.91f,.39f,.06f));
+  float SnowAfterDay(float previous,int d){
+   Vector4 seasons=CalendarSeasons(d-.5f);
+   float temperature=SeasonalTemperature(seasons);
+   var kind=WeatherForDay(d);
+   float precipitation=kind==WeatherKind.Storm?1:kind==WeatherKind.Rain?.65f:0;
+   float cold=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.14f,.39f,temperature));
+   float gain=cold*(.10f+precipitation*.42f);
+   float melt=Mathf.Lerp(.02f,.46f,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.65f,temperature)));
+   return Mathf.Clamp01(previous+gain*(1-previous)-melt*previous);
+  }
+  void RefreshSnowForecast(){
+   snowCacheDay=day;snowCacheOverride=DeveloperWorld?developerSeason:-1;
+   float snow=0;
+   // Reconstruct cover from the saved calendar/seed, so reloads don't erase snow.
+   for(int d=Mathf.Max(1,day-28);d<day;d++)snow=SnowAfterDay(snow,d);
+   snowAtDawn=snow;snowAtDusk=SnowAfterDay(snow,day);
+  }
   void UpdateSeasons(float dt){
    if(!seasonReady)InitSeasons();
-   int s=SeasonIndex(day);Vector4 target=Vector4.zero;target[s]=1;
-   Vector4 before=seasonBlend;
-   seasonBlend=dt<=0?target:Vector4.MoveTowards(seasonBlend,target,dt*.25f);
+   float fraction=Mathf.Clamp01(dayClock/DaySeconds);
+   float date=Mathf.Max(0,day-1)+fraction;
+   Vector4 target=CalendarSeasons(date);
+   seasonBlend=dt<=0?target:Vector4.MoveTowards(seasonBlend,target,dt*.24f);
+   seasonTemperature=SeasonalTemperature(seasonBlend);
+   int forced=DeveloperWorld?developerSeason:-1;
+   if(snowCacheDay!=day||snowCacheOverride!=forced||dt<=0)RefreshSnowForecast();
+   float cover=forced>=0?(forced==3?.90f:0):Mathf.Lerp(snowAtDawn,snowAtDusk,Mathf.SmoothStep(0,1,fraction));
+   seasonSnow=dt<=0?cover:Mathf.MoveTowards(seasonSnow,cover,dt*.09f);
    Shader.SetGlobalVector("_EvergroveSeason",seasonBlend);
-   if(Mathf.Abs(before.w-seasonBlend.w)>.0001f)
+   Shader.SetGlobalVector("_EvergroveSeasonClimate",new Vector4(seasonSnow,seasonTemperature,weatherWetness,weatherCloud));
+   if(Mathf.Abs(seasonSurfaceApplied-seasonSnow)>.008f||dt<=0){
+    seasonSurfaceApplied=seasonSnow;
     foreach(var pair in seasonSurfaces)if(pair.Key!=null)ApplySeasonSurface(pair.Key,pair.Value);
+   }
    if(player==null)return;
    Vector3 focus=(buildOpen?buildFocus:player.position)+Vector3.up*5.5f;
-   SeasonEmission(seasonalSnow,s==3?(Stormy?62:Rainy?38:Windy?14:5):0,focus);
-   SeasonEmission(seasonalLeaves,s==2?(Windy?13:5):0,focus);
-   SeasonEmission(seasonalPetals,s==0?(Windy?7:2):0,focus);
+   SeasonEmission(seasonalSnow,weatherSnow*55,focus);
+   SeasonEmission(seasonalLeaves,seasonBlend.z*Mathf.Lerp(1.5f,13f,weatherWind),focus);
+   SeasonEmission(seasonalPetals,seasonBlend.x*Mathf.Lerp(1f,6f,weatherWind)*(1-weatherRain*.8f),focus);
   }
  }
 }

@@ -10,6 +10,8 @@ namespace Evergrove {
   WeatherKind weatherKind;
   float weatherRain,weatherWind=.22f,weatherDaylight=1,weatherFlash,thunderClock=12,thunderDelay=-1;
   int lastWeatherDay=-1;
+  float weatherCloud,weatherWetness,weatherSnow,weatherStorm;
+  WeatherKind previousWeatherKind;
   ParticleSystem rainParticles,leafParticles;
   AudioSource rainAudio,thunderAudio;
   AudioClip thunderClip;
@@ -28,7 +30,7 @@ namespace Evergrove {
   }
   void InitWeather(){
    if(weatherSeed==0)weatherSeed=UnityEngine.Random.Range(1,2000000000);
-   weatherKind=WeatherForDay(day);lastWeatherDay=day;
+   weatherKind=WeatherForDay(day);previousWeatherKind=WeatherForDay(Mathf.Max(1,day-1));lastWeatherDay=day;
    weatherRain=Rainy?(Stormy?1f:.62f):0f;weatherWind=Stormy?1f:Windy?.85f:Rainy?.32f:.18f;
    rainParticles=WeatherParticles("Local rain",false);
    leafParticles=WeatherParticles("Windborne leaves",true);
@@ -84,12 +86,39 @@ namespace Evergrove {
    for(int i=0;i<n;i++){float t=i/(float)AudioRate,w=(float)rng.NextDouble()*2-1;lo+=(w-lo)*.008f;mid+=(w-mid)*.035f;float env=Mathf.Min(1,t/.06f)*Mathf.Exp(-t*1.25f);samples[i]=(lo*1.7f+mid*.85f+Mathf.Sin(t*155f)*.13f)*env;}
    return Clip("Original distant thunder",samples);
   }
+  // x: precipitation, y: wind, z: cloud, w: thunder potential
+  static Vector4 WeatherProfile(WeatherKind k){
+   switch(k){
+    case WeatherKind.Rain:return new Vector4(.64f,.34f,.78f,0);
+    case WeatherKind.Wind:return new Vector4(0,.85f,.36f,0);
+    case WeatherKind.Storm:return new Vector4(1,1,1,1);
+    default:return new Vector4(0,.18f,.06f,0);
+   }
+  }
   void UpdateWeather(float dt){
-   if(lastWeatherDay!=day){lastWeatherDay=day;weatherKind=WeatherForDay(day);thunderClock=UnityEngine.Random.Range(10f,22f);}
+   if(lastWeatherDay!=day){lastWeatherDay=day;weatherKind=WeatherForDay(day);previousWeatherKind=WeatherForDay(Mathf.Max(1,day-1));thunderClock=UnityEngine.Random.Range(10f,22f);}
+   float fraction=Mathf.Clamp01(dayClock/DaySeconds);
+   bool force=DeveloperWorld&&developerWeather.ContainsKey(day);
+   // Cloud front arrives first, then wind, then precipitation; the first six in-game hours blend yesterday with today.
+   float front=force?1:Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.18f,fraction));
+   float windFront=force?1:Mathf.SmoothStep(0,1,Mathf.InverseLerp(.015f,.22f,fraction));
+   float rainFront=force?1:Mathf.SmoothStep(0,1,Mathf.InverseLerp(.035f,.25f,fraction));
+   Vector4 from=WeatherProfile(previousWeatherKind),to=WeatherProfile(weatherKind);
+   // The temperature follows the same continuous seasonal calendar used by terrain.
+   float temperature=SeasonalTemperature(CalendarSeasons(Mathf.Max(0,day-1)+fraction));
+   float snowFraction=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.15f,.36f,temperature));
+   float precipitation=Mathf.Lerp(from.x,to.x,rainFront);
+   float blend=dt==0?1f:1-Mathf.Exp(-dt*.32f);
+   weatherRain=Mathf.Lerp(weatherRain,precipitation*(1-snowFraction),blend);
+   weatherSnow=Mathf.Lerp(weatherSnow,precipitation*snowFraction,blend);
+   weatherWind=Mathf.Lerp(weatherWind,Mathf.Lerp(from.y,to.y,windFront),blend);
+   weatherCloud=Mathf.Lerp(weatherCloud,Mathf.Lerp(from.z,to.z,front),blend);
+   weatherStorm=Mathf.Lerp(weatherStorm,Mathf.Lerp(from.w,to.w,rainFront)*(1-snowFraction),blend);
+   // Damp soil persists after rain and during thaw rather than drying in one frame.
+   float moisture=Mathf.Clamp01(weatherRain+weatherSnow*.13f);
+   if(dt<=0)weatherWetness=moisture;
+   else weatherWetness=Mathf.MoveTowards(weatherWetness,moisture,dt*(moisture>weatherWetness?.055f:.012f));
    UpdateSeasons(dt);
-   float blend=dt==0?1f:1-Mathf.Exp(-dt*.65f);
-   weatherRain=Mathf.Lerp(weatherRain,Rainy?(Stormy?1f:.62f):0f,blend);
-   weatherWind=Mathf.Lerp(weatherWind,Stormy?1f:Windy?.85f:Rainy?.32f:.18f,blend);
    // 14-minute day, starting at 06:00; dawn and dusk tint the light independently.
    float progress=Mathf.Clamp01(dayClock/DaySeconds);
    float hour=6+progress*24;
@@ -100,32 +129,35 @@ namespace Evergrove {
    float twilight=Mathf.Max(dawn,dusk);
    weatherDaylight=Mathf.Lerp(weatherDaylight,Mathf.Lerp(.10f,1f,sunlight),dt==0?1:blend);
    weatherFlash=Mathf.MoveTowards(weatherFlash,0,dt*3.8f);
-   if(Stormy){thunderClock-=dt;if(thunderClock<=0){weatherFlash=.38f;thunderClock=UnityEngine.Random.Range(12f,27f);thunderDelay=UnityEngine.Random.Range(.45f,1.15f);}}
+   if(weatherStorm>.55f){thunderClock-=dt;if(thunderClock<=0){weatherFlash=.38f;thunderClock=UnityEngine.Random.Range(12f,27f);thunderDelay=UnityEngine.Random.Range(.45f,1.15f);}}
    if(thunderDelay>=0){thunderDelay-=dt;if(thunderDelay<0&&!soundMuted&&thunderAudio!=null)thunderAudio.PlayOneShot(thunderClip);}
-   if(!Stormy)thunderDelay=-1;
-   float light=weatherDaylight*(1-weatherRain*.38f);
+   if(weatherStorm<.20f)thunderDelay=-1;
+   float light=weatherDaylight*(1-weatherCloud*.40f);
    float night=1-Smooth(.10f,.80f,weatherDaylight);
    Quaternion moonRotation=Quaternion.Euler(28,180,0);
    Vector3 moonDirection=-(moonRotation*Vector3.forward);
    var sun=RenderSettings.sun;
    if(sun!=null){
-    sun.intensity=Mathf.Lerp(.12f+.30f*(1-weatherRain*.8f),1.18f*(1-weatherRain*.38f),sunlight)+weatherFlash*.7f;
+    sun.intensity=Mathf.Lerp(.12f+.30f*(1-weatherCloud*.8f),1.18f*(1-weatherCloud*.38f),sunlight)+weatherFlash*.7f;
     Color warm=Color.Lerp(C("91b5ff"),C("fff2de"),weatherDaylight);
     warm=Color.Lerp(warm,Color.Lerp(C("ffb6b1"),C("ff945c"),dusk),twilight*.88f);
-    sun.color=Color.Lerp(warm,C("a7b8d4"),weatherRain*.65f);
-    sun.shadowStrength=Mathf.Lerp(.50f,.78f,sunlight)*(1-weatherRain*.4f);
+    warm=Color.Lerp(warm,C("dbe9ff"),seasonBlend.w*.38f*weatherDaylight);
+    warm=Color.Lerp(warm,C("ffe0b2"),seasonBlend.z*.20f*weatherDaylight);
+    sun.color=Color.Lerp(warm,C("a7b8d4"),weatherCloud*.65f);
+    sun.shadowStrength=Mathf.Lerp(.50f,.78f,sunlight)*(1-weatherCloud*.4f);
     sun.transform.rotation=Quaternion.Slerp(Quaternion.Euler(Mathf.Lerp(20,63,Mathf.Sin(progress*Mathf.PI)),-64+progress*115,0),moonRotation,night);
    }
-   RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(C("354e83"),C("c7dff3"),light),C("d99099"),twilight*.55f*(1-weatherRain));
-   RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(C("263e66"),C("b2c09b"),light),C("b77870"),twilight*.4f*(1-weatherRain));
+   RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(C("354e83"),C("c7dff3"),light),C("d99099"),twilight*.55f*(1-weatherCloud));
+   RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(C("263e66"),C("b2c09b"),light),C("b77870"),twilight*.4f*(1-weatherCloud));
    RenderSettings.ambientGroundColor=Color.Lerp(C("151d38"),C("7a795d"),light);
    Color clearSky=Color.Lerp(C("121a40"),C("b0d3dc"),weatherDaylight);
    clearSky=Color.Lerp(clearSky,Color.Lerp(C("f2a8b6"),C("ee9a69"),dusk),twilight*.9f);
-   cam.backgroundColor=Color.Lerp(clearSky,Color.Lerp(C("253249"),C("8396aa"),weatherDaylight),weatherRain*.8f);
+   clearSky=Color.Lerp(clearSky,C("d3e2ec"),seasonBlend.w*.18f*weatherDaylight);
+   cam.backgroundColor=Color.Lerp(clearSky,Color.Lerp(C("253249"),C("8396aa"),weatherDaylight),weatherCloud*.8f);
    if(ProceduralIsland&&player!=null)ApplyIslandAtmosphere(weatherDaylight);
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(weatherRain,weatherWind,weatherDaylight,weatherFlash));
    Shader.SetGlobalFloat("_EvergroveNight",night);
-   Shader.SetGlobalVector("_EvergroveMoon",new Vector4(moonDirection.x,moonDirection.y,moonDirection.z,night*(1-weatherRain*.87f)));
+   Shader.SetGlobalVector("_EvergroveMoon",new Vector4(moonDirection.x,moonDirection.y,moonDirection.z,night*(1-weatherCloud*.87f)));
    if(rainParticles!=null){
     Vector3 rainFocus=buildOpen?buildFocus:player.position;
     rainParticles.transform.position=rainFocus+Vector3.up*9.5f;
@@ -134,10 +166,10 @@ namespace Evergrove {
     var drift=rainParticles.velocityOverLifetime;
     drift.x=new ParticleSystem.MinMaxCurve(.30f+weatherWind*3.2f);
     drift.z=new ParticleSystem.MinMaxCurve(.12f+weatherWind*.9f);
-    var emission=rainParticles.emission;emission.rateOverTime=SeasonIndex(day)==3?0:weatherRain*410f;
+    var emission=rainParticles.emission;emission.rateOverTime=weatherRain*410f;
    }
-   if(leafParticles!=null){leafParticles.transform.position=player.position+Vector3.up*2.8f;var emission=leafParticles.emission;emission.rateOverTime=Mathf.Max(0,weatherWind-.35f)*12f*(1-weatherRain*.65f);}
-   if(rainAudio!=null){rainAudio.mute=soundMuted;rainAudio.volume=SeasonIndex(day)==3?0:weatherRain*.55f;}
+   if(leafParticles!=null){leafParticles.transform.position=player.position+Vector3.up*2.8f;var emission=leafParticles.emission;emission.rateOverTime=Mathf.Max(0,weatherWind-.35f)*12f*(1-weatherRain*.65f)*(1-seasonBlend.z)*(1-seasonBlend.w);}
+   if(rainAudio!=null){rainAudio.mute=soundMuted;rainAudio.volume=weatherRain*.55f;}
    if(thunderAudio!=null)thunderAudio.mute=soundMuted;
   }
   void StopWeather(){
