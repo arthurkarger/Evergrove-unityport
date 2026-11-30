@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
-  const int BagSize=30, QuickSize=6, TotalSlots=36, ToolBase=24, MaxBagId=65;
+  const int BagSize=30, QuickSize=6, TotalSlots=36, ToolBase=24, MaxBagId=72;
   static int ToolIndex(int id)=>id>ToolBase&&id<=31?id-ToolBase:id>=57&&id<=59?id-49:0;
   int[] bagIds=new int[TotalSlots],bagAmounts=new int[TotalSlots];
   bool bagReady;
