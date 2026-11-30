@@ -52,7 +52,7 @@ namespace Evergrove {
    }else if(sleepStage==2){
     sleepFade=Mathf.MoveTowards(sleepFade,1f,Time.unscaledDeltaTime*2f);
     if(sleepFade>=1f){
-     AdvanceWorldDay(0);UpdateWeather(0);CheckVillageProgress();SaveRoots();
+     AdvanceWorldDay(0);if(!HomeInside){UpdateWeather(0);CheckVillageProgress();}SaveRoots();
      sleepStage=3;
     }
    }else{
