@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using System.Collections.Generic;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // All quality levels share the same physical spectrum; expensive pixel effects are optional.
@@ -8,6 +10,9 @@ namespace Evergrove {
   [SerializeField,Range(0,.65f)] float waterSteepness=.32f;
   [SerializeField,Range(-180,180)] float waterWindDirection=0f;
   readonly Vector4[] waterSpectrum=new Vector4[3];
+  readonly List<Renderer> waterSectors=new List<Renderer>();
+  readonly Plane[] waterFrustum=new Plane[6];
+  UniversalAdditionalCameraData waterCameraData;
   ReflectionProbe waterProbe;
   int waterProbeJob=-1;
   float nextWaterProbe;
@@ -47,10 +52,10 @@ namespace Evergrove {
    mat.SetTexture("_BankTex",shorelineMap);mat.SetFloat("_MapExtent",Extent);
    // Fine, shared-edge grids near the playable island. Distant strips are flat and meet
    // the inner grid where displacement fades to zero. No per-frame mesh allocations.
-   const float tile=16;int tiles=LargeIsland?14:10;float half=tiles*tile*.5f;
+   float tile=Application.isMobilePlatform?8f:16f;int tiles=(LargeIsland?14:10)*(Application.isMobilePlatform?2:1);float half=tiles*tile*.5f;
    for(int z=0;z<tiles;z++)for(int x=0;x<tiles;x++){
     float x0=-half+x*tile,z0=-half+z*tile;
-    int resolution=Application.isMobilePlatform?24:32;
+    int resolution=Application.isMobilePlatform?12:32;
     WaterTile(mat,x0,z0,x0+tile,z0+tile,resolution,resolution,true);
    }
    float s=OceanExtent;
@@ -91,11 +96,22 @@ namespace Evergrove {
    var bounds=mesh.bounds;bounds.Expand(new Vector3(2,2,2));mesh.bounds=bounds;
    var go=MeshObject("Water render sector",mesh,mat);go.layer=4;
    var renderer=go.GetComponent<MeshRenderer>();renderer.shadowCastingMode=ShadowCastingMode.Off;
-   renderer.receiveShadows=false;renderer.reflectionProbeUsage=ReflectionProbeUsage.Simple;
+   renderer.receiveShadows=false;renderer.reflectionProbeUsage=ReflectionProbeUsage.Simple;waterSectors.Add(renderer);
   }
   // A desktop Ultra probe captures nearby scenery infrequently. Mobile never renders six extra faces.
+  void UpdateWaterCameraCopy(){
+   if(cam==null||!Application.isMobilePlatform)return;
+   if(waterCameraData==null)waterCameraData=cam.GetUniversalAdditionalCameraData();
+   bool needsColor=false;
+   if(titleQuality>=2&&!HomeInside){
+    GeometryUtility.CalculateFrustumPlanes(cam,waterFrustum);
+    foreach(var sector in waterSectors){if(sector!=null&&sector.gameObject.activeInHierarchy&&GeometryUtility.TestPlanesAABB(waterFrustum,sector.bounds)){needsColor=true;break;}}
+   }
+   var option=needsColor?CameraOverrideOption.On:CameraOverrideOption.Off;
+   if(waterCameraData.requiresColorOption!=option)waterCameraData.requiresColorOption=option;
+  }
   void UpdateRealWater(){
-   ConfigureWaterSpectrum();
+   UpdateWaterCameraCopy();ConfigureWaterSpectrum();
    Shader.SetGlobalFloat("_EverWaterClock",Time.time);
    waterImpact.z=Mathf.Max(0,Time.time-waterImpactStart);
    if(waterImpact.z>1.4f)waterImpact.w=0;
