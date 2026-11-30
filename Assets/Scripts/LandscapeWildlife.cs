@@ -12,6 +12,23 @@ namespace Evergrove {
   readonly List<WildBug> insects=new List<WildBug>();
   sealed class WildBug { public Transform root,left,right;public Vector3 home;public int kind;public float phase,simulationDebt; }
   Transform rodModel,netModel,bobber,catchDisplay;
+  readonly Transform[] rodTierModels=new Transform[3];
+  void BuildRodTier(int tier){
+   var t=Pivot("Rod tier "+tier,rodModel,Vector3.zero);rodTierModels[tier]=t;
+   float length=tier==2?1.62f:tier==1?1.34f:1.05f;
+   string shaft=tier==2?"344957":tier==1?"426f73":"a36e44";
+   string trim=tier==2?"d9b26d":tier==1?"b8d6db":"b7a17d";
+   GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,0,.12f),new Vector3(.066f,.18f,.066f),Quaternion.Euler(90,0,0),tier==2?"302c2a":"735036");
+   GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,0,(length+.23f)*.5f),new Vector3(.038f,(length-.23f)*.5f,.038f),Quaternion.Euler(90,0,0),shaft);
+   GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,0,length-.12f),new Vector3(.023f,.12f,.023f),Quaternion.Euler(90,0,0),trim);
+   GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(.065f,-.045f,.24f),new Vector3(.14f,.052f,.14f),Quaternion.Euler(0,0,90),shaft);
+   GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(.12f,-.045f,.24f),new Vector3(.105f,.035f,.105f),Quaternion.Euler(0,0,90),trim);
+   GatherPrimitive(PrimitiveType.Sphere,t,new Vector3(.16f,-.015f,.27f),Vector3.one*.055f,Quaternion.identity,shaft);
+   for(int j=0;j<3+tier;j++){
+    float z=Mathf.Lerp(.36f,length-.025f,j/(float)(2+tier));
+    GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,0,z),new Vector3(.054f,.012f,.054f),Quaternion.Euler(90,0,0),trim);
+   }
+  }
   float catchTime;
   readonly string[] fishModels={"fish_lambari","fish_carpa","fish_perca","fish_truta","fish_sardinha","fish_atum"};
   readonly string[] fishColors={"a4b5af","e9c563","74c6b8","70513c","a4b5af","63b8e4"};
@@ -44,7 +61,8 @@ namespace Evergrove {
   }
   void InitWildlife(){
    rodModel=Pivot("Fishing rod",rightArm,new Vector3(0,-.32f,.055f));
-   if(!ImportedWild("rod",rodModel)){GatherPrimitive(PrimitiveType.Cylinder,rodModel,new Vector3(0,0,.56f),new Vector3(.045f,.56f,.045f),Quaternion.Euler(90,0,0),"a36e44");GatherPrimitive(PrimitiveType.Sphere,rodModel,new Vector3(.07f,0,.20f),new Vector3(.12f,.12f,.12f),Quaternion.identity,"a4b5af");}
+   for(int i=0;i<3;i++)BuildRodTier(i);
+   ApplyRodUpgrade();
    netModel=Pivot("Bug net",rightArm,new Vector3(0,-.32f,.055f));
    if(!ImportedWild("net",netModel)){
     GatherPrimitive(PrimitiveType.Cylinder,netModel,new Vector3(0,0,.35f),new Vector3(.05f,.35f,.05f),Quaternion.Euler(90,0,0),"a36e44");
@@ -118,7 +136,7 @@ namespace Evergrove {
    fishSpawnClock=SwimmingFishInterval;
   }
   bool SelectSwimmingFish(){
-   targetFish=-1;float best=4.2f;
+   targetFish=-1;float best=RodAttractRadius;
    for(int i=0;i<swimmingFish.Length;i++){
     var f=swimmingFish[i];if(f==null)continue;float d=GatherDistance(f.position,castPoint);
     if(d>=best)continue;
@@ -177,7 +195,7 @@ namespace Evergrove {
    Shader.SetGlobalVector("_EvergroveFishingRipple",new Vector4(ripplePoint.x,ripplePoint.z,rippleAge,Mathf.Clamp01(1-rippleAge/1.2f)));
   }
   void FishingRipple(Vector3 p){ripplePoint=p;rippleAge=0;}
-  Vector3 RodTip()=>rodModel.TransformPoint(new Vector3(0,0,1.05f));
+  Vector3 RodTip()=>rodModel.TransformPoint(new Vector3(0,0,RodTipLength));
   void FishingPose(float pitch,float lean,float wrist){
    rightArm.localRotation=Quaternion.Euler(pitch,0,-11);
    leftArm.localRotation=Quaternion.Euler(pitch*.55f-10,12,13);
@@ -232,13 +250,32 @@ namespace Evergrove {
    }
   }
   bool CastLocation(out Vector3 point){
-   point=Vector3.zero;
-   float reach=6f+rodTier*2f;
+   point=Vector3.zero;float reach=RodReach;
    if(Bank(player.position.x,player.position.z)>reach-.2f)return false;
-   for(int i=0;i<13;i++){float angle=i==0?0:((i+1)/2)*12f*(i%2==0?-1:1);Vector3 dir=Quaternion.Euler(0,angle,0)*player.forward;
-    for(float dist=1.2f;dist<=reach;dist+=.35f){Vector3 p=player.position+dir*dist;
-     if(FishWater(p)&&Bank(p.x,p.z)<-.6f){point=new Vector3(p.x,WaterY+.10f,p.z);return true;}}
-   }return false;
+   // Aim directly at a reachable shadow in front of the player rather than
+   // always stopping at the first water cell beside the bank.
+   float bestScore=float.MinValue;bool found=false;
+   foreach(var fish in swimmingFish){
+    if(fish==null||!FishWater(fish.position))continue;
+    Vector3 delta=fish.position-player.position;delta.y=0;float distance=delta.magnitude;
+    if(distance<1.2f||distance>reach||Vector3.Dot(delta.normalized,player.forward)<.35f)continue;
+    float score=Vector3.Dot(delta.normalized,player.forward)*8f-distance*.15f;
+    if(score<=bestScore)continue;
+    bestScore=score;point=new Vector3(fish.position.x,WaterY+.10f,fish.position.z);found=true;
+   }
+   if(found)return true;
+   // No shadow in casting range: search the water for the deepest reachable
+   // point, favoring the facing direction and longer casts.
+   for(int i=0;i<13;i++){
+    float angle=i==0?0:((i+1)/2)*12f*(i%2==0?-1:1);
+    Vector3 dir=Quaternion.Euler(0,angle,0)*player.forward;
+    for(float dist=reach;dist>=1.2f;dist-=.35f){
+     Vector3 p=player.position+dir*dist;if(!FishWater(p))continue;
+     float score=dist-Mathf.Abs(angle)*.08f;
+     if(score>bestScore){bestScore=score;point=new Vector3(p.x,WaterY+.10f,p.z);found=true;}
+     break;
+    }
+   }return found;
   }
   int ChooseFish(Vector3 p){
    // Rarity increases with distance at spawn, never rerolled as the player moves.
@@ -273,7 +310,7 @@ namespace Evergrove {
    if(fishingState==0){
     if(!CastLocation(out castPoint)){NotifyGather("Vire-se para a água e aproxime-se da margem");return;}
     if(!SelectSwimmingFish()){NotifyGather("Não há peixes perto da linha. Procure uma sombra na água.");gatherCooldown=.35f;return;}ApplyBaitToCast();fishingState=3;castElapsed=0;castReleased=false;
-    waitDuration=UnityEngine.Random.Range(2.8f,5.8f)*(Stormy?.72f:Rainy?.88f:1f);
+    waitDuration=UnityEngine.Random.Range(2.8f,5.8f)*(Stormy?.72f:Rainy?.88f:1f)*(rodTier==2?.70f:rodTier==1?.85f:1f);
     Vector3 face=castPoint-player.position;face.y=0;if(face.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(face);
     bobber.position=RodTip();bobber.gameObject.SetActive(true);fishLine.enabled=true;
     NotifyGather("Lançando a linha");gatherCooldown=.2f;return;
@@ -327,8 +364,8 @@ namespace Evergrove {
    if(inventoryOpen||craftOpen||journalOpen){CancelFishing();}
    if(fishingState==1||fishingState==2){
     fishTimer-=dt;
-    if(fishingState==1&&fishTimer<=0){fishingState=2;fishTimer=2.6f;fishZone=UnityEngine.Random.Range(.30f,.70f);fishWidth=(fishKind==3||fishKind==5?.19f:.32f)+rodTier*.055f;fishMarker=0;FishingRipple(castPoint);NotifyGather("Mordeu! Puxe na faixa verde");}
-    else if(fishingState==2){fishMarker=Mathf.PingPong((2.6f-fishTimer)*1.6f,1f);if(fishTimer<=0){NotifyGather("O peixe escapou");BeginReel(false);}}
+    if(fishingState==1&&fishTimer<=0){fishingState=2;fishTimer=RodReactionTime;fishWidth=(fishKind==3||fishKind==5?.19f:.32f)+rodTier*.09f;fishZone=UnityEngine.Random.Range(Mathf.Max(.30f,fishWidth*.5f),Mathf.Min(.70f,1-fishWidth*.5f));fishMarker=0;FishingRipple(castPoint);NotifyGather("Mordeu! Puxe na faixa verde");}
+    else if(fishingState==2){fishMarker=Mathf.PingPong((RodReactionTime-fishTimer)*RodMarkerSpeed,1f);if(fishTimer<=0){NotifyGather("O peixe escapou");BeginReel(false);}}
    }
    AnimateFishing(dt);UpdateSwimmingFish(dt);
    // Keep the view uncluttered, including during wind events.

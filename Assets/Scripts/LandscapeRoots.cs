@@ -76,6 +76,8 @@ namespace Evergrove {
     if(t.LoadImage(Convert.FromBase64String(entry.Value),false)){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;gatherIcons[entry.Key]=t;owned.Add(t);}else Destroy(t);
    }
    InitItemIllustrations();InitFarmIcons();InitBiomeIcons();
+   ItemArt("rod_long",p=>{p.Line(20,88,80,13,7,"426f73");p.Line(20,88,35,69,12,"735036");p.Ell(40,65,13,13,"b8d6db");p.Ell(40,65,7,7,"426f73");p.Line(80,13,83,62,2,"d8e8e2");});
+   ItemArt("rod_pro",p=>{p.Line(16,91,87,9,7,"344957");p.Line(16,91,33,71,12,"302c2a");p.Ell(39,66,15,15,"d9b26d");p.Ell(39,66,8,8,"344957");p.Line(87,9,91,61,2,"e5e8e0");});
    ItemArt("iron_axe",p=>{p.Line(25,86,66,20,12,"79543a");p.Poly("7d939e",57,16,77,17,88,30,71,52,44,41);p.Poly("e2edf0",76,18,88,30,71,52,67,42);p.Line(55,31,64,37,4,"455863");});
    ItemArt("iron_pick",p=>{p.Line(25,87,60,28,12,"79543a");p.Poly("7d939e",12,38,25,15,54,10,79,23,93,50,70,35,53,28,36,26);p.Line(29,21,53,16,4,"e2edf0");});
    ItemArt("iron_hoe",p=>{p.Line(25,86,67,18,12,"79543a");p.Poly("7d939e",61,16,85,28,74,49,48,36);p.Poly("e2edf0",48,36,74,49,68,55,43,41);});
@@ -401,14 +403,14 @@ namespace Evergrove {
    var list=CategoryRecipes();if(craftSelected<0&&list.Count>0)craftSelected=list[0];
    for(int i=0;i<list.Count;i++){
     int id=list[i];var r=RecipeCell(p,i);bool access=RecipeAccessible(id);
-    UiTile(r,id==craftSelected);GatherIcon(recipeIcons[id],new Vector2(r.center.x,r.y+r.height*.36f),Mathf.Min(43,r.height*.55f));
+    UiTile(r,id==craftSelected);GatherIcon(id==8?RodIcon(rodTier):recipeIcons[id],new Vector2(r.center.x,r.y+r.height*.36f),Mathf.Min(43,r.height*.55f));
     UiLabel(new Rect(r.x+2,r.y+r.height*.62f,r.width-4,r.height*.35f),recipes[id],id==craftSelected?uiDarkCenter:uiSmall);
     if(!access)UiLabel(new Rect(r.x+2,r.y+2,72,16),"Bancada",id==craftSelected?uiDarkCenter:uiSmall);
    }
    var d=CraftDetail(p);UiBox(d,UiTileColor,12);
    if(craftSelected>=0){
     int r=craftSelected;
-    GatherIcon(recipeIcons[r],new Vector2(d.x+40,d.y+35),52);
+    GatherIcon(r==8?RodIcon(rodTier):recipeIcons[r],new Vector2(d.x+40,d.y+35),52);
     UiLabel(new Rect(d.x+73,d.y+5,d.width-79,40),recipes[r],uiLabel);
     UiLabel(new Rect(d.x+73,d.y+44,d.width-79,24),AdvancedRecipe(r)?"Requer bancada":"Receita pessoal",uiSecondary);
     float y=d.y+69;

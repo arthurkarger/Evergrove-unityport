@@ -295,7 +295,7 @@ namespace Evergrove {
    if(Application.isMobilePlatform){
    if(ToolActionVisible()){
     var action=GatherGuiPoint(GatherActionCenter());
-    if(gatherTool!=GatherTool.Hand)UiControl(action,46,toolIcons[(int)gatherTool],45);
+    if(gatherTool!=GatherTool.Hand)UiControl(action,46,gatherTool==GatherTool.Rod?RodIcon(rodTier):toolIcons[(int)gatherTool],45);
     else{Circle(action,46,UiTileColor);UiLabel(new Rect(action.x-45,action.y-18,90,36),pendingBench||pendingCraft>=34?"Posicionar":"Cultivar",uiSmall);}
    }
    if(!inventoryOpen&&!craftOpen&&!journalOpen&&BenchNearby()){var b=GatherGuiPoint(BenchInteractCenter());UiControl(b,42,"bench",38,true);UiBox(new Rect(b.x-53,b.y+43,106,24),UiPanelColor,8);UiLabel(new Rect(b.x-53,b.y+43,106,24),"Usar bancada",uiSmall);}

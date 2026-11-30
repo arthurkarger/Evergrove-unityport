@@ -36,7 +36,7 @@ namespace Evergrove {
    for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0)room+=max;else if(bagIds[i]==id)room+=max-bagAmounts[i];
    return room>=n;
   }
-  string BagIcon(int id)=>IsStackItem(id)?StackIcon(id):toolIcons[ToolIndex(id)];
+  string BagIcon(int id)=>IsStackItem(id)?StackIcon(id):ToolIndex(id)==6?RodIcon(rodTier):toolIcons[ToolIndex(id)];
   void RestoreBag(int[] ids,int[] counts,int selected){
    InitBag();
    if(ids!=null&&counts!=null&&ids.Length==TotalSlots&&counts.Length==TotalSlots){Array.Copy(ids,bagIds,TotalSlots);Array.Copy(counts,bagAmounts,TotalSlots);activeQuick=Mathf.Clamp(selected,-1,QuickSize-1);}

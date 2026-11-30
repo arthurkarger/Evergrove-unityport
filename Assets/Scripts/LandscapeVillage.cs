@@ -58,8 +58,16 @@ namespace Evergrove {
     }
    }
   }
+  float RodReach=>rodTier==2?14f:rodTier==1?10f:6f;
+  float RodAttractRadius=>rodTier==2?6f:rodTier==1?4.8f:3.2f;
+  float RodReactionTime=>rodTier==2?4.2f:rodTier==1?3.4f:2.6f;
+  float RodMarkerSpeed=>rodTier==2?1.05f:rodTier==1?1.3f:1.6f;
+  float RodTipLength=>rodTier==2?1.62f:rodTier==1?1.34f:1.05f;
+  string RodIcon(int tier)=>tier==2?"rod_pro":tier==1?"rod_long":"rod";
   void ApplyRodUpgrade(){
-   if(rodModel!=null)rodModel.localScale=new Vector3(1,1,1+rodTier*.22f);
+   if(rodModel==null)return;
+   rodModel.localScale=Vector3.one;
+   for(int i=0;i<rodTierModels.Length;i++)if(rodTierModels[i]!=null)rodTierModels[i].gameObject.SetActive(i==rodTier);
   }
   void ApplyBaitToCast(){
    if(fishingBait<=0||targetFish<0||targetFish>=swimmingFish.Length||swimmingFish[targetFish]==null)return;
@@ -113,7 +121,7 @@ namespace Evergrove {
    if(index==2&&fishingBait>994){fishingShopMessage="Limite de iscas atingido.";return;}
    if(leaves<price){fishingShopMessage="Folhas insuficientes.";return;}
    leaves-=price;
-   if(index<2){rodTier=index+1;RestoreToolDurability(6);ApplyRodUpgrade();fishingShopMessage="Vara melhorada! A melhoria é permanente.";}
+   if(index<2){rodTier=index+1;RestoreToolDurability(6);ApplyRodUpgrade();fishingShopMessage="Melhoria aplicada! Alcance: "+RodReach+" m • "+ToolMaxDurability(6)+" usos.";}
    else{fishingBait+=5;fishingShopMessage="+5 iscas especiais. Uso automático na pesca.";}
    RecordFishingTrade(-1);SaveRoots();PlayGather(pickupClip);
   }
@@ -143,10 +151,10 @@ namespace Evergrove {
     if(fishingShopTab==0){name=itemNames[12+i];detail="Na mochila: "+ItemCount(12+i);price=fishPrices[i];enabled=ItemCount(12+i)>0;GatherIcon(itemIcons[12+i],new Vector2(row.x+25,row.center.y),34);}
     else{
      name=i==0?"Vara longa":i==1?"Vara profissional":"Isca especial ×5";
-     detail=i==0?"Alcance maior • melhoria permanente":i==1?"Alcance e precisão superiores":"Maior chance de peixe raro • Você tem "+fishingBait;
+     detail=i==0?"10 m • 45 usos • 3,4 s para reagir":i==1?"14 m • 60 usos • 4,2 s para reagir":"Maior chance de peixe raro • Você tem "+fishingBait;
      price=i==0?300:i==1?750:100;
      enabled=leaves>=price&&(i==2?fishingBait<=994:wildTools[0]&&rodTier<i+1&&(i==0||rodTier>=1));
-     GatherIcon(i==2?"fish":"rod",new Vector2(row.x+25,row.center.y),34);
+     GatherIcon(i==2?"fish":RodIcon(i+1),new Vector2(row.x+25,row.center.y),34);
     }
     float labelWidth=Mathf.Max(80,row.width-330);
     UiLabel(new Rect(row.x+48,row.y+2,labelWidth,24),name,uiLabel);
