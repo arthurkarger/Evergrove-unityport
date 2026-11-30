@@ -59,7 +59,23 @@ namespace Evergrove {
    WaterTile(mat,-s,-half,-half,half,1,1,false);
    WaterTile(mat,half,-half,s,half,1,1,false);
   }
+  // Reject only fully dry sectors using every texel in the shader's bilinear
+  // sampling footprint, plus a generous margin for Gerstner displacement.
+  bool WaterSectorDry(float x0,float z0,float x1,float z1){
+   if(waterBuildBankPixels==null)return false;
+   const float margin=2f;
+   if(x0-margin<=-Extent||z0-margin<=-Extent||x1+margin>=Extent||z1+margin>=Extent)return false;
+   int size=waterBuildBankSize;
+   int loX=Mathf.Max(0,Mathf.FloorToInt(((x0-margin)/(2*Extent)+.5f)*size-.5f));
+   int hiX=Mathf.Min(size-1,Mathf.CeilToInt(((x1+margin)/(2*Extent)+.5f)*size-.5f));
+   int loZ=Mathf.Max(0,Mathf.FloorToInt(((z0-margin)/(2*Extent)+.5f)*size-.5f));
+   int hiZ=Mathf.Min(size-1,Mathf.CeilToInt(((z1+margin)/(2*Extent)+.5f)*size-.5f));
+   for(int z=loZ;z<=hiZ;z++)for(int x=loX;x<=hiX;x++)
+    if(waterBuildBankPixels[z*size+x].r<132)return false;
+   return true;
+  }
   void WaterTile(Material mat,float x0,float z0,float x1,float z1,int nx,int nz,bool displaced){
+   if(displaced&&WaterSectorDry(x0,z0,x1,z1))return;
    int stride=nx+1;var v=new Vector3[stride*(nz+1)];var c=new Color[v.Length];var indices=new int[nx*nz*6];
    for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
     float px=Mathf.Lerp(x0,x1,(float)x/nx),pz=Mathf.Lerp(z0,z1,(float)z/nz);
