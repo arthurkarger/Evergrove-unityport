@@ -154,7 +154,7 @@ Shader "Evergrove/Water" {
   if(rain>.015){
    float2 cell=floor(p*2.5),uv=frac(p*2.5);
    float h=EverHash(cell),age=frac(_Time.y*(1.5+rain*.55)+h);
-   float2 center=float2(.25+.5*hash21(cell+4),.25+.5*hash21(cell+9));
+   float2 center=float2(.25+.5*EverHash(cell+4),.25+.5*EverHash(cell+9));
    float radius=age*.27;
    float ring=(1-smoothstep(.012,.045,abs(length(uv-center)-radius)))*smoothstep(0,.12,age)*(1-age)*(1-age);
    c+=half3(.10,.14,.17)*ring*rain*smoothstep(.15,.48,h);
