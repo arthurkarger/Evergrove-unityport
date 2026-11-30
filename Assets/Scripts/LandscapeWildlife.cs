@@ -302,7 +302,7 @@ namespace Evergrove {
   }
   void WildAction(){
    if(gatherTool==GatherTool.Net){
-    swingClock=.32f;gatherCooldown=.45f;WildBug best=null;float distance=2.05f;
+    swingClock=.32f;gatherCooldown=.45f;WildBug best=null;float distance=2.05f+netTier*.60f;
     foreach(var bug in insects){float d=GatherDistance(bug.root.position,player.position);if(d<distance&&bug.root.position.y-player.position.y<1.7f){distance=d;best=bug;}}
     if(best==null){NotifyGather("Aproxime-se de um inseto");return;}
     if(!CatchWild(6+best.kind))return;
@@ -327,7 +327,7 @@ namespace Evergrove {
    bool first=discoveries[id]==0;discoveries[id]++;PlayGather(pickupClip);
    int bonus=0;
     if(id<6&&MigrationActive){bonus=id==3||id==5?40:15;leaves=(int)System.Math.Min(int.MaxValue,(long)leaves+bonus);}
-    NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]+(bonus>0?" • +"+bonus+" folhas":""));ShowWildCatch(id);SaveRoots();if(id<6)villageCheckClock=0;return true;
+    NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]+(bonus>0?" • +"+bonus+" folhas":""));ShowWildCatch(id);SaveRoots();villageCheckClock=0;return true;
   }
   void ShowWildCatch(int id){
    if(catchDisplay!=null)Destroy(catchDisplay.gameObject);
