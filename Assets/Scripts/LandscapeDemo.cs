@@ -462,7 +462,7 @@ namespace Evergrove {
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
   readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench"};
-  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId,PierId};
+  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId,PierId,PirateFlagId,FakeChestId};
   bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==HomeLotId||id==SleepingBagId||DeckItem(id)||id==ApiaryId||VillageDecor(id);
   int BuildItemCategory(int id)=>id==34||id==SleepingBagId||id==60?1:id==35||id==ApiaryId||VillageDecor(id)?2:id==36||id==HouseLotId||id==HomeLotId||DeckItem(id)?3:4;
   Vector2 BuildEntryCenter()=>TouchCenter(6);

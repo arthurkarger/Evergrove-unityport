@@ -16,8 +16,8 @@ namespace Evergrove {
   readonly List<GatherDrop> gatherDrops=new List<GatherDrop>();
   readonly Dictionary<string,Texture2D> gatherIcons=new Dictionary<string,Texture2D>();
   readonly int[] gathered=new int[3];
-  readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre","Broto de árvore"};
-  readonly string[] resourceIcons={"log","branch","stone","iron","biome_coconut","biome_hardwood","biome_herb","biome_clay","biome_copper","tree_sapling"};
+  readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre","Broto de árvore","Algodão"};
+  readonly string[] resourceIcons={"log","branch","stone","iron","biome_coconut","biome_hardwood","biome_herb","biome_clay","biome_copper","tree_sapling","cotton"};
   readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel","rod","net","iron_axe","iron_pick","iron_hoe"};
   GatherTool gatherTool;
   readonly int[] toolDurability={0,25,25,25,60,40,30,40,0,0,0};
@@ -125,7 +125,7 @@ namespace Evergrove {
    var collider=g.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
    g.GetComponent<Renderer>().sharedMaterial=AvatarMaterial(color);return g.transform;
   }
-  int DropItemId(int kind)=>kind==SaplingDrop?SaplingId:kind<3?kind:kind==3?IronId:52+kind-4;
+  int DropItemId(int kind)=>kind==CottonDrop?CottonId:kind==SaplingDrop?SaplingId:kind<3?kind:kind==3?IronId:52+kind-4;
   void SpawnGatherDrop(int kind,Vector3 p){
    p.y=Ground(p.x,p.z)+.035f;
    var root=Pivot(resourceNames[kind],landscape,p);

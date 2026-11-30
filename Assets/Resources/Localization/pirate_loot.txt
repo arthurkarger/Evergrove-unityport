@@ -1,0 +1,8 @@
+Algodão|Cotton|Algodón|綿花|棉花
+Tecido|Fabric|Tela|布|布料
+Minério de ouro|Gold ore|Mineral de oro|金鉱石|金矿石
+Leme|Ship wheel|Timón|舵輪|船舵
+Bandeira pirata|Pirate flag|Bandera pirata|海賊旗|海盗旗
+Baú do tesouro falso|Decorative treasure chest|Cofre del tesoro decorativo|飾りの宝箱|装饰宝箱
+Receita:|Recipe:|Receta:|レシピ：|配方：
+Comprar • 1000 folhas|Buy • 1000 leaves|Comprar • 1000 hojas|購入 • 1000リーフ|购买 • 1000叶币

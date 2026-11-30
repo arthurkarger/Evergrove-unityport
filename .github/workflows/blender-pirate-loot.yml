@@ -1,0 +1,43 @@
+name: Generate Blender pirate and cotton models
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_pirate_loot.py
+      - .github/workflows/blender-pirate-loot.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-pirate-loot
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender
+      - run: |
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_pirate_loot.py
+          for item in cotton fabric gold_ore helm treasure_map; do test -s "Assets/Resources/FarmArt/$item.fbx"; done
+          for item in pirate_flag fake_chest; do test -s "Assets/Resources/VillageArt/$item.fbx"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pirate-cotton-models
+          path: |
+            Assets/Resources/FarmArt/cotton.fbx
+            Assets/Resources/FarmArt/fabric.fbx
+            Assets/Resources/FarmArt/gold_ore.fbx
+            Assets/Resources/FarmArt/helm.fbx
+            Assets/Resources/FarmArt/treasure_map.fbx
+            Assets/Resources/VillageArt/pirate_flag.fbx
+            Assets/Resources/VillageArt/fake_chest.fbx
+      - run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/FarmArt/{cotton,fabric,gold_ore,helm,treasure_map}.fbx Assets/Resources/VillageArt/{pirate_flag,fake_chest}.fbx
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender pirate and cotton models"
+          git pull --rebase origin main
+          git push origin HEAD:main

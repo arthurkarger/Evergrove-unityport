@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
-  const int TreasureMapId=79, TreasureMapPrice=100;
+  const int TreasureMapId=79, TreasureMapPrice=1000;
   [Serializable] sealed class TreasureHole {
    public Vector3 position;
    public int dugDay;
@@ -39,7 +39,7 @@ namespace Evergrove {
    UiLabel(new Rect(row.x+94,row.y+42,row.width-104,44),"Siga a trilha pontilhada. Use uma pá no X.",uiSecondary);
    bool enabled=pirateMapSaleDay!=day&&!treasureActive&&leaves>=TreasureMapPrice;
    var buy=PirateBuyRect(p);UiBox(buy,enabled?UiAccentColor:UiSelectedColor,9);
-   UiLabel(buy,pirateMapSaleDay==day?"Esgotado":treasureActive?"Mapa ativo":"Comprar • 100 folhas",enabled?uiDarkCenter:uiSmall);
+   UiLabel(buy,pirateMapSaleDay==day?"Esgotado":treasureActive?"Mapa ativo":"Comprar • 1000 folhas",enabled?uiDarkCenter:uiSmall);
    UiLabel(new Rect(p.x+20,p.y+242,p.width-40,42),PirateStock(),uiSecondary);
    UiLabel(new Rect(p.x+20,p.yMax-54,p.width-40,44),fishingShopMessage,uiSecondary);
   }
@@ -167,15 +167,15 @@ namespace Evergrove {
    var p=CellPoint(cell);
    bool found=treasureActive&&cell==TreasureKey(treasureTarget);
    if(!TreasureGround(p)){NotifyGather("Escolha um solo livre para escavar.");return true;}
-   if(found&&leaves>int.MaxValue-400){NotifyGather("Carteira cheia.");return true;}
+   if(found&&leaves>int.MaxValue-1250){NotifyGather("Carteira cheia.");return true;}
    if(treasureHoles.Count>=128){NotifyGather("Aguarde os buracos desaparecerem.");return true;}
+   string rewardMessage="";if(found&&!ClaimPirateTreasure(out rewardMessage))return true;
    var hole=new TreasureHole{position=p,dugDay=day,dugClock=dayClock};treasureHoles.Add(hole);RenderTreasureHole(hole);
    if(found){
-    int reward=UnityEngine.Random.Range(180,401);
-    leaves+=reward;treasureActive=false;SetCount(TreasureMapId,0);SyncBag();
+    treasureActive=false;SyncBag();
     if(treasureRouteObject!=null)treasureRouteObject.SetActive(false);
     if(inventorySelected==TreasureMapId)inventorySelected=-1;
-    NotifyGather("Tesouro encontrado! +"+reward+" folhas");PlayGather(pickupClip);
+    NotifyGather(rewardMessage);PlayGather(pickupClip);
    }else NotifyGather("Buraco escavado");
    WearTool((int)GatherTool.Shovel);gatherCooldown=.38f;swingClock=.32f;SaveRoots();return true;
   }
@@ -205,11 +205,11 @@ namespace Evergrove {
   }
   void ResetTreasure(){
    foreach(var h in treasureHoles)if(h.visual!=null){h.visual.gameObject.SetActive(false);Destroy(h.visual.gameObject);}
-   treasureHoles.Clear();treasureActive=false;pirateShop=false;pirateMapSaleDay=0;treasureTarget=Vector3.zero;treasureRouteAt=treasureCleanupAt=treasureLastRefresh=0;
+   treasureHoles.Clear();pirateRecipeFlags=0;cottonResourceDay=0;treasureActive=false;pirateShop=false;pirateMapSaleDay=0;treasureTarget=Vector3.zero;treasureRouteAt=treasureCleanupAt=treasureLastRefresh=0;
    if(treasureRouteObject!=null)treasureRouteObject.SetActive(false);
   }
   void RestoreTreasure(RootsSave s){
-   pirateMapSaleDay=Mathf.Clamp(s.pirateMapSaleDay,0,day);
+   pirateRecipeFlags=s.pirateRecipeFlags&3;cottonResourceDay=Mathf.Clamp(s.cottonResourceDay,0,day);pirateMapSaleDay=Mathf.Clamp(s.pirateMapSaleDay,0,day);
    treasureActive=s.treasureActive&&ValidSavedPoint(s.treasureTarget)&&ItemCount(TreasureMapId)>0;treasureTarget=s.treasureTarget;
    SetCount(TreasureMapId,treasureActive?1:0);
    if(s.treasureHoles!=null)foreach(var h in s.treasureHoles){
