@@ -192,6 +192,7 @@ namespace Evergrove {
    }
    if(sleepStage!=0){UpdateSleepInput();return;}
    if(pausePage!=0){UpdatePauseInput();return;}
+   if(SpecialistOpen){UpdateSpecialist();return;}
    if(npcDialogue!=null){UpdateNpcDialogue();return;}
    if(fishingShopOpen){UpdateFishingShop();return;}
    HomeClockTick();HomeUpdateLighting(dt);TickVisitedResident(dt);
