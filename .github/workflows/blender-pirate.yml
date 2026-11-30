@@ -1,0 +1,61 @@
+name: Generate Blender pirate
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_pirate.py
+      - .github/workflows/blender-pirate.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-pirate
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y blender
+      - name: Sculpt pirate and export animated Unity model
+        run: |
+          blender -b -t 4 --python-exit-code 1 --python tools/blender_pirate.py
+          test -s Assets/Resources/HousingArt/pirate.bytes
+          test -s character-preview/pirate.blend
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+          data=Path("Assets/Resources/HousingArt/pirate.bytes").read_bytes()
+          magic,materials=struct.unpack_from("<II",data)
+          assert magic==0x45564731 and 0<materials<=64
+          pos=8+materials*12
+          count,=struct.unpack_from("<I",data,pos)
+          assert 1000<count<200000
+          pos+=4+count*30
+          for _ in range(materials):
+              n,=struct.unpack_from("<I",data,pos)
+              assert n%3==0 and n>0
+              pos+=4+n*4
+          assert pos==len(data)
+          print(f"Validated EVG1: {count} vertices, {materials} materials")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pirate-blender-model
+          path: |
+            character-preview/pirate.blend
+            Assets/Resources/HousingArt/pirate.bytes
+      - name: Publish pirate model
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/HousingArt/pirate.bytes
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender pirate character"
+          git pull --rebase origin main
+          git push origin HEAD:main
