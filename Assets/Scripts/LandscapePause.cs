@@ -131,7 +131,7 @@ namespace Evergrove {
     UiLabel(new Rect(r.x+40,r.yMax-75,r.width-80,38),pauseNotice==""?"Seu progresso será salvo ao sair.":pauseNotice,uiSecondary);
    }else if(pausePage==2){
     var r=PausePanel(760,590);UiPanel(r);
-    UiLabel(new Rect(r.x+40,r.y+25,r.width-265,45),"Opções",new UiTextStyle(uiHeading){fontSize=34});PauseButton(LanguageEntry(r,false),"Idioma");
+    UiLabel(new Rect(r.x+40,r.y+25,r.width-265,45),"Opções",new UiTextStyle(uiHeading){fontSize=34});PauseButton(LanguageEntry(r,false),LanguageEntryLabel());
     UiLabel(new Rect(r.x+40,r.y+94,r.width-80,34),"Gráficos",uiHeading);
     for(int i=0;i<4;i++)PauseButton(QualityChoice(r,i),qualityNames[i],i==titleQuality);
     if(Application.isMobilePlatform){
