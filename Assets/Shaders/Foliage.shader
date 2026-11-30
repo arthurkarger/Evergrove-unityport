@@ -49,7 +49,10 @@ Shader "Evergrove/Foliage" {
   col=lerp(col,col*half3(1.08,.94,.80),season.y*.26);
   half autumnVariation=saturate(.5+mottled*.45);
   half3 autumn=lerp(half3(.48,.105,.026),half3(.88,.51,.085),autumnVariation)*(.65+brightness*.7);
-  col=lerp(col,autumn,season.z*lerp(.83,.60,_GrassMode));
+  // Only grass blades receive the deeper red autumn palette; tree foliage is unchanged.
+  half3 autumnGrass=lerp(half3(.48,.075,.035),half3(.76,.245,.085),autumnVariation)*(.65+brightness*.7);
+  autumn=lerp(autumn,autumnGrass,saturate(_GrassMode));
+  col=lerp(col,autumn,season.z*lerp(.83,.93,_GrassMode));
   half frost=_EvergroveSeasonClimate.x*lerp(smoothstep(-.15,.75,n.y),.83,_GrassMode);
   col=lerp(col,col*half3(.72,.81,.72),season.w*.50);
   col=lerp(col,half3(.77,.86,.93)*(.88+mottled*.08),frost*.92);
