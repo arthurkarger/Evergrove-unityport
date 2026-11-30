@@ -93,13 +93,13 @@ namespace Evergrove {
    else if(pausePage==2){
     var r=PausePanel(760,590);
     if(LanguageEntry(r,false).Contains(p)){pausePage=7;return;}
-    for(int i=0;i<4;i++)if(QualityChoice(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
+    for(int i=0;i<(WebDemo?2:4);i++)if(QualityChoice(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
     if(Application.isMobilePlatform){
      if(EditLayoutButton(r).Contains(p)){BeginLayout();return;}
      for(int i=0;i<2;i++)if(StickChoice(r,i).Contains(p)){dynamicStick=i==1;SaveTouchSettings();return;}
     }
     if(GameVolume(r).Contains(p)){settingsFinger=finger;var v=GameVolume(r);masterVolume=Mathf.Clamp01((p.x-v.x)/v.width);AudioListener.volume=masterVolume;SaveTitleSettings();return;}
-    if(PauseSettingsFooter(r,0).Contains(p)){pausePage=DeveloperWorld?5:6;return;}
+    if(!WebDemo&&PauseSettingsFooter(r,0).Contains(p)){pausePage=DeveloperWorld?5:6;return;}
     if(PauseSettingsFooter(r,1).Contains(p)){SetDevPerformance(!devPerformance);return;}
     if(PauseSettingsFooter(r,2).Contains(p)){SaveTitleSettings();pausePage=1;}
    }else if(pausePage==5&&DeveloperWorld){DeveloperPointer(p);}
@@ -135,7 +135,7 @@ namespace Evergrove {
     var r=PausePanel(760,590);UiPanel(r);
     UiLabel(new Rect(r.x+40,r.y+25,r.width-265,45),"Opções",new UiTextStyle(uiHeading){fontSize=34});PauseButton(LanguageEntry(r,false),LanguageEntryLabel());
     UiLabel(new Rect(r.x+40,r.y+94,r.width-80,34),"Gráficos",uiHeading);
-    for(int i=0;i<4;i++)PauseButton(QualityChoice(r,i),qualityNames[i],i==titleQuality);
+    for(int i=0;i<(WebDemo?2:4);i++)PauseButton(QualityChoice(r,i),qualityNames[i],i==titleQuality);
     if(Application.isMobilePlatform){
      UiLabel(new Rect(r.x+40,r.y+211,r.width-80,32),"Personalizar botões",uiHeading);PauseButton(EditLayoutButton(r),"Editar posição dos controles  ›");
      UiLabel(new Rect(r.x+40,r.y+327,r.width-80,32),"Analógico",uiHeading);PauseButton(StickChoice(r,0),"Fixo",!dynamicStick);PauseButton(StickChoice(r,1),"Dinâmico",dynamicStick);
