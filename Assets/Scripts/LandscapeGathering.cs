@@ -36,11 +36,12 @@ namespace Evergrove {
   void ScatterGatherables(){
    // Mineable boulders are sparse; decorative river pebbles remain separate.
    int rockLimit=worldMap==4?18:10,branchLimit=worldMap==1?92:worldMap==3?48:66;
+   if(LargeIsland){rockLimit=18;branchLimit=115;}
    float rockSpacing=worldMap==4?4.8f:6f;
    var rockRng=new System.Random(9021+worldMap*311);
    var rockPositions=new List<Vector2>();
    for(int i=0;i<900&&rockPositions.Count<rockLimit;i++){
-    float x=(float)rockRng.NextDouble()*70-35,z=(float)rockRng.NextDouble()*52-26;
+    float x=((float)rockRng.NextDouble()*70-35)*IslandSizeScale,z=((float)rockRng.NextDouble()*52-26)*IslandSizeScale;
     var p=new Vector2(x,z);
     if(!Free(p,2.4f)||Bank(x,z)<4f||PathDistance(x,z)<2.8f||
        Vector2.Distance(p,new Vector2(-3,-1))<4f)continue;
@@ -61,7 +62,7 @@ namespace Evergrove {
    var rng=new System.Random(9021+worldMap*311);
    int branches=0;
    for(int i=0;i<900&&branches<branchLimit;i++){
-    float x=(float)rng.NextDouble()*70-35,z=(float)rng.NextDouble()*52-26;
+    float x=((float)rng.NextDouble()*70-35)*IslandSizeScale,z=((float)rng.NextDouble()*52-26)*IslandSizeScale;
     if(i<100){x=(float)rng.NextDouble()*22-14;z=(float)rng.NextDouble()*20-9;}
     var p=new Vector2(x,z);
     if(!Free(p,1.75f)||Vector2.Distance(p,new Vector2(-3,-1))<1.5f)continue;

@@ -14,7 +14,7 @@ namespace Evergrove {
   Vector4 waterImpact;
   float waterImpactStart=-100f;
   static float WaterGeometryFade(float x,float z){
-   return 1-Smooth(68,80,Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)));
+   return 1-Smooth(LargeIsland?96:68,LargeIsland?112:80,Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)));
   }
   static float WaterLocalAmplitude(float x,float z){
    float coast=Coast(x,z),inland=Inland(x,z);
@@ -38,8 +38,8 @@ namespace Evergrove {
    mat.SetTexture("_BankTex",shorelineMap);mat.SetFloat("_MapExtent",Extent);
    // Fine, shared-edge grids near the playable island. Distant strips are flat and meet
    // the inner grid where displacement fades to zero. No per-frame mesh allocations.
-   const float half=80, tile=16;
-   for(int z=0;z<10;z++)for(int x=0;x<10;x++){
+   const float tile=16;int tiles=LargeIsland?14:10;float half=tiles*tile*.5f;
+   for(int z=0;z<tiles;z++)for(int x=0;x<tiles;x++){
     float x0=-half+x*tile,z0=-half+z*tile;
     int resolution=Application.isMobilePlatform?24:32;
     WaterTile(mat,x0,z0,x0+tile,z0+tile,resolution,resolution,true);

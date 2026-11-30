@@ -4,8 +4,10 @@ using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // Keep existing island geometry immutable. New map IDs encode river layout v2.
-  const int RiverSeedOffset=900000;
-  static bool ValidIslandId(int id)=>(id>=0&&id<=4)||(id>=10000&&id<=900000)||(id>=910000&&id<=1800000);
+  const int RiverSeedOffset=900000,LargeSeedOffset=1800000;
+  static bool ValidIslandId(int id)=>(id>=0&&id<=4)||(id>=10000&&id<=900000)||(id>=910000&&id<=1800000)||(id>=1810000&&id<=2700000);
+  static bool LargeIsland=>worldMap>=LargeSeedOffset+10000;
+  static float IslandSizeScale=>LargeIsland?1.4f:1f;
   static bool ProceduralIsland=>worldMap>=10000;
   static IslandShape cachedIsland;
   static IslandShape Island {get {if(cachedIsland==null||cachedIsland.seed!=worldMap)cachedIsland=new IslandShape(worldMap);return cachedIsland;}}
@@ -15,7 +17,7 @@ namespace Evergrove {
    selectedMap=1;
    for(int i=0;i<4;i++){
     if(mapPreviews[i]!=null){owned.Remove(mapPreviews[i]);Destroy(mapPreviews[i]);mapPreviews[i]=null;}
-    int seed;do{seed=UnityEngine.Random.Range(RiverSeedOffset+10000,RiverSeedOffset+900001);}while(!seenIslandChoices.Add(seed));
+    int seed;do{seed=UnityEngine.Random.Range(LargeSeedOffset+10000,LargeSeedOffset+900001);}while(!seenIslandChoices.Add(seed));
     islandChoices[i]=seed;
    }
    EnsureMapPreviews();
@@ -24,9 +26,11 @@ namespace Evergrove {
    public readonly int seed;
    public readonly float rx,rz,angle,phase,phase2,lakeX,lakeZ,lakeRX,lakeRZ,riverWidth,riverBend,forestAngle,jungleAngle,relief,noiseX,noiseZ;
    public readonly bool fullRiver;
+   public readonly float sizeScale;
    readonly float southFord,northFord;
    public IslandShape(int id){
-    seed=id;fullRiver=id>=RiverSeedOffset+10000;var r=new System.Random(fullRiver?id-RiverSeedOffset:id);
+    seed=id;fullRiver=id>=RiverSeedOffset+10000;sizeScale=id>=LargeSeedOffset+10000?1.4f:1f;
+    var r=new System.Random(id>=LargeSeedOffset+10000?id-LargeSeedOffset:fullRiver?id-RiverSeedOffset:id);
     float Range(float a,float b)=>a+(float)r.NextDouble()*(b-a);
     rx=Range(38,48);rz=Range(31,42);angle=Range(-.7f,.7f);phase=Range(0,6.28f);phase2=Range(0,6.28f);
     lakeX=Range(13,23);lakeZ=Range(5,17);lakeRX=Range(4.8f,8.5f);lakeRZ=Range(4.6f,8.4f);
@@ -39,13 +43,15 @@ namespace Evergrove {
      southFord=FindFord(-1);northFord=FindFord(1);
     }else{southFord=northFord=float.NaN;}
    }
-   public float Coast(float x,float z){
+   public float Coast(float x,float z)=>sizeScale*CoastLocal(x/sizeScale,z/sizeScale);
+   float CoastLocal(float x,float z){
     float c=Mathf.Cos(angle),s=Mathf.Sin(angle),u=(x*c-z*s)/rx,v=(x*s+z*c)/rz;
     float a=Mathf.Atan2(v,u);
     float lobes=4.4f*Mathf.Sin(3*a+phase)+2.1f*Mathf.Cos(5*a+phase2)+.85f*Mathf.Sin(9*a-phase);
     return (1-Mathf.Sqrt(u*u+v*v))*Mathf.Min(rx,rz)+lobes;
    }
-   public float RiverX(float z){
+   public float RiverX(float z)=>sizeScale*RiverXLocal(z/sizeScale);
+   float RiverXLocal(float z){
     float t=z-lakeZ;
     if(!fullRiver)return lakeX+riverBend*Mathf.Sin(t*.12f)+2.2f*Mathf.Sin(t*.055f);
     float bend=Mathf.Lerp(3.1f,5.1f,(riverBend-2.6f)/3.9f);
@@ -55,13 +61,13 @@ namespace Evergrove {
    float RiverHalfWidth(float z){
     float width=riverWidth+.53f*Mathf.Sin(z*.105f+phase)+.34f*Mathf.Sin(z*.26f+phase2);
     // Gradual estuaries at both mouths, with narrow and wide stretches inland.
-    return Mathf.Max(1.30f,width)+1.30f*(1-Smooth(0,8,Coast(RiverX(z),z)));
+    return Mathf.Max(1.30f,width)+1.30f*(1-Smooth(0,8,CoastLocal(RiverXLocal(z),z)));
    }
    float FindFord(int sign){
     float best=float.NaN,score=float.MinValue;
     for(int j=0;j<29;j++){
-     float z=lakeZ+sign*(lakeRZ+5f+j*.65f),x=RiverX(z),w=RiverHalfWidth(z)+3.0f;
-     float c=Mathf.Min(Coast(x-w,z),Coast(x+w,z));
+     float z=lakeZ+sign*(lakeRZ+5f+j*.65f),x=RiverXLocal(z),w=RiverHalfWidth(z)+3.0f;
+     float c=Mathf.Min(CoastLocal(x-w,z),CoastLocal(x+w,z));
      if(c<3.2f)continue;
      float s=c-j*.55f;if(s>score){score=s;best=z;}
     }
@@ -69,23 +75,25 @@ namespace Evergrove {
    }
    public float FordBlend(float x,float z){
     if(!fullRiver||Coast(x,z)<2f)return 0;
+    z/=sizeScale;
     float a=float.IsNaN(southFord)?0:1-Smooth(.85f,2.1f,Mathf.Abs(z-southFord));
     float b=float.IsNaN(northFord)?0:1-Smooth(.85f,2.1f,Mathf.Abs(z-northFord));
     return Mathf.Max(a,b);
    }
-   public float Inland(float x,float z){
+   public float Inland(float x,float z)=>sizeScale*InlandLocal(x/sizeScale,z/sizeScale);
+   float InlandLocal(float x,float z){
     float u=(x-lakeX)/lakeRX,v=(z-lakeZ)/lakeRZ;
     float a=Mathf.Atan2(v,u);
     float lake=(Mathf.Sqrt(u*u+v*v)-1)*Mathf.Min(lakeRX,lakeRZ)+.6f*Mathf.Sin(3*a+phase2);
     float river;
     if(fullRiver){
      // Continuous centreline through both sides of the lake, past the island boundary.
-     float center=RiverX(z),slope=(RiverX(z+.35f)-RiverX(z-.35f))/.7f;
+     float center=RiverXLocal(z),slope=(RiverXLocal(z+.35f)-RiverXLocal(z-.35f))/.7f;
      float across=(x-center)/Mathf.Sqrt(1+slope*slope);
      float edge=.19f*Mathf.Sin(z*.44f+phase+Mathf.Sign(across)*1.7f);
      river=Mathf.Abs(across)-RiverHalfWidth(z)-edge;
     }else{
-     float zz=Mathf.Min(z,lakeZ),dx=x-RiverX(zz),dz=Mathf.Max(0,z-lakeZ);
+     float zz=Mathf.Min(z,lakeZ),dx=x-RiverXLocal(zz),dz=Mathf.Max(0,z-lakeZ);
      river=Mathf.Sqrt(dx*dx+dz*dz)-(riverWidth+.28f*Mathf.Sin(z*.19f+phase));
     }
     float k=1.8f,h=Mathf.Max(k-Mathf.Abs(lake-river),0)/k;
@@ -112,6 +120,7 @@ namespace Evergrove {
   // Domain-warped regional fields and smooth shore/river priorities.
   static Vector2 RegionFields(float x,float z){
    var s=Island;
+   x/=s.sizeScale;z/=s.sizeScale;
    float wx=x+5*(Mathf.PerlinNoise(x*.047f+s.noiseX,z*.047f+s.noiseZ)-.5f);
    float wz=z+5*(Mathf.PerlinNoise(x*.047f+s.noiseZ,z*.047f+s.noiseX)-.5f);
    float fx=22*Mathf.Cos(s.forestAngle),fz=22*Mathf.Sin(s.forestAngle);
@@ -156,9 +165,10 @@ namespace Evergrove {
   void PopulateProceduralIsland(){
    var r=new System.Random(731+worldMap*173);
    // Stratified jittered sampling creates groves and clearings, not a uniform scatter.
-   for(int z=-44;z<45;z+=2)for(int x=-52;x<53;x+=2){
+   int zRange=Mathf.CeilToInt(44*IslandSizeScale),xRange=Mathf.CeilToInt(52*IslandSizeScale);
+   for(int z=-zRange;z<=zRange;z+=2)for(int x=-xRange;x<=xRange;x+=2){
     var p=new Vector2(x+(float)r.NextDouble()*1.9f,z+(float)r.NextDouble()*1.9f);
-    if(Vector2.Distance(p,new Vector2(-3,-1))<8f||p.magnitude>58)continue;
+    if(Vector2.Distance(p,new Vector2(-3,-1))<8f||p.magnitude>58*IslandSizeScale)continue;
     var b=NewBiomeAt(p.x,p.y);var profile=islandBiomes[(int)b];
     float probability=b==Biome.Meadow?.15f:b==Biome.Beach?.24f:b==Biome.River?.45f:b==Biome.Forest?.76f:.90f;
     if(r.NextDouble()>probability||!Free(p,profile.spacing))continue;
@@ -168,8 +178,9 @@ namespace Evergrove {
   }
   void PopulateProceduralDecor(){
    var r=new System.Random(4187+worldMap*93);int[] counts=new int[5],caps={30,52,55,60,100};
-   for(int i=0;i<3800;i++){
-    var p=new Vector2((float)r.NextDouble()*110-55,(float)r.NextDouble()*100-50);
+   if(LargeIsland)for(int i=0;i<caps.Length;i++)caps[i]=Mathf.RoundToInt(caps[i]*1.65f);
+   for(int i=0;i<(LargeIsland?7200:3800);i++){
+    var p=new Vector2(((float)r.NextDouble()*110-55)*IslandSizeScale,((float)r.NextDouble()*100-50)*IslandSizeScale);
     if(Bank(p.x,p.y)<.9f||Vector2.Distance(p,new Vector2(-3,-1))<7f)continue;
     int b=(int)NewBiomeAt(p.x,p.y);if(counts[b]>=caps[b])continue;
     float gap=b==4?1.05f:b==2?1.7f:1.4f;bool near=false;

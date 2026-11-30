@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo : MonoBehaviour {
-  const int N=400;const float Extent=65f;const float OceanExtent=256f;const float WaterY=.115f;
+  static int N=>LargeIsland?520:400;
+  static float Extent=>65f*IslandSizeScale;
+  const float OceanExtent=256f;const float WaterY=.115f;
   readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
   readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
   readonly List<Vector2> occupied=new List<Vector2>();
@@ -94,7 +96,7 @@ namespace Evergrove {
   }
   Texture2D shorelineMap;
   Texture2D BankMap(){
-   const int size=768;
+   int size=LargeIsland?1024:768;
    var tex=new Texture2D(size,size,TextureFormat.RGBA32,false,true);tex.name="Analytic shoreline distance";tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Bilinear;
    var pixels=new Color32[size*size];for(int z=0;z<size;z++)for(int x=0;x<size;x++){
     float a=((x+.5f)/size*2-1)*Extent,b=((z+.5f)/size*2-1)*Extent;
@@ -219,7 +221,8 @@ namespace Evergrove {
    // Chunked single-material geometry: no per-blade game objects, no per-frame CPU wind.
    var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",Color.white);m.SetFloat("_GrassMode",1);m.SetFloat("_Wind",.065f);
    var rng=new System.Random(1801+worldMap*173);
-   for(int cz=-7;cz<7;cz++)for(int cx=-8;cx<8;cx++){
+   int zChunks=LargeIsland?10:7,xChunks=LargeIsland?12:8;
+   for(int cz=-zChunks;cz<zChunks;cz++)for(int cx=-xChunks;cx<xChunks;cx++){
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
@@ -579,7 +582,7 @@ namespace Evergrove {
    Vector2 delta=point-buildLast;buildLast=point;
    if(phase==TouchPhase.Moved&&buildDragged){
     if(buildGesture==1){buildScroll-=delta.x;ClampBuildScroll();}
-    else if(buildGesture==2){float scale=2*cam.orthographicSize/Mathf.Max(1,Screen.height/UiScale);buildFocus.x=Mathf.Clamp(buildFocus.x-delta.x*scale,-39,39);buildFocus.z=Mathf.Clamp(buildFocus.z+delta.y*scale,-30,30);buildFocus.y=Ground(buildFocus.x,buildFocus.z);}
+    else if(buildGesture==2){float scale=2*cam.orthographicSize/Mathf.Max(1,Screen.height/UiScale);buildFocus.x=Mathf.Clamp(buildFocus.x-delta.x*scale,LargeIsland?-Extent+2:-39,LargeIsland?Extent-2:39);buildFocus.z=Mathf.Clamp(buildFocus.z+delta.y*scale,LargeIsland?-Extent+2:-30,LargeIsland?Extent-2:30);buildFocus.y=Ground(buildFocus.x,buildFocus.z);}
     RefreshBuildVisuals();
    }
    if(phase==TouchPhase.Ended){
