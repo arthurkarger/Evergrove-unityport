@@ -341,15 +341,15 @@ namespace Evergrove {
   // Different schedules overlap naturally instead of every NPC changing tasks together.
   int RoutineSlot(NpcActor a,int h,out string task){
    float hour=Mathf.Repeat(6f+dayClock/DaySeconds*24f,24f);
-   bool fisher=a.data.id==FisherId,gardener=a.data.id==GardenerId||a.data.id==EntomologistId,pirate=a.data.id==PirateId;
+   bool fisher=a.data.id==FisherId,gardener=a.data.id==GardenerId,pirate=a.data.id==PirateId;
    if(Stormy||hour<6||hour>=21){task="rest";return 0;}
    if(DetailVillageParty(hour)){task="party";return 8;}
    float shift=fisher?-.35f:a.data.id==EntomologistId?.4f:gardener?.15f:pirate?.55f:a.data.id==CookId?.65f:a.data.id==CarpenterId?-.15f:0;
    float t=hour-shift;
    if(t<7.5f){task="home";return 1;}
-   if(t<11.5f){task=fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 2;}
+   if(t<11.5f){task=a.data.id==CarpenterId?"carpentry":a.data.id==CookId?"cook":a.data.id==EntomologistId?"inspect":fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 2;}
    if(t<13.3f){task=ReadyHouse(a.data.id)!=null?"lunch":"fountain";return 3;}
-   if(t<15.8f){task=fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 4;}
+   if(t<15.8f){task=a.data.id==CarpenterId?"carpentry":a.data.id==EntomologistId?"inspect":fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 4;}
    if(t<18.2f){task="social";return 5;}
    if(t<20f){task="fountain";return 6;}
    task="home";return 7;
@@ -381,10 +381,12 @@ namespace Evergrove {
       if(!reserved)Offer(p,f.root.position,GatherDistance(here,p)+visitors*.8f);
      }
     }
-   }else if(task=="garden"){
+   }else if(task=="carpentry"){
+     foreach(var center in benchPoints){if(GatherDistance(home,center)>24f)continue;for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.25f;Offer(p,center,GatherDistance(here,p));}}
+    }else if(task=="garden"||task=="inspect"){
     foreach(var plot in farm.Values){
      var center=CellPoint(new Vector2Int(plot.x,plot.z));if(GatherDistance(home,center)>24f)continue;
-     for(int i=0;i<4;i++){float angle=i*Mathf.PI/2;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.25f;Offer(p,center,GatherDistance(here,p)+(plot.crop<0?4:0)+(a.activityStep>0&&GatherDistance(center,a.scheduleLook)<.6f?15:0));}
+     for(int i=0;i<4;i++){float angle=i*Mathf.PI/2;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.25f;Offer(p,center,GatherDistance(here,p)+(plot.crop<0?4:task=="inspect"&&plot.crop==6?-6:0)+(a.activityStep>0&&GatherDistance(center,a.scheduleLook)<.6f?15:0));}
     }
    }else if(task=="social"){
     foreach(var other in npcActors.Values){
@@ -444,7 +446,7 @@ namespace Evergrove {
    a.arrivedTime+=dt;
    a.activity=a.scheduleFallback?"rest":task;
    // Work at several plots/scenic stops, with a real pause between each.
-   float stay=task=="garden"?17f:task=="explore"?24f:task=="social"?24f:task=="fish"?52f:task=="shore"?32f:9999f;
+   float stay=task=="inspect"?22f:task=="carpentry"?35f:task=="garden"?17f:task=="explore"?24f:task=="social"?24f:task=="fish"?52f:task=="shore"?32f:9999f;
    if(a.scheduleFallback)stay=16f;
    if(a.arrivedTime>=stay){
     a.activityStep++;a.scheduleGoalSet=false;a.socialPartner=null;a.fountainTarget=null;a.scheduleRetry=2f;a.arrivedTime=0;return;
@@ -516,7 +518,9 @@ namespace Evergrove {
    }else if(gardening){
     float cycle=Mathf.Repeat(t,6.5f);float pour=Mathf.SmoothStep(0,1,Mathf.Clamp01(cycle/.9f))*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((cycle-3.5f)/.8f)));
     ra=-14-pour*43;la=-5-pour*12;rollR=-12;lean=8*pour;headPitch=12*pour;waterFlow=cycle>.9f&&cycle<3.5f;
-   }else if(kind=="party"){
+   }else if(kind=="carpentry"){ra=-35-Mathf.Max(0,Mathf.Sin(t*4))*40;la=-20;headPitch=12;lean=5;}
+   else if(kind=="inspect"){headPitch=18;headYaw=Mathf.Sin(t*1.1f)*16;lean=7;ra=-16;}
+   else if(kind=="party"){
     // Residents wave, clap and sway independently while facing the shared gathering.
     float beat=Mathf.Sin(t*3.3f+a.root.position.x*.7f);
     ra=-38-beat*25;la=-38+beat*25;rollR=-23;rollL=23;
