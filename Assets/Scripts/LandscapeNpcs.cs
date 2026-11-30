@@ -12,7 +12,7 @@ namespace Evergrove {
    // Optional fields: absent in older saves; the existing JSON save remains compatible.
    public bool routineHomeSet,met,celebratedArrival;
    public Vector3 routineHome;
-   public int friendship,lastTalkDay,talkCount,fishSeen,rareSeen,fishSold,lastTradeDay,purchases,lastSocialDay,socialBond;
+   public int lastGiftDay;public int friendship,lastTalkDay,talkCount,fishSeen,rareSeen,fishSold,lastTradeDay,purchases,lastSocialDay,socialBond;
    public string lastSoldFish;
    public string[] recentLines;
   }
@@ -322,8 +322,8 @@ namespace Evergrove {
    foreach(var line in a.data.dialogue)if(!string.IsNullOrWhiteSpace(line))return true;
    return false;
   }
-  NpcActor NearbyNpc(){
-   if(player==null||inventoryOpen||craftOpen||journalOpen||buildOpen||fishingState>0)return null;
+  NpcActor NearbyNpc(bool allowBag=false){
+   if(player==null||inventoryOpen&&!allowBag||craftOpen||journalOpen||buildOpen||fishingState>0)return null;
    float distance=NpcTalkRange;NpcActor best=null;
    foreach(var a in npcActors.Values)if(NpcCanTalk(a)){
     float d=GatherDistance(player.position,a.root.position);if(d<distance){distance=d;best=a;}

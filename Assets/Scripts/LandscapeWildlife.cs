@@ -306,7 +306,7 @@ namespace Evergrove {
     float angle=UnityEngine.Random.Range(0f,Mathf.PI*2),dist=UnityEngine.Random.Range(6f,19f);Vector3 p=player.position+new Vector3(Mathf.Cos(angle)*dist,0,Mathf.Sin(angle)*dist);
     float bank=Bank(p.x,p.z);if(bank<1.3f||!Walkable(p))continue;
     bool near=false;foreach(var bug in insects)if(GatherDistance(bug.home,p)<4.8f){near=true;break;}if(near)continue;
-    int kind=FlowerAttracts(p)?(UnityEngine.Random.value<.65f?1:0):BugKind(bank<3.5f);p.y=Ground(p.x,p.z)+(kind==3||kind==4?.17f:.85f);
+    int kind=FlowerAttracts(p)?(UnityEngine.Random.value<.12f?5:UnityEngine.Random.value<.7f?1:0):BugKind(bank<3.5f);p.y=Ground(p.x,p.z)+(kind==3||kind==4?.17f:.85f);
     var root=Pivot("Wild "+itemNames[18+kind],landscape,p);var bugNew=new WildBug{root=root,home=p,kind=kind,phase=UnityEngine.Random.Range(0f,6.28f)};
     if(!ImportedWild(wildlifeModels[kind],root)){
      GatherPrimitive(PrimitiveType.Capsule,root,Vector3.zero,new Vector3(.075f,.13f,.075f),Quaternion.Euler(90,0,0),"70513c");

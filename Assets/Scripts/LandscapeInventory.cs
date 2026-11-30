@@ -110,7 +110,7 @@ namespace Evergrove {
    for(int i=0;i<TotalSlots;i++)DrawBagSlot(BagCell(p,i),i);
    var quick=BagCell(p,BagSize);
    UiLabel(new Rect(p.x+23,quick.y-23,p.width-46,22),"Acesso rápido",uiSecondary);
-   UiLabel(new Rect(p.x+10,p.yMax-26,p.width-20,23),dragMoved?"Solte para mover ou trocar":"Arraste os itens entre os espaços",uiSmall);
+   UiLabel(new Rect(p.x+10,p.yMax-26,p.width-20,23),dragMoved?"Solte para mover ou trocar":FarmItemUsable(inventorySelected)?"":"Arraste os itens entre os espaços",uiSmall);
    if(!dragMoved&&FarmItemUsable(inventorySelected)){var use=FarmUseRect(p);UiTile(use,true);UiLabel(use,FarmUseLabel(inventorySelected),uiDarkCenter);}
    if(dragMoved&&dragSlot>=0){
     int target=BagHit(dragPoint);

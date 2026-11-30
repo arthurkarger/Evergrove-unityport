@@ -16,7 +16,7 @@ namespace Evergrove {
   }
   bool FarmItemUsable(int id)=>id==7||id==8||id==9||id==43||id==44||id==46||id==47||id==48||id==49;
   string FarmUseLabel(int id)=>id==8?"Moer trigo":id==43?"Fazer isca":id==44?"Presentear":id==46?"Fertilizar":id==47?"Fazer pão":id==49?"Usar isca":id==48?"Comer pão":"Comer";
-  Rect FarmUseRect(Rect p)=>new Rect(p.xMax-130,p.y+7,76,36);
+  Rect FarmUseRect(Rect p)=>new Rect(p.x+10,p.yMax-28,p.width-20,26);
   void UseFarmItem(int id){
    if(!FarmItemUsable(id)||ItemCount(id)<=0)return;
    if(id==7||id==9){SetCount(id,ItemCount(id)-1);if(id==7)carrotBuff=180;else potatoBuff=180;NotifyGather(id==7?"Corrida +25% por 3 minutos!":"Força aumentada por 3 minutos!");}
@@ -27,9 +27,9 @@ namespace Evergrove {
    }else if(id==49){
     if(fishingBait>=999){NotifyGather("Limite de iscas atingido");return;}SetCount(id,ItemCount(id)-1);fishingBait++;NotifyGather("Isca especial pronta para a pesca");
    }else if(id==44){
-    var a=NearbyNpc();if(a==null||!IsLivingResident(a.data.id)){NotifyGather("Aproxime-se de um morador");return;}
-    if(a.data.lastSocialDay==day||a.data.friendship>=10){NotifyGather("Já interagiu hoje ou amizade máxima");return;}
-    a.data.lastSocialDay=day;a.data.friendship=Mathf.Min(10,a.data.friendship+2);SetCount(id,ItemCount(id)-1);NotifyGather("Presente entregue! Amizade +2");
+    var a=NearbyNpc(true);if(a==null||!IsLivingResident(a.data.id)){NotifyGather("Aproxime-se de um morador");return;}
+    if(a.data.lastGiftDay==day||a.data.friendship>=10){NotifyGather("Já presenteou hoje ou amizade máxima");return;}
+    a.data.lastGiftDay=day;a.data.friendship=Mathf.Min(10,a.data.friendship+2);SetCount(id,ItemCount(id)-1);NotifyGather("Presente entregue! Amizade +2");
    }else if(id==46){
     if(!farm.TryGetValue(TargetCell(),out var f)||f.crop<0||f.fertilized||f.growth>=CropDays(f.crop)){NotifyGather("Vire-se para uma plantação em crescimento");return;}
     f.fertilized=true;SetCount(id,ItemCount(id)-1);RenderPlot(f);NotifyGather("Fertilizante aplicado");
@@ -61,6 +61,7 @@ namespace Evergrove {
    if(Rainy)return new[]{"A chuva já está regando seus canteiros!","Quer negociar algumas sementes?"};
    return new[]{new[]{"Batatas fortalecem os braços. Cenouras ajudam a correr!","Tomates e morangos crescem novamente depois da colheita.","Milho vira isca na bancada. Flores atraem borboletas."}[day%3],"Quer negociar?"};
   }
+  void DrawGardenProgress(){var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(500,safe.width/k-30),top=(Screen.height-safe.yMax)/k;var r=new Rect(safe.center.x/k-w/2,top+140,w,52);UiBox(r,UiPanelColor,12);UiLabel(new Rect(r.x+12,r.y+2,w-24,20),"CONVITE DO JARDINEIRO",uiSmall);UiLabel(new Rect(r.x+12,r.y+22,w-24,26),harvested>=15?"Prepare uma casa para o Jardineiro":"Colheitas  "+Mathf.Min(harvested,15)+" / 15",uiSecondary);}
   void OpenGardenShop(){OpenFishingShop();gardenShop=true;}
   int GardenRows=>fishingShopTab==0?7:8;
   Rect GardenRow(Rect p,int i){float h=Mathf.Min(39,(p.height-155)/8);return new Rect(p.x+16,p.y+108+i*h,p.width-32,h-2);}

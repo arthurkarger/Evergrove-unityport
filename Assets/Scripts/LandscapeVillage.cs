@@ -75,6 +75,7 @@ namespace Evergrove {
    UiLabel(new Rect(x+14,y+49,176,23),"Folhas  •  "+leaves,uiLabel);
   }
   bool DrawVillageProgress(){
+   if(harvested>0&&!HasNpc(GardenerId)&&(HasNpc(FisherId)||!travelerHint||harvested>=15)){DrawGardenProgress();return true;}
    if(day<3||!travelerHint||HasNpc(FisherId))return false;
    Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(500,safe.width/k-30),top=(Screen.height-safe.yMax)/k;
    var rect=new Rect(safe.center.x/k-w/2,top+140,w,52);

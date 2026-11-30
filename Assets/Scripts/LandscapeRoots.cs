@@ -257,7 +257,7 @@ namespace Evergrove {
      SetCount(FarmSeedId(selectedSeed),ItemCount(FarmSeedId(selectedSeed))-1);plot.crop=selectedSeed;plot.growth=0;plot.growthFraction=0;plot.fertilized=false;plot.wet=Rainy;RenderPlot(plot);NotifyGather("Semente plantada");
     }else if(plot.growth>=CropDays(plot.crop)){
      if(!AddItem(FarmProduceId(plot.crop),1)){NotifyGather("Mochila cheia");return true;}
-     AddItem(FarmSeedId(plot.crop),1);harvested=Mathf.Min(harvested+1,1000000);villageCheckClock=0;if(plot.crop==3||plot.crop==5)plot.growth=2;else{plot.crop=-1;plot.growth=0;}plot.fertilized=false;plot.growthFraction=0;plot.wet=Rainy;RenderPlot(plot);NotifyGather("Colheita realizada");
+     AddItem(FarmSeedId(plot.crop),1);harvested=Mathf.Min(harvested+1,1000000);if(!HasNpc(GardenerId)&&harvested==15)NotifyGather("15 colheitas! Prepare uma casa para o Jardineiro.");villageCheckClock=0;if(plot.crop==3||plot.crop==5)plot.growth=2;else{plot.crop=-1;plot.growth=0;}plot.fertilized=false;plot.growthFraction=0;plot.wet=Rainy;RenderPlot(plot);NotifyGather(harvested==15&&!HasNpc(GardenerId)?"15 colheitas! Prepare a casa do Jardineiro.":"Colheita realizada");
     }else{NotifyGather("Ainda crescendo");return true;}
    }else return false;
    gatherCooldown=.38f;swingClock=.32f;SaveRoots();return true;
