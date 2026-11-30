@@ -68,7 +68,7 @@ namespace Evergrove {
    if(DevFooter(p,1).Contains(q)){pausePage=4;return;}
    if(DevFooter(p,2).Contains(q)){ResumePause();return;}
    for(int i=0;i<6;i++)if(DevCell(p,0,i).Contains(q)){ForceDevEvent((IslandEvent)(i+1));return;}
-   if(DevCell(p,0,6).Contains(q)){developerEvents[day-1]=IslandEvent.Meteors;developerEvents[day]=IslandEvent.None;DevClock(9);RebuildDevEvent();developerNotice="Fragmentos disponíveis para coleta.";return;}
+   if(DevCell(p,0,6).Contains(q)){developerEvents[day-1]=IslandEvent.Meteors;developerEvents[day]=IslandEvent.None;RebuildDevEvent();DevClock(9);developerNotice="Fragmentos disponíveis para coleta.";return;}
    if(DevCell(p,0,7).Contains(q)){developerEvents.Remove(day);developerEvents.Remove(day-1);RebuildDevEvent();developerNotice="Eventos naturais restaurados.";return;}
    for(int i=0;i<4;i++)if(DevHalf(p,i%2,i/2).Contains(q)){DevClock(new[]{6,12,18,0}[i]);developerNotice="Horário alterado.";return;}
    for(int i=0;i<4;i++)if(DevHalf(p,i%2,2+i/2).Contains(q)){DevWeather((WeatherKind)i);developerNotice="Clima: "+weatherNames[i];return;}
@@ -83,9 +83,10 @@ namespace Evergrove {
   void DevWeather(WeatherKind kind){developerWeather[day]=kind;lastWeatherDay=-1;UpdateWeather(0);}
   void ForceDevEvent(IslandEvent e){
    developerEvents[day]=e;developerEvents[day-1]=IslandEvent.None;
+   // Rebuild before DevClock calls UpdateEvents, so a forced event never reuses a stale object.
+   RebuildDevEvent();
    if(e==IslandEvent.Meteors||e==IslandEvent.Glow){DevWeather(WeatherKind.Clear);DevClock(22);}
    else if(e==IslandEvent.Merchant)DevClock(12);
-   RebuildDevEvent();
    if(e==IslandEvent.Meteors)meteorTimer=.1f;
    if(e==IslandEvent.Migration)SeedSwimmingFish();
    developerNotice="Ativado: "+eventLabels[(int)e];
@@ -105,7 +106,7 @@ namespace Evergrove {
   }
   void TeleportDevEvent(){
    UpdateEvents(0);
-   if(EventForDay(day)==IslandEvent.Meteors){developerNotice="Veja o céu à noite ou avance um dia para coletar fragmentos.";return;}
+   if(EventForDay(day)==IslandEvent.Meteors&&EventForDay(day-1)!=IslandEvent.Meteors){developerNotice="Veja o céu à noite ou avance um dia para coletar fragmentos.";return;}
    int best=-1;float dist=float.MaxValue;
    for(int i=0;i<8;i++)if(EventVisible(i)&&eventObjects[i]!=null){float d=GatherDistance(player.position,eventPoints[i]);if(d<dist){dist=d;best=i;}}
    Vector3 target=Vector3.zero;
