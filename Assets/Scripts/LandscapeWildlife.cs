@@ -204,10 +204,11 @@ namespace Evergrove {
   }
   void DrawFishingLine(float slack){
    Vector3 a=RodTip(),b=bobber.position;
+   bool bobberAboveWater=b.y>=WaterSurfaceHeight(b.x,b.z);
    for(int i=0;i<fishLine.positionCount;i++){
     float t=i/(float)(fishLine.positionCount-1);
     Vector3 p=Vector3.Lerp(a,b,t)-Vector3.up*(Mathf.Sin(t*Mathf.PI)*slack);
-    if(t>.08f&&Bank(p.x,p.z)<0&&b.y>=WaterSurfaceHeight(b.x,b.z))p.y=Mathf.Max(WaterSurfaceHeight(p.x,p.z)+.025f,p.y);
+    if(t>.08f&&Bank(p.x,p.z)<0&&bobberAboveWater)p.y=Mathf.Max(WaterSurfaceHeight(p.x,p.z)+.025f,p.y);
     fishLine.SetPosition(i,p);
    }
   }
