@@ -26,15 +26,16 @@ jobs:
       - name: Sculpt and export rocks
         run: |
           blender -b -t 2 --python-exit-code 1 --python tools/blender_rocks.py
-          test "$(find Assets/Resources/VisualRocks -name 'rock_*.fbx' | wc -l)" -eq 11
+          test "$(find Assets/Resources/VisualRocks -name 'rock_*.fbx' | wc -l)" -eq 16
+          for asset in rock_coastal rock_wood rock_river rock_moss rock_biome; do test -s "Assets/Resources/VisualRocks/$asset.fbx"; done
       - name: Publish FBX assets
         if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "evergrove-art-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Resources/VisualRocks
+          git add -f Assets/Resources/VisualRocks
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Export redesigned Blender rock assets"
+          git commit -m "Export high-detail geological Blender rock assets"
           git pull --rebase origin main
           git push origin HEAD:main
       - uses: actions/upload-artifact@v4
