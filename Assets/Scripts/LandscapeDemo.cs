@@ -404,7 +404,7 @@ namespace Evergrove {
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
    var status=new Rect(x,y,204,76);
    UiBox(status,new Color(.13f,.23f,.19f,.88f),14);
-   UiLabel(new Rect(x+14,y+2,176,27),"Dia "+day,uiHeading);
+   UiLabel(new Rect(x+14,y+2,176,27),(DeveloperWorld?"TESTE • Dia ":"Dia ")+day,uiHeading);
    UiLabel(new Rect(x+14,y+29,176,19),alphaMetrics,uiSecondary);
    DrawVillageWallet(x,y);DrawFarmBuffs(x,y);
    if(Application.isMobilePlatform){

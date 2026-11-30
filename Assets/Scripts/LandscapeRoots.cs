@@ -318,7 +318,7 @@ namespace Evergrove {
     }
     RefreshBiomeResources();SaveRoots();
    }
-   void SaveRoots(){if(!rootsReady||player==null)return;
+   void SaveRoots(){if(DeveloperWorld||!rootsReady||player==null)return;
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<3)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
    SyncBag();var s=new RootsSave{biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,mapId=worldMap,timeVersion=1,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
