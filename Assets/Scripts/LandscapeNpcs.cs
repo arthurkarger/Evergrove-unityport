@@ -680,7 +680,7 @@ namespace Evergrove {
   void DrawNpcPrompt(){
    var a=NearbyNpc();if(a==null)return;
    var rect=NpcPromptRect(a);if(rect.width<=0)return;
-   UiBox(rect,UiPanelColor,10);UiLabel(rect,Application.isMobilePlatform?"Conversar":"E • Conversar",uiSmall);
+   UiBox(rect,UiPanelColor,10);UiLabel(rect,TouchControls?"Conversar":"E • Conversar",uiSmall);
   }
   bool NpcPointer(Vector2 screen){
    var a=NearbyNpc();if(a==null||!NpcPromptRect(a).Contains(GatherGuiPoint(screen)))return false;
@@ -732,7 +732,7 @@ namespace Evergrove {
    AnimateResidentActivity(npcDialogue,false,dt);
    if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.Space)){NextNpcDialogue();return;}
    var r=NpcDialogueRect();
-   if(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)){
+   if(!TouchControls&&Input.GetMouseButtonDown(0)){
     var p=GatherGuiPoint(Input.mousePosition);if(NpcDialogueClose(r).Contains(p))CloseNpcDialogue();else if(r.Contains(p))NextNpcDialogue();return;
    }
    for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase!=TouchPhase.Began)continue;var p=GatherGuiPoint(t.position);if(NpcDialogueClose(r).Contains(p)){CloseNpcDialogue();return;}if(r.Contains(p)){NextNpcDialogue();return;}}
