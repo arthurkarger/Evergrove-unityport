@@ -1,6 +1,46 @@
 using UnityEngine;
+using System.Collections.Generic;
+using System.Collections;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
+  // Exact same circle-vs-AABB collision test, restricted to nearby grid cells.
+  // All construction and removal sites use the same collection; no stale index.
+  sealed class SpatialBlockers : IEnumerable<Bounds> {
+   const float CellSize=4f;
+   readonly List<Bounds> all=new List<Bounds>();
+   readonly Dictionary<Vector2Int,List<Bounds>> cells=new Dictionary<Vector2Int,List<Bounds>>();
+   static int Cell(float v)=>Mathf.FloorToInt(v/CellSize);
+   public void Add(Bounds b){
+    all.Add(b);
+    for(int z=Cell(b.min.z);z<=Cell(b.max.z);z++)for(int x=Cell(b.min.x);x<=Cell(b.max.x);x++){
+     var key=new Vector2Int(x,z);
+     if(!cells.TryGetValue(key,out var bucket)){bucket=new List<Bounds>();cells.Add(key,bucket);}
+     bucket.Add(b);
+    }
+   }
+   public bool Remove(Bounds b){
+    if(!all.Remove(b))return false;
+    for(int z=Cell(b.min.z);z<=Cell(b.max.z);z++)for(int x=Cell(b.min.x);x<=Cell(b.max.x);x++){
+     var key=new Vector2Int(x,z);if(!cells.TryGetValue(key,out var bucket))continue;
+     bucket.Remove(b);if(bucket.Count==0)cells.Remove(key);
+    }
+    return true;
+   }
+   public bool IntersectsCircle(Vector3 p,float radius){
+    float rr=radius*radius;
+    for(int z=Cell(p.z-radius);z<=Cell(p.z+radius);z++)for(int x=Cell(p.x-radius);x<=Cell(p.x+radius);x++){
+     if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
+     foreach(var b in bucket){
+      float dx=p.x-Mathf.Clamp(p.x,b.min.x,b.max.x),dz=p.z-Mathf.Clamp(p.z,b.min.z,b.max.z);
+      if(dx*dx+dz*dz<rr)return true;
+     }
+    }
+    return false;
+   }
+   public List<Bounds>.Enumerator GetEnumerator()=>all.GetEnumerator();
+   IEnumerator<Bounds> IEnumerable<Bounds>.GetEnumerator()=>all.GetEnumerator();
+   IEnumerator IEnumerable.GetEnumerator()=>all.GetEnumerator();
+  }
   // Do not disable objects, colliders or shadow casters manually.
   bool NeedsFullSimulation(Vector3 position,float padding){
    if(cam==null||player==null||titleOpen||buildOpen)return true;
