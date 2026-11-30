@@ -1,0 +1,58 @@
+name: Generate Blender pier
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_pier.py
+      - .github/workflows/blender-pier.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-pier
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
+      - name: Install Blender
+        run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Export pier mesh
+        run: |
+          python3 -m py_compile tools/blender_pier.py
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_pier.py
+          test -s Assets/Resources/PierArt/wood_pier_segment.fbx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-pier-art
+          path: Assets/Resources/PierArt/
+          if-no-files-found: error
+      - if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Generated binary files cannot be merged. Reapply only the generated
+          # asset on the current main, keeping every unrelated source change.
+          asset=Assets/Resources/PierArt/wood_pier_segment.fbx
+          cp "$asset" "$RUNNER_TEMP/wood_pier_segment.fbx"
+          source_hash=$(git hash-object tools/blender_pier.py)
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            if [ "$(git hash-object tools/blender_pier.py)" != "$source_hash" ]; then
+              echo "Pier source changed; a newer generation will publish the asset."
+              exit 0
+            fi
+            mkdir -p "$(dirname "$asset")"
+            cp "$RUNNER_TEMP/wood_pier_segment.fbx" "$asset"
+            git add -f "$asset"
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish Blender wooden pier mesh"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          echo "::error::Could not publish generated pier after three attempts"
+          exit 1
