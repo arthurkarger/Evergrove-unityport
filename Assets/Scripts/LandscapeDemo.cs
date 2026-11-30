@@ -112,10 +112,10 @@ namespace Evergrove {
   readonly Dictionary<string,GameObject> artPrefabCache=new Dictionary<string,GameObject>();
   GameObject ArtPrefab(string id){
    if(artPrefabCache.TryGetValue(id,out var cached))return cached;
-   var upgraded=Resources.Load<GameObject>("VisualHunyuan/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("VisualRocks/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual012/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual011/"+id);
+   var upgraded=Resources.Load<GameObject>("VisualRocks/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual012/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual011/"+id);
    var prefab=upgraded!=null?upgraded:Resources.Load<GameObject>("Generated/"+id+"/"+id);artPrefabCache[id]=prefab;return prefab;
   }
-  Material ModelMaterial(string id,Material original,int index){if(id=="hunyuan_tree"){var custom=Resources.Load<Material>("VisualHunyuan/TreeMaterial");if(custom!=null)return custom;}string raw=original!=null?original.name:"";string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","StoneIron","StoneDark","StoneLight","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
+  Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","StoneIron","StoneDark","StoneLight","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
    bool plant=key.StartsWith("Leaf")||key.StartsWith("Needles");
    var mat=Copy(plant?"LandscapeFoliage":"LandscapeLit");Texture texture=null;bool rockArt=id.StartsWith("rock_");bool art012=rockArt||Resources.Load<GameObject>("Visual012/"+id)!=null;bool newArt=art012||Resources.Load<GameObject>("Visual011/"+id)!=null;
    if(!newArt&&key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");
@@ -147,7 +147,6 @@ namespace Evergrove {
    tex.SetPixels32(px);tex.Apply(true,true);surfaceTextures[key]=tex;owned.Add(tex);return tex;
   }
   bool Model(string id,Vector2 p,float height,float angle){string artId=id=="mineable_rock"?"river_stones":id;bool bakedOre=false;
-    if(id=="tree"&&ArtPrefab("hunyuan_tree")!=null&&Resources.Load<Material>("VisualHunyuan/TreeMaterial")!=null)artId="hunyuan_tree";
     if(id=="mineable_rock"||id=="river_stones"){
      int variant=Mathf.Abs(Mathf.RoundToInt(p.x*37+p.y*61))%3;
      bool iron=false;if(id=="mineable_rock"){int index=0;foreach(var node in gatherNodes)if(!node.tree)index++;iron=index%2==0;}
