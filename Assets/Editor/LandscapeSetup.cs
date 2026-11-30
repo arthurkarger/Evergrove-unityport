@@ -13,6 +13,9 @@ namespace Evergrove.Editor {
   public void OnPreprocessBuild(BuildReport report){Ensure();}
   public static void Ensure(){
    if(EditorApplication.isCompiling)return;
+   // Unity 6: disable the engine splash for Android and PC builds.
+   PlayerSettings.SplashScreen.showUnityLogo=false;
+   PlayerSettings.SplashScreen.show=false;
    if(!AssetDatabase.IsValidFolder(Dir))AssetDatabase.CreateFolder("Assets","Settings");if(!AssetDatabase.IsValidFolder("Assets/Resources"))AssetDatabase.CreateFolder("Assets","Resources");
    var renderer=AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Dir+"/EvergroveRenderer.asset");
    if(renderer==null){renderer=ScriptableObject.CreateInstance<UniversalRendererData>();AssetDatabase.CreateAsset(renderer,Dir+"/EvergroveRenderer.asset");}
