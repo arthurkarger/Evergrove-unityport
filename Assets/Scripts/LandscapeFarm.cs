@@ -107,8 +107,8 @@ namespace Evergrove {
    ItemArt("bread",p=>{p.Ell(50,54,35,26,"b98145",-15);p.Line(34,37,45,51,4,"f4d29a");p.Line(51,30,62,44,4,"f4d29a");});
    ItemArt("bait_farm",p=>{p.Ell(50,52,31,23,"b9905e");for(int i=0;i<5;i++)p.Ell(29+i*10,47+i%2*10,5,6,"edce72");});
    foreach(string key in new[]{"seed_carrot","seed_wheat","seed_potato","seed_tomato","seed_corn","seed_berry","seed_flower","carrot","wheat","potato","tomato","corn","berry","flower","fertilizer","flour","bread","bait_farm","hoe","water","shovel"}){
-    var t=Resources.Load<Texture2D>("FarmIcons/"+key);if(t==null||!t.isReadable)continue;
-    var clone=Instantiate(t);gatherIcons[key]=clone;owned.Add(clone);
+    var asset=Resources.Load<TextAsset>("FarmIcons/"+key);if(asset==null)continue;
+    var t=new Texture2D(2,2,TextureFormat.RGBA32,false);if(t.LoadImage(asset.bytes,false)){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;gatherIcons[key]=t;owned.Add(t);}else Destroy(t);
    }
   }
  }

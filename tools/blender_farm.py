@@ -16,7 +16,7 @@ def finish(o,col):
     for p in o.data.polygons:p.use_smooth=True
     return o
 def ell(p,s,c,rot=(0,0,0)):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,location=p)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10,ring_count=6,location=p)
     o=bpy.context.object;o.scale=s;o.rotation_euler=rot
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     return finish(o,c)
