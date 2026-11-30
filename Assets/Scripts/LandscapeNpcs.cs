@@ -339,6 +339,7 @@ namespace Evergrove {
    float hour=Mathf.Repeat(6f+dayClock/DaySeconds*24f,24f);
    bool fisher=a.data.id==FisherId,gardener=a.data.id==GardenerId,pirate=a.data.id==PirateId;
    if(Stormy||hour<6||hour>=21){task="rest";return 0;}
+   if(DetailVillageParty(hour)){task="party";return 8;}
    float shift=fisher?-.35f:gardener?.15f:pirate?.55f:0;
    float t=hour-shift;
    if(t<7.5f){task="home";return 1;}
@@ -362,6 +363,9 @@ namespace Evergrove {
    if(task=="rest"||task=="home"){
     Offer(home,home+Vector3.forward,0);
     for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;Offer(home+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.1f,home,1);}
+   }else if(task=="party"){
+    var center=DetailPartyCenter();
+    for(int i=0;i<24;i++){float angle=i*Mathf.PI/12;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(2.5f+(i%2)*.65f);Offer(p,center,GatherDistance(here,p)*.4f);}
    }else if(task=="fountain"){
     foreach(var f in villageFountains){
      if(f.root==null||GatherDistance(home,f.root.position)>24f)continue;
