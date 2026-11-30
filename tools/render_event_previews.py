@@ -47,7 +47,7 @@ for name in ("event_star","event_mushroom","event_bottle","event_treasure","even
     light("Key",(3,-4,5),400,4,(1,.85,.72))
     light("Fill",(-4,-1,3),250,4,(.74,.85,1))
     light("Rim",(1,4,4),350,3,(1,.95,.82))
-    scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=24
+    scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=16;scene.cycles.use_denoising=True
     scene.render.resolution_x=640;scene.render.resolution_y=640;scene.render.resolution_percentage=100
     scene.world=bpy.data.worlds.new("Studio World");scene.world.color=(.2,.2,.2)
     scene.render.image_settings.file_format="PNG";scene.render.filepath=str(out/(name+".png"))
