@@ -1,0 +1,47 @@
+name: Render event models
+on:
+  push:
+    branches: [art/event-model-previews]
+    paths:
+      - tools/render_event_previews.py
+      - .github/workflows/event-model-previews.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update -q && sudo apt-get install -y blender python3-pil
+      - name: Render published FBX models
+        run: blender -b -t 4 --python-exit-code 1 --python tools/render_event_previews.py
+      - name: Make contact sheet
+        run: |
+          /usr/bin/python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          from pathlib import Path
+          p=Path("docs/event-previews")
+          out=Image.new("RGB",(1320,940),(28,35,35))
+          draw=ImageDraw.Draw(out)
+          font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",23)
+          for i,(name,label) in enumerate([("star","Fragmento estelar"),("mushroom","Cogumelos luminosos"),("bottle","Garrafa misteriosa"),("treasure","Bau do tesouro"),("wreck","Naufragio"),("merchant","Mercador ambulante")]):
+              x=20+(i%3)*440;y=15+(i//3)*465
+              im=Image.open(p/("event_"+name+".png")).convert("RGB").resize((420,420))
+              out.paste(im,(x,y))
+              draw.text((x+210,y+425),label,font=font,anchor="mt",fill="white")
+          out.save(p/"gallery.png")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: event-model-renders
+          path: docs/event-previews/
+      - name: Publish previews on art branch only
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/event-previews
+          git commit -m "Publish actual Blender FBX renders"
+          git push origin HEAD:art/event-model-previews
