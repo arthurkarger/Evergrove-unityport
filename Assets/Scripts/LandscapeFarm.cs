@@ -14,11 +14,12 @@ namespace Evergrove {
    if(carrotBuff>0){carrotBuff=Mathf.Max(0,carrotBuff-dt);if(carrotBuff==0)NotifyGather("O efeito da cenoura acabou.");}
    if(potatoBuff>0){potatoBuff=Mathf.Max(0,potatoBuff-dt);if(potatoBuff==0)NotifyGather("O efeito da batata acabou.");}
   }
-  bool FarmItemUsable(int id)=>id==SaladId||id==StewId||id==HoneyId||id>=52&&id<=56||id==51||id==7||id==8||id==9||id==10||id==43||id==44||id==46||id==47||id==48||id==49;
-  string FarmUseLabel(int id)=>id==SaladId||id==StewId||id==HoneyId?"Consumir":id==52?"Beber água de coco":id==53?"Fazer tábuas ×3 (bancada)":id==54?"Preparar fertilizante (bancada)":id==55?"Fazer floreira (bancada)":id==56?"Trocar cobre por 25 folhas":id==51?"Comer cogumelo":id==10?"Preparar lanche":id==8?"Moer trigo":id==43?"Fazer isca":id==44?"Presentear":id==46?"Fertilizar":id==47?"Fazer pão":id==49?"Usar isca":id==48?"Comer pão":"Comer";
+  bool FarmItemUsable(int id)=>id==SaplingId||id==SaladId||id==StewId||id==HoneyId||id>=52&&id<=56||id==51||id==7||id==8||id==9||id==10||id==43||id==44||id==46||id==47||id==48||id==49;
+  string FarmUseLabel(int id)=>id==SaplingId?"Plantar broto":id==SaladId||id==StewId||id==HoneyId?"Consumir":id==52?"Beber água de coco":id==53?"Fazer tábuas ×3 (bancada)":id==54?"Preparar fertilizante (bancada)":id==55?"Fazer floreira (bancada)":id==56?"Trocar cobre por 25 folhas":id==51?"Comer cogumelo":id==10?"Preparar lanche":id==8?"Moer trigo":id==43?"Fazer isca":id==44?"Presentear":id==46?"Fertilizar":id==47?"Fazer pão":id==49?"Usar isca":id==48?"Comer pão":"Comer";
   Rect FarmUseRect(Rect p)=>new Rect(p.x+10,p.yMax-28,p.width-20,26);
   void UseFarmItem(int id){
    if(!FarmItemUsable(id)||ItemCount(id)<=0)return;
+   if(id==SaplingId){if(PlantSapling())inventoryOpen=false;return;}
    if(id==SaladId||id==StewId||id==HoneyId){SetCount(id,ItemCount(id)-1);if(id==SaladId)carrotBuff=Mathf.Max(carrotBuff,180);else if(id==StewId){carrotBuff=Mathf.Max(carrotBuff,180);potatoBuff=Mathf.Max(potatoBuff,180);}else carrotBuff=Mathf.Max(carrotBuff,90);NotifyGather("Energia renovada!");}
    else if(id==52){SetCount(id,ItemCount(id)-1);carrotBuff=Mathf.Max(carrotBuff,90);NotifyGather("Água de coco: corrida +25% por 90 segundos!");}
    else if(id>=53&&id<=55){
