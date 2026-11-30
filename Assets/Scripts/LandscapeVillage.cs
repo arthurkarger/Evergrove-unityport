@@ -136,7 +136,7 @@ namespace Evergrove {
   }
   void UpdateFishingShop(){
    if(Input.GetKeyDown(KeyCode.Escape)){CloseFishingShop();return;}
-   if(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)){FishingShopPointer(Input.mousePosition);return;}
+   if(!TouchControls&&Input.GetMouseButtonDown(0)){FishingShopPointer(Input.mousePosition);return;}
    for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){FishingShopPointer(t.position);return;}}
   }
   void DrawFishingShop(){
