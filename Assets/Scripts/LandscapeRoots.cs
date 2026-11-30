@@ -35,7 +35,7 @@ namespace Evergrove {
   bool RecipeOwned(int r)=>ToolIndex(recipeOutput[r])>0&&ToolUnlocked(ToolIndex(recipeOutput[r]));
   bool RecipeAccessible(int r)=>!AdvancedRecipe(r)||craftAtBench&&BenchNearby();
   bool RecipeAffordable(int r){for(int i=0;i<ingredientIds.Length;i++)if(ItemCount(ingredientIds[i])<costs[r,i])return false;return true;}
-  List<int> CategoryRecipes(){var list=new List<int>();for(int i=0;i<recipes.Length;i++)if(recipeCategory[i]==craftCategory)list.Add(i);return list;}
+  List<int> CategoryRecipes(){var list=new List<int>();for(int i=0;i<recipes.Length;i++)if(recipeCategory[i]==craftCategory&&DemoRecipe(i))list.Add(i);return list;}
 
   readonly int[] extraItems=new int[68];
   readonly bool[] rootTools=new bool[3];
@@ -303,7 +303,7 @@ namespace Evergrove {
    blockers.Add(new Bounds(p+Vector3.up*.35f,rotation%2==0?new Vector3(.9f,.7f,.65f):new Vector3(.65f,.7f,.9f)));
   }
   void CraftRecipe(int r){
-   if(r<0||r>=recipes.Length||!RecipeAccessible(r)){craftFeedback="Requer bancada de trabalho";return;}
+   if(r<0||r>=recipes.Length||!DemoRecipe(r)||!RecipeAccessible(r)){craftFeedback="Requer bancada de trabalho";return;}
    if(RecipeOwned(r)){craftFeedback="Você já possui esta ferramenta";return;}
    if(recipeOutput[r]==HomeLotId&&(ReservedHouse(HomeOwner)||ItemCount(HomeLotId)>0)){craftFeedback="Você já tem uma casa ou lote próprio";return;}
    if(!RecipeAffordable(r)){craftFeedback="Materiais insuficientes";return;}
