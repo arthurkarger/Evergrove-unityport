@@ -691,11 +691,13 @@ namespace Evergrove {
    if(!NpcCanTalk(a))return false;
    string[] lines=a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue;
    npcDialogueLines.Clear();
-   foreach(var raw in lines){
+   foreach(var original in lines){
+    string raw=Localize(original);
     if(string.IsNullOrWhiteSpace(raw))continue;
     // Split on whitespace, preserving authored words and explicit newlines.
     foreach(var paragraph in raw.Replace("\r","").Split('\n')){
      string line="";
+     if(Language>=3){int width=Mathf.Max(12,Mathf.FloorToInt((NpcDialogueRect().width-36)/17f));for(int at=0;at<paragraph.Length;at+=width)npcDialogueLines.Add(paragraph.Substring(at,Mathf.Min(width,paragraph.Length-at)));continue;}
      foreach(var word in paragraph.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries)){
       if(line.Length>0&&line.Length+word.Length+1>45){npcDialogueLines.Add(line);line="";}
       if(line.Length>0)line+=" ";
@@ -742,7 +744,7 @@ namespace Evergrove {
    int remaining=dialogueVisible;
    for(int i=0;i<3&&npcDialogueIndex+i<npcDialogueLines.Count;i++){
     string line=npcDialogueLines[npcDialogueIndex+i];int count=Mathf.Clamp(remaining,0,line.Length);
-    if(count>0)UiLabel(new Rect(r.x+18,r.y+42+i*23,r.width-36,23),line.Substring(0,count),uiSecondary);
+    if(count>0)UiLabel(new Rect(r.x+18,r.y+42+i*23,r.width-36,23),line.Substring(0,count),uiSecondary,false);
     remaining-=count;
    }
    var next=NpcDialogueNext(r);UiTile(next,true);UiLabel(next,dialogueVisible<dialoguePageLength?"Mostrar tudo":npcDialogueIndex+3>=npcDialogueLines.Count?((npcDialogue.data.id==FisherId||npcDialogue.data.id==GardenerId||Specialist(npcDialogue.data.id))?"Negociar":"Fechar"):"Continuar",uiDarkCenter);
