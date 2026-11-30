@@ -170,17 +170,60 @@ export("event_merchant")
 
 # Wild Horizons: original Blender meshes for the five biomes and collectible resources.
 clear()
-for i in range(8):
-    z=i*.29
-    stem((.12*math.sin(i*.24),0,z),(.12*math.sin((i+1)*.24),0,z+.32),.14-i*.006,.13-i*.006,"9c7950")
-for j in range(8):
-    a=j*math.tau/8
-    for k in range(4):
-        r=.24+k*.25
-        ell((math.cos(a)*r+.12,math.sin(a)*r,2.48+.16*math.sin(k*1.1)-.10*k),(.38,.12,.05),["527f45","72994f","8aac5d"][j%3],(0,.24,a))
+# Continuous upright trunk, with a restrained natural curve and root at Z=0.
+levels=18
+sides=12
+height=3.35
+verts=[]
+faces=[]
+for j in range(levels+1):
+    t=j/levels
+    z=height*t
+    cx=.16*t*t
+    cy=.055*math.sin(t*math.pi)
+    r=(.145-.063*t)*(1+.055*math.sin(j*2.1))
+    if j==0:r*=1.20
+    for k in range(sides):
+        a=k*math.tau/sides
+        verts.append((cx+r*math.cos(a),cy+r*math.sin(a),z))
+for j in range(levels):
+    for k in range(sides):
+        a=j*sides+k;b=j*sides+(k+1)%sides
+        faces.append((a,b,b+sides,a+sides))
+faces.append(tuple(reversed(range(sides))))
+faces.append(tuple(levels*sides+k for k in range(sides)))
+mesh=bpy.data.meshes.new("Palm trunk");mesh.from_pydata(verts,[],faces);mesh.update()
+o=bpy.data.objects.new("Upright palm trunk",mesh);bpy.context.collection.objects.link(o)
+for col in ("9c7950","8b6845","aa865a"):mesh.materials.append(material(col))
+for poly in mesh.polygons:
+    poly.use_smooth=True
+    poly.material_index=1 if poly.index//sides%4==1 else 2 if poly.index//sides%4==2 else 0
+# Curved fronds with pointed tips and a central ridge; no stacked ellipsoid segments.
+for j in range(10):
+    angle=j*math.tau/10
+    forward=Vector((math.cos(angle),math.sin(angle),0))
+    side=Vector((-math.sin(angle),math.cos(angle),0))
+    origin=Vector((.16,0,height-.015))
+    length=1.26 if j%2==0 else 1.06
+    points=[];faces=[]
+    for k in range(13):
+        t=k/12
+        z=.40*math.sin(t*math.pi)-.35*t*t
+        center=origin+forward*(t*length)+Vector((0,0,z))
+        width=max(.006,.20*math.sin(math.pi*t)**.85)
+        points.extend([tuple(center-side*width),tuple(center+Vector((0,0,.045*math.sin(math.pi*t)))),tuple(center+side*width)])
+    for k in range(12):
+        a=k*3
+        faces.extend([(a,a+3,a+4,a+1),(a+1,a+4,a+5,a+2)])
+    mesh=bpy.data.meshes.new("Palm frond");mesh.from_pydata(points,[],faces);mesh.update()
+    leaf=bpy.data.objects.new("Curved frond",mesh);bpy.context.collection.objects.link(leaf)
+    finish(leaf,("527f45","72994f","8aac5d")[j%3])
+    bpy.context.view_layer.objects.active=leaf;leaf.select_set(True)
+    modifier=leaf.modifiers.new("Leaf thickness","SOLIDIFY");modifier.thickness=.018
+    bpy.ops.object.modifier_apply(modifier=modifier.name);leaf.select_set(False)
 for j in range(3):
     a=j*math.tau/3
-    ell((.12+.17*math.cos(a),.17*math.sin(a),2.23),(.13,.13,.16),"876043")
+    ell((.16+.15*math.cos(a),.15*math.sin(a),height-.18),(.12,.12,.15),"876043")
 export("biome_palm")
 for j in range(7):
     a=j*math.tau/7

@@ -36,11 +36,51 @@ namespace Evergrove {
    c=Color.Lerp(c,river,1-Smooth(3.8f,7.2f,Inland(x,z)));
    return Color.Lerp(c,Color.Lerp(C("b3b779"),C("d6cc91"),noise),1-Smooth(3.1f,6.1f,OriginalCoast(x,z)+9));
   }
+  // Preserve FBX axis conversion and align the actual mesh foot, not its imported pivot.
+  Bounds BiomeMeshBounds(Transform space,MeshRenderer[] renderers){
+   Bounds b=new Bounds();bool first=true;
+   foreach(var rr in renderers){
+    var local=rr.localBounds;
+    for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){
+     var q=new Vector3(x==0?local.min.x:local.max.x,y==0?local.min.y:local.max.y,z==0?local.min.z:local.max.z);
+     q=space.InverseTransformPoint(rr.transform.TransformPoint(q));
+     if(first){b=new Bounds(q,Vector3.zero);first=false;}else b.Encapsulate(q);
+    }
+   }
+   return b;
+  }
   bool BiomeProp(string name,Vector2 p,float scale,float rotation,bool solid){
-   if(Resources.Load<GameObject>("FarmArt/"+name)==null)return false;
+   var prefab=Resources.Load<GameObject>("FarmArt/"+name);if(prefab==null)return false;
+   bool palm=name=="biome_palm";
+   if(palm&&(Coast(p.x,p.y)<2.15f||Inland(p.x,p.y)<4.2f))return false;
    var root=Pivot(name,landscape,new Vector3(p.x,Ground(p.x,p.y),p.y));
-   root.localRotation=Quaternion.Euler(0,rotation,0);root.localScale=Vector3.one*scale;
-   if(!FarmModel(name,root)){Destroy(root.gameObject);return false;}
+   var fit=Pivot("Grounded Blender model",root,Vector3.zero);
+   var orientation=Pivot("Imported orientation",fit,Vector3.zero);
+   var obj=Instantiate(prefab,orientation,false);
+   // Do not reset imported localRotation: some FBX assets carry the Blender Z-up conversion there.
+   var rs=obj.GetComponentsInChildren<MeshRenderer>(true);
+   if(rs.Length==0){Destroy(root.gameObject);return false;}
+   var b=BiomeMeshBounds(fit,rs);
+   if(palm&&b.size.y<Mathf.Max(b.size.x,b.size.z)*.82f){
+    bool alongX=b.size.x>b.size.z;
+    Vector3 axis=alongX?Vector3.right:Vector3.forward;
+    float positive=alongX?b.max.x:b.max.z,negative=alongX?-b.min.x:-b.min.z;
+    if(negative>positive)axis=-axis;
+    orientation.localRotation=Quaternion.FromToRotation(axis,Vector3.up);
+    b=BiomeMeshBounds(fit,rs);
+   }
+   if(b.size.y<.0001f||float.IsNaN(b.size.sqrMagnitude)||float.IsInfinity(b.size.sqrMagnitude)){Destroy(root.gameObject);return false;}
+   float factor=palm?3.25f*scale/b.size.y:scale;
+   fit.localScale=Vector3.one*factor;
+   // Keep the exported trunk origin horizontally; fit only the vertical contact.
+   fit.localPosition=new Vector3(0,-b.min.y*factor+.012f,0);
+   root.localRotation=Quaternion.Euler(0,rotation,0);
+   foreach(var col in obj.GetComponentsInChildren<Collider>(true))col.enabled=false;
+   foreach(var rr in rs){
+    var ms=rr.sharedMaterials;
+    for(int i=0;i<ms.Length;i++){string raw=ms[i]!=null?ms[i].name:"";string hex=raw.Length>=7&&raw[0]=='C'?raw.Substring(1,6):"739b50";ms[i]=AvatarMaterial(hex);}
+    rr.sharedMaterials=ms;rr.enabled=true;
+   }
    if(solid)blockers.Add(new Bounds(root.position+Vector3.up*.6f,new Vector3(.7f*scale,1.2f,.7f*scale)));
    occupied.Add(p);return true;
   }
@@ -103,7 +143,7 @@ namespace Evergrove {
   }
   void DrawBiomeHUD(){
    if(inventoryOpen||craftOpen||journalOpen||player==null)return;
-   var s=Screen.safeArea;float k=UiScale;var r=new Rect(s.xMin/k+18,(Screen.height-s.yMax)/k+155,204,24);
+   var s=Screen.safeArea;float k=UiScale;var r=new Rect(s.center.x/k-102,(Screen.height-s.yMax)/k+66,204,27);
    UiBox(r,UiPanelColor,8);UiLabel(r,biomeNames[(int)BiomeAt(player.position.x,player.position.z)],uiSmall);
   }
   void InitBiomeIcons(){
