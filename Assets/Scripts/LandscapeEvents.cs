@@ -189,6 +189,7 @@ namespace Evergrove {
    return IslandEvent.Bottle;
   }
   IslandEvent EventForDay(int d){
+   if(WebDemo)return IslandEvent.None;
    if(DeveloperWorld&&developerEvents.TryGetValue(d,out var forced))return forced;
    IslandEvent e=RawIslandEvent(d);
    if(e!=IslandEvent.None&&e==RawIslandEvent(d-1))return IslandEvent.None;
