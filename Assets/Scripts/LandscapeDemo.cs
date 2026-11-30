@@ -67,7 +67,7 @@ namespace Evergrove {
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
    Lighting();ResetSeasons();Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));shorelineMap=BankMap();Terrain();Water();
    originalPopulation=true;try{Populate();ScatterGatherables();}finally{originalPopulation=false;}
-   PopulateBiomes();Grass();
+   PopulateBiomes();PrepareRenewableResources();Grass();
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
@@ -158,10 +158,10 @@ namespace Evergrove {
    }
    tex.SetPixels32(px);tex.Apply(true,true);surfaceTextures[key]=tex;owned.Add(tex);return tex;
   }
-  bool Model(string id,Vector2 p,float height,float angle){string artId=id=="mineable_rock"?"river_stones":id;bool bakedOre=false;
+  bool Model(string id,Vector2 p,float height,float angle,bool? forcedIron=null){string artId=id=="mineable_rock"?"river_stones":id;bool bakedOre=false;
     if(id=="mineable_rock"||id=="river_stones"){
      int variant=Mathf.Abs(Mathf.RoundToInt(p.x*37+p.y*61))%3;
-     bool iron=false;if(id=="mineable_rock"){int index=0;foreach(var node in gatherNodes)if(!node.tree)index++;iron=index%2==0;}
+     bool iron=false;if(id=="mineable_rock"){int index=0;foreach(var node in gatherNodes)if(!node.tree)index++;iron=forcedIron??(index%2==0);}
      string candidate=id=="river_stones"?"rock_pebbles_"+variant:iron?"rock_iron_"+variant:"rock_boulder_"+variant;
      if(ArtPrefab(candidate)!=null){artId=candidate;bakedOre=iron;}
     }
@@ -180,9 +180,9 @@ namespace Evergrove {
     Bounds world=renderers[0].bounds;foreach(var rr in renderers)world.Encapsulate(rr.bounds);
     blockers.Add(world);
    }else if(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree"){
-    var obstacle=new Bounds(anchor.transform.position+Vector3.up,new Vector3(.65f,2,.65f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,true);if(id!="fruit_tree")RegisterTreeLod(artId,prefab,renderers,anchor.transform.position);
+    var obstacle=new Bounds(anchor.transform.position+Vector3.up,new Vector3(.65f,2,.65f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,true,false,id,height,angle);if(id!="fruit_tree")RegisterTreeLod(artId,prefab,renderers,anchor.transform.position);
    }else if(id=="mineable_rock"){
-    var obstacle=new Bounds(anchor.transform.position+Vector3.up*.4f,new Vector3(.90f,.80f,.90f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,false,bakedOre);
+    var obstacle=new Bounds(anchor.transform.position+Vector3.up*.4f,new Vector3(.90f,.80f,.90f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,false,bakedOre,id,height,angle,forcedIron);
    }else if(id=="river_stones"){
     blockers.Add(new Bounds(anchor.transform.position, new Vector3(.55f,.4f,.55f)));
    }
