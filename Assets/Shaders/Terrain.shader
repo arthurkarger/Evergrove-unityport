@@ -36,17 +36,21 @@ Shader "Evergrove/Terrain" {
   float macro=noise2(p*.34),fine=noise2(p*8.7),grain=noise2(p*34);
   half tex=SAMPLE_TEXTURE2D(_GrassTex,sampler_GrassTex,p*.94).g;
   half grass=saturate(i.color.a);
-  float pd=pathDist(p)+(.15*(noise2(p*3.5)-.5));
-  half path=(1-smoothstep(.72,1.11,pd))*smoothstep(.7,.98,grass)*_ShowPath;
+  half path=0;
+  UNITY_BRANCH if(_ShowPath>0&&grass>.7){float pd=pathDist(p)+(.15*(noise2(p*3.5)-.5));path=(1-smoothstep(.72,1.11,pd))*smoothstep(.7,.98,grass)*_ShowPath;}
   half3 baseColor=i.color.rgb;
   baseColor*=lerp(.94+grain*.12,.84+macro*.23+fine*.12+(tex-.5)*.10,grass);
+  UNITY_BRANCH if(path>0){
   float2 pebbleCell=floor(p*7.5),pebbleLocal=frac(p*7.5)-.5;
   float pebble=(1-smoothstep(.09,.22,length(pebbleLocal)))*step(.86,hash21(pebbleCell));
   half3 dirt=half3(.49,.33,.17)*(.86+fine*.24+grain*.14);
   dirt+=half3(.12,.10,.06)*pebble;
-  float slope=1-saturate(normalize(i.normal).y);
-  baseColor=lerp(baseColor,half3(.41,.28,.15)*(.85+fine*.22),smoothstep(.16,.42,slope)*grass*.52);
   baseColor=lerp(baseColor,dirt,path);
+  }
+  half3 n=normalize(i.normal);
+  float slope=1-saturate(n.y);
+  baseColor=lerp(baseColor,half3(.41,.28,.15)*(.85+fine*.22),smoothstep(.16,.42,slope)*grass*.52*(1-path));
+  UNITY_BRANCH if(grass>0&&path<1){
   float2 cell=floor(p*5.4),f=frac(p*5.4)-.5;
   float r=hash21(cell);
   float marks=(1-smoothstep(.035,.08,abs(f.x+f.y*.4)))*(1-smoothstep(.11,.30,abs(f.y)))*step(.74,r);
@@ -54,6 +58,7 @@ Shader "Evergrove/Terrain" {
   float2 bladeCell=floor(p*3.7),bladeLocal=frac(p*3.7)-.5;
   float blades=(1-smoothstep(.03,.065,abs(bladeLocal.x+bladeLocal.y*.55)))*(1-smoothstep(.10,.25,abs(bladeLocal.y)))*step(.59,hash21(bladeCell));
   baseColor+=half3(.023,.044,.009)*blades*grass*(1-path);
+  }
   half4 seasons=_EvergroveSeason;
   half3 detail=SAMPLE_TEXTURE2D(_SeasonGround,sampler_SeasonGround,p*.44).rgb;
   half vegetation=grass*(1-path*.65);
@@ -78,9 +83,8 @@ Shader "Evergrove/Terrain" {
   baseColor=lerp(baseColor,fallen,leafMask*.92);
   }
   half snowCover=saturate(_EvergroveSeasonClimate.x);
-  half snowMask=smoothstep(0,.20,snowCover)*smoothstep(.12,.78,grass)*smoothstep(.33,.84,normalize(i.normal).y)*(1-path*.37)*smoothstep(.45,.68,macro*.48+detail.b*.30+snowCover*.60);
+  half snowMask=smoothstep(0,.20,snowCover)*smoothstep(.12,.78,grass)*smoothstep(.33,.84,n.y)*(1-path*.37)*smoothstep(.45,.68,macro*.48+detail.b*.30+snowCover*.60);
   baseColor=lerp(baseColor,half3(.76,.84,.91)*(.86+detail.r*.20+grain*.07),snowMask);
-  half3 n=normalize(i.normal);
   Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half diff=saturate(dot(n,l.direction));
   half night=saturate(_EvergroveNight);
@@ -101,8 +105,9 @@ Shader "Evergrove/Terrain" {
    float2 bankData=SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,p/(2*_MapExtent)+.5).rg;
    float bank=(bankData.r-.5)*16;
    float coast=bankData.g;
+   UNITY_BRANCH if(coast>0&&bank>-.09&&bank<1.2){
    float pulse=EverSwash(p,_Time.y,_EvergroveWeather.y);
-   float reach=EverSwashReach(p,_Time.y,_EvergroveWeather.y);
+   float reach=.045+(.52+.18*_EvergroveWeather.y)*pulse;
    float sandMask=coast*smoothstep(-.09,.04,bank)*(1-smoothstep(.65,1.2,bank));
    float waterFilm=(1-smoothstep(reach-.12,reach+.04,bank))*sandMask;
    float wetSand=(1-smoothstep(.30,1.0,bank))*sandMask;
@@ -111,12 +116,13 @@ Shader "Evergrove/Terrain" {
    float edge=(1-smoothstep(.025,.085,abs(bank-reach)))*sandMask*pulse;
    float lace=0;
    #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
-    lace=EverFoamWeb(p*2.2+float2(_Time.y*.18,-_Time.y*.10))*waterFilm*pulse*.48;
+    UNITY_BRANCH if(waterFilm*pulse>0)lace=EverFoamWeb(p*2.2+float2(_Time.y*.18,-_Time.y*.10))*waterFilm*pulse*.48;
    #endif
    #if defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
-    edge*=.58+.42*EverNoise(p*1.6+float2(_Time.y*.12,0));
+    UNITY_BRANCH if(edge>0)edge*=.58+.42*EverNoise(p*1.6+float2(_Time.y*.12,0));
    #endif
    baseColor=lerp(baseColor,half3(.77,.86,.79),saturate(edge*.78+lace));
+   }
   }
   half lum=dot(baseColor,half3(.25,.60,.15));
   baseColor=lerp(baseColor,lerp(baseColor,lum*half3(.65,.93,1.30),.57),night);
