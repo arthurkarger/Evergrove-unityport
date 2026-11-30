@@ -189,7 +189,7 @@ namespace Evergrove {
    for(int i=0;i<fishLine.positionCount;i++){
     float t=i/(float)(fishLine.positionCount-1);
     Vector3 p=Vector3.Lerp(a,b,t)-Vector3.up*(Mathf.Sin(t*Mathf.PI)*slack);
-    if(t>.08f&&b.y>=WaterY)p.y=Mathf.Max(WaterY+.025f,p.y);
+    if(t>.08f&&Bank(p.x,p.z)<0&&b.y>=WaterSurfaceHeight(b.x,b.z))p.y=Mathf.Max(WaterSurfaceHeight(p.x,p.z)+.025f,p.y);
     fishLine.SetPosition(i,p);
    }
   }
@@ -215,7 +215,7 @@ namespace Evergrove {
    }else if(fishingState==1||fishingState==2){
     bool bite=fishingState==2;float idle=Mathf.Sin(Time.time*2.6f);
     FishingPose(-12+idle*2+(bite?Mathf.Sin(Time.time*20)*4:0),2+idle*.5f,bite?9:0);
-    bobber.position=castPoint+Vector3.up*(bite?-.15f+.035f*Mathf.Sin(Time.time*25):.035f*idle);
+    bobber.position=new Vector3(castPoint.x,WaterSurfaceHeight(castPoint.x,castPoint.z)+.10f+(bite?-.15f+.025f*Mathf.Sin(Time.time*25):.012f*idle),castPoint.z);
     DrawFishingLine(bite?.015f:.17f);
    }else if(fishingState==4){
     reelElapsed+=dt;float u=Mathf.Clamp01(reelElapsed/ReelDuration);

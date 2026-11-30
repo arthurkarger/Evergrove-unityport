@@ -1,0 +1,119 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+namespace Evergrove {
+ public sealed partial class LandscapeDemo {
+  // All quality levels share the same physical spectrum; expensive pixel effects are optional.
+  [SerializeField,Range(0,2)] float waterAmplitude=1f;
+  [SerializeField,Range(.2f,2)] float waterSpeed=1f;
+  [SerializeField,Range(0,.65f)] float waterSteepness=.32f;
+  [SerializeField,Range(-180,180)] float waterWindDirection=0f;
+  readonly Vector4[] waterSpectrum=new Vector4[3];
+  ReflectionProbe waterProbe;
+  int waterProbeJob=-1;
+  float nextWaterProbe;
+  Vector4 waterImpact;
+  float waterImpactStart=-100f;
+  static float WaterGeometryFade(float x,float z){
+   return 1-Smooth(52,64,Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)));
+  }
+  static float WaterLocalAmplitude(float x,float z){
+   float coast=Coast(x,z),inland=Inland(x,z);
+   return Smooth(.10f,1.35f,-Mathf.Min(coast,inland))*Mathf.Lerp(.28f,1f,Smooth(.05f,1.4f,inland-coast))*WaterGeometryFade(x,z);
+  }
+  void ConfigureWaterSpectrum(){
+   float turn=waterWindDirection*Mathf.Deg2Rad;
+   for(int i=0;i<3;i++){
+    float angle=turn+(i==0?1.0f:i==1?2.42f:-.18f);
+    waterSpectrum[i]=new Vector4(Mathf.Cos(angle),Mathf.Sin(angle),i==0?.105f:i==1?.046f:.018f,i==0?4.8f:i==1?2.6f:1.45f);
+   }
+   Shader.SetGlobalVectorArray("_EverWaterSpectrum",waterSpectrum);
+   Shader.SetGlobalVector("_EverWaterShape",new Vector4(waterAmplitude,waterSpeed,waterSteepness,0));
+  }
+  void CreateRealWater(){
+   ConfigureWaterSpectrum();
+   Shader.SetGlobalFloat("_EverWaterClock",Time.time);
+   Shader.SetGlobalVector("_EverWaterImpact",Vector4.zero);
+   var mat=Copy("LandscapeWater");
+   mat.SetColor("_Deep",C("145064"));mat.SetColor("_Shallow",C("5fae9f"));
+   mat.SetTexture("_BankTex",shorelineMap);mat.SetFloat("_MapExtent",Extent);
+   // Fine, shared-edge grids near the playable island. Distant strips are flat and meet
+   // the inner grid where displacement fades to zero. No per-frame mesh allocations.
+   const float half=64, tile=16;
+   for(int z=0;z<8;z++)for(int x=0;x<8;x++){
+    float x0=-half+x*tile,z0=-half+z*tile;
+    WaterTile(mat,x0,z0,x0+tile,z0+tile,32,32,true);
+   }
+   float s=OceanExtent;
+   WaterTile(mat,-s,-s,s,-half,1,1,false);
+   WaterTile(mat,-s,half,s,s,1,1,false);
+   WaterTile(mat,-s,-half,-half,half,1,1,false);
+   WaterTile(mat,half,-half,s,half,1,1,false);
+  }
+  void WaterTile(Material mat,float x0,float z0,float x1,float z1,int nx,int nz,bool displaced){
+   int stride=nx+1;var v=new Vector3[stride*(nz+1)];var c=new Color[v.Length];var indices=new int[nx*nz*6];
+   for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
+    float px=Mathf.Lerp(x0,x1,(float)x/nx),pz=Mathf.Lerp(z0,z1,(float)z/nz);
+    int j=z*stride+x;v[j]=new Vector3(px,WaterY,pz);
+    c[j]=new Color(displaced?WaterLocalAmplitude(px,pz):0,0,0,1);
+   }
+   int k=0;for(int z=0;z<nz;z++)for(int x=0;x<nx;x++){
+    int a=z*stride+x,b=a+stride;
+    indices[k++]=a;indices[k++]=b;indices[k++]=a+1;indices[k++]=a+1;indices[k++]=b;indices[k++]=b+1;
+   }
+   var mesh=new Mesh{name="Water grid"};mesh.vertices=v;mesh.colors=c;mesh.triangles=indices;mesh.RecalculateBounds();
+   var bounds=mesh.bounds;bounds.Expand(new Vector3(2,2,2));mesh.bounds=bounds;
+   var go=MeshObject("Water render sector",mesh,mat);go.layer=4;
+   var renderer=go.GetComponent<MeshRenderer>();renderer.shadowCastingMode=ShadowCastingMode.Off;
+   renderer.receiveShadows=false;renderer.reflectionProbeUsage=ReflectionProbeUsage.Simple;
+  }
+  // A desktop Ultra probe captures nearby scenery infrequently. Mobile never renders six extra faces.
+  void UpdateRealWater(){
+   ConfigureWaterSpectrum();
+   Shader.SetGlobalFloat("_EverWaterClock",Time.time);
+   waterImpact.z=Mathf.Max(0,Time.time-waterImpactStart);
+   if(waterImpact.z>1.4f)waterImpact.w=0;
+   Shader.SetGlobalVector("_EverWaterImpact",waterImpact);
+   bool capture=!Application.isMobilePlatform&&titleQuality==3&&!titleOpen;
+   if(!capture){if(waterProbe!=null)waterProbe.enabled=false;Shader.SetGlobalFloat("_EverWaterProbe",0);return;}
+   if(waterProbe==null){
+    var go=new GameObject("Water environment probe");go.transform.SetParent(landscape,false);
+    waterProbe=go.AddComponent<ReflectionProbe>();waterProbe.mode=ReflectionProbeMode.Realtime;
+    waterProbe.refreshMode=ReflectionProbeRefreshMode.ViaScripting;waterProbe.timeSlicingMode=ReflectionProbeTimeSlicingMode.IndividualFaces;
+    waterProbe.resolution=128;waterProbe.hdr=false;waterProbe.size=new Vector3(160,80,160);waterProbe.boxProjection=false;
+    waterProbe.cullingMask=~(1<<4);waterProbe.clearFlags=ReflectionProbeClearFlags.SolidColor;
+    waterProbe.nearClipPlane=.15f;waterProbe.farClipPlane=85f;waterProbe.intensity=1;
+   }
+   waterProbe.enabled=true;
+   bool ready=waterProbeJob>=0&&waterProbe.IsFinishedRendering(waterProbeJob);
+   Shader.SetGlobalFloat("_EverWaterProbe",ready?1:0);
+   if(Time.unscaledTime>=nextWaterProbe&&(waterProbeJob<0||ready)){
+    waterProbe.transform.position=player.position+Vector3.up*2;
+    waterProbe.backgroundColor=RenderSettings.ambientSkyColor;
+    waterProbeJob=waterProbe.RenderProbe();nextWaterProbe=Time.unscaledTime+18;
+   }
+  }
+  void WaterDisplacement(Vector2 p,out Vector2 horizontal,out float height){
+   horizontal=Vector2.zero;height=0;
+   float scale=WaterLocalAmplitude(p.x,p.y)*waterAmplitude*(.75f+weatherWind*.85f);
+   float t=Time.time*waterSpeed;
+   for(int i=0;i<3;i++){
+    var wave=waterSpectrum[i];var dir=new Vector2(wave.x,wave.y);
+    float a=wave.z*scale,k=2*Mathf.PI/wave.w,phase=k*Vector2.Dot(dir,p)-Mathf.Sqrt(9.81f*k)*t;
+    horizontal+=dir*(waterSteepness*a*Mathf.Cos(phase));height+=a*Mathf.Sin(phase);
+   }
+  }
+  public float WaterSurfaceHeight(float x,float z){
+   // Undo horizontal Gerstner displacement before evaluating world-space height.
+   Vector2 target=new Vector2(x,z),p=target;
+   for(int i=0;i<3;i++){WaterDisplacement(p,out var h,out _);p=target-h;}
+   WaterDisplacement(p,out _,out float y);return WaterY+y;
+  }
+  public bool TryGetWaterSurface(Vector3 point,out float height){
+   height=WaterSurfaceHeight(point.x,point.z);
+   return Bank(point.x,point.z)<-.035f;
+  }
+  public void ReportWaterImpact(Vector3 point,float strength){
+   waterImpact=new Vector4(point.x,point.z,0,Mathf.Clamp01(strength));waterImpactStart=Time.time;
+  }
+ }
+}

@@ -102,13 +102,7 @@ namespace Evergrove {
    }
    tex.SetPixels32(pixels);tex.Apply(false,true);owned.Add(tex);return tex;
   }
-  void Water(){
-   // Extend only visual ocean; gameplay bounds and shoreline texture remain unchanged.
-   var mesh=new Mesh{name="Connected water surface"};float s=OceanExtent;
-   mesh.vertices=new[]{new Vector3(-s,WaterY,-s),new Vector3(-s,WaterY,s),new Vector3(s,WaterY,-s),new Vector3(s,WaterY,s)};mesh.triangles=new[]{0,1,2,2,1,3};mesh.RecalculateNormals();mesh.RecalculateBounds();
-   var m=Copy("LandscapeWater");m.SetColor("_Deep",C("226078"));m.SetColor("_Shallow",C("70b4a4"));m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);
-   var o=MeshObject("Ocean, river and lake",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-  }
+  void Water(){CreateRealWater();}
   readonly Dictionary<string,GameObject> artPrefabCache=new Dictionary<string,GameObject>();
   GameObject ArtPrefab(string id){
    if(artPrefabCache.TryGetValue(id,out var cached))return cached;
@@ -391,7 +385,7 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(!titleOpen&&pausePage==0)CameraPose(false);RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(!titleOpen&&pausePage==0)CameraPose(false);UpdateRealWater();RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    float k=UiScale;
