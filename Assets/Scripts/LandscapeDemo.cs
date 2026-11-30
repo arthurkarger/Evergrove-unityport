@@ -371,6 +371,9 @@ namespace Evergrove {
   }
   void Update(){
    if(player==null||cam==null)return;
+   if(WebDemo&&TouchControls&&Screen.height>Screen.width){
+    stick=Vector2.zero;running=false;moveFinger=runFinger=-1;actionQueued=false;CancelBagDrag();return;
+   }
    if(demoFinished){UpdateDemoEnd();return;}
    UpdateAlphaMetrics();UpdateDevPerformance();
    if(titleOpen){UpdateTitle();return;}
