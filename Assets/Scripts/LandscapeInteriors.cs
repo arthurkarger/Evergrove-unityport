@@ -64,11 +64,11 @@ namespace Evergrove {
    }
    lot.interiorInitialized=true;homeEdit=false;homeMove=-1;homeTargetSet=false;homeMessage="";
    player.position=HomePosition(0,-2.6f)+Vector3.up*.025f;player.rotation=Quaternion.identity;
-   HomeRenderRoom();HomeCamera(true);SaveRoots();
+   HomeRenderRoom();ShowVisitedResident();HomeCamera(true);SaveRoots();
   }
   void ExitHomeNow(){
    if(!HomeInside)return;
-   HomeClearGhost();if(homeRoom!=null){homeRoom.gameObject.SetActive(false);Destroy(homeRoom.gameObject);}
+   HideVisitedResident();HomeClearGhost();if(homeRoom!=null){homeRoom.gameObject.SetActive(false);Destroy(homeRoom.gameObject);}
    homeRoom=null;homeGrid=null;homeLights.Clear();homeVisuals.Clear();insideHouse=null;homeEdit=false;homeMove=-1;homeTargetSet=false;
    landscape.gameObject.SetActive(true);HomeWeatherEffects(true);player.position=homeReturn;player.rotation=homeReturnRotation;
    RenderSettings.ambientSkyColor=homeOldSky;RenderSettings.ambientEquatorColor=homeOldEquator;RenderSettings.ambientGroundColor=homeOldGround;
@@ -172,6 +172,7 @@ namespace Evergrove {
    if(HomeTop(1).Contains(p)&&OwnHome){HomeToggleEdit();return true;}
    if(HomeTop(2).Contains(p)&&OwnHome&&homeEdit){insideHouse.interiorStyle=(insideHouse.interiorStyle+1)%3;HomeRenderRoom();SaveRoots();return true;}
    if(!homeEdit&&HomeTop(2).Contains(p)){OpenPause();return true;}
+   if(!homeEdit&&NpcPointer(screen))return true;
    if(!homeEdit&&HomeInteractionButton().Contains(p)&&HomeInteract())return true;
    if(!homeEdit)return false;
    for(int i=0;i<6;i++)if(HomeSlot(i).Contains(p)){HomeClearGhost();homeSelected=66+i;homeMove=-1;homeTargetSet=false;return true;}
@@ -191,9 +192,11 @@ namespace Evergrove {
    }
    if(sleepStage!=0){UpdateSleepInput();return;}
    if(pausePage!=0){UpdatePauseInput();return;}
-   HomeClockTick();HomeUpdateLighting(dt);
+   if(npcDialogue!=null){UpdateNpcDialogue();return;}
+   if(fishingShopOpen){UpdateFishingShop();return;}
+   HomeClockTick();HomeUpdateLighting(dt);TickVisitedResident(dt);
    if(Input.GetKeyDown(KeyCode.Escape)){if(homeEdit)HomeToggleEdit();else OpenPause();return;}
-   if(!homeEdit&&Input.GetKeyDown(KeyCode.E)){if(!HomeInteract()&&Mathf.Abs(player.position.x)<.85f&&player.position.z< -2.1f){homeTransition=2;homeFade=0;}return;}
+   if(!homeEdit&&Input.GetKeyDown(KeyCode.E)){if(!TryTalkToNpc()&&!HomeInteract()&&Mathf.Abs(player.position.x)<.85f&&player.position.z< -2.1f){homeTransition=2;homeFade=0;}return;}
    if(Input.GetKeyDown(KeyCode.B))HomeToggleEdit();
    if(homeEdit){if(Input.GetKeyDown(KeyCode.R)){homeRotation=(homeRotation+1)%4;HomeRefreshGhost();}if(Input.GetKeyDown(KeyCode.Return))HomeCommit();if(Input.GetKeyDown(KeyCode.Delete))HomeStore();}
    stick=Vector2.zero;running=false;
@@ -207,7 +210,7 @@ namespace Evergrove {
    if(homeEdit||homeTransition!=0){AnimateLivingPlayer(0,dt);return;}
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
    Vector2 d=Vector2.ClampMagnitude(keys+stick,1);Vector3 p=player.position,start=p,dir=new Vector3(d.x,0,d.y),delta=dir*WalkSpeed*dt;
-   var q=p+new Vector3(delta.x,0,0);if(HomeWalkable(q))p=q;q=p+new Vector3(0,0,delta.z);if(HomeWalkable(q))p=q;
+   var q=p+new Vector3(delta.x,0,0);if(HomeWalkable(q)&&!HomeResidentBlocks(q,p))p=q;q=p+new Vector3(0,0,delta.z);if(HomeWalkable(q)&&!HomeResidentBlocks(q,p))p=q;
    player.position=p;if(dir.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(dir),dt*12);
    AnimateLivingPlayer(Vector3.Distance(start,p),dt);
   }
@@ -225,7 +228,7 @@ namespace Evergrove {
     UiLabel(new Rect(x,y+78,360,26),homeMessage!=""?homeMessage:"Toque no piso ou em um móvel",uiSecondary);
    }else{
     UiTile(HomeTop(2));UiLabel(HomeTop(2),"Pausa",uiRun);
-    int index=HomeNearbyInteractive();if(index>=0){var item=insideHouse.furniture[index];var button=HomeInteractionButton();UiTile(button,true);UiLabel(button,item.id==66?"Dormir":item.lampOff?"Acender":"Apagar",uiDarkCenter);}
+    DrawNpcPrompt();int index=HomeNearbyInteractive();if(index>=0){var item=insideHouse.furniture[index];var button=HomeInteractionButton();UiTile(button,true);UiLabel(button,item.id==66?"Dormir":item.lampOff?"Acender":"Apagar",uiDarkCenter);}
     if(Application.isMobilePlatform){Vector2 a=GatherGuiPoint(ActiveMoveCenter());if(!dynamicStick||moveFinger>=0){Circle(a,70,new Color(.1f,.19f,.15f,.28f));Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));}}
     else UiLabel(new Rect(x,y+78,350,25),"WASD • E interagir • B decorar • Esc pausa",uiSecondary);
     if(homeMessage!="")UiLabel(new Rect(x,y+108,350,25),homeMessage,uiSecondary);
