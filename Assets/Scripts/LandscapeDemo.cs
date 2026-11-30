@@ -106,7 +106,7 @@ namespace Evergrove {
    // Extend only visual ocean; gameplay bounds and shoreline texture remain unchanged.
    var mesh=new Mesh{name="Connected water surface"};float s=OceanExtent;
    mesh.vertices=new[]{new Vector3(-s,WaterY,-s),new Vector3(-s,WaterY,s),new Vector3(s,WaterY,-s),new Vector3(s,WaterY,s)};mesh.triangles=new[]{0,1,2,2,1,3};mesh.RecalculateNormals();mesh.RecalculateBounds();
-   var m=Copy("LandscapeWater");m.SetColor("_Deep",C("216d94"));m.SetColor("_Shallow",C("77d2bf"));m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);
+   var m=Copy("LandscapeWater");m.SetColor("_Deep",C("226078"));m.SetColor("_Shallow",C("70b4a4"));m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);
    var o=MeshObject("Ocean, river and lake",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   }
   readonly Dictionary<string,GameObject> artPrefabCache=new Dictionary<string,GameObject>();

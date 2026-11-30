@@ -7,10 +7,12 @@ Shader "Evergrove/Terrain" {
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
+ #pragma multi_compile _ EVERGROVE_WATER_MEDIUM EVERGROVE_WATER_HIGH EVERGROVE_WATER_ULTRA
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "WaterCommon.hlsl"
  TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
  TEXTURE2D(_BankTex); SAMPLER(sampler_BankTex);
  float _MapExtent;
@@ -61,17 +63,22 @@ Shader "Evergrove/Terrain" {
    float2 bankData=SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,p/(2*_MapExtent)+.5).rg;
    float bank=(bankData.r-.5)*16;
    float coast=bankData.g;
-   float cycle=frac(-_Time.y*.31+noise2(p*.23)*.20);
-   float pulse=pow(saturate(.5+.5*cos(cycle*6.2831853)),2.2);
-   float reach=.05+(.46+.20*_EvergroveWeather.y)*pulse;
-   float sandMask=coast*smoothstep(-.09,.04,bank)*(1-smoothstep(.60,1.15,bank));
-   float waterFilm=(1-smoothstep(reach-.10,reach+.045,bank))*sandMask;
-   float wetSand=(1-smoothstep(.35,.94,bank))*sandMask;
-   baseColor*=1-wetSand*.15;
-   baseColor=lerp(baseColor,half3(.31,.52,.48),waterFilm*.29);
-   float edge=(1-smoothstep(.025,.09,abs(bank-reach)))*sandMask*pulse;
-   edge*=smoothstep(.20,.62,noise2(p*1.8+float2(_Time.y*.09,0)));
-   baseColor=lerp(baseColor,half3(.76,.88,.83),edge*.72);
+   float pulse=EverSwash(p,_Time.y,_EvergroveWeather.y);
+   float reach=EverSwashReach(p,_Time.y,_EvergroveWeather.y);
+   float sandMask=coast*smoothstep(-.09,.04,bank)*(1-smoothstep(.65,1.2,bank));
+   float waterFilm=(1-smoothstep(reach-.12,reach+.04,bank))*sandMask;
+   float wetSand=(1-smoothstep(.30,1.0,bank))*sandMask;
+   baseColor*=1-wetSand*.22;
+   baseColor=lerp(baseColor,half3(.22,.42,.35),waterFilm*.35);
+   float edge=(1-smoothstep(.025,.085,abs(bank-reach)))*sandMask*pulse;
+   float lace=0;
+   #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
+    lace=EverFoamWeb(p*2.2+float2(_Time.y*.18,-_Time.y*.10))*waterFilm*pulse*.48;
+   #endif
+   #if defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
+    edge*=.58+.42*EverNoise(p*1.6+float2(_Time.y*.12,0));
+   #endif
+   baseColor=lerp(baseColor,half3(.77,.86,.79),saturate(edge*.78+lace));
   }
   lighting*=lerp(.48,1,_EvergroveWeather.z);
   return half4(baseColor*lighting+baseColor*_EvergroveWeather.w*.28,1);

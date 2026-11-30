@@ -48,9 +48,16 @@ namespace Evergrove {
   }
   void ApplyTitleSettings(){
    ApplyAlphaFrameRate();
+   // Four mutually exclusive water shader variants; low/medium compile out refraction.
+   Shader.DisableKeyword("EVERGROVE_WATER_MEDIUM");
+   Shader.DisableKeyword("EVERGROVE_WATER_HIGH");
+   Shader.DisableKeyword("EVERGROVE_WATER_ULTRA");
+   if(titleQuality==1)Shader.EnableKeyword("EVERGROVE_WATER_MEDIUM");
+   else if(titleQuality==2)Shader.EnableKeyword("EVERGROVE_WATER_HIGH");
+   else if(titleQuality==3)Shader.EnableKeyword("EVERGROVE_WATER_ULTRA");
    AudioListener.volume=masterVolume;
    if(titleMusic!=null)titleMusic.volume=titleVolume*.65f;
-   if(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipe){pipe.renderScale=new[]{.65f,.82f,1f,1.1f}[titleQuality];pipe.msaaSampleCount=titleQuality==3?4:titleQuality==2?2:1;pipe.shadowDistance=new[]{0f,20f,36f,48f}[titleQuality];}
+   if(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipe){pipe.supportsCameraOpaqueTexture=titleQuality>=2;pipe.renderScale=new[]{.65f,.82f,1f,1.1f}[titleQuality];pipe.msaaSampleCount=titleQuality==3?4:titleQuality==2?2:1;pipe.shadowDistance=new[]{0f,20f,36f,48f}[titleQuality];}
    if(RenderSettings.sun!=null)RenderSettings.sun.shadows=titleQuality==0?LightShadows.None:LightShadows.Soft;
   }
   void SaveTitleSettings(){
