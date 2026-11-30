@@ -113,7 +113,7 @@ namespace Evergrove {
   void SpecialistPointer(Vector2 q){
    var p=SpecialistPanel();if(SpecialistClose(p).Contains(q)||!p.Contains(q)){CloseSpecialist();return;}
    if(specialistShop==EntomologistId||specialistShop==CarpenterId)for(int i=0;i<2;i++)if(SpecialistTab(p,i).Contains(q)){specialistPage=i;specialistNotice="";return;}
-   int count=specialistShop==CookId?2:specialistShop==CarpenterId&&specialistPage==1?5:specialistShop==EntomologistId&&specialistPage==1?6:6;
+   int count=specialistShop==CookId?2:specialistShop==CarpenterId&&specialistPage==1?5:6;
    for(int i=0;i<count;i++)if(SpecialistButton(SpecialistRow(p,i)).Contains(q)){SpecialistTrade(i);return;}
   }
   void UpdateSpecialist(){
@@ -126,7 +126,7 @@ namespace Evergrove {
    UiLabel(new Rect(p.x+20,p.y+10,p.width-80,38),ResidentRoleName(specialistShop)+"  •  "+leaves+" folhas",uiHeading);UiClose(SpecialistClose(p).center);
    if(specialistShop==CarpenterId){PauseButton(SpecialistTab(p,0),"Móveis",specialistPage==0);PauseButton(SpecialistTab(p,1),"Minha casa",specialistPage==1);}
    if(specialistShop==EntomologistId){PauseButton(SpecialistTab(p,0),"Vender insetos",specialistPage==0);PauseButton(SpecialistTab(p,1),"Apicultura e rede",specialistPage==1);}
-   int count=specialistShop==CookId?2:specialistShop==CarpenterId&&specialistPage==1?5:specialistShop==EntomologistId&&specialistPage==1?5:6;
+   int count=specialistShop==CookId?2:specialistShop==CarpenterId&&specialistPage==1?5:6;
    for(int i=0;i<count;i++){
     var r=SpecialistRow(p,i);UiTile(r);
     int id=specialistShop==CarpenterId?66+i:specialistShop==CookId?(i==0?SaladId:StewId):specialistPage==0?18+i:i==0?ApiaryId:i==1?35:i==2?31:HoneyId;
