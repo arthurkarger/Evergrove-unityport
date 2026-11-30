@@ -56,8 +56,14 @@ namespace Evergrove {
    if(Language==4&&chineseFont!=null)return chineseFont;
    return fallback;
   }
+  // Preserve the original Portuguese layout; fit longer localized labels conservatively.
+  int LocalizedLabelSize(string text,int size,Rect r){
+   if(Language==0||string.IsNullOrEmpty(text)||r.width<24)return size;
+   float em=0;foreach(char c in text){if(c>=0x3000&&c<=0x9fff||c>=0xff00)em+=1f;else if(char.IsWhiteSpace(c))em+=.30f;else if("ilI.,:;!|".IndexOf(c)>=0)em+=.27f;else if("MW@%".IndexOf(c)>=0)em+=.86f;else em+=.55f;}
+   return Mathf.Clamp(Mathf.FloorToInt((r.width-5)/Mathf.Max(1f,em)),Mathf.Min(11,size),size);
+  }
   Rect LanguageEntry(Rect p,bool title)=>title?new Rect(p.xMax-Mathf.Min(152,p.width*.43f),p.y+5,Mathf.Min(152,p.width*.43f),42):new Rect(p.xMax-222,p.y+24,182,45);
-  string LanguageEntryLabel()=>Localize("Idioma")+" • "+languageNames[Language];
+  string LanguageEntryLabel()=>"Idioma • "+languageNames[Language];
   Rect LanguagePanel()=>PausePanel(570,460);
   Rect LanguageOption(Rect p,int i)=>new Rect(p.x+30,p.y+92+i*(p.height-155)/5,p.width-60,(p.height-155)/5-6);
   Rect LanguageBack(Rect p)=>new Rect(p.center.x-110,p.yMax-53,220,43);
