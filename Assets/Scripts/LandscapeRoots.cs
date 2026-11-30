@@ -400,7 +400,7 @@ namespace Evergrove {
   Rect BenchButton(Rect p)=>new Rect(p.x+16,p.yMax-48,CraftListWidth(p)-10,38);
   bool RootsPointer(Vector2 screen){
    var pt=GatherGuiPoint(screen);var panel=RootsPanel();
-   if(Application.isMobilePlatform&&Vector2.Distance(screen,CraftCenter())<43*UiScale){if(craftOpen)craftOpen=false;else OpenCraft(false);return true;}
+   if(TouchControls&&Vector2.Distance(screen,CraftCenter())<43*UiScale){if(craftOpen)craftOpen=false;else OpenCraft(false);return true;}
    if(!craftOpen)return false;
    if(!panel.Contains(pt)||new Rect(panel.xMax-55,panel.y+8,42,42).Contains(pt)){craftOpen=false;return true;}
    for(int i=0;i<craftCategories.Length;i++)if(CraftTab(panel,i).Contains(pt)){craftCategory=i;craftSelected=-1;craftFeedback="";return true;}
