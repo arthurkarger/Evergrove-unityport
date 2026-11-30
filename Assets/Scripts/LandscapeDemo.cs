@@ -457,9 +457,9 @@ namespace Evergrove {
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
   readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench"};
-  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId};
-  bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==HomeLotId||id==SleepingBagId||id==BridgeId||id==ApiaryId||VillageDecor(id);
-  int BuildItemCategory(int id)=>id==34||id==SleepingBagId||id==60?1:id==35||id==ApiaryId||VillageDecor(id)?2:id==36||id==HouseLotId||id==HomeLotId||id==BridgeId?3:4;
+  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId,PierId};
+  bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==HomeLotId||id==SleepingBagId||DeckItem(id)||id==ApiaryId||VillageDecor(id);
+  int BuildItemCategory(int id)=>id==34||id==SleepingBagId||id==60?1:id==35||id==ApiaryId||VillageDecor(id)?2:id==36||id==HouseLotId||id==HomeLotId||DeckItem(id)?3:4;
   Vector2 BuildEntryCenter()=>TouchCenter(6);
   bool BuildEntryPointer(Vector2 p){
    if(!Application.isMobilePlatform)return false;
@@ -509,7 +509,7 @@ namespace Evergrove {
    }
    buildPreview.SetActive(buildSelected>=0&&ItemCount(buildSelected)>0);
    if(buildSelected<0||ItemCount(buildSelected)<=0){HideBridgeGhost();if(buildGhost!=null)buildGhost.SetActive(false);return;}
-   if(buildSelected==BridgeId){RefreshBridgeGhost();return;}
+   if(DeckItem(buildSelected)){RefreshBridgeGhost();return;}
    HideBridgeGhost();RefreshBuildGhost();
    float hx=buildSelected==11&&buildRotation%2==0 ? .55f : .5f,hz=buildSelected==11&&buildRotation%2!=0 ? .55f : .5f;
    if(buildSelected==HouseLotId||buildSelected==HomeLotId){hx=2f;hz=2f;}
@@ -554,7 +554,7 @@ namespace Evergrove {
    foreach(var r in buildGhost.GetComponentsInChildren<MeshRenderer>())r.sharedMaterial=mat;
   }
   bool BuildCanPlace(){
-   if(buildSelected==BridgeId)return BridgeCanPlace();
+   if(DeckItem(buildSelected))return BridgeCanPlace();
    if(!BuildItem(buildSelected)||ItemCount(buildSelected)<=0||farm.ContainsKey(buildCell)||!SoilValid(buildCell))return false;
    Vector3 p=CellPoint(buildCell);
    if(buildSelected==HomeLotId)return !houseLots.Exists(lot=>lot.resident==HomeOwner)&&HouseLotValid(p,buildRotation);
@@ -569,7 +569,7 @@ namespace Evergrove {
   void ConfirmBuild(){
    if(!BuildCanPlace()){NotifyGather("Local indisponível");return;}
    int id=buildSelected;var p=CellPoint(buildCell);
-   if(id==BridgeId){if(!FindBridge(buildCell,buildRotation,out var bridge)){NotifyGather("Escolha um trecho de rio entre duas margens");return;}PlaceWoodenBridge(bridge);SetCount(id,ItemCount(id)-1);HideBridgeGhost();}
+   if(DeckItem(id)){if(!FindSelectedDeck(out var bridge)){NotifyGather(id==PierId?"Escolha a praia e gire o píer para o mar":"Escolha um trecho de rio entre duas margens");return;}PlaceWoodenBridge(bridge);SetCount(id,ItemCount(id)-1);HideBridgeGhost();}
    else {SetCount(id,ItemCount(id)-1);
    if(id==11)PlaceBench(p,buildRotation);else if(id==HouseLotId||id==HomeLotId)PlaceHouseLot(p,buildRotation,id==HomeLotId);else PlaceCraft(id,p,buildRotation);}
    SyncBag();SaveRoots();PlayGather(pickupClip);
@@ -633,7 +633,7 @@ namespace Evergrove {
    var safe=Screen.safeArea;float k=UiScale,x=safe.xMin/k+24,y=(Screen.height-safe.yMax)/k+24;
    UiBox(new Rect(x,y,300,68),UiPanelColor,16);
    UiLabel(new Rect(x+18,y+5,264,30),"Modo construção",uiHeading);
-   UiLabel(new Rect(x+18,y+37,264,24),buildSelected==BridgeId?"Toque no rio • gire a ponte":"Toque no terreno • arraste a câmera",uiSecondary);
+   UiLabel(new Rect(x+18,y+37,264,24),buildSelected==PierId?"Toque na praia • gire para o mar":buildSelected==BridgeId?"Toque no rio • gire a ponte":"Toque no terreno • arraste a câmera",uiSecondary);
    var exit=BuildExit();UiTile(exit);UiLabel(exit,"Sair  ×",uiRun);
    var p=BuildDock();UiPanel(p);
    for(int i=0;i<5;i++){var t=BuildTab(p,i);bool selected=buildCategory==i;UiTile(t,selected);GatherIcon(buildCategoryIcons[i],new Vector2(t.x+18,t.center.y),24);UiLabel(new Rect(t.x+34,t.y,t.width-38,t.height),buildCategories[i],selected?uiDarkCenter:uiSmall);}
