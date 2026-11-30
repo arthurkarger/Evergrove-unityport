@@ -92,7 +92,7 @@ namespace Evergrove {
   void RenderToolkit(){
    InitToolkit();if(gameSurface==null)return;
    if(!Mathf.Approximately(lastUiScale,UiScale)){lastUiScale=UiScale;gamePanel.scale=lastUiScale;}
-   visualCursor=0;DrawGameUI();DrawHomeFade();
+   visualCursor=0;DrawGameUI();DrawDevPerformance();DrawHomeFade();
    for(int i=visualCursor;i<visualPool.Count;i++)visualPool[i].style.display=DisplayStyle.None;
   }
   void UiBox(Rect r,Color color,float radius){
