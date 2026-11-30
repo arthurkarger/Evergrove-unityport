@@ -61,7 +61,7 @@ namespace Evergrove {
    PauseButton(DevHalf(p,1,4),"Estações");
    PauseButton(DevCell(p,1,5),devActions[8]);
    PauseButton(DevCell(p,1,6),devActions[9]);
-   PauseButton(DevCell(p,1,7),"Ir até evento / água");
+   PauseButton(DevHalf(p,0,7),"Ir até evento");PauseButton(DevHalf(p,1,7),devPerformance?"Monitor: ON":"Monitor: OFF",devPerformance);
    UiLabel(new Rect(p.x+24,p.yMax-106,p.width-48,34),developerNotice==""?"Escolha uma ação; o mundo continua pausado.":developerNotice,uiSmall);
    PauseButton(DevFooter(p,0),"Opções");PauseButton(DevFooter(p,1),"Sair do teste");PauseButton(DevFooter(p,2),"Voltar ao jogo",true);
   }
@@ -82,7 +82,8 @@ namespace Evergrove {
    if(DevHalf(p,1,4).Contains(q)){developerSeasonPage=true;developerNotice="";return;}
    if(DevCell(p,1,5).Contains(q)){AdvanceWorldDay(0);lastWeatherDay=-1;UpdateWeather(0);RebuildDevEvent(false);developerNotice="Dia "+day+" iniciado.";return;}
    if(DevCell(p,1,6).Contains(q)){GrantDevResources();return;}
-   if(DevCell(p,1,7).Contains(q)){TeleportDevEvent();return;}
+   if(DevHalf(p,0,7).Contains(q)){TeleportDevEvent();return;}
+   if(DevHalf(p,1,7).Contains(q)){SetDevPerformance(!devPerformance);developerNotice=devPerformance?"Monitor ativo ao voltar ao jogo.":"Monitor desativado.";return;}
   }
   Rect DevSeasonCell(Rect p,int i){
    float gap=16,w=(p.width-64-gap)*.5f;
