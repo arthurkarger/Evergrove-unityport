@@ -16,14 +16,14 @@ namespace Evergrove {
   Material Copy(string asset){var original=Resources.Load<Material>(asset);if(original==null)throw new InvalidOperationException("Missing "+asset);var m=new Material(original);owned.Add(m);return m;}
   static float Smooth(float a,float b,float x){return Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));}
   static int worldMap; // 0: legacy, 1–4: uninhabited island templates.
-  static float OriginalCoast(float x,float z){if(worldMap>0){float rx=worldMap==2?40:worldMap==3?45:43,rz=worldMap==1?35:worldMap==4?36:33;float a0=Mathf.Atan2(z/rz,x/rx);float d0=(1-Mathf.Sqrt(x*x/(rx*rx)+z*z/(rz*rz)))*rz;return d0+2.3f*Mathf.Sin(3*a0+worldMap*1.7f)+1.3f*Mathf.Cos(5*a0-worldMap*.8f)+.55f*Mathf.Sin(9*a0+worldMap);}float a=Mathf.Atan2(z/34,x/43);float r=Mathf.Sqrt(x*x/(43*43)+z*z/(34*34));return (1-r)*34+1.65f*Mathf.Sin(3*a+.8f)+.9f*Mathf.Cos(7*a)+.38f*Mathf.Sin(11*a+.5f);}
+  static float OriginalCoast(float x,float z){if(ProceduralIsland)return Island.Coast(x,z)-9f;if(worldMap>0){float rx=worldMap==2?40:worldMap==3?45:43,rz=worldMap==1?35:worldMap==4?36:33;float a0=Mathf.Atan2(z/rz,x/rx);float d0=(1-Mathf.Sqrt(x*x/(rx*rx)+z*z/(rz*rz)))*rz;return d0+2.3f*Mathf.Sin(3*a0+worldMap*1.7f)+1.3f*Mathf.Cos(5*a0-worldMap*.8f)+.55f*Mathf.Sin(9*a0+worldMap);}float a=Mathf.Atan2(z/34,x/43);float r=Mathf.Sqrt(x*x/(43*43)+z*z/(34*34));return (1-r)*34+1.65f*Mathf.Sin(3*a+.8f)+.9f*Mathf.Cos(7*a)+.38f*Mathf.Sin(11*a+.5f);}
   static bool originalPopulation;
-  static float Coast(float x,float z){float d=OriginalCoast(x,z);return originalPopulation?d:d+9f;}
+  static float Coast(float x,float z){float d=OriginalCoast(x,z);return originalPopulation&&!ProceduralIsland?d:d+9f;}
   static float LakeX()=>worldMap==1?13:worldMap==2?11:worldMap==3?23:worldMap==4?15:11;
   static float LakeZ()=>worldMap==1?9:worldMap==2?9:worldMap==3?12:worldMap==4?4:5;
   static float LakeRX()=>worldMap==1?5.8f:worldMap==2?10.5f:worldMap==3?4.8f:worldMap==4?6.5f:6.8f;
   static float LakeRZ()=>worldMap==1?5.2f:worldMap==2?9.2f:worldMap==3?4.6f:worldMap==4?5.4f:6.2f;
-  static float RiverX(float z)=>worldMap==0?11+3.4f*Mathf.Sin((z+8)*.14f):LakeX()+(worldMap==2?5.5f:worldMap==3?2.5f:3.8f)*Mathf.Sin((z-LakeZ())*.13f);
+  static float RiverX(float z)=>ProceduralIsland?Island.RiverX(z):worldMap==0?11+3.4f*Mathf.Sin((z+8)*.14f):LakeX()+(worldMap==2?5.5f:worldMap==3?2.5f:3.8f)*Mathf.Sin((z-LakeZ())*.13f);
   static float NewInland(float x,float z){
    float lx=LakeX(),lz=LakeZ(),rx=LakeRX(),rz=LakeRZ();
    float lake=(Mathf.Sqrt(Mathf.Pow((x-lx)/rx,2)+Mathf.Pow((z-lz)/rz,2))-1)*Mathf.Min(rx,rz);
@@ -33,9 +33,9 @@ namespace Evergrove {
    if(worldMap==2){float pond=(Mathf.Sqrt(Mathf.Pow((x+19)/5.5f,2)+Mathf.Pow((z-14)/4.1f,2))-1)*4.1f;water=Mathf.Min(water,pond);}
    return water;
   }
-  static float Inland(float x,float z){if(worldMap>0)return NewInland(x,z);float lake=(Mathf.Sqrt(Mathf.Pow((x-11)/6.8f,2)+Mathf.Pow((z-5)/6.2f,2))-1)*6;float rz=Mathf.Min(z,5);float river=Mathf.Sqrt(Mathf.Pow(x-RiverX(rz),2)+Mathf.Pow(Mathf.Max(0,z-5),2))-(1.55f+.25f*Mathf.Sin(z*.23f));float k=1.4f,h=Mathf.Max(k-Mathf.Abs(lake-river),0)/k;return Mathf.Min(lake,river)-h*h*k*.25f;}
+  static float Inland(float x,float z){if(ProceduralIsland)return Island.Inland(x,z);if(worldMap>0)return NewInland(x,z);float lake=(Mathf.Sqrt(Mathf.Pow((x-11)/6.8f,2)+Mathf.Pow((z-5)/6.2f,2))-1)*6;float rz=Mathf.Min(z,5);float river=Mathf.Sqrt(Mathf.Pow(x-RiverX(rz),2)+Mathf.Pow(Mathf.Max(0,z-5),2))-(1.55f+.25f*Mathf.Sin(z*.23f));float k=1.4f,h=Mathf.Max(k-Mathf.Abs(lake-river),0)/k;return Mathf.Min(lake,river)-h*h*k*.25f;}
   static float Bank(float x,float z)=>Mathf.Min(Coast(x,z),Inland(x,z));
-  static float Hill(float x,float z){float g=Mathf.Exp(-((x+22)*(x+22)+(z-10)*(z-10))/160)*3.1f;float h=Mathf.Exp(-((x-22)*(x-22)+(z-18)*(z-18))/130)*2.5f;float meadow=1.05f*Mathf.Exp(-((x+4)*(x+4)+(z+20)*(z+20))/95);
+  static float Hill(float x,float z){if(ProceduralIsland)return ProceduralRelief(x,z);float g=Mathf.Exp(-((x+22)*(x+22)+(z-10)*(z-10))/160)*3.1f;float h=Mathf.Exp(-((x-22)*(x-22)+(z-18)*(z-18))/130)*2.5f;float meadow=1.05f*Mathf.Exp(-((x+4)*(x+4)+(z+20)*(z+20))/95);
    float north=1.25f*Mathf.Exp(-((x+9)*(x+9)+(z-22)*(z-22))/85);
    float total=g+h+meadow+north;if(worldMap==3)return total*.16f;if(worldMap==4)return total*1.48f;if(worldMap==2)return total*.55f;if(worldMap==1)return total*.85f;return total;}
   static float Ground(float x,float z){float d=Mathf.Min(OriginalCoast(x,z)+9f,Inland(x,z));if(d<0)return Mathf.Max(-1.4f,d*.48f);float trail=Smooth(.7f,2.9f,PathDistance(x,z));
@@ -78,7 +78,7 @@ namespace Evergrove {
    var source=new Mesh{name="Terrain normal source",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
    source.vertices=verts;source.colors=colors;source.triangles=indices;source.RecalculateNormals();
    var normals=source.normals;Destroy(source);
-   var m=Copy("LandscapeTerrain");m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);
+   var m=Copy("LandscapeTerrain");m.SetFloat("_ShowPath",ProceduralIsland?0:1);m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);
    const int chunk=40;
    for(int z0=0;z0<N;z0+=chunk)for(int x0=0;x0<N;x0+=chunk){
     int w=Mathf.Min(chunk,N-x0),h=Mathf.Min(chunk,N-z0),stride=w+1;
@@ -111,9 +111,9 @@ namespace Evergrove {
   GameObject ArtPrefab(string id){
    if(artPrefabCache.TryGetValue(id,out var cached))return cached;
    var upgraded=Resources.Load<GameObject>("VisualRocks/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual012/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual011/"+id);
-   var prefab=upgraded!=null?upgraded:Resources.Load<GameObject>("Generated/"+id+"/"+id);artPrefabCache[id]=prefab;return prefab;
+   var prefab=upgraded!=null?upgraded:Resources.Load<GameObject>("Generated/"+id+"/"+id);if(prefab==null&&id.StartsWith("isle_"))prefab=Resources.Load<GameObject>("BiomeArt/"+id);artPrefabCache[id]=prefab;return prefab;
   }
-  Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","StoneIron","StoneDark","StoneLight","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
+  Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";if(id.StartsWith("isle_")&&raw.Length>=7&&raw[0]=='C')return AvatarMaterial(raw.Substring(1,6));string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","StoneIron","StoneDark","StoneLight","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
    bool plant=key.StartsWith("Leaf")||key.StartsWith("Needles");
    var mat=Copy(plant?"LandscapeFoliage":"LandscapeLit");Texture texture=null;bool rockArt=id.StartsWith("rock_");bool art012=rockArt||Resources.Load<GameObject>("Visual012/"+id)!=null;bool newArt=art012||Resources.Load<GameObject>("Visual011/"+id)!=null;
    if(!newArt&&key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");
@@ -151,6 +151,7 @@ namespace Evergrove {
      string candidate=id=="river_stones"?"rock_pebbles_"+variant:iron?"rock_iron_"+variant:"rock_boulder_"+variant;
      if(ArtPrefab(candidate)!=null){artId=candidate;bakedOre=iron;}
     }
+    if(ProceduralIsland&&(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree")){string variant=TreeArt(p,id);if(ArtPrefab(variant)!=null)artId=variant;}
     var prefab=ArtPrefab(artId);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
    var anchor=new GameObject(id);anchor.transform.SetParent(landscape,false);var content=new GameObject("Scale normalization").transform;content.SetParent(anchor.transform,false);
    var imported=Instantiate(prefab,content,false);var renderers=imported.GetComponentsInChildren<MeshRenderer>(true);
@@ -175,6 +176,7 @@ namespace Evergrove {
   }
   bool Free(Vector2 p,float radius){if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
   void Populate(){
+   if(ProceduralIsland){PopulateProceduralIsland();return;}
    var rng=new System.Random(731+worldMap*173);
    void Add(string id,float x,float z,float h,float angle){var p=new Vector2(x,z);if(Model(id,p,h,angle))occupied.Add(p);}
    if(worldMap==0){
@@ -221,7 +223,7 @@ namespace Evergrove {
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
-     if(Bank(x,z)<2.7f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<.39f)continue;
+     if(Bank(x,z)<2.7f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
      var p=new Vector2(x,z);bool near=false;foreach(var q in occupied){if((q-p).sqrMagnitude<.8f){near=true;break;}}if(near)continue;
      for(int blade=0;blade<3;blade++){
       float a=(float)rng.NextDouble()*Mathf.PI*2,w=.028f+(float)rng.NextDouble()*.025f,h=.11f+(float)rng.NextDouble()*.20f;

@@ -15,8 +15,8 @@ namespace Evergrove {
    float dx=x-22,dz=z-30;
    return Mathf.Clamp01(.76f*Mathf.Exp(-(dx*dx+dz*dz)/740f)+.24f*Mathf.PerlinNoise(x*.05f+7+a,z*.05f+15));
   }
-  static float OuterHill(float x,float z)=>Smooth(0,10,-OriginalCoast(x,z))*HighlandField(x,z)*2.2f;
-  static Biome BiomeAt(float x,float z){
+  static float OuterHill(float x,float z)=>ProceduralIsland?0:Smooth(0,10,-OriginalCoast(x,z))*HighlandField(x,z)*2.2f;
+  static Biome BiomeAt(float x,float z){if(ProceduralIsland)return NewBiomeAt(x,z);
    float coast=OriginalCoast(x,z)+9;
    if(coast<4.2f)return Biome.Beach;
    if(Inland(x,z)<5.4f)return Biome.River;
@@ -25,7 +25,7 @@ namespace Evergrove {
    if(ForestField(x,z)>.53f)return Biome.Forest;
    return Biome.Meadow;
   }
-  static Color BiomeTerrainColor(float x,float z,float noise){
+  static Color BiomeTerrainColor(float x,float z,float noise){if(ProceduralIsland)return NewBiomeColor(x,z,noise);
    Color meadow=Color.Lerp(C("78a34f"),C("a5bf70"),noise);
    Color forest=Color.Lerp(C("3e703f"),C("749a53"),noise);
    Color high=Color.Lerp(C("7e8970"),C("a8ab85"),noise);
@@ -50,7 +50,7 @@ namespace Evergrove {
    return b;
   }
   bool BiomeProp(string name,Vector2 p,float scale,float rotation,bool solid){
-   var prefab=Resources.Load<GameObject>("FarmArt/"+name);if(prefab==null)return false;
+   var prefab=Resources.Load<GameObject>("BiomeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("FarmArt/"+name);if(prefab==null)return false;
    bool palm=name=="biome_palm";
    if(palm&&(Coast(p.x,p.y)<2.15f||Inland(p.x,p.y)<4.2f))return false;
    var root=Pivot(name,landscape,new Vector3(p.x,Ground(p.x,p.y),p.y));
@@ -85,6 +85,7 @@ namespace Evergrove {
    occupied.Add(p);return true;
   }
   void PopulateBiomes(){
+   if(ProceduralIsland){PopulateProceduralDecor();return;}
    // New solid props only in newly opened terrain, keeping old save footprints clear.
    var rng=new System.Random(4187+worldMap*93);
    int[] count=new int[5],limits={28,28,18,32,22};
@@ -144,7 +145,7 @@ namespace Evergrove {
   void DrawBiomeHUD(){
    if(inventoryOpen||craftOpen||journalOpen||player==null)return;
    var s=Screen.safeArea;float k=UiScale;var r=new Rect(s.center.x/k-102,(Screen.height-s.yMax)/k+66,204,27);
-   UiBox(r,UiPanelColor,8);UiLabel(r,biomeNames[(int)BiomeAt(player.position.x,player.position.z)],uiSmall);
+   UiBox(r,UiPanelColor,8);UiLabel(r,BiomeLabel(BiomeAt(player.position.x,player.position.z)),uiSmall);
   }
   void InitBiomeIcons(){
    ItemArt("biome_coconut",p=>{p.Ell(50,55,34,36,"976943",-18);p.Ell(39,41,10,16,"b58b5d",-18);p.Ell(59,29,4,5,"5d412e");p.Ell(69,33,4,5,"5d412e");});

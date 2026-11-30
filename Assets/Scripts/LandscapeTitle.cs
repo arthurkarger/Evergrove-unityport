@@ -70,7 +70,7 @@ namespace Evergrove {
   }
   void StartWorld(int slot){
    titleError="";
-   if(!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot))){newMapSlot=slot;selectedMap=1;titlePage=4;EnsureMapPreviews();return;}
+   if(!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot))){newMapSlot=slot;selectedMap=1;titlePage=4;RerollIslands();return;}
    int map=0;
    try{var data=ReadAlphaSave(slot);if(data==null)throw new InvalidOperationException("Invalid save");map=data.mapId;}catch(Exception ex){Debug.LogWarning(ex.Message);titleError="Não foi possível ler este save. Ele foi preservado.";return;}
    if(map==worldMap){EnterWorld(slot);return;}
@@ -78,7 +78,7 @@ namespace Evergrove {
   }
   void LoadSelectedMap(int slot,int map){
    if(loadingMap)return;
-   loadingMap=true;pendingMapSlot=slot;pendingMapId=Mathf.Clamp(map,0,4);
+   loadingMap=true;pendingMapSlot=slot;pendingMapId=ValidIslandId(map)?map:0;
    var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
    try{if(scene.buildIndex<0||UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex)==null)throw new InvalidOperationException("Scene not in build settings");}catch(Exception ex){Debug.LogWarning(ex.Message);loadingMap=false;pendingMapSlot=-1;pendingMapId=0;titleError="Não foi possível carregar a ilha. Tente novamente.";}
   }
@@ -114,7 +114,7 @@ namespace Evergrove {
   Rect TitleBack(Rect p)=>new Rect(p.x,p.y+407,p.width,49);
   string SlotCaption(int i){
    if(!PlayerPrefs.HasKey(SlotKey(i))&&!PlayerPrefs.HasKey(AlphaBackupKey(i)))return "Novo mundo";
-   try{var save=ReadAlphaSave(i);if(save!=null)return (save.mapId>=1&&save.mapId<=4?mapNames[save.mapId-1]:"Ilha original")+" • Dia "+Mathf.Max(1,save.day);}catch{}
+   try{var save=ReadAlphaSave(i);if(save!=null)return (save.mapId>4?"Ilha "+save.mapId:save.mapId>=1&&save.mapId<=4?mapNames[save.mapId-1]:"Ilha original")+" • Dia "+Mathf.Max(1,save.day);}catch{}
    return "Save existente";
   }
   void TitleInput(Vector2 p){
@@ -141,7 +141,8 @@ namespace Evergrove {
    }else if(titlePage==4){
     if(loadingMap)return;
     for(int i=0;i<4;i++)if(MapCard(i).Contains(p)){selectedMap=i+1;return;}
-    if(MapConfirm().Contains(p)&&newMapSlot>=0){LoadSelectedMap(newMapSlot,selectedMap);return;}
+    if(MapReroll().Contains(p)){RerollIslands();return;}
+    if(MapConfirm().Contains(p)&&newMapSlot>=0){LoadSelectedMap(newMapSlot,islandChoices[selectedMap-1]);return;}
     if(MapBack().Contains(p)){newMapSlot=-1;titlePage=1;}
    }else if(titlePage==3){
     if(TitleMainButton(r,0).Contains(p)&&deleteSlot>=0){PlayerPrefs.DeleteKey(SlotKey(deleteSlot));PlayerPrefs.DeleteKey(AlphaBackupKey(deleteSlot));PlayerPrefs.DeleteKey(AlphaGuideKey(deleteSlot));PlayerPrefs.Save();deleteSlot=-1;titlePage=1;}
@@ -152,7 +153,7 @@ namespace Evergrove {
    titleTime+=Time.unscaledDeltaTime;titleFade=Mathf.MoveTowards(titleFade,0,Time.unscaledDeltaTime*1.6f);TitleCamera();
    if(loadingMap)return;
    if(Input.GetKeyDown(KeyCode.Escape)){if(titlePage==3||titlePage==4){deleteSlot=-1;newMapSlot=-1;titlePage=1;}else titlePage=0;}
-   if(Input.GetKeyDown(KeyCode.Return)&&titlePage==4&&newMapSlot>=0){LoadSelectedMap(newMapSlot,selectedMap);return;}
+   if(Input.GetKeyDown(KeyCode.Return)&&titlePage==4&&newMapSlot>=0){LoadSelectedMap(newMapSlot,islandChoices[selectedMap-1]);return;}
    if(Input.GetKeyDown(KeyCode.Return)&&titlePage==0)titlePage=1;
    if(Application.isMobilePlatform){for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){TitleInput(GatherGuiPoint(t.position));break;}}}
    else if(Input.GetMouseButtonDown(0))TitleInput(GatherGuiPoint(Input.mousePosition));
@@ -162,15 +163,13 @@ namespace Evergrove {
    try{
     for(int i=0;i<4;i++){
      if(mapPreviews[i]!=null)continue;
-     worldMap=i+1;const int w=180,h=128;
-     var tex=new Texture2D(w,h,TextureFormat.RGBA32,false);tex.name="Island preview "+mapNames[i];tex.filterMode=FilterMode.Bilinear;tex.wrapMode=TextureWrapMode.Clamp;
+     worldMap=islandChoices[i];const int w=180,h=128;
+     var tex=new Texture2D(w,h,TextureFormat.RGBA32,false);tex.name="Island preview "+worldMap;tex.filterMode=FilterMode.Bilinear;tex.wrapMode=TextureWrapMode.Clamp;
      var colors=new Color32[w*h];
      for(int y=0;y<h;y++)for(int x=0;x<w;x++){
       float wx=((x+.5f)/w*2-1)*Extent,wz=((y+.5f)/h*2-1)*(Extent-8);
       float coast=Coast(wx,wz),bank=Bank(wx,wz);
       Color col=bank<-.55f?C(coast<0?"397f99":"68aeb6"):bank<2.6f?C("e5cb94"):BiomeTerrainColor(wx,wz,Mathf.Clamp01(Ground(wx,wz)*.42f));
-      if(bank>3&&i==0&&Mathf.PerlinNoise(wx*.19f+3,wz*.19f+10)>.60f)col=Color.Lerp(col,C("386a43"),.5f);
-      if(bank>4&&i==3&&Mathf.PerlinNoise(wx*.24f+8,wz*.24f+13)>.64f)col=Color.Lerp(col,C("a7a79b"),.55f);
       if(bank>2.6f&&Mathf.Abs(wx+3)<.65f&&Mathf.Abs(wz+1)<.65f)col=C("fff2d5");
       colors[y*w+x]=col;
      }
@@ -181,11 +180,12 @@ namespace Evergrove {
   Rect MapPanel(){var a=TitleArea();float w=Mathf.Min(1080,a.width-36),h=Mathf.Min(594,a.height-36);return new Rect(a.center.x-w/2,a.center.y-h/2,w,h);}
   Rect MapCard(int i){var p=MapPanel();float gap=14,w=(p.width-54)/2,h=(p.height-159)/2;return new Rect(p.x+20+(i%2)*(w+gap),p.y+76+(i/2)*(h+gap),w,h);}
   Rect MapBack(){var p=MapPanel();return new Rect(p.x+20,p.yMax-56,155,40);}
+  Rect MapReroll(){var p=MapPanel();return new Rect(p.center.x-103,p.yMax-56,206,40);}
   Rect MapConfirm(){var p=MapPanel();return new Rect(p.xMax-230,p.yMax-56,210,40);}
   void DrawMapSelection(){
    EnsureMapPreviews();var p=MapPanel();UiScrim();UiPanel(p);
    UiLabel(new Rect(p.x+20,p.y+9,p.width-40,38),"Escolha sua ilha",uiHeading);
-   UiLabel(new Rect(p.x+20,p.y+46,p.width-40,23),"Cada ilha tem vantagens diferentes. Você começa sem uma vila pronta.",uiSecondary);
+   UiLabel(new Rect(p.x+20,p.y+46,p.width-40,23),"Quatro ilhas inéditas. Gere outras ou escolha sua favorita.",uiSecondary);
    for(int i=0;i<4;i++){
     var r=MapCard(i);bool active=selectedMap==i+1;UiTile(r,active);
     float tw=Mathf.Min(r.width*.52f,(r.height-16)*180/128f),th=tw*128/180f;
@@ -193,11 +193,11 @@ namespace Evergrove {
     float x=r.x+tw+20,w=r.xMax-x-10;
     var main=new UiTextStyle(uiLabel){color=active?UiPanelColor:C("f5eddb"),fontSize=19};
     var sub=new UiTextStyle(uiSecondary){color=active?UiPanelColor:C("b7c8af")};
-    UiLabel(new Rect(x,r.y+12,w,35),mapNames[i],main);
-    UiLabel(new Rect(x,r.y+53,w,25),mapAdvantages[i],sub);
-    UiLabel(new Rect(x,r.y+80,w,25),mapDetails[i],sub);
+    UiLabel(new Rect(x,r.y+12,w,35),"Ilha "+islandChoices[i],main);
+    UiLabel(new Rect(x,r.y+53,w,25),IslandDescription(islandChoices[i]),sub);
+    UiLabel(new Rect(x,r.y+80,w,25),"Seed: "+islandChoices[i],sub);
    }
-   TitleBtn(MapBack(),"Voltar");TitleBtn(MapConfirm(),loadingMap?"Carregando...":"Criar mundo",true);
+   TitleBtn(MapBack(),"Voltar");TitleBtn(MapReroll(),"Novas ilhas");TitleBtn(MapConfirm(),loadingMap?"Carregando...":"Criar mundo",true);
   }
   void InitTitleStyles(){
    if(titleLogo!=null)return;
@@ -262,7 +262,7 @@ namespace Evergrove {
   static string AlphaGuideKey(int slot)=>SlotKey(slot)+".guide";
   static RootsSave ParseAlphaSave(string json){
    if(string.IsNullOrEmpty(json))return null;
-   try{var s=JsonUtility.FromJson<RootsSave>(json);return s!=null&&s.mapId>=0&&s.mapId<=4&&s.day>=1&&s.resources!=null&&s.items!=null?s:null;}catch{return null;}
+   try{var s=JsonUtility.FromJson<RootsSave>(json);return s!=null&&ValidIslandId(s.mapId)&&s.day>=1&&s.resources!=null&&s.items!=null?s:null;}catch{return null;}
   }
   static RootsSave ReadAlphaSave(int slot){
    var primary=ParseAlphaSave(PlayerPrefs.GetString(SlotKey(slot),""));

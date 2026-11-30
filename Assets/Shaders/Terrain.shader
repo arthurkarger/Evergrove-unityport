@@ -1,5 +1,5 @@
 Shader "Evergrove/Terrain" {
- Properties { _GrassTex("Grass detail",2D)="white" {} _BankTex("Shoreline data",2D)="gray" {} _MapExtent("Map half width",Float)=49 }
+ Properties { _ShowPath("Legacy paths",Float)=1  _GrassTex("Grass detail",2D)="white" {} _BankTex("Shoreline data",2D)="gray" {} _MapExtent("Map half width",Float)=49 }
  SubShader {
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
  Pass {
@@ -15,7 +15,7 @@ Shader "Evergrove/Terrain" {
 #include "WaterCommon.hlsl"
  TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
  TEXTURE2D(_BankTex); SAMPLER(sampler_BankTex);
- float _MapExtent;
+ float _MapExtent; float _ShowPath;
  float4 _EvergroveWeather; float _EvergroveNight;
  struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;half4 color:COLOR;};
@@ -34,7 +34,7 @@ Shader "Evergrove/Terrain" {
   half tex=SAMPLE_TEXTURE2D(_GrassTex,sampler_GrassTex,p*.94).g;
   half grass=saturate(i.color.a);
   float pd=pathDist(p)+(.15*(noise2(p*3.5)-.5));
-  half path=(1-smoothstep(.72,1.11,pd))*smoothstep(.7,.98,grass);
+  half path=(1-smoothstep(.72,1.11,pd))*smoothstep(.7,.98,grass)*_ShowPath;
   half3 baseColor=i.color.rgb;
   baseColor*=lerp(.94+grain*.12,.84+macro*.23+fine*.12+(tex-.5)*.10,grass);
   float2 pebbleCell=floor(p*7.5),pebbleLocal=frac(p*7.5)-.5;

@@ -120,6 +120,7 @@ namespace Evergrove {
    Color clearSky=Color.Lerp(C("121a40"),C("b0d3dc"),weatherDaylight);
    clearSky=Color.Lerp(clearSky,Color.Lerp(C("f2a8b6"),C("ee9a69"),dusk),twilight*.9f);
    cam.backgroundColor=Color.Lerp(clearSky,Color.Lerp(C("253249"),C("8396aa"),weatherDaylight),weatherRain*.8f);
+   if(ProceduralIsland&&player!=null)ApplyIslandAtmosphere(weatherDaylight);
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(weatherRain,weatherWind,weatherDaylight,weatherFlash));
    Shader.SetGlobalFloat("_EvergroveNight",night);
    Shader.SetGlobalVector("_EvergroveMoon",new Vector4(moonDirection.x,moonDirection.y,moonDirection.z,night*(1-weatherRain*.87f)));
