@@ -20,7 +20,8 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
+          blender -b --python-exit-code 1 --python-expr "import numpy; print(numpy.__version__)"
       - name: Generate and verify 24 biome FBX models
         run: |
           blender -b -t 2 --python-exit-code 1 --python tools/blender_biomes.py
