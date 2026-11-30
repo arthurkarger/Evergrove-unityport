@@ -126,8 +126,9 @@ namespace Evergrove {
    }
    return stages;
   }
-  readonly MaterialPropertyBlock detailFruitBlock=new MaterialPropertyBlock();
+  MaterialPropertyBlock detailFruitBlock;
   void ApplyDetailFruit(DetailFruit f,int stage,bool swapMaterials){
+   if(detailFruitBlock==null)detailFruitBlock=new MaterialPropertyBlock();
    var slots=f.lodSlots==null?f.slots:f.lodSlots[f.level];
    if(swapMaterials&&f.lodMaterials!=null){
     // Clear old material-index overrides before reordering the FBX submeshes.
