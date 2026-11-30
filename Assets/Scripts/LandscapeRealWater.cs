@@ -10,7 +10,10 @@ namespace Evergrove {
   [SerializeField,Range(0,.65f)] float waterSteepness=.32f;
   [SerializeField,Range(-180,180)] float waterWindDirection=0f;
   readonly Vector4[] waterSpectrum=new Vector4[3];
-  readonly List<Renderer> waterSectors=new List<Renderer>();
+  // Water grids are static in world space; avoid reading every renderer's native
+  // bounds and GameObject state on every camera update.
+  struct WaterRenderSector {public Renderer renderer;public Bounds bounds;}
+  readonly List<WaterRenderSector> waterSectors=new List<WaterRenderSector>();
   readonly Plane[] waterFrustum=new Plane[6];
   UniversalAdditionalCameraData waterCameraData;
   ReflectionProbe waterProbe;
@@ -96,7 +99,7 @@ namespace Evergrove {
    var bounds=mesh.bounds;bounds.Expand(new Vector3(2,2,2));mesh.bounds=bounds;
    var go=MeshObject("Water render sector",mesh,mat);go.layer=4;
    var renderer=go.GetComponent<MeshRenderer>();renderer.shadowCastingMode=ShadowCastingMode.Off;
-   renderer.receiveShadows=false;renderer.reflectionProbeUsage=ReflectionProbeUsage.Simple;waterSectors.Add(renderer);
+   renderer.receiveShadows=false;renderer.reflectionProbeUsage=ReflectionProbeUsage.Simple;waterSectors.Add(new WaterRenderSector{renderer=renderer,bounds=renderer.bounds});
   }
   // A desktop Ultra probe captures nearby scenery infrequently. Mobile never renders six extra faces.
   void UpdateWaterCameraCopy(){
@@ -105,7 +108,7 @@ namespace Evergrove {
    bool needsColor=false;
    if(titleQuality>=2&&!HomeInside){
     GeometryUtility.CalculateFrustumPlanes(cam,waterFrustum);
-    foreach(var sector in waterSectors){if(sector!=null&&sector.gameObject.activeInHierarchy&&GeometryUtility.TestPlanesAABB(waterFrustum,sector.bounds)){needsColor=true;break;}}
+    foreach(var sector in waterSectors){if(!GeometryUtility.TestPlanesAABB(waterFrustum,sector.bounds))continue;var renderer=sector.renderer;if(renderer!=null&&renderer.gameObject.activeInHierarchy){needsColor=true;break;}}
    }
    var option=needsColor?CameraOverrideOption.On:CameraOverrideOption.Off;
    if(waterCameraData.requiresColorOption!=option)waterCameraData.requiresColorOption=option;
