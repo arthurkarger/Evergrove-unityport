@@ -6,6 +6,7 @@ namespace Evergrove {
   int eventDay,eventMask,eventRenderedDay=-1;
   Vector3[] eventPoints;
   readonly Transform[] eventObjects=new Transform[8];
+  NpcActor eventMerchantActor;
   bool eventShopOpen;
   string eventShopMessage="";
   LineRenderer meteorTrail,meteorCoreTrail,meteorShock;
@@ -308,6 +309,10 @@ namespace Evergrove {
   Transform MakeEventObject(int i,string model){
    var t=Pivot(model,landscape,eventPoints[i]);
    t.localRotation=Quaternion.Euler(0,EventHash(day,200+i)%360,0);
+   if(model=="event_merchant"){
+    CreateEventMerchant(t);
+    return t;
+   }
    if(!FarmModel(model,t)){
     string color=model=="event_star"?"f7ce71":model=="event_mushroom"?"65cfff":model=="event_bottle"?"80b7a0":"aa7850";
     var type=model=="event_mushroom"||model=="event_bottle"?PrimitiveType.Capsule:model=="event_star"?PrimitiveType.Sphere:PrimitiveType.Cube;
@@ -328,6 +333,39 @@ namespace Evergrove {
     }
    }
    return t;
+  }
+  void CreateEventMerchant(Transform root){
+   var visual=Pivot("Standing merchant character",root,Vector3.zero);
+   eventMerchantActor=new NpcActor{root=root,visual=visual};
+   // Use the same upright EVG1 skeletal format as the permanent villagers.
+   if(!LoadApprovedBody(visual,"HousingArt/merchant",eventMerchantActor)){
+    if(!LoadApprovedBody(visual,"CharacterApproved/villager",eventMerchantActor)){
+     Part("character_head",visual,new Vector3(0,1.30f,0),new Vector3(.76f,.72f,.72f),"e9b58c");
+     Part("character_hair",visual,new Vector3(0,1.57f,-.045f),new Vector3(.82f,.45f,.76f),"624332");
+     Part("character_garment_shirt",visual,new Vector3(0,.72f,0),new Vector3(.50f,.53f,.34f),"b58c57");
+     Part("character_garment_shorts",visual,new Vector3(0,.43f,0),new Vector3(.43f,.27f,.30f),"70513b");
+     foreach(float x in new[]{-.15f,.15f}){
+      Part("eye",visual,new Vector3(x,1.31f,.355f),new Vector3(.093f,.117f,.046f),"302c28");
+      Part("character_limb",visual,new Vector3(x,.27f,0),new Vector3(.17f,.38f,.17f),"e9b58c");
+      Part("character_shoe",visual,new Vector3(x,.10f,.045f),new Vector3(.23f,.16f,.33f),"594438");
+     }
+     foreach(float x in new[]{-.33f,.33f})Part("character_limb",visual,new Vector3(x,.67f,0),new Vector3(.15f,.38f,.15f),"e9b58c");
+    }
+    // Recognizable temporary hat if the dedicated Blender asset is not yet published.
+    GatherPrimitive(PrimitiveType.Cylinder,visual,new Vector3(0,1.62f,0),new Vector3(.92f,.025f,.80f),Quaternion.identity,"b38a4e");
+    GatherPrimitive(PrimitiveType.Sphere,visual,new Vector3(0,1.72f,0),new Vector3(.60f,.30f,.57f),Quaternion.identity,"d2aa65");
+   }
+  }
+  void UpdateEventMerchant(float dt){
+   var a=eventMerchantActor;
+   if(a==null||a.root==null||!a.root.gameObject.activeSelf||player==null)return;
+   var p=a.root.position;p.y=Ground(p.x,p.z)+.025f;a.root.position=p;
+   Vector3 direction=player.position-p;direction.y=0;
+   if(direction.sqrMagnitude>.01f&&direction.sqrMagnitude<49f)
+    a.root.rotation=Quaternion.RotateTowards(a.root.rotation,Quaternion.LookRotation(direction),180f*dt);
+   float sway=Mathf.Sin(Time.time*1.7f)*2.2f;
+   if(a.leftArm!=null)a.leftArm.localRotation=Quaternion.Euler(sway,0,0);
+   if(a.rightArm!=null)a.rightArm.localRotation=Quaternion.Euler(-sway,0,0);
   }
   float pirateArrivalRetry;
   void UpdatePirateArrival(float dt){
@@ -363,7 +401,7 @@ namespace Evergrove {
     ClearMeteorVisuals();
     if(!newDay&&RepairEventPoints())SaveRoots();
     foreach(var t in eventObjects)if(t!=null){t.gameObject.SetActive(false);Destroy(t.gameObject);}
-    Array.Clear(eventObjects,0,eventObjects.Length);eventRenderedDay=day;meteorTimer=3;
+    Array.Clear(eventObjects,0,eventObjects.Length);eventMerchantActor=null;eventRenderedDay=day;meteorTimer=3;
     if(EventForDay(day)!=IslandEvent.None)NotifyGather("Evento: "+eventLabels[(int)EventForDay(day)]);
     else if(EventForDay(day-1)==IslandEvent.Meteors)NotifyGather("Fragmentos estelares caíram na ilha!");
    }
@@ -372,6 +410,7 @@ namespace Evergrove {
     if(model!=null&&eventObjects[i]==null)eventObjects[i]=MakeEventObject(i,model);
     if(eventObjects[i]!=null&&eventObjects[i].gameObject.activeSelf!=(model!=null))eventObjects[i].gameObject.SetActive(model!=null);
    }
+   UpdateEventMerchant(dt);
    UpdatePirateArrival(dt);
    UpdateMeteorTrail(dt);
    UpdateMeteorCraters();
@@ -592,7 +631,8 @@ namespace Evergrove {
    }return best;
   }
   Rect EventActionRect(int i){
-   var q=GatherGuiPoint(cam.WorldToScreenPoint(eventObjects[i].position+Vector3.up*1.15f));
+   float height=EventModel(i)=="event_merchant"?1.98f:1.15f;
+   var q=GatherGuiPoint(cam.WorldToScreenPoint(eventObjects[i].position+Vector3.up*height));
    return new Rect(q.x-72,q.y-24,144,42);
   }
   bool EventPointer(Vector2 p){int i=NearbyEvent();return i>=0&&EventActionRect(i).Contains(GatherGuiPoint(p))&&TryEventAction();}

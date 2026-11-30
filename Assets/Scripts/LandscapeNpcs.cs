@@ -98,6 +98,10 @@ namespace Evergrove {
    return false;
   }
   bool NpcBlocksPlayer(Vector3 next,Vector3 previous){
+   if(eventMerchantActor!=null&&eventMerchantActor.root!=null&&eventMerchantActor.root.gameObject.activeSelf){
+    var p=eventMerchantActor.root.position;float d=GatherDistance(p,next);
+    if(d<NpcSeparation&&d<GatherDistance(p,previous))return true;
+   }
    foreach(var a in npcActors.Values)if(a.root!=null){
     float distance=GatherDistance(a.root.position,next);
     if(distance<NpcSeparation&&distance<GatherDistance(a.root.position,previous))return true;
