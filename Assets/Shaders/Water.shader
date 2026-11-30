@@ -110,7 +110,9 @@ Shader "Evergrove/Water" {
   #endif
   float offshore=sea*smoothstep(1.8,13,shore);
   thickness=max(thickness,offshore*lerp(2.5,17,smoothstep(2,19,shore)));
-  float2 slope=RippleSlope(p,t,rain)*lerp(.62,1,sea);
+  float night=saturate(_EvergroveNight);
+  // Keep daytime ripples unchanged; at night reduce repetitive micro-normal highlights.
+  float2 slope=RippleSlope(p,t,rain)*lerp(.62,1,sea)*lerp(1,.30,night);
   float ripple=0;
   if(rain>.02){
    float2 cell=floor(p*2.3),local=frac(p*2.3);
@@ -120,13 +122,13 @@ Shader "Evergrove/Water" {
    ripple=(1-smoothstep(.012,.035,abs(len-age*.32)))*(1-age)*rain;
    slope+=offset/max(.01,len)*ripple*.11;
   }
-  float3 N=normalize(i.normal+float3(-slope.x,0,-slope.y));
+  float3 surfaceNormal=normalize(lerp(i.normal,float3(0,1,0),night*.40));
+  float3 N=normalize(surfaceNormal+float3(-slope.x,0,-slope.y));
   float NoV=saturate(dot(N,Vw));
   float fresnel=.0204+.9796*pow(1-NoV,5);
   float3 extinction=lerp(float3(.76,.32,.20),float3(.93,.29,.095),sea);
   float3 T=exp(-extinction*min(thickness,30));
   float day=saturate(_EvergroveWeather.z);
-  float night=saturate(_EvergroveNight);
   float3 shallow=lerp(_Shallow.rgb,float3(.021,.098,.185),night);
   float3 abyss=lerp(_Deep.rgb,float3(.004,.017,.067),night);
   float3 scatter=lerp(shallow,abyss,smoothstep(.2,5,thickness))*lerp(1,.62,rain);
@@ -157,32 +159,35 @@ Shader "Evergrove/Water" {
   float3 R=reflect(-Vw,N);
   float3 sky=lerp(lerp(float3(.38,.55,.69),float3(.12,.29,.52),saturate(R.y)),lerp(float3(.04,.085,.20),float3(.012,.025,.095),saturate(R.y)),night)*lerp(1,.68,rain);
   #if defined(EVERGROVE_WATER_ULTRA)
-   if(_EverWaterProbe>.5){float3 probe=GlossyEnvironmentReflection(R,.18,1);sky=lerp(sky,probe,.75);}
+   if(_EverWaterProbe>.5){float3 probe=GlossyEnvironmentReflection(R,.18,1);sky=lerp(sky,probe,.75*lerp(1,.25,night));}
   #endif
   // A restrained reflection floor preserves surface sheen from the orthographic game camera.
-  float reflectWeight=saturate(fresnel+lerp(.055,.16,night));
+  float reflectWeight=saturate(fresnel+lerp(.055,.09,night));
   c=lerp(c,sky,reflectWeight);alpha=max(alpha,reflectWeight);
   Light sun=GetMainLight();
   float3 moonDir=SafeNormalize(_EvergroveMoon.xyz+float3(0,.0001,0));
   float3 L=SafeNormalize(lerp(sun.direction,moonDir,night));
   float3 H=SafeNormalize(Vw+L);
   float nh=saturate(dot(N,H)),nl=saturate(dot(N,L));
-  float roughness=lerp(lerp(.12,.26,rain),lerp(.075,.20,rain),night);
+  // Preserve the solar BRDF. Moonlight needs a broad, low-energy lobe instead
+  // of the narrow high-energy specular peaks that form a bright crosshatch.
+  float roughness=lerp(lerp(.12,.26,rain),lerp(.32,.48,rain),night);
   float a2=roughness*roughness;
   float denom=nh*nh*(a2-1)+1;
   float D=a2/max(.00008,3.14159265*denom*denom);
-  float glint=min(2.2,D*.042*nl)*lerp(1,_EvergroveMoon.w,night)*(1-rain*.65);
-  float shimmer=pow(saturate(dot(R,L)),24)*(.22+.38*EverNoise(p*3.6+float2(t*.12,-t*.09)));
-  glint+=shimmer*night*_EvergroveMoon.w;
-  c+=lerp(sun.color,float3(.52,.73,1.0),night)*glint;
-  alpha=max(alpha,saturate(glint));
+  float solarGlint=min(2.2,D*.042*nl)*(1-night)*(1-rain*.65);
+  float lunarGlint=min(.065,D*.012*nl)*_EvergroveMoon.w*(1-rain*.65);
+  float shimmer=pow(saturate(dot(R,L)),12)*(.018+.022*EverNoise(p*.65+float2(t*.07,-t*.05)));
+  lunarGlint+=shimmer*_EvergroveMoon.w;
+  c+=sun.color*solarGlint+float3(.40,.57,.85)*lunarGlint;
+  alpha=max(alpha,saturate(solarGlint+lunarGlint));
   #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
    float2 causticPos=hit?bottom.xz:p;
    float caustic=EverFoamWeb(causticPos*1.15+float2(t*.12,-t*.08));
    #if defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
     caustic*=.55+.45*EverFoamWeb(causticPos*1.7+float2(-t*.07,t*.10));
    #endif
-   c+=float3(.08,.13,.105)*caustic*day*(1-rain)*(1-smoothstep(.12,2.4,vertical))*(1-fish)*T;
+   c+=float3(.08,.13,.105)*caustic*day*(1-night)*(1-rain)*(1-smoothstep(.12,2.4,vertical))*(1-fish)*T;
   #endif
   float phase=EverSurfPhase(shore,p,_Time.y);
   float surf=sea*(1-smoothstep(2.0,5.5,shore));
@@ -195,9 +200,10 @@ Shader "Evergrove/Water" {
    lace=.45+.55*EverNoise(p*2.0+float2(t*.10,-t*.07));
    edge+=EverFoamWeb(p*2.5+float2(t*.15,-t*.09))*surf*(1-smoothstep(.12,.85,shore))*.43*EverSwash(p,_Time.y,wind);
   #endif
-  float foam=saturate(max(edge,intersection*.50)*lace+breaker*lace*(.26+.34*wind)+crest*lace);
+  // Dim offshore foam at night without removing shorelines or interaction rings.
+  float foam=saturate(max(edge,intersection*.50)*lace+breaker*lace*(.26+.34*wind)*lerp(1,.65,night)+crest*lace*lerp(1,.18,night));
   foam=max(foam,max(Ring(p,_EvergroveFishingRipple),Ring(p,_EverWaterImpact))*.8);
-  c=lerp(c,lerp(float3(.78,.88,.85),float3(.26,.48,.77),night)*lerp(1,.83,rain),foam);
+  c=lerp(c,lerp(float3(.78,.88,.85),float3(.075,.15,.24),night)*lerp(1,.83,rain),foam);
   c+=ripple*lerp(float3(.05,.075,.08),float3(.045,.08,.13),night)+_EvergroveWeather.w*.14;
   alpha=max(alpha,foam);alpha=lerp(alpha,1,offshore);
   return half4(max(0,c),saturate(alpha));
