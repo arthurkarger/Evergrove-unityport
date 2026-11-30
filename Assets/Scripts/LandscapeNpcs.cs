@@ -122,7 +122,8 @@ namespace Evergrove {
    var a=new NpcActor{data=data,root=Pivot("NPC "+data.id,landscape,Vector3.zero)};
    a.root.position=p;a.root.rotation=Quaternion.Euler(0,float.IsNaN(data.yaw)||float.IsInfinity(data.yaw)?0:data.yaw,0);
    a.visual=Pivot("Character visual",a.root,Vector3.zero);
-   if(!TryResidentModel(a)){
+   bool loadedSculpt=TryResidentModel(a);
+   if(!loadedSculpt){
    Part("character_head",a.visual,new Vector3(0,1.30f,0),new Vector3(.76f,.72f,.72f),skin);
    Part("character_hair",a.visual,new Vector3(0,1.57f,-.045f),new Vector3(.82f,.45f,.76f),hair);
    foreach(float x in new[]{-.15f,.15f}){
@@ -144,7 +145,7 @@ namespace Evergrove {
     Part("character_shoe",leg,new Vector3(0,-.31f,.045f),new Vector3(.23f,.16f,.33f),"594438");
    }
    }
-   if(data.id==PirateId)AddPirateCostume(a.visual);
+   if(data.id==PirateId&&!loadedSculpt)AddPirateCostume(a.visual);
    npcActors.Add(data.id,a);return true;
   }
   void UpdateNpcs(float dt){
