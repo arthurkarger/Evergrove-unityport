@@ -33,7 +33,7 @@ namespace Evergrove {
   }
   string PerfCounter(ProfilerRecorder recorder)=>recorder.Valid&&recorder.Count>0&&recorder.LastValue>0?recorder.LastValue.ToString("N0"):"N/D";
   void UpdateDevPerformance(){
-   if(!devPerformance||!DeveloperWorld||titleOpen||pausePage!=0)return;
+   if(!devPerformance||titleOpen||pausePage!=0)return;
    if(FrameTimingManager.IsFeatureEnabled()){
     FrameTimingManager.CaptureFrameTimings();
     uint n=FrameTimingManager.GetLatestTimings(1,perfFrames);
@@ -51,11 +51,11 @@ namespace Evergrove {
    float charge=SystemInfo.batteryLevel;perfBattery=charge>=0?"Bateria "+Mathf.RoundToInt(charge*100)+"%  •  "+SystemInfo.batteryStatus:"Bateria N/D";
   }
   void DrawDevPerformance(){
-   if(!devPerformance||!DeveloperWorld||titleOpen||pausePage!=0)return;
+   if(!devPerformance||titleOpen||pausePage!=0)return;
    Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(460,safe.width/k-32);
    var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,126);
    UiBox(r,new Color(.10f,.18f,.16f,.92f),12);
-   UiLabel(new Rect(r.x+10,r.y+3,w-20,23),"DEV • "+Mathf.RoundToInt(fps)+" FPS / "+Application.targetFrameRate+" FPS",uiHeading);
+   UiLabel(new Rect(r.x+10,r.y+3,w-20,23),"PERF • "+Mathf.RoundToInt(fps)+" FPS / "+Application.targetFrameRate+" FPS",uiHeading);
    UiLabel(new Rect(r.x+10,r.y+27,w-20,23),perfTime,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+51,w-20,23),perfRender,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+75,w-20,23),perfMemory,uiSmall);
