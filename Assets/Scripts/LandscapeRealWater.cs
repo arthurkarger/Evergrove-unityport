@@ -55,10 +55,10 @@ namespace Evergrove {
    mat.SetTexture("_BankTex",shorelineMap);mat.SetFloat("_MapExtent",Extent);
    // Fine, shared-edge grids near the playable island. Distant strips are flat and meet
    // the inner grid where displacement fades to zero. No per-frame mesh allocations.
-   float tile=Application.isMobilePlatform?8f:16f;int tiles=(LargeIsland?14:10)*(Application.isMobilePlatform?2:1);float half=tiles*tile*.5f;
+   float tile=LightweightRendering?8f:16f;int tiles=(LargeIsland?14:10)*(LightweightRendering?2:1);float half=tiles*tile*.5f;
    for(int z=0;z<tiles;z++)for(int x=0;x<tiles;x++){
     float x0=-half+x*tile,z0=-half+z*tile;
-    int resolution=Application.isMobilePlatform?12:32;
+    int resolution=LightweightRendering?12:32;
     WaterTile(mat,x0,z0,x0+tile,z0+tile,resolution,resolution,true);
    }
    float s=OceanExtent;
@@ -103,7 +103,7 @@ namespace Evergrove {
   }
   // A desktop Ultra probe captures nearby scenery infrequently. Mobile never renders six extra faces.
   void UpdateWaterCameraCopy(){
-   if(cam==null||!Application.isMobilePlatform)return;
+   if(cam==null||!LightweightRendering)return;
    if(waterCameraData==null)waterCameraData=cam.GetUniversalAdditionalCameraData();
    bool needsColor=false;
    if(titleQuality>=2&&!HomeInside){
@@ -119,7 +119,7 @@ namespace Evergrove {
    waterImpact.z=Mathf.Max(0,Time.time-waterImpactStart);
    if(waterImpact.z>1.4f)waterImpact.w=0;
    Shader.SetGlobalVector("_EverWaterImpact",waterImpact);
-   bool capture=!Application.isMobilePlatform&&titleQuality==3&&!titleOpen;
+   bool capture=!LightweightRendering&&titleQuality==3&&!titleOpen;
    if(!capture){if(waterProbe!=null)waterProbe.enabled=false;Shader.SetGlobalFloat("_EverWaterProbe",0);return;}
    if(waterProbe==null){
     var go=new GameObject("Water environment probe");go.transform.SetParent(landscape,false);
