@@ -95,6 +95,7 @@ namespace Evergrove {
    }
   }
   Texture2D shorelineMap;
+  Color32[] waterBuildBankPixels;int waterBuildBankSize;
   Texture2D BankMap(){
    int size=LargeIsland?1024:768;
    var tex=new Texture2D(size,size,TextureFormat.RGBA32,false,true);tex.name="Analytic shoreline distance";tex.wrapMode=TextureWrapMode.Clamp;tex.filterMode=FilterMode.Bilinear;
@@ -106,9 +107,10 @@ namespace Evergrove {
     byte sea=(byte)Mathf.RoundToInt(Smooth(.05f,1.4f,inland-coast)*255);
     pixels[z*size+x]=new Color32(v,sea,v,255);
    }
+   waterBuildBankPixels=pixels;waterBuildBankSize=size;
    tex.SetPixels32(pixels);tex.Apply(false,true);owned.Add(tex);return tex;
   }
-  void Water(){CreateRealWater();}
+  void Water(){try{CreateRealWater();}finally{waterBuildBankPixels=null;}}
   readonly Dictionary<string,GameObject> artPrefabCache=new Dictionary<string,GameObject>();
   GameObject ArtPrefab(string id){
    if(artPrefabCache.TryGetValue(id,out var cached))return cached;
