@@ -306,6 +306,7 @@ namespace Evergrove {
    if(e==IslandEvent.Merchant)return EventHour>=7&&EventHour<19;
    return true;
   }
+  const float WreckVisualScale=2.5f;
   Transform MakeEventObject(int i,string model){
    var t=Pivot(model,landscape,eventPoints[i]);
    t.localRotation=Quaternion.Euler(0,EventHash(day,200+i)%360,0);
@@ -319,6 +320,7 @@ namespace Evergrove {
     Vector3 size=model=="event_merchant"?new Vector3(1.5f,1.3f,.8f):model=="event_wreck"?new Vector3(1.8f,.7f,.8f):new Vector3(.35f,.32f,.35f);
     GatherPrimitive(type,t,Vector3.up*size.y*.5f,size,Quaternion.identity,color);
    }
+   if(model=="event_wreck")t.localScale=Vector3.one*WreckVisualScale;
    if(model=="event_star"){
     var second=Pivot("Second stellar fragment",t,new Vector3(.30f,.045f,.14f));
     second.localRotation=Quaternion.Euler(8,73,18);second.localScale=Vector3.one*.65f;
@@ -379,7 +381,7 @@ namespace Evergrove {
    Vector3 wreck=eventPoints[0];if(wreck==Vector3.zero)return;
    for(int ring=0;ring<6;ring++)for(int j=0;j<24;j++){
     float a=(j+EventHash(day,833)%24)*Mathf.PI/12;
-    float radius=2.1f+ring*.65f;
+    float radius=3.4f+ring*.65f;
     Vector3 p=wreck+new Vector3(Mathf.Cos(a)*radius,0,Mathf.Sin(a)*radius);
     if(!EventPointValid(p,false)||!NpcValidPoint(p,null,true))continue;
     p.y=Ground(p.x,p.z)+.025f;
@@ -627,11 +629,13 @@ namespace Evergrove {
    if(player==null||inventoryOpen||craftOpen||journalOpen||fishingState!=0||buildOpen||npcDialogue!=null||eventShopOpen||fishingShopOpen)return -1;
    int best=-1;float distance=2.25f;
    for(int i=0;i<8;i++)if(eventObjects[i]!=null&&eventObjects[i].gameObject.activeSelf&&EventVisible(i)){
-    float d=GatherDistance(player.position,eventObjects[i].position);if(d<distance){distance=d;best=i;}
+    float d=GatherDistance(player.position,eventObjects[i].position);
+    if(EventModel(i)=="event_wreck")d=Mathf.Max(0,d-1.25f);
+    if(d<distance){distance=d;best=i;}
    }return best;
   }
   Rect EventActionRect(int i){
-   float height=EventModel(i)=="event_merchant"?1.98f:1.15f;
+   float height=EventModel(i)=="event_merchant"?1.98f:EventModel(i)=="event_wreck"?2.3f:1.15f;
    var q=GatherGuiPoint(cam.WorldToScreenPoint(eventObjects[i].position+Vector3.up*height));
    return new Rect(q.x-72,q.y-24,144,42);
   }
