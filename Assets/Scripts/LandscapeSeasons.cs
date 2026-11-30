@@ -70,8 +70,7 @@ namespace Evergrove {
    ps.Play();return ps;
   }
   void SeasonEmission(ParticleSystem ps,float rate,Vector3 focus){
-   if(ps==null)return;ps.transform.position=focus;
-   var e=ps.emission;e.rateOverTime=rate;
+   if(!ActiveWeatherEmitter(ps,rate))return;ps.transform.position=focus;
    var v=ps.velocityOverLifetime;v.x=new ParticleSystem.MinMaxCurve(.2f+weatherWind*1.5f);
   }
   // Continuous calendar: four days on either side of the boundary.
