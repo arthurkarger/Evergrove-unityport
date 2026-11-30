@@ -1,0 +1,60 @@
+name: Generate Blender home interiors
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_home_interiors.py
+      - .github/workflows/blender-home-interiors.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-home-interiors
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
+      - name: Install Blender
+        run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Generate original house and interior meshes
+        run: |
+          python3 -m py_compile tools/blender_home_interiors.py
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_home_interiors.py
+          mkdir -p "$RUNNER_TEMP/home"
+          for name in new_player_house new_fisher_house new_gardener_house new_traveler_house interior_0 interior_1 interior_2 home_bed home_chair home_table home_sofa home_shelf home_lamp; do
+            test -s "Assets/Resources/HousingArt/$name.bytes"
+            cp "Assets/Resources/HousingArt/$name.bytes" "$RUNNER_TEMP/home/"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-home-interiors
+          path: ${{ runner.temp }}/home/
+          if-no-files-found: error
+      - if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          source_hash=$(git hash-object tools/blender_home_interiors.py)
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            if [ "$(git hash-object tools/blender_home_interiors.py)" != "$source_hash" ]; then
+              echo "A newer source revision will publish its assets"
+              exit 0
+            fi
+            mkdir -p Assets/Resources/HousingArt
+            for asset in "$RUNNER_TEMP"/home/*.bytes; do
+              target="Assets/Resources/HousingArt/$(basename "$asset")"
+              cp "$asset" "$target"
+              git add -f "$target"
+            done
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish Blender cottages and home interiors"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
