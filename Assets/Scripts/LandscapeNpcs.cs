@@ -273,7 +273,7 @@ namespace Evergrove {
   }
 
   // Lightweight local behavior: only these two residents opt in.
-  bool IsLivingResident(string id)=>id==TravelerId||id==FisherId||id==GardenerId;
+  bool IsLivingResident(string id)=>id==TravelerId||id==FisherId||id==GardenerId||Specialist(id);
   int ResidentHour=>(6+Mathf.FloorToInt(dayClock/DaySeconds*24))%24;
   bool ResidentPlotClear(Vector3 p){
    return !farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z)));
@@ -341,10 +341,10 @@ namespace Evergrove {
   // Different schedules overlap naturally instead of every NPC changing tasks together.
   int RoutineSlot(NpcActor a,int h,out string task){
    float hour=Mathf.Repeat(6f+dayClock/DaySeconds*24f,24f);
-   bool fisher=a.data.id==FisherId,gardener=a.data.id==GardenerId,pirate=a.data.id==PirateId;
+   bool fisher=a.data.id==FisherId,gardener=a.data.id==GardenerId||a.data.id==EntomologistId,pirate=a.data.id==PirateId;
    if(Stormy||hour<6||hour>=21){task="rest";return 0;}
    if(DetailVillageParty(hour)){task="party";return 8;}
-   float shift=fisher?-.35f:gardener?.15f:pirate?.55f:0;
+   float shift=fisher?-.35f:a.data.id==EntomologistId?.4f:gardener?.15f:pirate?.55f:a.data.id==CookId?.65f:a.data.id==CarpenterId?-.15f:0;
    float t=hour-shift;
    if(t<7.5f){task="home";return 1;}
    if(t<11.5f){task=fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 2;}
@@ -567,6 +567,8 @@ namespace Evergrove {
   }
   int RareFishCaught()=>(int)Math.Min(int.MaxValue,(long)Mathf.Max(0,discoveries[3])+Mathf.Max(0,discoveries[5]));
   string[] ResidentDialogue(NpcActor a){
+   if(a.data.id==TravelerId)return GuideResidents(a);
+   if(Specialist(a.data.id))return SpecialistDialogue(a);
    if(a.data.id==GardenerId)return GardenDialogue(a);
    var s=a.data;bool fisher=s.id==FisherId;int previousDay=s.lastTalkDay;
    bool first=!s.met;int caught=TotalFishCaught(),rare=RareFishCaught();
@@ -713,7 +715,7 @@ namespace Evergrove {
   void NextNpcDialogue(){
    if(dialogueVisible<dialoguePageLength){dialogueVisible=dialoguePageLength;if(dialogueVoice!=null)dialogueVoice.Stop();return;}
    npcDialogueIndex+=3;
-   if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";CloseNpcDialogue();if(id==FisherId)OpenFishingShop();else if(id==GardenerId)OpenGardenShop();}
+   if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";CloseNpcDialogue();if(id==FisherId)OpenFishingShop();else if(id==GardenerId)OpenGardenShop();else if(Specialist(id))OpenSpecialist(id);}
    else ResetDialogueReveal();
   }
   void UpdateNpcDialogue(){
@@ -739,7 +741,7 @@ namespace Evergrove {
     if(count>0)UiLabel(new Rect(r.x+18,r.y+42+i*23,r.width-36,23),line.Substring(0,count),uiSecondary);
     remaining-=count;
    }
-   var next=NpcDialogueNext(r);UiTile(next,true);UiLabel(next,dialogueVisible<dialoguePageLength?"Mostrar tudo":npcDialogueIndex+3>=npcDialogueLines.Count?((npcDialogue.data.id==FisherId||npcDialogue.data.id==GardenerId)?"Negociar":"Fechar"):"Continuar",uiDarkCenter);
+   var next=NpcDialogueNext(r);UiTile(next,true);UiLabel(next,dialogueVisible<dialoguePageLength?"Mostrar tudo":npcDialogueIndex+3>=npcDialogueLines.Count?((npcDialogue.data.id==FisherId||npcDialogue.data.id==GardenerId||Specialist(npcDialogue.data.id))?"Negociar":"Fechar"):"Continuar",uiDarkCenter);
   }
  }
 }
