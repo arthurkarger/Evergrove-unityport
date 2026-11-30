@@ -15,7 +15,7 @@ namespace Evergrove {
   bool pirateShop,treasureActive;
   Vector3 treasureTarget,treasureLastRoute;
   float treasureRouteAt,treasureCleanupAt,treasureLastRefresh;
-  Mesh treasureRouteMesh;
+  Mesh treasureRouteMesh,treasureHoleMesh;
   GameObject treasureRouteObject;
   readonly List<Vector3> treasureVertices=new List<Vector3>();
   readonly List<int> treasureIndices=new List<int>();
@@ -67,15 +67,23 @@ namespace Evergrove {
    target=treasureTarget;route=null;
    if(player==null||HomeInside)return false;
    var start=player.position;var from=TreasureKey(start);var goal=TreasureKey(treasureTarget);
-   var parents=new Dictionary<Vector2Int,Vector2Int>();var frontier=new Queue<Vector2Int>();
+   var parents=new Dictionary<Vector2Int,Vector2Int>();var frontier=new Queue<Vector2Int>();var directed=new List<Vector2Int>();
    for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
     var k=from+new Vector2Int(dx,dz);var p=CellPoint(k);
     if(!RouteTerrain(p)||!RouteSegment(start,p))continue;
-    parents[k]=k;frontier.Enqueue(k);
+    parents[k]=k;if(existing)directed.Add(k);else frontier.Enqueue(k);
    }
    var candidates=new List<Vector2Int>();bool reached=false;int visits=0;
-   while(frontier.Count>0&&visits++<2800){
-    var k=frontier.Dequeue();var p=CellPoint(k);
+   while((existing?directed.Count:frontier.Count)>0&&visits++<2800){
+    Vector2Int k;
+    if(existing){
+     int best=0;float distanceToGoal=float.MaxValue;
+     for(int i=0;i<directed.Count;i++){
+      float d=(directed[i]-goal).sqrMagnitude;if(d<distanceToGoal){distanceToGoal=d;best=i;}
+     }
+     k=directed[best];directed.RemoveAt(best);
+    }else k=frontier.Dequeue();
+    var p=CellPoint(k);
     if(existing&&k==goal){reached=true;break;}
     float distance=GatherDistance(start,p);
     if(!existing&&distance>=10f&&distance<=23f&&TreasureGround(p))candidates.Add(k);
@@ -83,7 +91,7 @@ namespace Evergrove {
      var next=k+offset;
      if(parents.ContainsKey(next)||(!existing&&Vector2Int.Distance(from,next)>25f))continue;
      var q=CellPoint(next);if(!RouteTerrain(q)||!RouteSegment(p,q))continue;
-     parents[next]=k;frontier.Enqueue(next);
+     parents[next]=k;if(existing)directed.Add(next);else frontier.Enqueue(next);
     }
    }
    if(!existing){
@@ -128,13 +136,32 @@ namespace Evergrove {
    UiLabel(new Rect(p.x+42,p.y,p.width-48,p.height),GatherDistance(player.position,treasureTarget)<2f?"Use a pá no X":"Tesouro • "+Mathf.CeilToInt(GatherDistance(player.position,treasureTarget))+" m",uiSmall);
   }
   void RenderTreasureHole(TreasureHole h){
-   h.visual=Pivot("Excavation hole",landscape,h.position);
-   // Ground remains walkable: a recessed-looking dark centre and low loose-earth rim.
-   GatherPrimitive(PrimitiveType.Cylinder,h.visual,new Vector3(0,.025f,0),new Vector3(.66f,.014f,.66f),Quaternion.identity,"49382b");
-   for(int i=0;i<8;i++){
-    float a=i*Mathf.PI/4f;
-    GatherPrimitive(PrimitiveType.Sphere,h.visual,new Vector3(Mathf.Cos(a)*.32f,.028f,Mathf.Sin(a)*.32f),new Vector3(.24f,.12f,.19f),Quaternion.Euler(0,-i*45,0),"95714f");
+   // All excavations share a tiny two-material mesh; no colliders, lights or per-hole physics.
+   if(treasureHoleMesh==null){
+    const int n=20;var v=new List<Vector3>{new Vector3(0,.027f,0)};
+    var center=new List<int>();var rim=new List<int>();
+    for(int ring=0;ring<3;ring++)for(int i=0;i<n;i++){
+     float a=2*Mathf.PI*i/n;float radius=ring==0?.29f:ring==1?.35f:.45f;
+     float y=ring==0?.028f:ring==1?.095f+.018f*Mathf.Sin(i*2.1f):.012f;
+     v.Add(new Vector3(Mathf.Cos(a)*radius,y,Mathf.Sin(a)*radius));
+    }
+    for(int i=0;i<n;i++){
+     int j=(i+1)%n;center.Add(0);center.Add(1+j);center.Add(1+i);
+     for(int r=0;r<2;r++){
+      int inner=1+r*n,outer=inner+n;
+      rim.Add(inner+i);rim.Add(inner+j);rim.Add(outer+j);
+      rim.Add(inner+i);rim.Add(outer+j);rim.Add(outer+i);
+     }
+    }
+    treasureHoleMesh=new Mesh{name="Shared excavation soil mesh"};treasureHoleMesh.SetVertices(v);
+    treasureHoleMesh.subMeshCount=2;treasureHoleMesh.SetTriangles(center,0);treasureHoleMesh.SetTriangles(rim,1);
+    treasureHoleMesh.RecalculateNormals();treasureHoleMesh.RecalculateBounds();owned.Add(treasureHoleMesh);
    }
+   h.visual=Pivot("Excavation hole",landscape,h.position);
+   h.visual.gameObject.AddComponent<MeshFilter>().sharedMesh=treasureHoleMesh;
+   var renderer=h.visual.gameObject.AddComponent<MeshRenderer>();
+   renderer.sharedMaterials=new[]{AvatarMaterial("49382b"),AvatarMaterial("95714f")};
+   renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
   }
   bool DigTreasureCell(Vector2Int cell){
    var p=CellPoint(cell);
