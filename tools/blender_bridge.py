@@ -27,6 +27,11 @@ def timber(name, loc, size, color, bevel=.025, rotation=0):
     mod.width = bevel
     mod.segments = 3
     bpy.ops.object.modifier_apply(modifier=mod.name)
+    if hasattr(obj.data, "use_auto_smooth"):
+        obj.data.use_auto_smooth = True
+        obj.data.auto_smooth_angle = math.radians(60)
+    for polygon in obj.data.polygons:
+        polygon.use_smooth = True
     normal = obj.modifiers.new("Soft weighted normals", "WEIGHTED_NORMAL")
     bpy.ops.object.modifier_apply(modifier=normal.name)
     return obj
