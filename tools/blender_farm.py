@@ -167,3 +167,67 @@ ell((0,.15,1.39),(.19,.17,.18),"d7aa83")
 ell((0,.15,1.51),(.23,.20,.055),"a88049")
 for x in (-.067,.067):ell((x,-.009,1.40),(.015,.012,.018),"473a31")
 export("event_merchant")
+
+# Wild Horizons: original Blender meshes for the five biomes and collectible resources.
+clear()
+for i in range(8):
+    z=i*.29
+    stem((.12*math.sin(i*.24),0,z),(.12*math.sin((i+1)*.24),0,z+.32),.14-i*.006,.13-i*.006,"9c7950")
+for j in range(8):
+    a=j*math.tau/8
+    for k in range(4):
+        r=.24+k*.25
+        ell((math.cos(a)*r+.12,math.sin(a)*r,2.48+.16*math.sin(k*1.1)-.10*k),(.38,.12,.05),["527f45","72994f","8aac5d"][j%3],(0,.24,a))
+for j in range(3):
+    a=j*math.tau/3
+    ell((.12+.17*math.cos(a),.17*math.sin(a),2.23),(.13,.13,.16),"876043")
+export("biome_palm")
+for j in range(7):
+    a=j*math.tau/7
+    for k in range(4):
+        r=.09+k*.10
+        ell((r*math.cos(a),r*math.sin(a),.12+.07*k),(.14,.055,.027),"6e9e53" if k%2 else "427c46",(0,-.3,a))
+export("biome_fern")
+for j in range(5):
+    a=j*math.tau/5;x=.20*math.cos(a);y=.20*math.sin(a);h=.24+.08*(j%3)
+    stem((x,y,0),(x,y,h),.018,.012,"56864c")
+    for k in range(5):
+        b=k*math.tau/5
+        ell((x+.065*math.cos(b),y+.065*math.sin(b),h),(.060,.037,.025),["e9bd83","e7a6b0","eae2b4"][j%3],(0,0,b))
+    ell((x,y,h+.018),(.035,.035,.026),"d2a44e")
+export("biome_wildflowers")
+for j in range(7):
+    a=j*math.tau/7;x=.17*math.cos(a);y=.17*math.sin(a);h=.55+.15*(j%3)
+    stem((x,y,0),(x*1.4,y*1.4,h),.016,.009,"72945b")
+    ell((x*1.4,y*1.4,h),(.034,.034,.10),"79583e")
+    ell((x*1.4+.08,y*1.4,.22),(.14,.032,.035),"779d5b",(0,-.7,a))
+export("biome_reeds")
+for j in range(4):
+    a=j*math.tau/4
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,location=(.18*math.cos(a),.18*math.sin(a),.23+.07*(j%2)))
+    o=bpy.context.object;o.scale=(.35,.28,.29+.05*j);o.rotation_euler=(.13*j,.25*j,a)
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    finish(o,["90958a","757f78","a7aa99"][j%3])
+export("biome_rock")
+ell((0,0,.13),(.15,.14,.13),"90613e",(0,.15,.3))
+for j in range(3):ell((.035*math.cos(j*2.1),.035*math.sin(j*2.1),.248),(.014,.014,.008),"523a29")
+export("biome_coconut")
+stem((-.19,0,.10),(.19,0,.10),.10,.093,"765038")
+for s in (-1,1):
+    stem((s*.19,0,.10),(s*.195,0,.10),.086,.086,"c89d6e")
+    stem((s*.195,0,.10),(s*.199,0,.10),.055,.055,"a6754c")
+export("biome_hardwood")
+for j in range(5):
+    a=j*math.tau/5
+    stem((0,0,0),(.1*math.cos(a),.1*math.sin(a),.20),.012,.007,"4c7444")
+    ell((.1*math.cos(a),.1*math.sin(a),.20),(.105,.048,.022),"80ad5d",(0,-.4,a))
+export("biome_herb")
+for j in range(3):
+    ell((.08*math.cos(j*2.1),.08*math.sin(j*2.1),.07),(.12,.10,.075),["b77559","cc9274","9e624c"][j],(0,.2*j,j))
+export("biome_clay")
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,location=(0,0,.11))
+o=bpy.context.object;o.scale=(.16,.13,.12);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);finish(o,"686f69")
+for j in range(5):
+    a=j*math.tau/5
+    ell((.095*math.cos(a),.095*math.sin(a),.16),(.054,.04,.052),["b6754e","d99460","a66747"][j%3],(0,.4,a))
+export("biome_copper")

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo : MonoBehaviour {
-  const int N=320;const float Extent=49f;const float OceanExtent=256f;const float WaterY=.115f;
+  const int N=400;const float Extent=65f;const float OceanExtent=256f;const float WaterY=.115f;
   readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
   readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
   readonly List<Vector2> occupied=new List<Vector2>();
@@ -16,7 +16,9 @@ namespace Evergrove {
   Material Copy(string asset){var original=Resources.Load<Material>(asset);if(original==null)throw new InvalidOperationException("Missing "+asset);var m=new Material(original);owned.Add(m);return m;}
   static float Smooth(float a,float b,float x){return Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));}
   static int worldMap; // 0: legacy, 1–4: uninhabited island templates.
-  static float Coast(float x,float z){if(worldMap>0){float rx=worldMap==2?40:worldMap==3?45:43,rz=worldMap==1?35:worldMap==4?36:33;float a0=Mathf.Atan2(z/rz,x/rx);float d0=(1-Mathf.Sqrt(x*x/(rx*rx)+z*z/(rz*rz)))*rz;return d0+2.3f*Mathf.Sin(3*a0+worldMap*1.7f)+1.3f*Mathf.Cos(5*a0-worldMap*.8f)+.55f*Mathf.Sin(9*a0+worldMap);}float a=Mathf.Atan2(z/34,x/43);float r=Mathf.Sqrt(x*x/(43*43)+z*z/(34*34));return (1-r)*34+1.65f*Mathf.Sin(3*a+.8f)+.9f*Mathf.Cos(7*a)+.38f*Mathf.Sin(11*a+.5f);}
+  static float OriginalCoast(float x,float z){if(worldMap>0){float rx=worldMap==2?40:worldMap==3?45:43,rz=worldMap==1?35:worldMap==4?36:33;float a0=Mathf.Atan2(z/rz,x/rx);float d0=(1-Mathf.Sqrt(x*x/(rx*rx)+z*z/(rz*rz)))*rz;return d0+2.3f*Mathf.Sin(3*a0+worldMap*1.7f)+1.3f*Mathf.Cos(5*a0-worldMap*.8f)+.55f*Mathf.Sin(9*a0+worldMap);}float a=Mathf.Atan2(z/34,x/43);float r=Mathf.Sqrt(x*x/(43*43)+z*z/(34*34));return (1-r)*34+1.65f*Mathf.Sin(3*a+.8f)+.9f*Mathf.Cos(7*a)+.38f*Mathf.Sin(11*a+.5f);}
+  static bool originalPopulation;
+  static float Coast(float x,float z){float d=OriginalCoast(x,z);return originalPopulation?d:d+9f;}
   static float LakeX()=>worldMap==1?13:worldMap==2?11:worldMap==3?23:worldMap==4?15:11;
   static float LakeZ()=>worldMap==1?9:worldMap==2?9:worldMap==3?12:worldMap==4?4:5;
   static float LakeRX()=>worldMap==1?5.8f:worldMap==2?10.5f:worldMap==3?4.8f:worldMap==4?6.5f:6.8f;
@@ -36,23 +38,25 @@ namespace Evergrove {
   static float Hill(float x,float z){float g=Mathf.Exp(-((x+22)*(x+22)+(z-10)*(z-10))/160)*3.1f;float h=Mathf.Exp(-((x-22)*(x-22)+(z-18)*(z-18))/130)*2.5f;float meadow=1.05f*Mathf.Exp(-((x+4)*(x+4)+(z+20)*(z+20))/95);
    float north=1.25f*Mathf.Exp(-((x+9)*(x+9)+(z-22)*(z-22))/85);
    float total=g+h+meadow+north;if(worldMap==3)return total*.16f;if(worldMap==4)return total*1.48f;if(worldMap==2)return total*.55f;if(worldMap==1)return total*.85f;return total;}
-  static float Ground(float x,float z){float d=Bank(x,z);if(d<0)return Mathf.Max(-1.4f,d*.48f);float trail=Smooth(.7f,2.9f,PathDistance(x,z));
+  static float Ground(float x,float z){float d=Mathf.Min(OriginalCoast(x,z)+9f,Inland(x,z));if(d<0)return Mathf.Max(-1.4f,d*.48f);float trail=Smooth(.7f,2.9f,PathDistance(x,z));
    float rolls=(Mathf.PerlinNoise(x*.095f+40,z*.095f+70)-.45f)*.70f;
    float detail=.17f*Mathf.PerlinNoise(x*.31f+50,z*.31f+50);
-   float hill=Hill(x,z);float village=Smooth(7,17,Vector2.Distance(new Vector2(x,z),new Vector2(-6,3)));
+   float hill=Hill(x,z)+OuterHill(x,z);float village=Smooth(7,17,Vector2.Distance(new Vector2(x,z),new Vector2(-6,3)));
    return .10f+Smooth(0,3.2f,d)*(.70f+hill*Mathf.Lerp(.40f,1,village)+(rolls+detail)*trail*Mathf.Lerp(.20f,1,village));}
   static float PathDistance(float x,float z){if(worldMap>0)return 100f;
    float zz=Mathf.Clamp(z,-19,16),xx=Mathf.Clamp(x,-22,7);
    return Mathf.Min(Vector2.Distance(new Vector2(x,z),new Vector2(-3+.75f*Mathf.Sin((zz+1)*.17f),zz)),Vector2.Distance(new Vector2(x,z),new Vector2(xx,2+.65f*Mathf.Sin((xx+3)*.23f))));
   }
   static bool Path(float x,float z)=>PathDistance(x,z)<1.24f;
-  static Color TerrainColor(float x,float z){float d=Bank(x,z);float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=Color.Lerp(C("5d9143"),C("96bb62"),noise);float mix=Smooth(.8f,2.45f,d);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
+  static Color TerrainColor(float x,float z){float d=Bank(x,z);float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=BiomeTerrainColor(x,z,noise);float mix=Smooth(.8f,2.45f,d);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
   void Start(){
    int resumeSlot=pendingMapSlot;worldMap=resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
-   Lighting();shorelineMap=BankMap();Terrain();Water();Populate();ScatterGatherables();Grass();
+   Lighting();shorelineMap=BankMap();Terrain();Water();
+   originalPopulation=true;try{Populate();ScatterGatherables();}finally{originalPopulation=false;}
+   PopulateBiomes();Grass();
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
@@ -213,9 +217,9 @@ namespace Evergrove {
    // Chunked single-material geometry: no per-blade game objects, no per-frame CPU wind.
    var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",Color.white);m.SetFloat("_GrassMode",1);m.SetFloat("_Wind",.065f);
    var rng=new System.Random(1801+worldMap*173);
-   for(int cz=-4;cz<4;cz++)for(int cx=-5;cx<5;cx++){
+   for(int cz=-7;cz<7;cz++)for(int cx=-8;cx<8;cx++){
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
-    for(int j=0;j<112;j++){
+    for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
      if(Bank(x,z)<2.7f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<.39f)continue;
      var p=new Vector2(x,z);bool near=false;foreach(var q in occupied){if((q-p).sqrMagnitude<.8f){near=true;break;}}if(near)continue;
@@ -225,7 +229,7 @@ namespace Evergrove {
       float y=Ground(bx,bz)+.016f;var basePos=new Vector3(bx,y,bz);var right=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*w;var bend=new Vector3(-right.z,0,right.x)*1.4f;
       int k=v.Count;v.Add(basePos-right);v.Add(basePos+right);v.Add(basePos+Vector3.up*h+bend);
       u.Add(Vector2.zero);u.Add(Vector2.right);u.Add(new Vector2(.5f,1));
-      var root=C("55783c").linear;var tip=Color.Lerp(C("82a74c"),C("b1c46b"),(float)rng.NextDouble()).linear;c.Add(root);c.Add(root);c.Add(tip);
+      var root=(BiomeTerrainColor(x,z,.12f)*.76f).linear;var tip=BiomeTerrainColor(x,z,.65f+(float)rng.NextDouble()*.35f).linear;c.Add(root);c.Add(root);c.Add(tip);
       t.Add(k);t.Add(k+2);t.Add(k+1);
      }
     }
@@ -417,7 +421,7 @@ namespace Evergrove {
     UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-115,w,22),"WASD • Shift correr • E interagir • Espaço usar • 1–6 equipar",uiSmall);
     UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-95,w,22),"I mochila • C criar • J diário • B construir • Esc pausa • M som",uiSmall);
    }
-   WeatherHUD();GatherHUD();if(Application.isMobilePlatform)DrawPauseEntry();DrawEventHUD();
+   WeatherHUD();DrawBiomeHUD();GatherHUD();if(Application.isMobilePlatform)DrawPauseEntry();DrawEventHUD();
    if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(Application.isMobilePlatform)DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawNpcPrompt();DrawSleepPrompt();}
   }
 

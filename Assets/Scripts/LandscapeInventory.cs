@@ -123,7 +123,7 @@ namespace Evergrove {
   bool PickupNearby(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return false;
    var drop=NearbyDrop();if(drop==null)return false;
-   if(!AddItem(drop.kind==3?IronId:drop.kind,1)){NotifyGather("Mochila cheia");return true;}
+   if(!AddItem(DropItemId(drop.kind),1)){NotifyGather("Mochila cheia");return true;}
    Destroy(drop.root.gameObject);gatherDrops.Remove(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
   }
   Vector2 PickupCenter()=>TouchCenter(7);

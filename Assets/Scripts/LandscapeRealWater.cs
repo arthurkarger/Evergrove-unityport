@@ -38,8 +38,8 @@ namespace Evergrove {
    mat.SetTexture("_BankTex",shorelineMap);mat.SetFloat("_MapExtent",Extent);
    // Fine, shared-edge grids near the playable island. Distant strips are flat and meet
    // the inner grid where displacement fades to zero. No per-frame mesh allocations.
-   const float half=64, tile=16;
-   for(int z=0;z<8;z++)for(int x=0;x<8;x++){
+   const float half=80, tile=16;
+   for(int z=0;z<10;z++)for(int x=0;x<10;x++){
     float x0=-half+x*tile,z0=-half+z*tile;
     WaterTile(mat,x0,z0,x0+tile,z0+tile,32,32,true);
    }

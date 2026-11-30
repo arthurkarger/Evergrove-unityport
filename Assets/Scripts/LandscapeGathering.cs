@@ -15,8 +15,8 @@ namespace Evergrove {
   readonly List<GatherDrop> gatherDrops=new List<GatherDrop>();
   readonly Dictionary<string,Texture2D> gatherIcons=new Dictionary<string,Texture2D>();
   readonly int[] gathered=new int[3];
-  readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro"};
-  readonly string[] resourceIcons={"log","branch","stone","iron"};
+  readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre"};
+  readonly string[] resourceIcons={"log","branch","stone","iron","biome_coconut","biome_hardwood","biome_herb","biome_clay","biome_copper"};
   readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel","rod","net"};
   GatherTool gatherTool;
   Transform axeVisual,pickVisual;
@@ -75,11 +75,13 @@ namespace Evergrove {
    var collider=g.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
    g.GetComponent<Renderer>().sharedMaterial=AvatarMaterial(color);return g.transform;
   }
+  int DropItemId(int kind)=>kind<3?kind:kind==3?IronId:52+kind-4;
   void SpawnGatherDrop(int kind,Vector3 p){
    p.y=Ground(p.x,p.z)+.035f;
    var root=Pivot(resourceNames[kind],landscape,p);
    root.localRotation=Quaternion.Euler(0,UnityEngine.Random.Range(0,360),0);
-   if(kind==0){
+   if(kind>=4){if(!FarmModel(resourceIcons[kind],root)){Destroy(root.gameObject);return;}}
+   else if(kind==0){
     GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(0,.105f,0),new Vector3(.22f,.27f,.22f),Quaternion.Euler(0,0,90),"94613d");
     for(int s=-1;s<=1;s+=2)GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(s*.275f,.105f,0),new Vector3(.19f,.012f,.19f),Quaternion.Euler(0,0,90),"e3bf89");
    }else if(kind==1){

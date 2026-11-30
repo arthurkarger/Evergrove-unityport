@@ -47,7 +47,7 @@ namespace Evergrove {
   Vector3 EventPoint(int i,bool beach){
    var rng=new System.Random(EventHash(day,100+i));
    for(int attempt=0;attempt<2500;attempt++){
-    float x=(float)rng.NextDouble()*88-44,z=(float)rng.NextDouble()*84-42;
+    float x=(float)rng.NextDouble()*120-60,z=(float)rng.NextDouble()*112-56;
     var p=new Vector3(x,Ground(x,z),z);
     if(!EventPointValid(p,beach))continue;
     bool close=false;for(int j=0;j<i;j++)if(eventPoints[j]!=Vector3.zero&&GatherDistance(p,eventPoints[j])<4f){close=true;break;}

@@ -92,7 +92,7 @@ namespace Evergrove {
     else titleError=pendingTitleError;
     return;
    }
-   InitWeather();InitAlphaGuide(fresh);SaveRoots();
+   InitWeather();RefreshBiomeResources();InitAlphaGuide(fresh);SaveRoots();
    titleOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;
    CheckVillageProgress();
    if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);SeedSwimmingFish();
@@ -162,9 +162,9 @@ namespace Evergrove {
      var tex=new Texture2D(w,h,TextureFormat.RGBA32,false);tex.name="Island preview "+mapNames[i];tex.filterMode=FilterMode.Bilinear;tex.wrapMode=TextureWrapMode.Clamp;
      var colors=new Color32[w*h];
      for(int y=0;y<h;y++)for(int x=0;x<w;x++){
-      float wx=(x+.5f)/w*98-49,wz=(y+.5f)/h*78-39;
+      float wx=((x+.5f)/w*2-1)*Extent,wz=((y+.5f)/h*2-1)*(Extent-8);
       float coast=Coast(wx,wz),bank=Bank(wx,wz);
-      Color col=bank<-.55f?C(coast<0?"397f99":"68aeb6"):bank<2.6f?C("e5cb94"):Color.Lerp(C(i==0?"47794c":"659551"),C(i==2?"a3c078":"89ad69"),Mathf.Clamp01(Ground(wx,wz)*.42f));
+      Color col=bank<-.55f?C(coast<0?"397f99":"68aeb6"):bank<2.6f?C("e5cb94"):BiomeTerrainColor(wx,wz,Mathf.Clamp01(Ground(wx,wz)*.42f));
       if(bank>3&&i==0&&Mathf.PerlinNoise(wx*.19f+3,wz*.19f+10)>.60f)col=Color.Lerp(col,C("386a43"),.5f);
       if(bank>4&&i==3&&Mathf.PerlinNoise(wx*.24f+8,wz*.24f+13)>.64f)col=Color.Lerp(col,C("a7a79b"),.55f);
       if(bank>2.6f&&Mathf.Abs(wx+3)<.65f&&Mathf.Abs(wz+1)<.65f)col=C("fff2d5");
@@ -239,7 +239,7 @@ namespace Evergrove {
     TitleBtn(TitleMainButton(p,0),"Apagar definitivamente",true);TitleBtn(TitleMainButton(p,1),"Cancelar");
    }
    if(titleError!=""){var error=new Rect(a.x+20,a.yMax-50,Mathf.Min(a.width-150,620),38);UiBox(error,UiPanelColor,10);UiLabel(new Rect(error.x+10,error.y,error.width-20,error.height),titleError,uiSecondary);}
-   UiLabel(new Rect(a.xMax-200,a.yMax-42,195,32),"v0.6.0 • ALPHA",titleText);
+   UiLabel(new Rect(a.xMax-200,a.yMax-42,195,32),"v0.6.1 • WILD HORIZONS",titleText);
    if(titleFade>0)FillRect(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(.08f,.18f,.14f,titleFade));
   }
 
