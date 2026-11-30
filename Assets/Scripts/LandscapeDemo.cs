@@ -38,7 +38,7 @@ namespace Evergrove {
   static float Hill(float x,float z){if(ProceduralIsland)return ProceduralRelief(x,z);float g=Mathf.Exp(-((x+22)*(x+22)+(z-10)*(z-10))/160)*3.1f;float h=Mathf.Exp(-((x-22)*(x-22)+(z-18)*(z-18))/130)*2.5f;float meadow=1.05f*Mathf.Exp(-((x+4)*(x+4)+(z+20)*(z+20))/95);
    float north=1.25f*Mathf.Exp(-((x+9)*(x+9)+(z-22)*(z-22))/85);
    float total=g+h+meadow+north;if(worldMap==3)return total*.16f;if(worldMap==4)return total*1.48f;if(worldMap==2)return total*.55f;if(worldMap==1)return total*.85f;return total;}
-  static float Ground(float x,float z){float d=Mathf.Min(OriginalCoast(x,z)+9f,Inland(x,z));if(d<0)return Mathf.Max(-1.4f,d*.48f);float trail=Smooth(.7f,2.9f,PathDistance(x,z));
+  static float Ground(float x,float z){float d=Mathf.Min(OriginalCoast(x,z)+9f,Inland(x,z));if(d<0){float bed=Mathf.Max(-1.4f,d*.48f);return ProceduralIsland&&Island.fullRiver?Mathf.Lerp(bed,-.035f,Island.FordBlend(x,z)):bed;}float trail=Smooth(.7f,2.9f,PathDistance(x,z));
    float rolls=(Mathf.PerlinNoise(x*.095f+40,z*.095f+70)-.45f)*.70f;
    float detail=.17f*Mathf.PerlinNoise(x*.31f+50,z*.31f+50);
    float hill=Hill(x,z)+OuterHill(x,z);float village=Smooth(7,17,Vector2.Distance(new Vector2(x,z),new Vector2(-6,3)));
@@ -315,7 +315,7 @@ namespace Evergrove {
    player.rotation=Quaternion.Euler(0,180,0);
   }
   bool Walkable(Vector3 p){
-   if(Bank(p.x,p.z)<.95f)return false;
+   if(Bank(p.x,p.z)<.95f&&!(ProceduralIsland&&Island.fullRiver&&Island.FordBlend(p.x,p.z)>.80f))return false;
    foreach(var b in blockers){
     float x=Mathf.Clamp(p.x,b.min.x,b.max.x),z=Mathf.Clamp(p.z,b.min.z,b.max.z);
     float dx=p.x-x,dz=p.z-z;if(dx*dx+dz*dz<PlayerRadius*PlayerRadius)return false;
