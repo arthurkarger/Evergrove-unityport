@@ -10,7 +10,7 @@ namespace Evergrove {
   readonly List<string> treasureReceiptLabels=new List<string>(6),treasureReceiptIcons=new List<string>(6);
   readonly string[] pirateItemNames={"Algodão","Tecido","Minério de ouro","Leme","Bandeira pirata","Baú do tesouro falso"};
   readonly string[] pirateItemIcons={"cotton","fabric","gold_ore","helm","pirate_flag","fake_chest"};
-  bool PirateRecipeUnlocked(int r)=>r!=37&&r!=38||r==37&&(pirateRecipeFlags&1)!=0||r==38&&(pirateRecipeFlags&2)!=0;
+  bool PirateRecipeUnlocked(int r)=>r==39?canoeRecipe:r!=37&&r!=38||r==37&&(pirateRecipeFlags&1)!=0||r==38&&(pirateRecipeFlags&2)!=0;
   void RefreshCotton(){
    if(!rootsReady||cottonResourceDay==day||Resources.Load<GameObject>("FarmArt/cotton")==null)return;
    int count=0,cap=LargeIsland?9:5;foreach(var d in gatherDrops)if(d.kind==CottonDrop&&d.root!=null)count++;

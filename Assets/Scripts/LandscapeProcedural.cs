@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // Keep existing island geometry immutable. New map IDs encode river layout v2.
-  const int RiverSeedOffset=900000,LargeSeedOffset=1800000,BeyondSeedOffset=2700000;
-  static bool ValidIslandId(int id)=>(id>=0&&id<=4)||(id>=10000&&id<=900000)||(id>=910000&&id<=1800000)||(id>=1810000&&id<=2700000)||(id>=2710000&&id<=3600000);
+  const int RiverSeedOffset=900000,LargeSeedOffset=1800000,BeyondSeedOffset=2700000,NavigationSeedOffset=3600000;
+  static bool ValidIslandId(int id)=>(id>=0&&id<=4)||(id>=10000&&id<=900000)||(id>=910000&&id<=1800000)||(id>=1810000&&id<=2700000)||(id>=2710000&&id<=3600000)||(id>=3610000&&id<=4500000);
   static bool LargeIsland=>worldMap>=LargeSeedOffset+10000;
   static bool BeyondIsland=>worldMap>=BeyondSeedOffset+10000;
   static float IslandSizeScale=>BeyondIsland?1.82f:LargeIsland?1.4f:1f;
@@ -18,7 +18,7 @@ namespace Evergrove {
    selectedMap=1;
    for(int i=0;i<4;i++){
     if(mapPreviews[i]!=null){owned.Remove(mapPreviews[i]);Destroy(mapPreviews[i]);mapPreviews[i]=null;}
-    int seed;do{seed=UnityEngine.Random.Range(WebDemo?LargeSeedOffset+10000:BeyondSeedOffset+10000,WebDemo?LargeSeedOffset+900001:BeyondSeedOffset+900001);}while(!seenIslandChoices.Add(seed));
+    int seed;do{seed=UnityEngine.Random.Range(WebDemo?LargeSeedOffset+10000:NavigationSeedOffset+10000,WebDemo?LargeSeedOffset+900001:NavigationSeedOffset+900001);}while(!seenIslandChoices.Add(seed));
     islandChoices[i]=seed;
    }
    EnsureMapPreviews();
@@ -31,11 +31,11 @@ namespace Evergrove {
    readonly float southFord,northFord;
    public IslandShape(int id){
     seed=id;fullRiver=id>=RiverSeedOffset+10000;sizeScale=id>=BeyondSeedOffset+10000?1.82f:id>=LargeSeedOffset+10000?1.4f:1f;
-    var r=new System.Random(id>=BeyondSeedOffset+10000?id-BeyondSeedOffset:id>=LargeSeedOffset+10000?id-LargeSeedOffset:fullRiver?id-RiverSeedOffset:id);
+    var r=new System.Random(id>=NavigationSeedOffset+10000?id-NavigationSeedOffset:id>=BeyondSeedOffset+10000?id-BeyondSeedOffset:id>=LargeSeedOffset+10000?id-LargeSeedOffset:fullRiver?id-RiverSeedOffset:id);
     float Range(float a,float b)=>a+(float)r.NextDouble()*(b-a);
     rx=Range(38,48);rz=Range(31,42);angle=Range(-.7f,.7f);phase=Range(0,6.28f);phase2=Range(0,6.28f);
     lakeX=Range(13,23);lakeZ=Range(5,17);lakeRX=Range(4.8f,8.5f);lakeRZ=Range(4.6f,8.4f);
-    riverWidth=Range(1.5f,2.4f);riverBend=Range(2.6f,6.5f);
+    riverWidth=Range(1.5f,2.4f)*(id>=NavigationSeedOffset+10000?1.55f:1f);riverBend=Range(2.6f,6.5f);
     forestAngle=Range(2.35f,3.85f);jungleAngle=Range(.45f,1.45f);relief=Range(.75f,1.3f);
     noiseX=Range(10,180);noiseZ=Range(10,180);
     if(fullRiver){

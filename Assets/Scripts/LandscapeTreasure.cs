@@ -27,25 +27,34 @@ namespace Evergrove {
    if(leaves<TreasureMapPrice)return "Folhas insuficientes.";
    return "Um mapa por dia.";
   }
-  Rect PirateBuyRect(Rect p)=>new Rect(p.x+20,p.y+180,p.width-40,54);
+  Rect PirateBuyRect(Rect p)=>new Rect(p.x+20,p.y+148,p.width-40,44);
+  Rect CanoeRecipeBuyRect(Rect p)=>new Rect(p.x+20,p.y+332,p.width-40,44);
   void DrawPirateShop(){
    var p=FishingShopPanel();UiScrim();UiPanel(p);
    UiLabel(new Rect(p.x+20,p.y+10,p.width-230,42),"Pirata",uiHeading);
    UiLabel(new Rect(p.xMax-215,p.y+12,165,42),leaves+" folhas",uiLabel);
    UiClose(new Vector2(p.xMax-30,p.y+28));
-   var row=new Rect(p.x+20,p.y+68,p.width-40,96);UiTile(row);
+   var row=new Rect(p.x+20,p.y+60,p.width-40,80);UiTile(row);
    GatherIcon("treasure_map",new Vector2(row.x+48,row.center.y),64);
    UiLabel(new Rect(row.x+94,row.y+8,row.width-104,32),"Mapa do tesouro",uiLabel);
    UiLabel(new Rect(row.x+94,row.y+42,row.width-104,44),"Siga a trilha pontilhada. Use uma pá no X.",uiSecondary);
    bool enabled=pirateMapSaleDay!=day&&!treasureActive&&leaves>=TreasureMapPrice;
    var buy=PirateBuyRect(p);UiBox(buy,enabled?UiAccentColor:UiSelectedColor,9);
    UiLabel(buy,pirateMapSaleDay==day?"Esgotado":treasureActive?"Mapa ativo":"Comprar • 1000 folhas",enabled?uiDarkCenter:uiSmall);
-   UiLabel(new Rect(p.x+20,p.y+242,p.width-40,42),PirateStock(),uiSecondary);
+   UiLabel(new Rect(p.x+20,p.y+194,p.width-40,33),PirateStock(),uiSecondary);
+   var canoeRow=new Rect(p.x+20,p.y+236,p.width-40,84);UiTile(canoeRow);
+   GatherIcon("canoe",new Vector2(canoeRow.x+48,canoeRow.center.y),64);
+   UiLabel(new Rect(canoeRow.x+94,canoeRow.y+5,canoeRow.width-104,35),"Receita de canoa",uiLabel);
+   UiLabel(new Rect(canoeRow.x+94,canoeRow.y+42,canoeRow.width-104,36),"Navegue por rios e pelo mar.",uiSecondary);
+   var cb=CanoeRecipeBuyRect(p);bool available=!canoeRecipe&&leaves>=CanoeRecipePrice;
+   UiBox(cb,available?UiAccentColor:UiSelectedColor,9);
+   UiLabel(cb,canoeRecipe?"Receita aprendida":"Comprar • 850 folhas",available?uiDarkCenter:uiSmall);
    UiLabel(new Rect(p.x+20,p.yMax-54,p.width-40,44),fishingShopMessage,uiSecondary);
   }
   void PirateShopPointer(Vector2 screen){
    var p=FishingShopPanel();var q=GatherGuiPoint(screen);
    if(FishingShopClose(p).Contains(q)||!p.Contains(q)){CloseFishingShop();return;}
+   if(CanoeRecipeBuyRect(p).Contains(q)){BuyCanoeRecipe();return;}
    if(!PirateBuyRect(p).Contains(q))return;
    if(pirateMapSaleDay==day||treasureActive||leaves<TreasureMapPrice){fishingShopMessage=PirateStock();return;}
    if(!HasBagSpace(TreasureMapId,1)){fishingShopMessage="Mochila cheia";return;}
@@ -205,11 +214,11 @@ namespace Evergrove {
   }
   void ResetTreasure(){
    foreach(var h in treasureHoles)if(h.visual!=null){h.visual.gameObject.SetActive(false);Destroy(h.visual.gameObject);}
-   treasureHoles.Clear();treasureReceiptOpen=false;treasureReceiptLabels.Clear();treasureReceiptIcons.Clear();pirateRecipeFlags=0;cottonResourceDay=0;treasureActive=false;pirateShop=false;pirateMapSaleDay=0;treasureTarget=Vector3.zero;treasureRouteAt=treasureCleanupAt=treasureLastRefresh=0;
+   ResetCanoe();treasureHoles.Clear();treasureReceiptOpen=false;treasureReceiptLabels.Clear();treasureReceiptIcons.Clear();pirateRecipeFlags=0;cottonResourceDay=0;treasureActive=false;pirateShop=false;pirateMapSaleDay=0;treasureTarget=Vector3.zero;treasureRouteAt=treasureCleanupAt=treasureLastRefresh=0;
    if(treasureRouteObject!=null)treasureRouteObject.SetActive(false);
   }
   void RestoreTreasure(RootsSave s){
-   pirateRecipeFlags=s.pirateRecipeFlags&3;cottonResourceDay=Mathf.Clamp(s.cottonResourceDay,0,day);pirateMapSaleDay=Mathf.Clamp(s.pirateMapSaleDay,0,day);
+   canoeRecipe=s.canoeRecipe;pirateRecipeFlags=s.pirateRecipeFlags&3;cottonResourceDay=Mathf.Clamp(s.cottonResourceDay,0,day);pirateMapSaleDay=Mathf.Clamp(s.pirateMapSaleDay,0,day);
    treasureActive=s.treasureActive&&ValidSavedPoint(s.treasureTarget)&&ItemCount(TreasureMapId)>0;treasureTarget=s.treasureTarget;
    SetCount(TreasureMapId,treasureActive?1:0);
    if(s.treasureHoles!=null)foreach(var h in s.treasureHoles){

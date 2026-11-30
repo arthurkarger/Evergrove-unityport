@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
-  const int BagSize=30, QuickSize=6, TotalSlots=36, ToolBase=24, MaxBagId=85;
+  const int BagSize=30, QuickSize=6, TotalSlots=36, ToolBase=24, MaxBagId=86;
   static int ToolIndex(int id)=>id>ToolBase&&id<=31?id-ToolBase:id>=57&&id<=59?id-49:0;
   int[] bagIds=new int[TotalSlots],bagAmounts=new int[TotalSlots];
   bool bagReady;
@@ -140,7 +140,7 @@ namespace Evergrove {
    Destroy(drop.root.gameObject);gatherDrops.Remove(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
   }
   Vector2 PickupCenter()=>TouchCenter(7);
-  bool ToolActionVisible()=>SelectedSapling||pendingBench||pendingCraft>=34||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell());
+  bool ToolActionVisible()=>SelectedCanoe||SelectedSapling||pendingBench||pendingCraft>=34||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell());
   void PickupHUD(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return;
    var drop=NearbyDrop();if(drop==null)return;

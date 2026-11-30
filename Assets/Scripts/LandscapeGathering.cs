@@ -197,6 +197,7 @@ namespace Evergrove {
   }
   void GatherAction(){
    if(inventoryOpen||craftOpen||journalOpen||gatherCooldown>0)return;
+   if(SelectedCanoe){LaunchCanoe();return;}
    if(SelectedSapling){PlantSapling();return;}
    if(gatherTool==GatherTool.Rod||gatherTool==GatherTool.Net){WildAction();return;}
    if(pendingBench||pendingCraft>=34){OpenBuild(pendingBench?11:pendingCraft);return;}
@@ -254,7 +255,8 @@ namespace Evergrove {
    if(Input.GetKeyDown(KeyCode.Escape)){inventoryOpen=false;craftOpen=false;journalOpen=false;CancelFishing();}
    SyncBag();if(!inventoryOpen&&dragFinger!=-999)CancelBagDrag();
    if(!TouchControls){if(Input.GetMouseButtonDown(0)){if(!BagTouch(-10,Input.mousePosition,TouchPhase.Began)&&!GatherPointer(Input.mousePosition)&&!inventoryOpen&&!craftOpen&&!journalOpen)actionQueued=true;}else if(Input.GetMouseButtonUp(0))BagTouch(-10,Input.mousePosition,TouchPhase.Ended);else if(Input.GetMouseButton(0))BagTouch(-10,Input.mousePosition,TouchPhase.Moved);}
-   if(Input.GetKeyDown(KeyCode.E)&&!TryEnterHome()&&!PickupNearby()&&!InteractBench()&&!TryOpenSleep()&&!TryTalkToNpc()&&!TryEventAction()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
+   if(Input.GetKeyDown(KeyCode.E)&&SelectedCanoe){actionQueued=true;}
+   else if(Input.GetKeyDown(KeyCode.E)&&!TryEnterHome()&&!PickupNearby()&&!InteractBench()&&!TryOpenSleep()&&!TryTalkToNpc()&&!TryEventAction()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
    if(homeTransition!=0||npcDialogue!=null||fishingShopOpen||eventShopOpen||sleepStage!=0){actionQueued=false;return;}
    if(actionQueued){actionQueued=false;GatherAction();}
    if(swingClock>0){
@@ -302,7 +304,8 @@ namespace Evergrove {
    if(TouchControls){
    if(ToolActionVisible()){
     var action=GatherGuiPoint(GatherActionCenter());
-    if(gatherTool!=GatherTool.Hand)UiControl(action,46,gatherTool==GatherTool.Rod?RodIcon(rodTier):toolIcons[(int)gatherTool],45);
+    if(SelectedCanoe)UiControl(action,46,"canoe",45,true);
+    else if(gatherTool!=GatherTool.Hand)UiControl(action,46,gatherTool==GatherTool.Rod?RodIcon(rodTier):toolIcons[(int)gatherTool],45);
     else{Circle(action,46,UiTileColor);UiLabel(new Rect(action.x-45,action.y-18,90,36),SelectedSapling?"Plantar broto":pendingBench||pendingCraft>=34?"Posicionar":"Cultivar",uiSmall);}
    }
    if(!inventoryOpen&&!craftOpen&&!journalOpen&&BenchNearby()){var b=GatherGuiPoint(BenchInteractCenter());UiControl(b,42,"bench",38,true);UiBox(new Rect(b.x-53,b.y+43,106,24),UiPanelColor,8);UiLabel(new Rect(b.x-53,b.y+43,106,24),"Usar bancada",uiSmall);}

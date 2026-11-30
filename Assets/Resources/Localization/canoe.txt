@@ -1,0 +1,13 @@
+Canoa|Canoe|Canoa|カヌー|独木舟
+Receita de canoa|Canoe recipe|Receta de canoa|カヌーのレシピ|独木舟配方
+Comprar • 850 folhas|Buy • 850 leaves|Comprar • 850 hojas|購入 • 850リーフ|购买 • 850叶币
+Receita aprendida|Recipe learned|Receta aprendida|レシピ習得済み|已学习配方
+Receita de canoa aprendida!|Canoe recipe learned!|¡Receta de canoa aprendida!|カヌーのレシピを習得！|已学习独木舟配方！
+Navegue por rios e pelo mar.|Navigate rivers and the sea.|Navega por ríos y el mar.|川や海を航行しよう。|在河流和海上航行。
+Use a canoa na margem.|Use the canoe on the shore.|Usa la canoa en la orilla.|岸辺でカヌーを使おう。|请在岸边使用独木舟。
+Modelo da canoa indisponível.|Canoe model unavailable.|Modelo de canoa no disponible.|カヌーのモデルがありません。|独木舟模型不可用。
+Canoa guardada na mochila.|Canoe packed in backpack.|Canoa guardada en la mochila.|カヌーをバッグに収納しました。|独木舟已收回背包。
+Aproxime-se da margem para desembarcar.|Approach the shore to disembark.|Acércate a la orilla para desembarcar.|岸に近づいて降りよう。|靠近岸边下船。
+Canoa • Navegação|Canoe • Navigation|Canoa • Navegación|カヌー • 航行|独木舟 • 航行
+Desembarcar|Disembark|Desembarcar|降りる|下船
+WASD • Navegar / E • Desembarcar|WASD • Navigate / E • Disembark|WASD • Navegar / E • Desembarcar|WASD • 操船 / E • 降りる|WASD • 航行 / E • 下船
