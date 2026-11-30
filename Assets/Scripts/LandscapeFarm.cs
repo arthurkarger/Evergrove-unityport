@@ -56,6 +56,7 @@ namespace Evergrove {
    UiLabel(new Rect(x+6,yy,192,30),(carrotBuff>0?"Corrida "+Mathf.CeilToInt(carrotBuff)+"s ":"")+(potatoBuff>0?"Força "+Mathf.CeilToInt(potatoBuff)+"s":""),uiSmall);
   }
   bool FlowerAttracts(Vector3 p){
+   foreach(var obj in placedCrafts)if(obj.id==35&&GatherDistance(obj.position,p)<4f)return UnityEngine.Random.value<.65f;
    foreach(var f in farm.Values)if(f.crop==6&&f.growth>=CropDays(6)&&GatherDistance(CellPoint(new Vector2Int(f.x,f.z)),p)<4f)return UnityEngine.Random.value<.75f;
    return false;
   }
