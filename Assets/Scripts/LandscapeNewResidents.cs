@@ -122,7 +122,7 @@ namespace Evergrove {
    for(int i=0;i<count;i++){
     var r=SpecialistRow(p,i);UiTile(r);
     int id=specialistShop==CarpenterId?66+i:specialistShop==CookId?(i==0?SaladId:StewId):specialistPage==0?18+i:i==0?ApiaryId:i==1?35:i==2?31:HoneyId;
-    string name=StackName(id),action="";
+    string name=id==31?"Rede":StackName(id),action="";
     if(specialistShop==CarpenterId)action=(180+i*55)+" folhas";
     else if(specialistShop==CookId){name=i==0?"Salada: 1 cenoura + 1 tomate":"Ensopado: 1 batata + 1 lambari";action="Preparar";}
     else if(specialistPage==0){name+=" ×"+ItemCount(id);action="+"+new[]{35,55,70,80,45,160}[i]+" folhas";}
