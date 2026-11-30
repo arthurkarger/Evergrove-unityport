@@ -28,7 +28,7 @@ namespace Evergrove {
   bool wildPage,journalOpen,journalBugs;
   int fishingState,fishKind;
   float fishTimer,fishMarker,fishZone,fishWidth,spawnTimer=5f;
-  bool ToolUnlocked(int i)=>i==0||(i>0&&i<=7&&toolDurability[i]>0&&(i<3||(i<6?rootTools[i-3]:wildTools[i-6])));
+  bool ToolUnlocked(int i)=>i==0||(i>0&&i<toolDurability.Length&&toolDurability[i]>0&&(i<3||i>=8||(i<6?rootTools[i-3]:wildTools[i-6])));
   int SlotTool(int i)=>wildPage&&i>=4?i+2:i;
   void RefreshWildTools(){if(rodModel!=null)rodModel.gameObject.SetActive(gatherTool==GatherTool.Rod);if(netModel!=null)netModel.gameObject.SetActive(gatherTool==GatherTool.Net);}
   bool ImportedWild(string id,Transform parent){

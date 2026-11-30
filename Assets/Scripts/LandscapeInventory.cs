@@ -2,7 +2,8 @@ using System;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
-  const int BagSize=30, QuickSize=6, TotalSlots=36, ToolBase=24;
+  const int BagSize=30, QuickSize=6, TotalSlots=36, ToolBase=24, MaxBagId=59;
+  static int ToolIndex(int id)=>id>ToolBase&&id<=31?id-ToolBase:id>=57&&id<=59?id-49:0;
   int[] bagIds=new int[TotalSlots],bagAmounts=new int[TotalSlots];
   bool bagReady;
   int activeQuick=-1,dragSlot=-1,dragFinger=-999;
@@ -15,11 +16,11 @@ namespace Evergrove {
    bagIds[BagSize+1]=26;bagAmounts[BagSize+1]=1;
    bagReady=true;
   }
-  int BagDesired(int id)=>IsStackItem(id)?ItemCount(id):ToolUnlocked(id-ToolBase)?1:0;
+  int BagDesired(int id)=>IsStackItem(id)?ItemCount(id):ToolIndex(id)>0&&ToolUnlocked(ToolIndex(id))?1:0;
   void SyncBag(){
    InitBag();
-   for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0||bagIds[i]>MaxStackId||bagIds[i]==24||bagAmounts[i]<=0){bagIds[i]=-1;bagAmounts[i]=0;}
-   for(int id=0;id<=MaxStackId;id++){
+   for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0||bagIds[i]>MaxBagId||bagIds[i]==24||bagAmounts[i]<=0){bagIds[i]=-1;bagAmounts[i]=0;}
+   for(int id=0;id<=MaxBagId;id++){
     if(id==24)continue;
     int left=BagDesired(id),max=IsStackItem(id)?99:1;
     for(int i=0;i<TotalSlots;i++)if(bagIds[i]==id){
@@ -35,7 +36,7 @@ namespace Evergrove {
    for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0)room+=max;else if(bagIds[i]==id)room+=max-bagAmounts[i];
    return room>=n;
   }
-  string BagIcon(int id)=>IsStackItem(id)?StackIcon(id):toolIcons[id-ToolBase];
+  string BagIcon(int id)=>IsStackItem(id)?StackIcon(id):toolIcons[ToolIndex(id)];
   void RestoreBag(int[] ids,int[] counts,int selected){
    InitBag();
    if(ids!=null&&counts!=null&&ids.Length==TotalSlots&&counts.Length==TotalSlots){Array.Copy(ids,bagIds,TotalSlots);Array.Copy(counts,bagAmounts,TotalSlots);activeQuick=Mathf.Clamp(selected,-1,QuickSize-1);}
@@ -45,7 +46,7 @@ namespace Evergrove {
    SyncBag();pendingBench=false;pendingCraft=-1;
    if(i<0||i>=QuickSize||toggle&&i==activeQuick){activeQuick=-1;SelectGatherTool(0);return;}
    int id=bagIds[BagSize+i];activeQuick=id<0?-1:i;
-   SelectGatherTool(id>ToolBase&&id<=31?id-ToolBase:0);
+   SelectGatherTool(ToolIndex(id));
    if(FarmSeedIndex(id)>=0)selectedSeed=FarmSeedIndex(id);
    if(id==11)pendingBench=true;
    if(id>=34&&BuildItem(id))pendingCraft=id;

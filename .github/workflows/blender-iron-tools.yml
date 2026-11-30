@@ -1,0 +1,36 @@
+name: Generate Blender iron tools
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_iron_tools.py
+      - .github/workflows/blender-iron-tools.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-iron-tools
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender
+      - run: |
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_iron_tools.py
+          for tool in iron_axe iron_pick iron_hoe; do test -s "Assets/Resources/IronArt/$tool.fbx"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-tools-fbx
+          path: Assets/Resources/IronArt/*.fbx
+      - if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/IronArt
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender iron tool models"
+          git pull --rebase origin main
+          git push origin HEAD:main

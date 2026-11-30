@@ -92,7 +92,7 @@ namespace Evergrove {
   void FitApprovedTools(){
    if(!approvedCharacter)return;
    foreach(Transform child in rightArm){
-    if(child.name=="Equipped axe"||child.name=="Equipped pickaxe"||child.name=="Fishing rod"||child.name=="Bug net")
+    if(child.name=="Equipped axe"||child.name=="Equipped pickaxe"||child.name=="Fishing rod"||child.name=="Bug net"||child.name.StartsWith("Equipped iron "))
      child.localPosition=new Vector3(.18f,-.32f,.055f);
    }
   }

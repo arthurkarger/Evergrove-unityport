@@ -103,7 +103,7 @@ namespace Evergrove {
    UiLabel(new Rect(p.x+16,p.yMax-34,p.width-32,26),fishingShopMessage,uiSmall);
   }
   bool FarmModel(string id,Transform parent){
-   var prefab=Resources.Load<GameObject>("FarmArt/"+id);if(prefab==null)return false;
+   var prefab=Resources.Load<GameObject>((id=="iron_axe"||id=="iron_pick"||id=="iron_hoe"?"IronArt/":"FarmArt/")+id);if(prefab==null)return false;
    var o=Instantiate(prefab,parent,false);o.transform.localPosition=Vector3.zero;o.transform.localRotation=Quaternion.identity;
    foreach(var col in o.GetComponentsInChildren<Collider>())col.enabled=false;
    foreach(var r in o.GetComponentsInChildren<MeshRenderer>()){

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // 0.2.0: real world resources; tool selection is independent of movement.
-  enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel, Rod, Net }
+  enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel, Rod, Net, IronAxe, IronPick, IronHoe }
   const int GatherNodeMaxHp=5;
   sealed class GatherNode {
    public Transform root; public Bounds obstacle; public bool tree,iron; public int hp=GatherNodeMaxHp;
@@ -18,12 +18,12 @@ namespace Evergrove {
   readonly int[] gathered=new int[3];
   readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre"};
   readonly string[] resourceIcons={"log","branch","stone","iron","biome_coconut","biome_hardwood","biome_herb","biome_clay","biome_copper"};
-  readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel","rod","net"};
+  readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel","rod","net","iron_axe","iron_pick","iron_hoe"};
   GatherTool gatherTool;
-  readonly int[] toolDurability={0,25,25,25,60,40,30,40};
-  readonly string[] toolDisplayNames={"Mão","Machado","Picareta","Enxada","Regador","Pá","Vara de pesca","Rede"};
+  readonly int[] toolDurability={0,25,25,25,60,40,30,40,0,0,0};
+  readonly string[] toolDisplayNames={"Mão","Machado","Picareta","Enxada","Regador","Pá","Vara de pesca","Rede","Machado de ferro","Picareta de ferro","Enxada de ferro"};
   int ToolMaxDurability(int i){
-   switch(i){case 1:case 2:case 3:return 25;case 5:case 7:return 40;case 4:return 60;case 6:return 30+rodTier*15;default:return 0;}
+   switch(i){case 1:case 2:case 3:return 25;case 5:case 7:return 40;case 4:return 60;case 6:return 30+rodTier*15;case 8:case 9:case 10:return 50;default:return 0;}
   }
   void RestoreToolDurability(int i){if(i>0&&i<toolDurability.Length)toolDurability[i]=ToolMaxDurability(i);}
   bool WearTool(int i){
@@ -31,12 +31,12 @@ namespace Evergrove {
    toolDurability[i]=Mathf.Max(0,toolDurability[i]-1);
    if(toolDurability[i]>0)return false;
    if(i>=3&&i<6)rootTools[i-3]=false;
-   else if(i>=6)wildTools[i-6]=false;
+   else if(i>=6&&i<=7)wildTools[i-6]=false;
    if((int)gatherTool==i){activeQuick=-1;SelectGatherTool(0);}
    SyncBag();NotifyGather(toolDisplayNames[i]+" quebrou! Fabrique outra.");return true;
   }
   void DrawToolWear(Rect r,int id){
-   int i=id-ToolBase;if(i<1||i>7)return;
+   int i=ToolIndex(id);if(i<1||i>=toolDurability.Length)return;
    float fraction=Mathf.Clamp01((float)toolDurability[i]/ToolMaxDurability(i));
    var bar=new Rect(r.x+7,r.yMax-9,r.width-14,4);
    UiBox(bar,new Color(.10f,.16f,.13f,.88f),2);
@@ -56,6 +56,19 @@ namespace Evergrove {
    }
   }
   Transform axeVisual,pickVisual;
+  readonly Transform[] ironToolVisuals=new Transform[3];
+  bool IronEquipped=>(int)gatherTool>=8;
+  void InitIronTools(){
+   for(int i=0;i<3;i++){
+    var t=Pivot("Equipped iron "+i,rightArm,new Vector3(0,-.32f,.055f));ironToolVisuals[i]=t;
+    if(FarmModel(toolIcons[8+i],t))continue;
+    GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,0,.20f),new Vector3(.055f,.28f,.055f),Quaternion.Euler(90,0,0),"79543a");
+    GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,0,.36f),new Vector3(.082f,.055f,.082f),Quaternion.Euler(90,0,0),"535d63");
+    if(i==0)GatherPrimitive(PrimitiveType.Cube,t,new Vector3(-.08f,0,.45f),new Vector3(.27f,.13f,.095f),Quaternion.identity,"c3d2db");
+    else if(i==1)for(int sign=-1;sign<=1;sign+=2)GatherPrimitive(PrimitiveType.Cube,t,new Vector3(sign*.105f,0,.45f),new Vector3(.23f,.065f,.085f),Quaternion.Euler(0,sign*22,0),"c3d2db");
+    else GatherPrimitive(PrimitiveType.Cube,t,new Vector3(0,-.075f,.45f),new Vector3(.30f,.13f,.075f),Quaternion.identity,"c3d2db");
+   }
+  }
   float gatherCooldown,swingClock,gatherNoticeTimer; string gatherNotice="";
   bool inventoryOpen,actionQueued;
   AudioSource gatherAudio; AudioClip woodHit,rockHit,pickupClip;
@@ -147,7 +160,7 @@ namespace Evergrove {
    pickVisual=Pivot("Equipped pickaxe",rightArm,new Vector3(0,-.32f,.055f));
    GatherPrimitive(PrimitiveType.Cylinder,pickVisual,new Vector3(0,0,.18f),new Vector3(.052f,.25f,.052f),Quaternion.Euler(90,0,0),"a36e44");
    for(int s=-1;s<=1;s+=2)GatherPrimitive(PrimitiveType.Cube,pickVisual,new Vector3(s*.075f,0,.39f),new Vector3(.18f,.075f,.075f),Quaternion.Euler(0,s*25,0),"a4b5af");
-   SelectGatherTool(0);
+   InitIronTools();SelectGatherTool(0);
    InitRootsArt(); // Loads gathering, roots and wildlife icons once, with alpha bounds.
    gatherAudio=SoundSource("Gathering effects",false,.45f);
    woodHit=GatherClip("Wood chop",160,false);rockHit=GatherClip("Rock strike",440,false);pickupClip=GatherClip("Pickup",790,true);
@@ -159,9 +172,10 @@ namespace Evergrove {
   }
   void PlayGather(AudioClip clip){if(!soundMuted&&gatherAudio!=null&&clip!=null)gatherAudio.PlayOneShot(clip);}
   void SelectGatherTool(int i){
-   i=Mathf.Clamp(i,0,7);if(!ToolUnlocked(i)){NotifyGather("Fabrique a ferramenta primeiro");return;}if((int)gatherTool!=i)CancelFishing();gatherTool=(GatherTool)i;if(i>=6)wildPage=true;else if(i>=4)wildPage=false;
+   i=Mathf.Clamp(i,0,toolDurability.Length-1);if(!ToolUnlocked(i)){NotifyGather("Fabrique a ferramenta primeiro");return;}if((int)gatherTool!=i)CancelFishing();gatherTool=(GatherTool)i;if(i==6||i==7)wildPage=true;else if(i>=4)wildPage=false;
    if(axeVisual!=null)axeVisual.gameObject.SetActive(gatherTool==GatherTool.Axe);
    if(pickVisual!=null)pickVisual.gameObject.SetActive(gatherTool==GatherTool.Pick);
+   for(int j=0;j<ironToolVisuals.Length;j++)if(ironToolVisuals[j]!=null)ironToolVisuals[j].gameObject.SetActive(i==8+j);
    RefreshRootTools();RefreshWildTools();
   }
   void NotifyGather(string s){gatherNotice=s;gatherNoticeTimer=2.2f;}
@@ -181,15 +195,15 @@ namespace Evergrove {
    if(inventoryOpen||craftOpen||journalOpen||gatherCooldown>0)return;
    if(gatherTool==GatherTool.Rod||gatherTool==GatherTool.Net){WildAction();return;}
    if(pendingBench||pendingCraft>=34){OpenBuild(pendingBench?11:pendingCraft);return;}
-   if((int)gatherTool>=3){RootsAction();return;}
+   if(gatherTool==GatherTool.IronHoe||((int)gatherTool>=3&&(int)gatherTool<=5)){RootsAction();return;}
    if(gatherTool==GatherTool.Hand&&RootsAction())return;
    var node=NearestGatherNode();
    if(node==null){NotifyGather("Aproxime-se de um recurso");return;}
-   if(node.tree&&gatherTool!=GatherTool.Axe){NotifyGather("Equipe o machado");return;}
-   if(!node.tree&&gatherTool!=GatherTool.Pick){NotifyGather("Equipe a picareta");return;}
+   if(node.tree&&gatherTool!=GatherTool.Axe&&gatherTool!=GatherTool.IronAxe){NotifyGather("Equipe o machado");return;}
+   if(!node.tree&&gatherTool!=GatherTool.Pick&&gatherTool!=GatherTool.IronPick){NotifyGather("Equipe a picareta");return;}
    var dir=node.root.position-player.position;dir.y=0;
    if(dir.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(dir);
-   swingClock=.32f;gatherCooldown=.42f;node.hp=Mathf.Max(0,node.hp-(potatoBuff>0?2:1));node.shake=.22f;
+   swingClock=.32f;gatherCooldown=.42f;node.hp=Mathf.Max(0,node.hp-((IronEquipped?2:1)+(potatoBuff>0?1:0)));node.shake=.22f;
    PlayGather(node.tree?woodHit:rockHit);
    NotifyGather(node.hp>0?(node.tree?"Árvore ":node.iron?"Rocha de ferro ":"Rocha ")+(GatherNodeMaxHp-node.hp)+"/"+GatherNodeMaxHp:(node.tree?"Árvore derrubada":"Rocha quebrada"));
    int usedTool=(int)gatherTool;
