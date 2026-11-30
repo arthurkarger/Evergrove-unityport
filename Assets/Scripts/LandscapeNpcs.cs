@@ -33,6 +33,14 @@ namespace Evergrove {
    public int routeIndex;
    public Transform workProp;
    public string workPropKind;
+   public Transform head,eyeL,eyeR,rodProp,waterProp,npcFloat;
+   public LineRenderer npcLine;
+   public LineRenderer[] wateringStreams;
+   public float motionBlend,actualSpeed,idleTime,actionTime,blinkTime=3f,arrivedTime,blockedTime;
+   public int activityStep,failedRoutes;
+   public bool scheduleFallback;
+   public string lastPose;
+   public NpcActor socialPartner;
   }
   readonly Dictionary<string,NpcActor> npcActors=new Dictionary<string,NpcActor>(StringComparer.Ordinal);
   NpcActor npcDialogue;
@@ -176,20 +184,25 @@ namespace Evergrove {
     if(a.moving&&npcDialogue!=a){
      if(delta.sqrMagnitude<.0025f){if(a.route!=null&&++a.routeIndex<a.route.Count)a.destination=a.route[a.routeIndex];else{a.route=null;a.moving=false;}}
      else{
-      var step=Vector3.ClampMagnitude(delta,a.speed*stepTime);var next=p+step;
+      float desired=a.speed*Mathf.Lerp(.35f,1,Mathf.Clamp01(delta.magnitude/.65f));
+      a.actualSpeed=Mathf.MoveTowards(a.actualSpeed,desired,stepTime*3.6f);
+      var step=Vector3.ClampMagnitude(delta,a.actualSpeed*stepTime);var next=p+step;
       int checks=Mathf.Max(1,Mathf.CeilToInt(step.magnitude/.15f));bool clear=true;
        for(int j=1;j<=checks;j++){var q=Vector3.Lerp(p,next,(float)j/checks);if(!NpcValidPoint(q,a,true)||((IsLivingResident(a.data.id)||a.data.id==PirateId)&&!ResidentPlotClear(q))){clear=false;break;}}
        if(clear){
        next.y=Ground(next.x,next.z)+.025f;a.root.position=next;
        a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(delta),1-Mathf.Exp(-stepTime*12));walking=true;
-      }else{a.moving=false;a.route=null;a.scheduleRetry=.7f;}
+      }else{a.blockedTime+=stepTime;if(a.blockedTime>.85f){a.moving=false;a.route=null;a.scheduleRetry=.8f;a.failedRoutes++;a.blockedTime=0;}}
+      if(clear)a.blockedTime=0;
      }
     }
-    a.gait+=stepTime*(walking?9:2);if(!detailed)continue;float swing=walking?Mathf.Sin(a.gait)*30:0;
-    a.leftLeg.localRotation=Quaternion.Euler(swing,0,0);a.rightLeg.localRotation=Quaternion.Euler(-swing,0,0);
-    a.leftArm.localRotation=Quaternion.Euler(-swing*.75f,0,0);a.rightArm.localRotation=Quaternion.Euler(swing*.75f,0,0);
-    a.visual.localPosition=Vector3.up*(walking?Mathf.Abs(Mathf.Sin(a.gait))*.035f:Mathf.Sin(a.gait)*.012f);
-    AnimateResidentActivity(a,walking||a.moving);
+    float moved=GatherDistance(p,a.root.position);
+    a.gait=Mathf.Repeat(a.gait+moved*5.6f,Mathf.PI*2);
+    if(!walking)a.actualSpeed=Mathf.MoveTowards(a.actualSpeed,0,stepTime*4.2f);
+    a.motionBlend=Mathf.MoveTowards(a.motionBlend,walking?1:0,stepTime*5);
+    a.idleTime+=stepTime;
+    if(!detailed){HideNpcWorkEffects(a);continue;}
+    AnimateResidentActivity(a,walking,stepTime);
    }
   }
 
@@ -201,7 +214,7 @@ namespace Evergrove {
   }
   bool ResidentRouteClear(NpcActor a,Vector3 destination){
    if(!NpcValidPoint(destination,a,true)||!ResidentPlotClear(destination))return false;
-   int steps=Mathf.Max(1,Mathf.CeilToInt(GatherDistance(a.root.position,destination)/.45f));
+   int steps=Mathf.Max(1,Mathf.CeilToInt(GatherDistance(a.root.position,destination)/.25f));
    for(int i=1;i<=steps;i++){
     var q=Vector3.Lerp(a.root.position,destination,i/(float)steps);
     if(!NpcValidPoint(q,a,true)||!ResidentPlotClear(q))return false;
@@ -232,7 +245,7 @@ namespace Evergrove {
     if(!RouteTerrain(p)||!RouteSegment(a.root.position,p))continue;
     open.Add(k);cost[k]=GatherDistance(a.root.position,p);parents[k]=k;
    }
-   for(int iteration=0;iteration<1400&&open.Count>0;iteration++){
+   for(int iteration=0;iteration<1000&&open.Count>0;iteration++){
     int best=0;float priority=float.MaxValue;
     for(int j=0;j<open.Count;j++){float score=cost[open[j]]+Vector2Int.Distance(open[j],goal)*grid;if(score<priority){priority=score;best=j;}}
     var current=open[best];open.RemoveAt(best);if(!closed.Add(current))continue;
@@ -259,21 +272,27 @@ namespace Evergrove {
    }
    return false;
   }
+  // Different schedules overlap naturally instead of every NPC changing tasks together.
   int RoutineSlot(NpcActor a,int h,out string task){
-   if(Stormy||h<6||h>=21){task="rest";return 0;}
+   float hour=Mathf.Repeat(6f+dayClock/DaySeconds*24f,24f);
    bool fisher=a.data.id==FisherId,gardener=a.data.id==GardenerId,pirate=a.data.id==PirateId;
-   if(h<8){task="home";return 1;}
-   if(h<12){task=fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 2;}
-   if(h<14){task="fountain";return 3;}
-   if(h<17){task=fisher?"fish":gardener?"garden":pirate?"shore":"social";return 4;}
-   if(h<19){task="social";return 5;}
-   task="fountain";return 6;
+   if(Stormy||hour<6||hour>=21){task="rest";return 0;}
+   float shift=fisher?-.35f:gardener?.15f:pirate?.55f:0;
+   float t=hour-shift;
+   if(t<7.5f){task="home";return 1;}
+   if(t<11.5f){task=fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 2;}
+   if(t<13.3f){task="fountain";return 3;}
+   if(t<15.8f){task=fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 4;}
+   if(t<18.2f){task="social";return 5;}
+   if(t<20f){task="fountain";return 6;}
+   task="home";return 7;
   }
   bool PickRoutineGoal(NpcActor a,string task,out Vector3 goal,out Vector3 look){
-   Vector3 home=a.data.routineHome,here=a.root.position;goal=home;look=home;
+   Vector3 home=a.data.routineHome,here=a.root.position;goal=home;look=home;a.scheduleFallback=false;
    var candidates=new List<Vector3>();var faces=new List<Vector3>();var scores=new List<float>();
    void Offer(Vector3 p,Vector3 face,float score){
     if(!NpcValidPoint(p,a,true)||!ResidentPlotClear(p))return;
+    foreach(var other in npcActors.Values)if(other!=a&&other.scheduleGoalSet&&GatherDistance(other.scheduleGoal,p)<.85f)return;
     int i=scores.Count;while(i>0&&scores[i-1]>score)i--;
     if(i>=8)return;candidates.Insert(i,p);faces.Insert(i,face);scores.Insert(i,score);
     if(scores.Count>8){scores.RemoveAt(8);candidates.RemoveAt(8);faces.RemoveAt(8);}
@@ -295,13 +314,13 @@ namespace Evergrove {
    }else if(task=="garden"){
     foreach(var plot in farm.Values){
      var center=CellPoint(new Vector2Int(plot.x,plot.z));if(GatherDistance(home,center)>24f)continue;
-     for(int i=0;i<4;i++){float angle=i*Mathf.PI/2;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.25f;Offer(p,center,GatherDistance(here,p)+(plot.crop<0?4:0));}
+     for(int i=0;i<4;i++){float angle=i*Mathf.PI/2;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.25f;Offer(p,center,GatherDistance(here,p)+(plot.crop<0?4:0)+(a.activityStep>0&&GatherDistance(center,a.scheduleLook)<.6f?15:0));}
     }
    }else if(task=="social"){
     foreach(var other in npcActors.Values){
-     if(other==a||other.root==null||GatherDistance(home,other.root.position)>24f)continue;
+     if(other==a||other.root==null||other.moving||npcDialogue==other||GatherDistance(home,other.root.position)>24f)continue;
      var center=other.root.position;
-     for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.65f;Offer(p,center,GatherDistance(here,p));}
+     for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.65f;Offer(p,center,GatherDistance(here,p)+(other.scheduleActivity=="social"?0:6));}
     }
    }else if(task=="fish"||task=="shore"){
     // Survey the actual shoreline around home; choose a dry spot with water directly ahead.
@@ -314,7 +333,7 @@ namespace Evergrove {
     }
    }else if(task=="explore"){
     // A fixed daily scenic stop, not a new random destination every few seconds.
-    int hash=unchecked(day*137+a.data.id.Length*79+a.scheduleSlot*31);
+    int hash=unchecked(day*137+a.data.id.Length*79+a.scheduleSlot*31+a.activityStep*103);
     for(int i=0;i<16;i++){
      float angle=(hash+i*23)*Mathf.Deg2Rad;
      var p=home+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(6f+(i%3)*3f);
@@ -322,9 +341,9 @@ namespace Evergrove {
     }
    }
    // If an optional destination does not exist yet, use a quiet spot near home.
-   if(candidates.Count==0){for(int i=0;i<8;i++){float ang=i*Mathf.PI/4;var p=home+new Vector3(Mathf.Cos(ang),0,Mathf.Sin(ang))*2f;Offer(p,home,i);}}
-   for(int i=0;i<candidates.Count;i++){
-    if(GatherDistance(here,candidates[i])>.25f&&!ResidentStartMove(a,candidates[i],task=="rest"?.85f:1.15f))continue;
+   if(candidates.Count==0){a.scheduleFallback=true;for(int i=0;i<8;i++){float ang=i*Mathf.PI/4;var p=home+new Vector3(Mathf.Cos(ang),0,Mathf.Sin(ang))*2f;Offer(p,home,i);}}
+   for(int i=0;i<Mathf.Min(candidates.Count,3);i++){
+    if(GatherDistance(here,candidates[i])>.25f&&!ResidentStartMove(a,candidates[i],task=="rest"?.85f:task=="explore"?1.05f:1.15f))continue;
     goal=candidates[i];look=faces[i];return true;
    }
    return false;
@@ -333,47 +352,128 @@ namespace Evergrove {
    int slot=RoutineSlot(a,ResidentHour,out string task);
    if(a.scheduleDay!=day||a.scheduleSlot!=slot){
     a.scheduleDay=day;a.scheduleSlot=slot;a.scheduleActivity=task;a.scheduleGoalSet=false;
-    a.moving=false;a.route=null;a.fountainTarget=null;a.scheduleRetry=0;
+    a.moving=false;a.route=null;a.fountainTarget=null;a.socialPartner=null;
+    a.activityStep=0;a.arrivedTime=0;a.failedRoutes=0;a.scheduleRetry=.3f+(a.data.id.Length%5)*.23f;
    }
    if(a.moving)return;
    a.scheduleRetry-=dt;
    if(!a.scheduleGoalSet){
     if(a.scheduleRetry>0)return;
-    if(!PickRoutineGoal(a,task,out a.scheduleGoal,out a.scheduleLook)){a.scheduleRetry=5f;a.activity="rest";return;}
-    a.scheduleGoalSet=true;a.activity=task;
-    if(task=="fountain")foreach(var f in villageFountains)if(f.root!=null&&GatherDistance(f.root.position,a.scheduleLook)<.1f){a.fountainTarget=f.root;a.fountainSpot=a.scheduleGoal;break;}
+    if(!PickRoutineGoal(a,task,out a.scheduleGoal,out a.scheduleLook)){a.scheduleRetry=6f+(a.data.id.Length%4);a.activity="rest";return;}
+    a.scheduleGoalSet=true;a.activity=a.scheduleFallback?"rest":task;a.arrivedTime=0;a.failedRoutes=0;
+    if(task=="fountain"&&!a.scheduleFallback)foreach(var f in villageFountains)if(f.root!=null&&GatherDistance(f.root.position,a.scheduleLook)<.1f){a.fountainTarget=f.root;a.fountainSpot=a.scheduleGoal;break;}
     return;
    }
    if(GatherDistance(a.root.position,a.scheduleGoal)>.32f){
-    if(a.scheduleRetry<=0){if(!ResidentStartMove(a,a.scheduleGoal,1.05f)){a.scheduleGoalSet=false;a.fountainTarget=null;a.scheduleRetry=4f;}else a.scheduleRetry=2f;}
+    if(a.scheduleRetry<=0){
+     if(a.failedRoutes>=3||!ResidentStartMove(a,a.scheduleGoal,1.05f)){a.scheduleGoalSet=false;a.fountainTarget=null;a.scheduleRetry=4f;a.failedRoutes=0;}
+     else a.scheduleRetry=2f;
+    }
     return;
    }
-   a.activity=task;
-   Vector3 look=a.scheduleLook-a.root.position;look.y=0;
-   if(look.sqrMagnitude>.01f)a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(look),1-Mathf.Exp(-dt*4f));
-   if(task=="social"){
-    foreach(var other in npcActors.Values)if(other!=a&&other.root!=null&&GatherDistance(a.root.position,other.root.position)<2.2f&&!other.moving){
-     if(a.data.lastSocialDay!=day){a.data.lastSocialDay=day;a.data.socialBond=Mathf.Min(10,a.data.socialBond+1);}break;
+   a.arrivedTime+=dt;
+   a.activity=a.scheduleFallback?"rest":task;
+   // Work at several plots/scenic stops, with a real pause between each.
+   float stay=task=="garden"?17f:task=="explore"?24f:task=="social"?24f:task=="fish"?52f:task=="shore"?32f:9999f;
+   if(a.scheduleFallback)stay=16f;
+   if(a.arrivedTime>=stay){
+    a.activityStep++;a.scheduleGoalSet=false;a.socialPartner=null;a.fountainTarget=null;a.scheduleRetry=2f;a.arrivedTime=0;return;
+   }
+   Vector3 target=a.scheduleLook;
+   if(task=="social"&&!a.scheduleFallback){
+    NpcActor partner=null;float best=2.7f;
+    foreach(var other in npcActors.Values)if(other!=a&&other.root!=null&&!other.moving&&npcDialogue!=other){
+     float d=GatherDistance(a.root.position,other.root.position);
+     if(d<best&&d>1f){partner=other;best=d;}
+    }
+    a.socialPartner=partner;
+    if(partner!=null){
+     target=partner.root.position;
+     if(a.data.lastSocialDay!=day){a.data.lastSocialDay=day;a.data.socialBond=Mathf.Min(10,a.data.socialBond+1);}
+     if(partner.scheduleActivity=="social"||partner.activity=="fountain"){
+      var back=a.root.position-partner.root.position;back.y=0;
+      if(back.sqrMagnitude>.01f)partner.root.rotation=Quaternion.Slerp(partner.root.rotation,Quaternion.LookRotation(back),1-Mathf.Exp(-dt*4f));
+     }
     }
    }
+   Vector3 look=target-a.root.position;look.y=0;
+   if(look.sqrMagnitude>.01f)a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(look),1-Mathf.Exp(-dt*3.5f));
   }
-  void AnimateResidentActivity(NpcActor a,bool moving){
-   string kind=!moving&&npcDialogue!=a&&a.scheduleGoalSet&&GatherDistance(a.root.position,a.scheduleGoal)<.35f?a.activity:"";
+  void HideNpcWorkEffects(NpcActor a){
+   if(a.npcLine!=null)a.npcLine.enabled=false;
+   if(a.npcFloat!=null)a.npcFloat.gameObject.SetActive(false);
+   if(a.wateringStreams!=null)foreach(var l in a.wateringStreams)l.enabled=false;
+  }
+  void SetNpcWorkProp(NpcActor a,string prop){
+   if(a.rodProp==null&&prop=="rod"){
+    a.rodProp=Pivot("Resident fishing rod",a.rightArm,new Vector3(0,-.32f,.055f));
+    if(!ImportedWild("rod",a.rodProp))GatherPrimitive(PrimitiveType.Cylinder,a.rodProp,new Vector3(0,0,.48f),new Vector3(.045f,.48f,.045f),Quaternion.Euler(90,0,0),"a36e44");
+    a.npcFloat=Pivot("Resident bobber",a.root,Vector3.zero);
+    GatherPrimitive(PrimitiveType.Sphere,a.npcFloat,Vector3.zero,new Vector3(.10f,.13f,.10f),Quaternion.identity,"cf5540");
+    a.npcLine=FountainLine(a.root,"Resident fishing line",10,.011f,false);a.npcLine.useWorldSpace=true;
+    a.npcLine.startColor=a.npcLine.endColor=new Color(.90f,.92f,.86f,.85f);
+   }
+   if(a.waterProp==null&&prop=="water"){
+    a.waterProp=Pivot("Resident watering can",a.rightArm,new Vector3(0,-.32f,.055f));
+    if(!FarmModel("water",a.waterProp))GatherPrimitive(PrimitiveType.Cube,a.waterProp,new Vector3(0,0,.18f),new Vector3(.22f,.20f,.28f),Quaternion.identity,"91afb2");
+    a.wateringStreams=new LineRenderer[3];
+    for(int j=0;j<3;j++){var l=FountainLine(a.root,"Resident watering stream",9,.018f,false);l.useWorldSpace=true;l.startColor=new Color(.75f,.92f,1,.8f);l.endColor=new Color(.60f,.85f,1,.25f);a.wateringStreams[j]=l;}
+   }
+   if(a.rodProp!=null)a.rodProp.gameObject.SetActive(prop=="rod");
+   if(a.waterProp!=null)a.waterProp.gameObject.SetActive(prop=="water");
+   a.workPropKind=prop;
+  }
+  void AnimateResidentActivity(NpcActor a,bool walking,float dt){
+   string kind=npcDialogue==a?"talk":!a.moving&&a.scheduleGoalSet&&GatherDistance(a.root.position,a.scheduleGoal)<.35f?a.activity:"idle";
    bool fishing=kind=="fish"&&Bank(a.scheduleLook.x,a.scheduleLook.z)<0;
    bool gardening=kind=="garden"&&farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(a.scheduleLook.x),Mathf.RoundToInt(a.scheduleLook.z)));
+   if(a.lastPose!=kind){a.lastPose=kind;a.actionTime=0;}else a.actionTime+=dt;
    string prop=fishing?"rod":gardening?"water":"";
-   if(a.workPropKind!=prop){
-    if(a.workProp!=null){a.workProp.gameObject.SetActive(false);Destroy(a.workProp.gameObject);}
-    a.workProp=null;a.workPropKind=prop;
-    if(prop!=""){
-     a.workProp=Pivot("NPC work "+prop,a.rightArm,new Vector3(0,-.32f,.055f));
-     if(fishing){if(!ImportedWild("rod",a.workProp))GatherPrimitive(PrimitiveType.Cylinder,a.workProp,new Vector3(0,0,.48f),new Vector3(.045f,.48f,.045f),Quaternion.Euler(90,0,0),"a36e44");}
-     else if(!FarmModel("water",a.workProp))GatherPrimitive(PrimitiveType.Cube,a.workProp,new Vector3(0,0,.18f),new Vector3(.22f,.20f,.28f),Quaternion.identity,"91afb2");
+   if(a.workPropKind!=prop)SetNpcWorkProp(a,prop);
+   float blend=1-Mathf.Exp(-dt*10),swing=Mathf.Sin(a.gait)*28*a.motionBlend;
+   float la=-swing*.72f,ra=swing*.72f,legL=swing,legR=-swing,rollL=-4,rollR=4,lean=0,headPitch=0,headYaw=0;
+   float t=a.actionTime,breath=Mathf.Sin(a.idleTime*1.9f);
+   bool castLine=false,waterFlow=false;
+   if(fishing){
+    float cycle=Mathf.Repeat(t,14f);
+    // Wind-up, cast, waiting, then reel in before repeating.
+    if(cycle<.8f)ra=Mathf.Lerp(-12,-95,Mathf.SmoothStep(0,1,cycle/.8f));
+    else if(cycle<1.45f)ra=Mathf.Lerp(-95,-20,Mathf.SmoothStep(0,1,(cycle-.8f)/.65f));
+    else if(cycle<11.4f){ra=-20+breath*2;castLine=true;}
+    else if(cycle<12.7f){ra=-25-Mathf.Sin((cycle-11.4f)/1.3f*Mathf.PI)*55;castLine=true;}
+    else ra=-12;
+    la=-10+Mathf.Sin(t*5)*((cycle>11.4f&&cycle<12.7f)?9:1);rollR=-12;headPitch=7;
+   }else if(gardening){
+    float cycle=Mathf.Repeat(t,6.5f);float pour=Mathf.SmoothStep(0,1,Mathf.Clamp01(cycle/.9f))*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((cycle-3.5f)/.8f)));
+    ra=-14-pour*43;la=-5-pour*12;rollR=-12;lean=8*pour;headPitch=12*pour;waterFlow=cycle>.9f&&cycle<3.5f;
+   }else if(kind=="social"||kind=="talk"){
+    float gesture=Mathf.Max(0,Mathf.Sin(t*1.7f));ra=-8-gesture*28;la=-5-Mathf.Max(0,Mathf.Sin(t*1.7f+2))*18;rollR=10*gesture;headPitch=Mathf.Sin(t*2)*4;headYaw=Mathf.Sin(t*.9f)*3;
+   }else if(kind=="fountain"||kind=="shore"||kind=="explore"){headYaw=Mathf.Sin(t*.65f)*9;headPitch=Mathf.Sin(t*.85f)*3;ra=-3;la=-3;}
+   else if(kind=="rest"){ra=la=4;headPitch=9;lean=2;}
+   // Interpolate actual joint rotations, including walk-to-idle and dialogue transitions.
+   a.leftLeg.localRotation=Quaternion.Slerp(a.leftLeg.localRotation,Quaternion.Euler(legL,0,0),blend);
+   a.rightLeg.localRotation=Quaternion.Slerp(a.rightLeg.localRotation,Quaternion.Euler(legR,0,0),blend);
+   a.leftArm.localRotation=Quaternion.Slerp(a.leftArm.localRotation,Quaternion.Euler(la,0,rollL),blend);
+   a.rightArm.localRotation=Quaternion.Slerp(a.rightArm.localRotation,Quaternion.Euler(ra,0,rollR),blend);
+   float bob=Mathf.Abs(Mathf.Sin(a.gait))*.035f*a.motionBlend+breath*.008f*(1-a.motionBlend);
+   a.visual.localPosition=Vector3.Lerp(a.visual.localPosition,Vector3.up*bob,blend);
+   a.visual.localRotation=Quaternion.Slerp(a.visual.localRotation,Quaternion.Euler(lean,0,Mathf.Sin(a.gait)*2.4f*a.motionBlend),blend);
+   if(a.head!=null)a.head.localRotation=Quaternion.Slerp(a.head.localRotation,Quaternion.Euler(headPitch,headYaw,0),blend);
+   a.blinkTime-=dt;if(a.blinkTime<-.16f)a.blinkTime=2.4f+UnityEngine.Random.value*3.6f;
+   float open=a.blinkTime>0?1:Mathf.Max(.07f,1-Mathf.Sin(Mathf.Clamp01(-a.blinkTime/.16f)*Mathf.PI));
+   if(a.eyeL!=null)a.eyeL.localScale=new Vector3(1,open,1);if(a.eyeR!=null)a.eyeR.localScale=new Vector3(1,open,1);
+   if(a.npcLine!=null){
+    a.npcLine.enabled=castLine;a.npcFloat.gameObject.SetActive(castLine);
+    if(castLine){Vector3 tip=a.rodProp.TransformPoint(new Vector3(0,0,1.05f));Vector3 end=a.scheduleLook;end.y=WaterSurfaceHeight(end.x,end.z)+.07f+Mathf.Sin(t*4)*.025f;a.npcFloat.position=end;
+     for(int i=0;i<10;i++){float u=i/9f;Vector3 p=Vector3.Lerp(tip,end,u);p.y-=Mathf.Sin(u*Mathf.PI)*.09f;a.npcLine.SetPosition(i,p);}
     }
    }
-   if(fishing){float cycle=Mathf.Repeat(Time.time+a.gait*.1f,12f);float cast=cycle<1.2f?Mathf.Sin(cycle/1.2f*Mathf.PI):0;a.rightArm.localRotation=Quaternion.Euler(-20-cast*75,0,-12);a.leftArm.localRotation=Quaternion.Euler(-12,0,12);}
-   else if(gardening){a.rightArm.localRotation=Quaternion.Euler(-32-Mathf.Sin(Time.time*1.8f)*18,0,-10);}
-   else if(kind=="rest"){a.leftArm.localRotation=Quaternion.Euler(4,0,-5);a.rightArm.localRotation=Quaternion.Euler(4,0,5);}
+   if(a.wateringStreams!=null)for(int j=0;j<3;j++){
+    var line=a.wateringStreams[j];line.enabled=waterFlow;
+    if(waterFlow){Vector3 start=a.waterProp.TransformPoint(new Vector3(0,0,.40f)),end=a.scheduleLook+ a.root.right*((j-1)*.13f);end.y=Ground(end.x,end.z)+.06f;
+     for(int i=0;i<9;i++){float u=i/8f;Vector3 p=Vector3.Lerp(start,end,u);p.y+=Mathf.Sin(u*Mathf.PI)*(.12f+Mathf.Sin(t*12+j)*.015f);line.SetPosition(i,p);}
+    }
+   }
   }
   sealed class ResidentLine {
    public string key,text;public int weight;

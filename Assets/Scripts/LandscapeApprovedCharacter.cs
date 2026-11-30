@@ -82,7 +82,7 @@ namespace Evergrove {
      var skin=visual.AddComponent<SkinnedMeshRenderer>();skin.sharedMesh=mesh;skin.sharedMaterials=mats;skin.bones=bones;skin.rootBone=root;skin.quality=SkinQuality.Bone2;
      skin.localBounds=new Bounds(new Vector3(0,.85f,0),new Vector3(2.3f,2.6f,2.3f));
      owned.Add(mesh);
-     if(actor!=null){actor.leftArm=la;actor.rightArm=ra;actor.leftLeg=ll;actor.rightLeg=rl;return true;}
+     if(actor!=null){actor.leftArm=la;actor.rightArm=ra;actor.leftLeg=ll;actor.rightLeg=rl;actor.head=h;actor.eyeL=el;actor.eyeR=er;return true;}
       headRig=h;leftArm=la;rightArm=ra;leftLeg=ll;rightLeg=rl;eyeLeft=el;eyeRight=er;
      eyeGlintLeft=Pivot("Glint control L",h,Vector3.zero);eyeGlintRight=Pivot("Glint control R",h,Vector3.zero);
      approvedCharacter=true;return true;
