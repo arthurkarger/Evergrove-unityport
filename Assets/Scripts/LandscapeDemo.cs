@@ -403,7 +403,7 @@ namespace Evergrove {
    if(titleOpen){DrawTitle();return;}
     if(pausePage!=0){DrawPauseUI();return;}
     if(sleepStage!=0){DrawSleepUI();return;}
-   if(HomeInside){HomeDraw();return;}
+   if(HomeInside){if(npcDialogue!=null)DrawNpcDialogue();else if(fishingShopOpen)DrawFishingShop();else HomeDraw();return;}
    if(buildOpen){DrawBuildHUD();return;}
    if(fishingShopOpen){DrawFishingShop();return;}
     if(eventShopOpen){DrawEventShop();return;}
