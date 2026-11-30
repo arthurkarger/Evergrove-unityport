@@ -11,7 +11,6 @@ namespace Evergrove {
    public float Length=>Vector2.Distance(new Vector2(start.x,start.z),new Vector2(end.x,end.z));
   }
   readonly List<WoodenBridge> woodenBridges=new List<WoodenBridge>();
-  WoodenBridge bridgePreview;
   Vector2Int bridgePreviewCell;
   int bridgePreviewRotation=-1;
   bool bridgePreviewValid;
@@ -89,6 +88,12 @@ namespace Evergrove {
     GatherPrimitive(PrimitiveType.Cube,t,new Vector3(x,-.54f,0),new Vector3(.13f,.9f,.13f),Quaternion.identity,"805332");
    }
   }
+  Material BridgeWoodMaterial(string hex){
+   string key="bridge/"+hex;
+   if(materials.TryGetValue(key,out var found))return found;
+   var m=Copy("LandscapeLit");m.SetColor("_BaseColor",C(hex));m.SetTexture("_BaseMap",SurfaceTexture("Wood"));
+   m.SetFloat("_Smoothness",.20f);m.enableInstancing=true;materials[key]=m;return m;
+  }
   void RenderWoodenBridge(WoodenBridge b,Transform root,Material preview=null){
    var prefab=Resources.Load<GameObject>("BridgeArt/wood_bridge_segment");
    Vector3 axis=BridgeAxis(b.rotation);float length=b.Length;
@@ -105,7 +110,7 @@ namespace Evergrove {
      foreach(var col in model.GetComponentsInChildren<Collider>(true))col.enabled=false;
      foreach(var r in model.GetComponentsInChildren<MeshRenderer>(true)){
       var ms=r.sharedMaterials;
-      for(int j=0;j<ms.Length;j++){string name=ms[j]!=null?ms[j].name:"";string hex=name.Length>=7&&name[0]=='C'?name.Substring(1,6):"b78b55";ms[j]=preview!=null?preview:AvatarMaterial(hex);}
+      for(int j=0;j<ms.Length;j++){string name=ms[j]!=null?ms[j].name:"";string hex=name.Length>=7&&name[0]=='C'?name.Substring(1,6):"b78b55";ms[j]=preview!=null?preview:BridgeWoodMaterial(hex);}
       r.sharedMaterials=ms;
      }
     }else BridgeFallbackSegment(t);
@@ -114,7 +119,7 @@ namespace Evergrove {
   }
   bool BridgeCanPlace(){
    if(buildSelected!=BridgeId||ItemCount(BridgeId)<=0)return false;
-   return FindBridge(buildCell,buildRotation,out _);
+   return bridgePreviewObject!=null&&bridgePreviewCell==buildCell&&bridgePreviewRotation==buildRotation&&bridgePreviewValid;
   }
   void RefreshBridgeGhost(){
    if(buildGhost!=null)buildGhost.SetActive(false);
@@ -122,7 +127,7 @@ namespace Evergrove {
    bool valid=FindBridge(buildCell,buildRotation,out var candidate);
    if(bridgePreviewObject!=null&&bridgePreviewCell==buildCell&&bridgePreviewRotation==buildRotation&&bridgePreviewValid==valid){bridgePreviewObject.SetActive(true);return;}
    if(bridgePreviewObject!=null){bridgePreviewObject.SetActive(false);Destroy(bridgePreviewObject);}
-   bridgePreviewCell=buildCell;bridgePreviewRotation=buildRotation;bridgePreviewValid=valid;bridgePreview=candidate;
+   bridgePreviewCell=buildCell;bridgePreviewRotation=buildRotation;bridgePreviewValid=valid;
    if(!valid){
     var center=CellPoint(buildCell);center.y=Mathf.Max(center.y,WaterY+.28f);
     Vector3 axis=BridgeAxis(buildRotation);
