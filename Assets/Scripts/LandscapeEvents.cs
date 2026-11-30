@@ -225,14 +225,14 @@ namespace Evergrove {
     }else{x=(float)rng.NextDouble()*(Extent-2)*2-Extent+2;z=(float)rng.NextDouble()*(Extent-2)*2-Extent+2;}
     var p=new Vector3(x,0,z);
     if(i<4&&EventForDay(day)==IslandEvent.Glow&&attempt<900&&!BioForest(x,z))continue;
-    if(!EventPointValid(p,beach)||!EventSeparated(p,i))continue;
+    if(!(i>=4?MeteorGroundSafe(p):EventPointValid(p,beach))||!EventSeparated(p,i))continue;
     p.y=Ground(x,z);return p;
    }
    // Deterministic grid fallback, with nearest valid point preferred.
    Vector3 best=Vector3.zero;float dist=float.MaxValue;
    for(float z=-Extent+2;z<Extent-1;z+=2f)for(float x=-Extent+2;x<Extent-1;x+=2f){
     var p=new Vector3(x,0,z);float d=GatherDistance(origin,p);
-    if(d>=dist||!EventPointValid(p,beach)||!EventSeparated(p,i))continue;
+    if(d>=dist||!(i>=4?MeteorGroundSafe(p):EventPointValid(p,beach))||!EventSeparated(p,i))continue;
     p.y=Ground(x,z);best=p;dist=d;
    }
    return best;
@@ -243,7 +243,7 @@ namespace Evergrove {
     string model=EventModel(i);
     if(model==null||EventClaimed(i))continue;
     bool beach=model=="event_wreck"||model=="event_bottle";
-    if(eventPoints[i]!=Vector3.zero&&(i>=4&&MeteorLanded(i)||EventPointValid(eventPoints[i],beach)))continue;
+    if(eventPoints[i]!=Vector3.zero&&(i>=4?(MeteorLanded(i)||MeteorGroundSafe(eventPoints[i])):EventPointValid(eventPoints[i],beach)))continue;
     Vector3 next=EventPoint(i,beach);
     if(next==eventPoints[i])continue;
     eventPoints[i]=next;changed=true;
@@ -268,7 +268,7 @@ namespace Evergrove {
     }
     // Sleeping before the shower simulates missed impacts at night, not a lost event.
     for(int i=4;i<8;i++){
-     if(eventPoints[i]==Vector3.zero)eventPoints[i]=EventPoint(i,false);
+     if(!MeteorLanded(i)&&(eventPoints[i]==Vector3.zero||!MeteorGroundSafe(eventPoints[i])))eventPoints[i]=EventPoint(i,false);
      if(eventPoints[i]!=Vector3.zero&&!MeteorLanded(i)){
       eventMask|=1<<(i+4);meteorLandedClock[i-4]=DaySeconds*(.66f+(i-4)*.055f);
      }
@@ -313,6 +313,11 @@ namespace Evergrove {
     var type=model=="event_mushroom"||model=="event_bottle"?PrimitiveType.Capsule:model=="event_star"?PrimitiveType.Sphere:PrimitiveType.Cube;
     Vector3 size=model=="event_merchant"?new Vector3(1.5f,1.3f,.8f):model=="event_wreck"?new Vector3(1.8f,.7f,.8f):new Vector3(.35f,.32f,.35f);
     GatherPrimitive(type,t,Vector3.up*size.y*.5f,size,Quaternion.identity,color);
+   }
+   if(model=="event_star"){
+    var second=Pivot("Second stellar fragment",t,new Vector3(.30f,.045f,.14f));
+    second.localRotation=Quaternion.Euler(8,73,18);second.localScale=Vector3.one*.65f;
+    if(!FarmModel(model,second))GatherPrimitive(PrimitiveType.Sphere,second,new Vector3(0,.15f,0),new Vector3(.25f,.30f,.23f),Quaternion.identity,"f7ce71");
    }
    if(model=="event_star"||model=="event_mushroom"){
     foreach(var r in t.GetComponentsInChildren<Renderer>()){
@@ -404,7 +409,11 @@ namespace Evergrove {
    if(meteorCoreTrail!=null)meteorCoreTrail.enabled=false;
   }
   bool MeteorSafe(Vector3 p){
-   if(!EventPointValid(p,false)||Bank(p.x,p.z)<2.6f||GatherDistance(p,player.position)<3.5f)return false;
+   if(!MeteorGroundSafe(p)||GatherDistance(p,player.position)<3.5f)return false;
+   return true;
+  }
+  bool MeteorGroundSafe(Vector3 p){
+   if(!EventPointValid(p,false)||Bank(p.x,p.z)<2.6f||NpcNearPoint(p,2f))return false;
    foreach(var b in blockers)if(p.x>b.min.x-1.4f&&p.x<b.max.x+1.4f&&p.z>b.min.z-1.4f&&p.z<b.max.z+1.4f)return false;
    foreach(var plot in farm.Values)if(GatherDistance(CellPoint(new Vector2Int(plot.x,plot.z)),p)<2f)return false;
    return true;
@@ -442,7 +451,7 @@ namespace Evergrove {
    StopMeteorFlight();meteorImpactPosition=p;meteorImpactFx=1.45f;
    meteorLight.transform.position=p+Vector3.up*.6f;meteorLight.range=8;meteorLight.intensity=9;meteorLight.enabled=true;
    meteorSparks.transform.position=p+Vector3.up*.20f;meteorDust.transform.position=p+Vector3.up*.12f;
-   meteorSparks.Emit(58);meteorDust.Emit(30);
+   meteorSparks.Play();meteorDust.Play();meteorSparks.Emit(58);meteorDust.Emit(30);
    NotifyGather("Meteoro caiu! Fragmento disponível por 24 horas.");
    SaveRoots();
   }
