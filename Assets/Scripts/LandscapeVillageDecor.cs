@@ -6,6 +6,83 @@ namespace Evergrove {
   readonly string[] decorNames={"Banco de praça","Poste de luz","Fonte de pedra","Placa de madeira","Vaso de flores"};
   readonly string[] decorIcons={"decor_bench","decor_lamp","decor_fountain","decor_sign","decor_pot"};
   readonly List<Light> villageLamps=new List<Light>();
+  sealed class VillageFountainFx {
+   public Transform root,fx;
+   public LineRenderer[] jets,ripples;
+   public ParticleSystem spray;
+   public float phase;
+  }
+  readonly List<VillageFountainFx> villageFountains=new List<VillageFountainFx>();
+  Material villageWaterFxMaterial;
+  Material VillageWaterFxMaterial(){
+   if(villageWaterFxMaterial!=null)return villageWaterFxMaterial;
+   var shader=Shader.Find("Sprites/Default");
+   if(shader==null)shader=Resources.Load<Material>("LandscapeMote").shader;
+   villageWaterFxMaterial=new Material(shader);owned.Add(villageWaterFxMaterial);return villageWaterFxMaterial;
+  }
+  LineRenderer FountainLine(Transform root,string name,int count,float width,bool loop){
+   var t=Pivot(name,root,Vector3.zero);var line=t.gameObject.AddComponent<LineRenderer>();
+   line.useWorldSpace=false;line.loop=loop;line.positionCount=count;line.numCornerVertices=2;line.numCapVertices=2;
+   line.sharedMaterial=VillageWaterFxMaterial();line.startWidth=width;line.endWidth=width;
+   line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;line.receiveShadows=false;
+   return line;
+  }
+  void CreateVillageFountain(Transform root){
+   var fx=Pivot("Animated fountain water",root,Vector3.zero);
+   var f=new VillageFountainFx{root=root,fx=fx,jets=new LineRenderer[5],ripples=new LineRenderer[2],phase=Mathf.Repeat(root.position.x*.53f+root.position.z*.37f,6.28f)};
+   for(int i=0;i<f.jets.Length;i++){
+    f.jets[i]=FountainLine(fx,"Flowing water jet",19,i==0?.055f:.035f,false);
+    f.jets[i].startColor=new Color(.75f,.95f,1,.88f);f.jets[i].endColor=new Color(.54f,.84f,.94f,.55f);
+    f.jets[i].endWidth=.018f;
+   }
+   for(int i=0;i<f.ripples.Length;i++)f.ripples[i]=FountainLine(fx,"Basin ripple",32,.016f,true);
+   var spray=Pivot("Fountain droplets",fx,new Vector3(0,1.23f,0));spray.localRotation=Quaternion.Euler(-90,0,0);
+   var ps=spray.gameObject.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+   var main=ps.main;main.loop=true;main.playOnAwake=false;main.duration=2f;main.startLifetime=new ParticleSystem.MinMaxCurve(.48f,.72f);
+   main.startSpeed=new ParticleSystem.MinMaxCurve(1.05f,1.85f);main.startSize=new ParticleSystem.MinMaxCurve(.022f,.048f);
+   main.startColor=new Color(.78f,.96f,1,.8f);main.gravityModifier=.85f;main.simulationSpace=ParticleSystemSimulationSpace.Local;main.maxParticles=64;
+   var emission=ps.emission;emission.rateOverTime=42f;
+   var shape=ps.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=24f;shape.radius=.035f;
+   var renderer=ps.GetComponent<ParticleSystemRenderer>();renderer.renderMode=ParticleSystemRenderMode.Billboard;renderer.sharedMaterial=VillageWaterFxMaterial();renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
+   var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.6f),new Keyframe(.25f,1),new Keyframe(1,0)));
+   f.spray=ps;villageFountains.Add(f);
+   AnimateVillageFountain(f,Time.time);fx.gameObject.SetActive(false);
+  }
+  void AnimateVillageFountain(VillageFountainFx f,float time){
+   float t=time+f.phase;
+   for(int j=0;j<f.jets.Length;j++){
+    float a=(j-1)*Mathf.PI*.5f+.35f;
+    float radius=j==0?.22f:.69f,landY=j==0?.935f:.275f;
+    for(int i=0;i<19;i++){
+     float u=i/18f;
+     float rise=(j==0?.65f:.54f)*4*u*(1-u);
+     float wobble=.024f*Mathf.Sin(u*20-t*8+j)*Mathf.Sin(Mathf.PI*u);
+     float r=radius*u+wobble;
+     f.jets[j].SetPosition(i,new Vector3(Mathf.Cos(a)*r,Mathf.Lerp(1.23f,landY,u)+rise,Mathf.Sin(a)*r));
+    }
+    float width=(j==0?.055f:.035f)*(1+.14f*Mathf.Sin(t*6+j));
+    f.jets[j].startWidth=width;
+   }
+   for(int j=0;j<f.ripples.Length;j++){
+    float u=Mathf.Repeat(t*.72f+j*.5f,1f),radius=Mathf.Lerp(.42f,.79f,u);
+    var c=new Color(.78f,.95f,1,.55f*Mathf.Sin(u*Mathf.PI));f.ripples[j].startColor=c;f.ripples[j].endColor=c;
+    for(int i=0;i<32;i++){float a=i*Mathf.PI*2/32;f.ripples[j].SetPosition(i,new Vector3(Mathf.Cos(a)*radius,.36f,Mathf.Sin(a)*radius));}
+   }
+  }
+  void UpdateVillageFountains(){
+   if(player==null)return;
+   Vector3 p=buildOpen?buildFocus:player.position;
+   for(int i=villageFountains.Count-1;i>=0;i--){
+    var f=villageFountains[i];if(f.root==null){villageFountains.RemoveAt(i);continue;}
+    bool active=(f.root.position-p).sqrMagnitude<256f;
+    if(f.fx.gameObject.activeSelf!=active){
+     f.fx.gameObject.SetActive(active);
+     if(active)f.spray.Play();else f.spray.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+    if(active)AnimateVillageFountain(f,Time.time);
+   }
+  }
+
   static Vector2 DecorHalf(int id,int rotation){
    Vector2 h=id==60?new Vector2(.95f,.48f):id==62?new Vector2(1.05f,1.05f):new Vector2(.5f,.5f);
    return rotation%2==0?h:new Vector2(h.y,h.x);
@@ -24,12 +101,14 @@ namespace Evergrove {
    var t=Pivot(StackName(id),landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
    RenderVillageDecor(id,t);
    var h=DecorHalf(id,rotation);blockers.Add(new Bounds(p+Vector3.up*.4f,new Vector3(h.x*1.75f,.8f,h.y*1.75f)));
+   if(id==62)CreateVillageFountain(t);
    if(id==61){
     var bulb=Pivot("Warm village lamp",t,new Vector3(0,1.68f,0));
     var light=bulb.gameObject.AddComponent<Light>();light.type=LightType.Point;light.range=5.5f;light.color=new Color(1,.76f,.38f);light.intensity=2.2f;light.shadows=LightShadows.None;light.enabled=false;villageLamps.Add(light);
    }
   }
   void UpdateVillageDecorLights(){
+   UpdateVillageFountains();
    if(player==null)return;
    // Only the four closest lamps cast real light, preventing large decorated villages from overloading the renderer.
    for(int i=0;i<villageLamps.Count;i++){
