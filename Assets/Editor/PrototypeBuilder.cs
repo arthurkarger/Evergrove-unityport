@@ -47,6 +47,7 @@ namespace Evergrove.Editor {
     PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
     PlayerSettings.WebGL.decompressionFallback=true;
     PlayerSettings.WebGL.dataCaching=true;
+    PlayerSettings.WebGL.template="PROJECT:Evergrove";
    }
    AssetDatabase.SaveAssets();
   }
