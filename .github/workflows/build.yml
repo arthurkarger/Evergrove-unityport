@@ -65,6 +65,14 @@ jobs:
           echo "::add-mask::$STORE_PASS"
           alias="$(jq -r '.alias' <<< "$ANDROID_SIGNING")"
           keytool -list -keystore "$keyfile" -storepass:env STORE_PASS -alias "$alias" >/dev/null
+      - name: Configure full-game URL for Web Demo
+        if: inputs.target == 'WebGL'
+        shell: bash
+        env:
+          FULL_GAME_URL: ${{ vars.EVERGROVE_FULL_GAME_URL }}
+        run: |
+          mkdir -p Assets/Resources
+          printf '%s' "$FULL_GAME_URL" > Assets/Resources/WebDemoFullGameUrl.txt
       - name: Build with Unity 6
         uses: game-ci/unity-builder@v4
         env:
