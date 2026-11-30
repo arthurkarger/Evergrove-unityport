@@ -14,7 +14,7 @@ namespace Evergrove {
   int pirateMapSaleDay;
   bool pirateShop,treasureActive;
   Vector3 treasureTarget,treasureLastRoute;
-  float treasureRouteAt,treasureCleanupAt;
+  float treasureRouteAt,treasureCleanupAt,treasureLastRefresh;
   Mesh treasureRouteMesh;
   GameObject treasureRouteObject;
   readonly List<Vector3> treasureVertices=new List<Vector3>();
@@ -123,7 +123,7 @@ namespace Evergrove {
   void DrawTreasureHUD(){
    if(!treasureActive||inventoryOpen||craftOpen||journalOpen||fishingState>0)return;
    var safe=Screen.safeArea;float k=UiScale;
-   var p=new Rect(safe.center.x/k-122,(Screen.height-safe.yMax)/k+62,244,36);
+   var p=new Rect(safe.center.x/k-122,(Screen.height-safe.yMax)/k+99,244,36);
    UiBox(p,UiPanelColor,10);GatherIcon("treasure_map",new Vector2(p.x+22,p.center.y),28);
    UiLabel(new Rect(p.x+42,p.y,p.width-48,p.height),GatherDistance(player.position,treasureTarget)<2f?"Use a pá no X":"Tesouro • "+Mathf.CeilToInt(GatherDistance(player.position,treasureTarget))+" m",uiSmall);
   }
@@ -168,14 +168,17 @@ namespace Evergrove {
    bool visible=treasureActive&&!titleOpen&&!demoFinished&&!HomeInside&&homeTransition==0&&!buildOpen&&pausePage==0;
    if(treasureRouteObject!=null)treasureRouteObject.SetActive(visible);
    if(!visible||fishingShopOpen||npcDialogue!=null||inventoryOpen||craftOpen||journalOpen||now<treasureRouteAt)return;
-   if(treasureRouteObject!=null&&GatherDistance(player.position,treasureLastRoute)<1.3f&&now<treasureRouteAt+3f)return;
-   treasureRouteAt=now+.9f;treasureLastRoute=player.position;
+   if(treasureRouteObject!=null&&GatherDistance(player.position,treasureLastRoute)<2.5f&&now-treasureLastRefresh<5f)return;
+   treasureRouteAt=now+1.5f;treasureLastRefresh=now;treasureLastRoute=player.position;
+   if(!TreasureGround(treasureTarget)&&FindTreasureRoute(false,out var replacement,out var newRoute)){
+    treasureTarget=replacement;DrawTreasureRoute(newRoute);SaveRoots();return;
+   }
    if(FindTreasureRoute(true,out _,out var route))DrawTreasureRoute(route);
    else DrawTreasureRoute(null);
   }
   void ResetTreasure(){
    foreach(var h in treasureHoles)if(h.visual!=null){h.visual.gameObject.SetActive(false);Destroy(h.visual.gameObject);}
-   treasureHoles.Clear();treasureActive=false;pirateShop=false;pirateMapSaleDay=0;treasureTarget=Vector3.zero;treasureRouteAt=treasureCleanupAt=0;
+   treasureHoles.Clear();treasureActive=false;pirateShop=false;pirateMapSaleDay=0;treasureTarget=Vector3.zero;treasureRouteAt=treasureCleanupAt=treasureLastRefresh=0;
    if(treasureRouteObject!=null)treasureRouteObject.SetActive(false);
   }
   void RestoreTreasure(RootsSave s){
