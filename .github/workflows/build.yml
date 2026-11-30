@@ -37,12 +37,12 @@ jobs:
         with:
           lfs: true
           persist-credentials: false
-      - name: Generate seasonal meshes and textures in Blender
+      - name: Verify committed Blender seasonal assets
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y blender python3-numpy
-          blender -b -t 2 --python-exit-code 1 --python tools/blender_seasons.py
-          for asset in snowflake autumn_leaf spring_petal; do test -s "Assets/Resources/SeasonArt/$asset.fbx"; done
+          set -euo pipefail
+          for asset in snowflake autumn_leaf spring_petal; do
+            test -s "Assets/Resources/SeasonArt/$asset.fbx"
+          done
           test -s Assets/Resources/SeasonArt/ground_detail.png
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
