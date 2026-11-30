@@ -50,6 +50,7 @@ for row in range(4):
     for col in range(8):
         i=row*9+col;faces.append((i,i+1,i+10,i+9))
 mesh=bpy.data.meshes.new("Waving cloth");mesh.from_pydata(verts,[],faces);mesh.update();o=bpy.data.objects.new("Flag",mesh);bpy.context.collection.objects.link(o);bpy.context.view_layer.objects.active=o;finish(o,"303a37")
+bpy.ops.object.select_all(action="DESELECT")
 o.select_set(True);mod=o.modifiers.new("Cloth thickness","SOLIDIFY");mod.thickness=.012;bpy.ops.object.modifier_apply(modifier=mod.name)
 for side in (-1,1):
     y=side*.052
