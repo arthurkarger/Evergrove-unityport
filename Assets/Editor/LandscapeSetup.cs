@@ -28,6 +28,10 @@ namespace Evergrove.Editor {
    var soft=settings.FindProperty("m_SoftShadowsSupported");if(soft!=null)soft.boolValue=true;
    var resolution=settings.FindProperty("m_MainLightShadowmapResolution");if(resolution!=null)resolution.intValue=2048;
    var cascades=settings.FindProperty("m_ShadowCascadeCount");if(cascades!=null)cascades.intValue=2;
+   // Forward additional point lights for bioluminescent organisms, no extra shadow maps.
+   var extraLights=settings.FindProperty("m_AdditionalLightsRenderingMode");if(extraLights!=null)extraLights.intValue=1;
+   var extraLimit=settings.FindProperty("m_AdditionalLightsPerObjectLimit");if(extraLimit!=null)extraLimit.intValue=4;
+   var extraShadows=settings.FindProperty("m_AdditionalLightShadowsSupported");if(extraShadows!=null)extraShadows.boolValue=false;
    settings.ApplyModifiedPropertiesWithoutUndo();QualitySettings.shadows=UnityEngine.ShadowQuality.All;
    GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;
    EditorUtility.SetDirty(pipeline);PlayerSettings.colorSpace=ColorSpace.Linear;
