@@ -1,0 +1,237 @@
+Idioma|Language|Idioma|言語|语言
+Português|Português|Português|Português|Português
+English|English|English|English|English
+Español|Español|Español|Español|Español
+日本語|日本語|日本語|日本語|日本語
+简体中文|简体中文|简体中文|简体中文|简体中文
+Escolha seu idioma|Choose your language|Elige tu idioma|言語を選択|选择语言
+Alteração imediata, sem reiniciar.|Changes apply immediately.|Los cambios se aplican al instante.|変更はすぐに適用されます。|更改立即生效。
+Jogar|Play|Jugar|プレイ|开始游戏
+Opções|Settings|Opciones|設定|设置
+Sair|Exit|Salir|終了|退出
+Voltar|Back|Volver|戻る|返回
+Salvar|Save|Guardar|保存|保存
+Cancelar|Cancel|Cancelar|キャンセル|取消
+Continuar|Continue|Continuar|続ける|继续
+Fechar|Close|Cerrar|閉じる|关闭
+Concluir|Done|Listo|完了|完成
+Restaurar|Reset|Restablecer|リセット|重置
+Novo mundo|New world|Nuevo mundo|新しい世界|新世界
+Ilha original|Original island|Isla original|最初の島|原始岛屿
+Save existente|Existing save|Partida guardada|保存済みデータ|已有存档
+Escolha sua ilha|Choose your island|Elige tu isla|島を選ぼう|选择你的岛屿
+Quatro ilhas inéditas. Gere outras ou escolha sua favorita.|Four new islands. Generate more or pick your favorite.|Cuatro islas nuevas. Genera otras o elige tu favorita.|4つの新しい島。再生成するか好きな島を選ぼう。|四座新岛屿。重新生成或选择最喜欢的一座。
+Novas ilhas|New islands|Nuevas islas|島を再生成|生成新岛屿
+Criar mundo|Create world|Crear mundo|世界を作る|创建世界
+Carregando...|Loading...|Cargando...|読み込み中…|加载中…
+UM LUGAR PARA CHAMAR DE LAR|A PLACE TO CALL HOME|UN LUGAR AL QUE LLAMAR HOGAR|心安らぐ居場所|一个可以称之为家的地方
+Viva no seu próprio ritmo.|Live at your own pace.|Vive a tu propio ritmo.|自分のペースで暮らそう。|按自己的节奏生活。
+Escolha seu mundo|Choose your world|Elige tu mundo|世界を選ぼう|选择你的世界
+Três espaços para suas histórias.|Three slots for your stories.|Tres espacios para tus historias.|物語のための3つのセーブ枠。|三个存档，三段故事。
+Qualidade gráfica|Graphics quality|Calidad gráfica|画質|画质
+Gráficos|Graphics|Gráficos|グラフィック|图形
+Leve|Low|Bajo|低|低
+Médio|Medium|Medio|中|中
+Alto|High|Alto|高|高
+Ultra|Ultra|Ultra|最高|极高
+Volume geral|Master volume|Volumen general|全体音量|主音量
+Música do menu|Menu music|Música del menú|メニュー音楽|菜单音乐
+Volume do jogo|Game volume|Volumen del juego|ゲーム音量|游戏音量
+Modo dev|Dev mode|Modo dev|開発モード|开发模式
+Modo Desenvolvedor|Developer mode|Modo desarrollador|開発者モード|开发者模式
+Ilha temporária para testes.|Temporary test island.|Isla temporal de pruebas.|テスト用の一時的な島。|临时测试岛屿。
+Seus três saves ficam intactos.|Your three saves stay intact.|Tus tres partidas quedan intactas.|3つのセーブデータは保持されます。|三个存档保持不变。
+Iniciar teste|Start test|Iniciar prueba|テスト開始|开始测试
+Apagar mundo|Delete world|Eliminar mundo|世界を削除|删除世界
+Esta ação não pode ser desfeita.|This cannot be undone.|Esta acción no se puede deshacer.|この操作は取り消せません。|此操作无法撤销。
+Apagar definitivamente|Delete permanently|Eliminar definitivamente|完全に削除|永久删除
+Não foi possível ler este save. Ele foi preservado.|Could not read this save. It was preserved.|No se pudo leer la partida. Se ha conservado.|セーブを読み込めませんでした。データは保持されています。|无法读取存档，数据已保留。
+Não foi possível carregar a ilha. Tente novamente.|Could not load the island. Try again.|No se pudo cargar la isla. Inténtalo de nuevo.|島を読み込めませんでした。再試行してください。|无法加载岛屿，请重试。
+Não foi possível carregar o save. Ele foi preservado.|Could not load the save. It was preserved.|No se pudo cargar la partida. Se ha conservado.|セーブをロードできませんでした。データは保持されています。|无法加载存档，数据已保留。
+Mundo|World|Mundo|世界|世界
+Ilha|Island|Isla|島|岛屿
+Dia|Day|Día|日目|天
+TESTE|TEST|PRUEBA|テスト|测试
+Seed:|Seed:|Semilla:|シード:|种子:
+Bosque Verde|Green Woodland|Bosque Verde|緑の森|翠绿森林
+Lagos Serenos|Serene Lakes|Lagos Serenos|静かな湖|宁静湖泊
+Planície Dourada|Golden Plains|Llanura Dorada|黄金の平原|金色平原
+Colinas de Pedra|Stone Hills|Colinas de Piedra|石の丘|石岭
+Mais árvores e madeira|More trees and wood|Más árboles y madera|木と木材が豊富|更多树木和木材
+Mais áreas de pesca|More fishing spots|Más zonas de pesca|釣り場が豊富|更多钓鱼点
+Mais espaço livre|More open space|Más espacio libre|広い空き地|更多空地
+Mais rochas|More rocks|Más rocas|岩が豊富|更多岩石
+Ideal para crafting|Great for crafting|Ideal para fabricar|クラフトに最適|适合制作
+Lago maior e lagoa|Larger lake and pond|Lago grande y estanque|大きな湖と池|大湖和池塘
+Terreno plano|Flat terrain|Terreno llano|平坦な地形|平坦地形
+Colinas mais elevadas|Higher hills|Colinas más altas|高い丘|更高的山丘
+Lago amplo|Wide lake|Lago amplio|広い湖|宽阔湖泊
+Relevo suave|Gentle terrain|Relieve suave|なだらかな地形|平缓地形
+Costa alongada|Long coastline|Costa alargada|長い海岸線|绵长海岸
+Vales ondulados|Rolling valleys|Valles ondulados|起伏のある谷|起伏山谷
+Praia costeira|Coastal beach|Playa costera|海岸の浜辺|海滨沙滩
+Floresta densa|Dense forest|Bosque denso|深い森|茂密森林
+Planícies verdes|Green plains|Llanuras verdes|緑の平原|绿色平原
+Região fluvial|River region|Región fluvial|川辺の地域|河流区域
+Terras altas|Highlands|Tierras altas|高地|高地
+Selva tropical|Tropical jungle|Selva tropical|熱帯ジャングル|热带丛林
+Mover|Move|Mover|移動|移动
+Correr|Run|Correr|走る|奔跑
+Usar|Use|Usar|使う|使用
+Mochila|Backpack|Mochila|持ち物|背包
+Criar|Craft|Fabricar|クラフト|制作
+Diário|Journal|Diario|図鑑|图鉴
+Construir|Build|Construir|建築|建造
+Pegar|Pick up|Recoger|拾う|拾取
+Bancada|Workbench|Banco de trabajo|作業台|工作台
+JOGO PAUSADO|GAME PAUSED|JUEGO EN PAUSA|一時停止中|游戏暂停
+Salvar e sair?|Save and exit?|¿Guardar y salir?|保存して終了？|保存并退出？
+Seu refúgio|Your refuge|Tu refugio|あなたの隠れ家|你的避风港
+Voltar ao menu principal.|Return to the main menu.|Volver al menú principal.|メインメニューに戻ります。|返回主菜单。
+A ilha espera por você.|The island is waiting for you.|La isla te espera.|島があなたを待っています。|岛屿在等你。
+Salvar e sair|Save and exit|Guardar y salir|保存して終了|保存并退出
+Seu progresso será salvo ao sair.|Your progress will be saved.|Se guardará tu progreso.|進行状況は保存されます。|退出时将保存进度。
+Personalizar botões|Customize controls|Personalizar controles|操作ボタンの設定|自定义按键
+Editar posição dos controles  ›|Edit control positions  ›|Editar posición de controles  ›|操作ボタンの配置を編集 ›|编辑按键位置 ›
+Analógico|Joystick|Joystick|スティック|摇杆
+Fixo|Fixed|Fijo|固定|固定
+Dinâmico|Dynamic|Dinámico|可変|动态
+Teclado e mouse|Keyboard and mouse|Teclado y ratón|キーボードとマウス|键盘和鼠标
+WASD • Shift • E • Espaço / clique esquerdo • 1–6|WASD • Shift • E • Space / left click • 1–6|WASD • Shift • E • Espacio / clic izquierdo • 1–6|WASD • Shift • E • Space / 左クリック • 1–6|WASD • Shift • E • 空格 / 左键 • 1–6
+I: mochila   C: criar   J: diário   B: construir   Esc: pausa|I: bag   C: craft   J: journal   B: build   Esc: pause|I: mochila   C: fabricar   J: diario   B: construir   Esc: pausa|I: 持ち物   C: クラフト   J: 図鑑   B: 建築   Esc: 一時停止|I: 背包   C: 制作   J: 图鉴   B: 建造   Esc: 暂停
+Ilha de testes|Test island|Isla de pruebas|テスト島|测试岛
+Seu mundo atual será salvo.|Your current world will be saved.|Se guardará tu mundo actual.|現在の世界が保存されます。|当前世界将保存。
+Os testes não alteram seus saves.|Tests do not change your saves.|Las pruebas no alteran tus partidas.|テストはセーブに影響しません。|测试不会影响存档。
+Entrar na ilha de testes|Enter test island|Entrar en la isla de pruebas|テスト島へ|进入测试岛
+Arraste os controles para ajustar a posição.|Drag controls to adjust positions.|Arrastra los controles para ajustar su posición.|ボタンをドラッグして位置を調整。|拖动按键调整位置。
+Não foi possível sair. Tente novamente.|Could not exit. Try again.|No se pudo salir. Inténtalo de nuevo.|終了できませんでした。再試行してください。|无法退出，请重试。
+PRIMEIROS PASSOS|FIRST STEPS|PRIMEROS PASOS|はじめの一歩|初学指南
+Use o controle de movimento e explore a ilha.|Use movement controls to explore the island.|Usa el control de movimiento y explora la isla.|移動ボタンで島を探検しよう。|使用移动键探索岛屿。
+Recolha galhos do chão usando o botão de coleta.|Pick up branches using the collection button.|Recoge ramas del suelo con el botón de recoger.|拾うボタンで枝を集めよう。|使用拾取按钮捡树枝。
+Use machado e picareta para obter troncos e pedras.|Use an axe and pickaxe to collect logs and stones.|Usa el hacha y el pico para obtener troncos y piedras.|オノとツルハシで木材と石を集めよう。|用斧头和镐收集木材与石头。
+Abra o crafting e fabrique sua bancada com os recursos.|Open crafting and make a workbench from resources.|Abre la fabricación y crea un banco con los recursos.|クラフトを開いて作業台を作ろう。|打开制作菜单，用资源制作工作台。
+Posicione a bancada no modo construção e interaja com ela.|Place the workbench in build mode and interact with it.|Coloca el banco en modo construcción e interactúa con él.|建築モードで作業台を設置して使おう。|在建造模式放置工作台并互动。
+Na bancada, fabrique ferramentas para plantar e pescar.|Craft farming and fishing tools at the workbench.|Fabrica herramientas de cultivo y pesca en el banco.|作業台で農業や釣りの道具を作ろう。|在工作台制作农具和钓具。
+Todos|All|Todos|すべて|全部
+Móveis|Furniture|Muebles|家具|家具
+Decoração|Decor|Decoración|装飾|装饰
+Construção|Construction|Construcción|建築|建造
+Utilidades|Utilities|Utilidades|便利品|实用物品
+Local indisponível|Location unavailable|Lugar no disponible|設置できない場所|无法放置
+Local disponível|Location available|Lugar disponible|設置可能|可放置
+Local ocupado|Location occupied|Lugar ocupado|場所が埋まっています|位置已被占用
+Escolha um trecho de rio entre duas margens|Choose a river section between two banks|Elige un tramo de río entre dos orillas|両岸の間の川を選んでください|选择两岸之间的河段
+Modo construção|Build mode|Modo construcción|建築モード|建造模式
+Toque no rio • gire a ponte|Tap river • rotate bridge|Toca el río • gira el puente|川をタップ • 橋を回転|点击河流 • 旋转桥梁
+Toque no terreno • arraste a câmera|Tap ground • drag camera|Toca el suelo • arrastra la cámara|地面をタップ • カメラをドラッグ|点击地面 • 拖动镜头
+Fabrique itens para construir|Craft items to build|Fabrica objetos para construir|建築用アイテムを作ろう|制作建造物品
+Nenhum item selecionado|No item selected|Ningún objeto seleccionado|アイテム未選択|未选择物品
+Girar|Rotate|Girar|回転|旋转
+Colocar|Place|Colocar|設置|放置
+Posicionar|Place|Colocar|設置|放置
+← Arraste para ver mais →|← Drag to see more →|← Arrastra para ver más →|← ドラッグで表示 →|← 拖动查看更多 →
+Mudo|Muted|Silenciado|ミュート|静音
+WASD • Shift correr • E interagir • Espaço usar • 1–6 equipar|WASD • Shift run • E interact • Space use • 1–6 equip|WASD • Shift correr • E interactuar • Espacio usar • 1–6 equipar|WASD • Shift 走る • E 交流 • Space 使用 • 1–6 装備|WASD • Shift 奔跑 • E 互动 • 空格使用 • 1–6 装备
+I mochila • C criar • J diário • B construir • Esc pausa • M som|I bag • C craft • J journal • B build • Esc pause • M sound|I mochila • C fabricar • J diario • B construir • Esc pausa • M sonido|I 持ち物 • C 作成 • J 図鑑 • B 建築 • Esc 停止 • M 音|I 背包 • C 制作 • J 图鉴 • B 建造 • Esc 暂停 • M 音效
+Acesso rápido|Quick access|Acceso rápido|クイックスロット|快捷栏
+Solte para mover ou trocar|Release to move or swap|Suelta para mover o cambiar|離して移動・交換|松开以移动或交换
+Arraste os itens entre os espaços|Drag items between slots|Arrastra objetos entre espacios|アイテムをドラッグして移動|拖动物品更换栏位
+Mochila cheia|Backpack full|Mochila llena|持ち物がいっぱい|背包已满
+Mochila cheia.|Backpack full.|Mochila llena.|持ち物がいっぱいです。|背包已满。
+Conversar|Talk|Hablar|話す|交谈
+E • Conversar|E • Talk|E • Hablar|E • 話す|E • 交谈
+Mostrar tudo|Show all|Mostrar todo|すべて表示|显示全部
+Negociar|Trade|Comerciar|取引|交易
+Comprar|Buy|Comprar|買う|购买
+Vender|Sell|Vender|売る|出售
+Trocar|Exchange|Intercambiar|交換|兑换
+Adquirida|Purchased|Adquirida|購入済み|已购买
+Preparar|Prepare|Preparar|調理|烹饪
+Recolher|Collect|Recoger|回収|收取
+Atual|Current|Actual|現在|当前
+Máximo|Max|Máximo|最大|最高
+Concluído|Completed|Completado|完了|已完成
+Casa pronta|House ready|Casa lista|家が完成|房屋已建成
+Casa em obras|House under construction|Casa en obras|建設中|房屋建设中
+Precisa de uma casa|Needs a house|Necesita una casa|家が必要|需要房屋
+Sem casa|No house|Sin casa|家なし|没有房屋
+Minha casa|My home|Mi casa|自分の家|我的家
+Casa de morador|Resident's home|Casa de habitante|住民の家|居民的家
+Entrar em casa|Enter home|Entrar en casa|家に入る|进入房屋
+Visitar • Em casa|Visit • At home|Visitar • En casa|訪問 • 在宅|拜访 • 在家
+Visitar • Ausente|Visit • Away|Visitar • Ausente|訪問 • 留守|拜访 • 外出
+Escolha um espaço livre|Choose an empty spot|Elige un espacio libre|空いている場所を選ぼう|选择空位
+Fabrique o móvel na bancada|Craft the furniture at the workbench|Fabrica el mueble en el banco|作業台で家具を作ろう|在工作台制作家具
+Móvel colocado|Furniture placed|Mueble colocado|家具を設置しました|家具已放置
+Guardado na mochila|Stored in backpack|Guardado en la mochila|持ち物に収納しました|已放入背包
+Decorar|Decorate|Decorar|模様替え|布置
+Estilo|Style|Estilo|スタイル|风格
+Guardar|Store|Guardar|収納|收纳
+Toque no piso ou em um móvel|Tap the floor or furniture|Toca el suelo o un mueble|床や家具をタップ|点击地板或家具
+Pausa|Pause|Pausa|一時停止|暂停
+Dormir|Sleep|Dormir|眠る|睡觉
+Acender|Turn on|Encender|点灯|开灯
+Apagar|Turn off|Apagar|消灯|关灯
+WASD • E interagir • B decorar • Esc pausa|WASD • E interact • B decorate • Esc pause|WASD • E interactuar • B decorar • Esc pausa|WASD • E 交流 • B 模様替え • Esc 停止|WASD • E 互动 • B 布置 • Esc 暂停
+Luminária do morador|Resident's lamp|Lámpara del habitante|住民のランプ|居民的灯
+Luz apagada|Light off|Luz apagada|消灯しました|灯已关闭
+Luz acesa|Light on|Luz encendida|点灯しました|灯已打开
+Você pode dormir a partir das 18:30|You can sleep after 18:30|Puedes dormir a partir de las 18:30|18:30から眠れます|18:30后可以睡觉
+Você só pode dormir a partir das 18:30.|You can only sleep after 18:30.|Solo puedes dormir a partir de las 18:30.|18:30以降に眠れます。|只能在18:30后睡觉。
+E • Dormir|E • Sleep|E • Dormir|E • 眠る|E • 睡觉
+Bom dia! Dia|Good morning! Day|¡Buenos días! Día|おはよう！ 日目|早上好！第
+Dormir até amanhã?|Sleep until tomorrow?|¿Dormir hasta mañana?|明日まで眠りますか？|睡到明天？
+Acorde às 06:00 do dia|Wake at 06:00 on day|Despierta a las 06:00 del día|6:00に起床：|将在06:00醒来，第
+Campestre|Country|Campestre|カントリー|田园
+Costeiro|Coastal|Costero|海辺|海滨
+Florestal|Woodland|Forestal|森|森林
+Rústico|Rustic|Rústico|素朴|乡村
+Lote reservado. Amanhã começa a obra!|Plot reserved. Construction begins tomorrow!|Parcela reservada. ¡Mañana empieza la obra!|土地を確保しました。明日工事開始！|地块已预留，明天开始施工！
+folhas|leaves|hojas|リーフ|叶币
+Folhas|Leaves|Hojas|リーフ|叶币
+unidade(s)|unit(s)|unidad(es)|個|个
+Produz|Produces|Produce|作成数|产出
+Fabricar|Craft|Fabricar|作る|制作
+Fabricado:|Crafted:|Fabricado:|作成:|已制作：
+Comprado:|Bought:|Comprado:|購入:|已购买：
+Vendido:|Sold:|Vendido:|売却:|已出售：
+Vendido por|Sold for|Vendido por|売却額|售价
+Na mochila:|In backpack:|En la mochila:|持ち物:|背包中：
+Requer bancada|Needs workbench|Requiere banco|作業台が必要|需要工作台
+Requer bancada de trabalho|Requires a workbench|Requiere banco de trabajo|作業台が必要です|需要工作台
+Receita pessoal|Personal recipe|Receta personal|手作りレシピ|随身配方
+Já fabricada|Already crafted|Ya fabricado|作成済み|已制作
+Interaja com uma bancada|Interact with a workbench|Interactúa con un banco|作業台を使おう|与工作台互动
+Bancada de trabalho|Workbench|Banco de trabajo|作業台|工作台
+Crafting pessoal|Personal crafting|Fabricación personal|手作り|随身制作
+Você se afastou da bancada|You moved away from the workbench|Te alejaste del banco|作業台から離れました|已远离工作台
+Você já possui esta ferramenta|You already own this tool|Ya tienes esta herramienta|この道具は持っています|你已有此工具
+Você já tem uma casa ou lote próprio|You already own a house or plot|Ya tienes una casa o parcela propia|自分の家か土地があります|你已有自己的房屋或地块
+Materiais insuficientes|Not enough materials|Materiales insuficientes|素材が足りません|材料不足
+Ingredientes insuficientes|Not enough ingredients|Ingredientes insuficientes|材料が足りません|食材不足
+Folhas insuficientes|Not enough leaves|Hojas insuficientes|リーフが足りません|叶币不足
+Folhas insuficientes.|Not enough leaves.|Hojas insuficientes.|リーフが足りません。|叶币不足。
+Carteira cheia.|Wallet full.|Cartera llena.|財布がいっぱいです。|钱包已满。
+Não é possível vender.|Cannot sell.|No se puede vender.|売却できません。|无法出售。
+Folhas insuficientes ou mochila cheia.|Not enough leaves or backpack full.|Hojas insuficientes o mochila llena.|リーフ不足か持ち物がいっぱいです。|叶币不足或背包已满。
+Comum|Common|Común|普通|普通
+Incomum|Uncommon|Poco común|珍しい|少见
+Raro|Rare|Raro|レア|稀有
+Enciclopédia|Encyclopedia|Enciclopedia|図鑑|图鉴
+Peixes|Fish|Peces|魚|鱼类
+Insetos|Insects|Insectos|虫|昆虫
+Não descoberto|Undiscovered|Sin descubrir|未発見|未发现
+Nova descoberta:|New discovery:|Nuevo descubrimiento:|新発見:|新发现：
+Capturado:|Caught:|Capturado:|捕獲:|已捕获：
+Aguarde a boia afundar|Wait for the bobber to sink|Espera a que se hunda el flotador|ウキが沈むまで待とう|等待浮标下沉
+Aproxime-se de um inseto|Move closer to an insect|Acércate a un insecto|虫に近づこう|靠近昆虫
+Vire-se para a água e aproxime-se da margem|Face the water and approach the shore|Mira al agua y acércate a la orilla|水の方を向いて岸に近づこう|面向水面并靠近岸边
+Não há peixes perto da linha. Procure uma sombra na água.|No fish near the line. Look for a shadow in the water.|No hay peces cerca del sedal. Busca una sombra en el agua.|近くに魚がいません。水の中の影を探そう。|鱼线附近没有鱼。寻找水中的鱼影。
+Lançando a linha|Casting line|Lanzando el sedal|仕掛けを投げています|正在抛竿
+Você puxou cedo demais|You reeled in too early|Recogiste demasiado pronto|引くのが早すぎました|收线太早了
+O peixe escapou!|The fish got away!|¡El pez escapó!|魚が逃げた！|鱼逃走了！
+O peixe escapou|The fish got away|El pez escapó|魚が逃げた|鱼逃走了
+Mordeu! Puxe na faixa verde|A bite! Reel in on the green zone|¡Picó! Recoge en la zona verde|食いついた！緑の範囲で引こう|上钩了！在绿色区域收线
+Puxe na faixa verde|Reel in on the green zone|Recoge en la zona verde|緑の範囲で引こう|在绿色区域收线
+Puxar a linha|Reel in|Recoger el sedal|引き上げる|收线
+Espaço / clique • Puxar a linha|Space / click • Reel in|Espacio / clic • Recoger|Space / クリック • 引く|空格 / 点击 • 收线
