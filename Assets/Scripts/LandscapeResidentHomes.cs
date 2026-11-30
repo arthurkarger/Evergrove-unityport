@@ -22,15 +22,14 @@ namespace Evergrove {
    ResidentClearTasks(a);a.homeDoorPhase=1;a.homeDoorProgress=0;a.homeDoorStart=a.root.position;
   }
   void ResidentFinishEntry(NpcActor a,HouseLotSave lot){
-   a.homeDoorPhase=0;a.data.atHome=true;a.data.homeUntil=ResidentHomeClock+24f;
+   a.homeDoorPhase=0;a.data.atHome=true;a.data.homeUntil=ResidentHomeClock+24f+(a.data.id.Length%4)*3f;
    a.root.position=ResidentDoor(lot);a.data.position=a.root.position;a.root.gameObject.SetActive(false);
    a.motionBlend=0;SaveRoots();
   }
   bool ResidentExitClear(NpcActor a,HouseLotSave lot){
    Vector3 door=ResidentDoor(lot);
    if(!Walkable(door)||!ResidentPlotClear(door)||NpcNearPoint(door,.75f))return false;
-   var p=HomeInside?homeReturn:player.position;
-   return GatherDistance(p,door)>.80f;
+   return HomeInside||GatherDistance(player.position,door)>.80f;
   }
   void ResidentBeginExit(NpcActor a,HouseLotSave lot){
    ResidentClearTasks(a);a.data.atHome=false;a.homeDoorPhase=2;a.homeDoorProgress=0;
@@ -89,12 +88,12 @@ namespace Evergrove {
     if(HomeWalkable(candidate)&&GatherDistance(candidate,player.position)>.8f){p=candidate;break;}
    }
    a.root.position=p;a.root.rotation=Quaternion.Euler(0,180,0);a.root.gameObject.SetActive(true);
-   a.homeIndoorTarget=p;a.homeIndoorWait=1.5f;a.homeIndoorRoute=null;
+   a.homeIndoorTarget=p;a.homeIndoorWait=1.5f;a.homeIndoorRoute=null;a.homeIndoorLeaving=false;
   }
   void HideVisitedResident(){
    var a=HomeResident();if(a==null)return;
    a.root.gameObject.SetActive(false);a.root.SetParent(landscape,true);a.root.position=ResidentDoor(insideHouse);
-   a.homeIndoorRoute=null;a.motionBlend=0;
+   a.homeIndoorRoute=null;a.motionBlend=0;a.moving=false;
   }
   bool HomeResidentBlocks(Vector3 p,Vector3 previous){
    var a=HomeResident();return a!=null&&GatherDistance(p,a.root.position)<NpcSeparation&&GatherDistance(p,a.root.position)<GatherDistance(previous,a.root.position);
