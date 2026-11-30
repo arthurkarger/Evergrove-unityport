@@ -5,10 +5,12 @@ using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   [Serializable] sealed class HouseLotSave {
-   public Vector3 position;public int rotation,placedDay;public string resident;public int interiorStyle;public bool interiorInitialized;public List<HomeFurnitureSave> furniture;
+   public Vector3 position;public int rotation,placedDay;public string resident;public int interiorStyle,exteriorStyle;public bool interiorInitialized,homeExpanded;public List<HomeFurnitureSave> furniture;
    [NonSerialized] public Transform root;[NonSerialized] public int renderedStage=-1;
   }
   readonly List<HouseLotSave> houseLots=new List<HouseLotSave>();
+  readonly string[] ownHouseStyles={"Campestre","Costeiro","Florestal","Rústico"};
+  string PlayerHouseArt(int style)=>style==1?"new_fisher_house":style==2?"new_gardener_house":style==3?"new_traveler_house":"new_player_house";
   int HouseStage(HouseLotSave lot)=>Mathf.Clamp(day-lot.placedDay,0,2);
   Vector3 HouseDoor(HouseLotSave lot)=>lot.position+Quaternion.Euler(0,90*lot.rotation,0)*new Vector3(0,0,2.5f);
   HouseLotSave ReadyHouse(string resident){foreach(var lot in houseLots)if(lot.resident==resident&&HouseStage(lot)==2)return lot;return null;}
@@ -43,7 +45,7 @@ namespace Evergrove {
    if(lot.root!=null){lot.root.gameObject.SetActive(false);Destroy(lot.root.gameObject);}
    lot.root=Pivot("House lot "+lot.resident,landscape,lot.position);lot.root.rotation=Quaternion.Euler(0,90*lot.rotation,0);lot.renderedStage=stage;
    string art=stage==0?"lot":stage==1?"construction":lot.resident==FisherId?"fisher_house":lot.resident==GardenerId?"gardener_house":"traveler_house";
-   if(stage==2){string newArt=lot.resident==HomeOwner?"new_player_house":lot.resident==FisherId?"new_fisher_house":lot.resident==GardenerId?"new_gardener_house":lot.resident==CarpenterId?"new_carpenter_house":lot.resident==CookId?"new_cook_house":lot.resident==EntomologistId?"new_entomologist_house":"new_traveler_house";if(LoadHouseMesh(lot.root,newArt))return;}
+   if(stage==2){string newArt=lot.resident==HomeOwner?PlayerHouseArt(lot.exteriorStyle):lot.resident==FisherId?"new_fisher_house":lot.resident==GardenerId?"new_gardener_house":lot.resident==CarpenterId?"new_carpenter_house":lot.resident==CookId?"new_cook_house":lot.resident==EntomologistId?"new_entomologist_house":"new_traveler_house";if(LoadHouseMesh(lot.root,newArt))return;}
    if(LoadHouseMesh(lot.root,art))return;
    GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,.09f,0),new Vector3(3.8f,.18f,3.8f),Quaternion.identity,"b99d78");
    if(stage==0){
@@ -88,7 +90,7 @@ namespace Evergrove {
   HouseLotSave[] CaptureHouseLots()=>houseLots.ToArray();
   void RestoreHouseLots(HouseLotSave[] saved){if(saved==null)return;foreach(var lot in saved){
    if(lot==null||float.IsNaN(lot.position.x)||float.IsNaN(lot.position.z)||Mathf.Abs(lot.position.x)>Extent||Mathf.Abs(lot.position.z)>Extent)continue;
-   lot.interiorStyle=Mathf.Clamp(lot.interiorStyle,0,2);
+   lot.interiorStyle=Mathf.Clamp(lot.interiorStyle,0,2);lot.exteriorStyle=Mathf.Clamp(lot.exteriorStyle,0,3);
    lot.placedDay=Mathf.Clamp(lot.placedDay,1,day);lot.rotation=((lot.rotation%4)+4)%4;houseLots.Add(lot);RegisterHouseLot(lot);
   }}
  }
