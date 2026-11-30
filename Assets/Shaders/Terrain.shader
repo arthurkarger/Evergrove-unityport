@@ -40,16 +40,17 @@ Shader "Evergrove/Terrain" {
   UNITY_BRANCH if(_ShowPath>0&&grass>.7){float pd=pathDist(p)+(.15*(noise2(p*3.5)-.5));path=(1-smoothstep(.72,1.11,pd))*smoothstep(.7,.98,grass)*_ShowPath;}
   half3 baseColor=i.color.rgb;
   baseColor*=lerp(.94+grain*.12,.84+macro*.23+fine*.12+(tex-.5)*.10,grass);
+  float3 normal=normalize(i.normal);
+  half3 n=normal;
+  float slope=1-saturate(normal.y);
+  baseColor=lerp(baseColor,half3(.41,.28,.15)*(.85+fine*.22),smoothstep(.16,.42,slope)*grass*.52);
   UNITY_BRANCH if(path>0){
-  float2 pebbleCell=floor(p*7.5),pebbleLocal=frac(p*7.5)-.5;
-  float pebble=(1-smoothstep(.09,.22,length(pebbleLocal)))*step(.86,hash21(pebbleCell));
-  half3 dirt=half3(.49,.33,.17)*(.86+fine*.24+grain*.14);
-  dirt+=half3(.12,.10,.06)*pebble;
-  baseColor=lerp(baseColor,dirt,path);
+   float2 pebbleCell=floor(p*7.5),pebbleLocal=frac(p*7.5)-.5;
+   float pebble=(1-smoothstep(.09,.22,length(pebbleLocal)))*step(.86,hash21(pebbleCell));
+   half3 dirt=half3(.49,.33,.17)*(.86+fine*.24+grain*.14);
+   dirt+=half3(.12,.10,.06)*pebble;
+   baseColor=lerp(baseColor,dirt,path);
   }
-  half3 n=normalize(i.normal);
-  float slope=1-saturate(n.y);
-  baseColor=lerp(baseColor,half3(.41,.28,.15)*(.85+fine*.22),smoothstep(.16,.42,slope)*grass*.52*(1-path));
   UNITY_BRANCH if(grass>0&&path<1){
   float2 cell=floor(p*5.4),f=frac(p*5.4)-.5;
   float r=hash21(cell);
@@ -83,7 +84,7 @@ Shader "Evergrove/Terrain" {
   baseColor=lerp(baseColor,fallen,leafMask*.92);
   }
   half snowCover=saturate(_EvergroveSeasonClimate.x);
-  half snowMask=smoothstep(0,.20,snowCover)*smoothstep(.12,.78,grass)*smoothstep(.33,.84,n.y)*(1-path*.37)*smoothstep(.45,.68,macro*.48+detail.b*.30+snowCover*.60);
+  half snowMask=smoothstep(0,.20,snowCover)*smoothstep(.12,.78,grass)*smoothstep(.33,.84,normal.y)*(1-path*.37)*smoothstep(.45,.68,macro*.48+detail.b*.30+snowCover*.60);
   baseColor=lerp(baseColor,half3(.76,.84,.91)*(.86+detail.r*.20+grain*.07),snowMask);
   Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half diff=saturate(dot(n,l.direction));
