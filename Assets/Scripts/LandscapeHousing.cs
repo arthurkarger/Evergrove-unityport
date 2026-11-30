@@ -12,7 +12,13 @@ namespace Evergrove {
   int HouseStage(HouseLotSave lot)=>Mathf.Clamp(day-lot.placedDay,0,2);
   Vector3 HouseDoor(HouseLotSave lot)=>lot.position+Quaternion.Euler(0,90*lot.rotation,0)*new Vector3(0,0,2.5f);
   HouseLotSave ReadyHouse(string resident){foreach(var lot in houseLots)if(lot.resident==resident&&HouseStage(lot)==2)return lot;return null;}
-  bool HouseLotValid(Vector3 p){
+  bool HouseLotValid(Vector3 p,int rotation){
+   Vector3 forward=Quaternion.Euler(0,90*rotation,0)*Vector3.forward;
+   Vector3 side=Vector3.Cross(Vector3.up,forward);
+   for(int i=0;i<3;i++)for(int j=-1;j<=1;j++){
+    Vector3 door=p+forward*(2.5f+i*.4f)+side*(j*.4f);
+    if(!Walkable(door)||!ResidentPlotClear(door)||Mathf.Abs(Ground(door.x,door.z)-Ground(p.x,p.z))>.65f)return false;
+   }
    float height=Ground(p.x,p.z);
    for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++){
     Vector3 q=p+new Vector3(x,0,z);
