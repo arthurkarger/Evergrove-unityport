@@ -179,7 +179,7 @@ namespace Evergrove {
     Bounds world=renderers[0].bounds;foreach(var rr in renderers)world.Encapsulate(rr.bounds);
     blockers.Add(world);
    }else if(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree"){
-    var obstacle=new Bounds(anchor.transform.position+Vector3.up,new Vector3(.65f,2,.65f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,true);
+    var obstacle=new Bounds(anchor.transform.position+Vector3.up,new Vector3(.65f,2,.65f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,true);if(id!="fruit_tree")RegisterTreeLod(artId,prefab,renderers,anchor.transform.position);
    }else if(id=="mineable_rock"){
     var obstacle=new Bounds(anchor.transform.position+Vector3.up*.4f,new Vector3(.90f,.80f,.90f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,false,bakedOre);
    }else if(id=="river_stones"){
@@ -405,7 +405,7 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(HomeInside)HomeCamera(false);else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateRealWater();}RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(HomeInside)HomeCamera(false);else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    float k=UiScale;
