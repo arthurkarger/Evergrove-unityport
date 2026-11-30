@@ -243,7 +243,7 @@ namespace Evergrove {
   bool RootsAction(){
    var cell=TargetCell();farm.TryGetValue(cell,out var plot);
    if(pendingCraft>=34){
-    if(pendingCraft==HouseLotId||pendingCraft==HomeLotId||pendingCraft==SleepingBagId||pendingCraft==BridgeId){OpenBuild(pendingCraft);return true;}
+    if(pendingCraft==HouseLotId||pendingCraft==HomeLotId||pendingCraft==SleepingBagId||pendingCraft==BridgeId||pendingCraft==ApiaryId){OpenBuild(pendingCraft);return true;}
     if(ItemCount(pendingCraft)<1){pendingCraft=-1;return true;}
     if(plot!=null||!SoilValid(cell)){NotifyGather("Local ocupado");return true;}
     SetCount(pendingCraft,ItemCount(pendingCraft)-1);PlaceCraft(pendingCraft,CellPoint(cell));pendingCraft=-1;gatherCooldown=.35f;SaveRoots();return true;
@@ -302,6 +302,7 @@ namespace Evergrove {
   void CraftRecipe(int r){
    if(r<0||r>=recipes.Length||!RecipeAccessible(r)){craftFeedback="Requer bancada de trabalho";return;}
    if(RecipeOwned(r)){craftFeedback="Você já possui esta ferramenta";return;}
+   if(recipeOutput[r]==HomeLotId&&(ReservedHouse(HomeOwner)||ItemCount(HomeLotId)>0)){craftFeedback="Você já tem uma casa ou lote próprio";return;}
    if(!RecipeAffordable(r)){craftFeedback="Materiais insuficientes";return;}
    int id=recipeOutput[r],amount=recipeAmount[r];
    for(int i=0;i<ingredientIds.Length;i++)SetCount(ingredientIds[i],ItemCount(ingredientIds[i])-costs[r,i]);
