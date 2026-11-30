@@ -14,12 +14,21 @@ namespace Evergrove {
    if(carrotBuff>0){carrotBuff=Mathf.Max(0,carrotBuff-dt);if(carrotBuff==0)NotifyGather("O efeito da cenoura acabou.");}
    if(potatoBuff>0){potatoBuff=Mathf.Max(0,potatoBuff-dt);if(potatoBuff==0)NotifyGather("O efeito da batata acabou.");}
   }
-  bool FarmItemUsable(int id)=>id==51||id==7||id==8||id==9||id==10||id==43||id==44||id==46||id==47||id==48||id==49;
-  string FarmUseLabel(int id)=>id==51?"Comer cogumelo":id==10?"Preparar lanche":id==8?"Moer trigo":id==43?"Fazer isca":id==44?"Presentear":id==46?"Fertilizar":id==47?"Fazer pão":id==49?"Usar isca":id==48?"Comer pão":"Comer";
+  bool FarmItemUsable(int id)=>id>=52&&id<=56||id==51||id==7||id==8||id==9||id==10||id==43||id==44||id==46||id==47||id==48||id==49;
+  string FarmUseLabel(int id)=>id==52?"Beber água de coco":id==53?"Fazer tábuas ×3 (bancada)":id==54?"Preparar fertilizante (bancada)":id==55?"Fazer floreira (bancada)":id==56?"Trocar cobre por 25 folhas":id==51?"Comer cogumelo":id==10?"Preparar lanche":id==8?"Moer trigo":id==43?"Fazer isca":id==44?"Presentear":id==46?"Fertilizar":id==47?"Fazer pão":id==49?"Usar isca":id==48?"Comer pão":"Comer";
   Rect FarmUseRect(Rect p)=>new Rect(p.x+10,p.yMax-28,p.width-20,26);
   void UseFarmItem(int id){
    if(!FarmItemUsable(id)||ItemCount(id)<=0)return;
-   if(id==51){SetCount(id,ItemCount(id)-1);carrotBuff=Mathf.Max(carrotBuff,240);NotifyGather("Cogumelo luminoso: corrida +25% por 4 minutos!");}
+   if(id==52){SetCount(id,ItemCount(id)-1);carrotBuff=Mathf.Max(carrotBuff,90);NotifyGather("Água de coco: corrida +25% por 90 segundos!");}
+   else if(id>=53&&id<=55){
+    if(!BenchNearby()){NotifyGather("Aproxime-se da bancada de trabalho");return;}
+    int output=id==53?32:id==54?46:35,amount=id==53?3:1;
+    SetCount(id,ItemCount(id)-1);if(!AddItem(output,amount)){SetCount(id,ItemCount(id)+1);SyncBag();NotifyGather("Mochila cheia");return;}
+    NotifyGather("Fabricado: "+StackName(output));
+   }else if(id==56){
+    if(!BenchNearby()){NotifyGather("Aproxime-se da bancada para trocar cobre");return;}
+    if(leaves>int.MaxValue-25)return;SetCount(id,ItemCount(id)-1);leaves+=25;NotifyGather("Cobre trocado: +25 folhas");
+   }else if(id==51){SetCount(id,ItemCount(id)-1);carrotBuff=Mathf.Max(carrotBuff,240);NotifyGather("Cogumelo luminoso: corrida +25% por 4 minutos!");}
    else if(id==7||id==9){SetCount(id,ItemCount(id)-1);if(id==7)carrotBuff=180;else potatoBuff=180;NotifyGather(id==7?"Corrida +25% por 3 minutos!":"Força aumentada por 3 minutos!");}
    else if(id==10){
     if(!BenchNearby()||ItemCount(48)<1){NotifyGather("Prepare um pão e aproxime-se da bancada");return;}

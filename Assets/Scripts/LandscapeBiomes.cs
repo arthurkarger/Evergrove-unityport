@@ -60,6 +60,13 @@ namespace Evergrove {
     bool solid=b==0||b==4;
     if(BiomeProp(id,p,.8f+(float)rng.NextDouble()*.45f,rng.Next(360),solid))count[b]++;
    }
+   // Riverbank reeds also follow the existing inland water, below the buildable bank threshold.
+   for(int i=0,added=0;i<1400&&added<30;i++){
+    float x=(float)rng.NextDouble()*85-42.5f,z=(float)rng.NextDouble()*85-42.5f;
+    float b=Inland(x,z);if(b<1.4f||b>2.6f||Coast(x,z)<6||OriginalCoast(x,z)<0)continue;
+    var p=new Vector2(x,z);bool near=false;foreach(var q in occupied)if((p-q).sqrMagnitude<3.5f){near=true;break;}
+    if(!near&&BiomeProp("biome_reeds",p,.75f+(float)rng.NextDouble()*.45f,rng.Next(360),false))added++;
+   }
    // Add removable trees to the new western woodland, without relocating legacy nodes.
    for(int i=0,added=0;i<1600&&added<35;i++){
     float x=(float)rng.NextDouble()*120-60,z=(float)rng.NextDouble()*112-56;var p=new Vector2(x,z);
@@ -83,7 +90,8 @@ namespace Evergrove {
      int before=gatherDrops.Count;SpawnGatherDrop(kind,q);if(gatherDrops.Count>before)existing++;
     }
    }
-   biomeResourceDay=day;
+   bool artReady=true;for(int i=4;i<9;i++)if(Resources.Load<GameObject>("FarmArt/"+resourceIcons[i])==null)artReady=false;
+   if(artReady)biomeResourceDay=day;
   }
   int BiomeBugKind(Vector3 p,float bank){
    var b=BiomeAt(p.x,p.z);float r=UnityEngine.Random.value;
