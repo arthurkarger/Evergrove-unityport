@@ -50,7 +50,15 @@ namespace Evergrove {
    return Mathf.Min(Vector2.Distance(new Vector2(x,z),new Vector2(-3+.75f*Mathf.Sin((zz+1)*.17f),zz)),Vector2.Distance(new Vector2(x,z),new Vector2(xx,2+.65f*Mathf.Sin((xx+3)*.23f))));
   }
   static bool Path(float x,float z)=>PathDistance(x,z)<1.24f;
-  static Color TerrainColor(float x,float z){float d=Bank(x,z);float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=BiomeTerrainColor(x,z,noise);float mix=Smooth(.8f,2.45f,d);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
+  // Widen the visual ocean beach without changing coast geometry, river banks,
+  // collision, saved coordinates or the deterministic resource distribution.
+  static float BeachGrass(float x,float z){
+   float variation=Mathf.PerlinNoise(x*.067f+116,z*.067f+83);
+   float drySand=Mathf.Lerp(4.3f,5.7f,variation);
+   float coast=OriginalCoast(x,z)+9f;
+   return Mathf.Min(Smooth(drySand,drySand+1.8f,coast),Smooth(.8f,2.45f,Inland(x,z)));
+  }
+  static Color TerrainColor(float x,float z){float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=BiomeTerrainColor(x,z,noise);float mix=BeachGrass(x,z);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
   void Start(){
    int resumeSlot=pendingMapSlot;worldMap=resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
@@ -229,7 +237,7 @@ namespace Evergrove {
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
-     if(Bank(x,z)<2.7f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
+     if(Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
      var p=new Vector2(x,z);bool near=false;foreach(var q in occupied){if((q-p).sqrMagnitude<.8f){near=true;break;}}if(near)continue;
      for(int blade=0;blade<3;blade++){
       float a=(float)rng.NextDouble()*Mathf.PI*2,w=.028f+(float)rng.NextDouble()*.025f,h=.11f+(float)rng.NextDouble()*.20f;
