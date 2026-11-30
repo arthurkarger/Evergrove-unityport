@@ -7,7 +7,7 @@ namespace Evergrove {
   bool ResidentWantsHouse(NpcActor a){
    if(ReadyHouse(a.data.id)==null)return false;
    RoutineSlot(a,ResidentHour,out string task);
-   return task=="home"||task=="rest"||task=="lunch";
+   return task=="home"||task=="rest"||task=="lunch"||task=="cook";
   }
   bool ResidentOutdoor(NpcActor a)=>a!=null&&a.root!=null&&!a.data.atHome&&a.homeDoorPhase==0&&a.root.gameObject.activeSelf;
   bool ResidentInVisitedHouse(NpcActor a)=>HomeInside&&a!=null&&a.data.atHome&&a.root!=null&&a.root.parent==transform&&insideHouse.resident==a.data.id;
