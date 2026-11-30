@@ -48,7 +48,7 @@ namespace Evergrove {
    var rng=new System.Random(unchecked(12031+worldMap*17+day*701));
    for(int a=0;a<300&&count<12;a++){
     float angle=(float)rng.NextDouble()*Mathf.PI*2,dist=3+(float)rng.NextDouble()*12;
-    Vector3 p=player.position+new Vector3(Mathf.Cos(angle)*dist,0,Mathf.Sin(angle)*dist);
+    Vector3 p=(HomeInside?homeReturn:player.position)+new Vector3(Mathf.Cos(angle)*dist,0,Mathf.Sin(angle)*dist);
     if(Bank(p.x,p.z)<1.6f||!Walkable(p)||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z))))continue;
     bool close=false;foreach(var drop in gatherDrops)if(GatherDistance(p,drop.point)<1.2f){close=true;break;}
     if(close)continue;
