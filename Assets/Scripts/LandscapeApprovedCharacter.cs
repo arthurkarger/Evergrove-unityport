@@ -12,6 +12,7 @@ namespace Evergrove {
    return LoadApprovedBody(avatar,"CharacterApproved/villager",null);
   }
   bool TryResidentModel(NpcActor actor){
+   if(actor.data.id==PirateId)return LoadApprovedBody(actor.visual,"HousingArt/pirate",actor);
    if(!IsLivingResident(actor.data.id))return false;
    return LoadApprovedBody(actor.visual,"HousingArt/"+(actor.data.id==TravelerId?"traveler":"fisher"),actor);
   }
