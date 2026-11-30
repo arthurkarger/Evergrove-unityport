@@ -17,12 +17,22 @@ namespace Evergrove {
    bagReady=true;
   }
   int BagDesired(int id)=>IsStackItem(id)?ItemCount(id):ToolIndex(id)>0&&ToolUnlocked(ToolIndex(id))?1:0;
+  readonly int[] syncDesired=new int[MaxBagId+1],syncIds=new int[TotalSlots],syncAmounts=new int[TotalSlots];
+  bool syncSnapshotValid;
   void SyncBag(){
    InitBag();
+   // Check actual inventory values and slot arrangement, not a hash or a time delay.
+   bool changed=!syncSnapshotValid;
+   for(int id=0;id<=MaxBagId;id++){
+    if(id==24)continue;
+    int wanted=BagDesired(id);if(syncDesired[id]!=wanted)changed=true;syncDesired[id]=wanted;
+   }
+   if(!changed)for(int i=0;i<TotalSlots;i++)if(syncIds[i]!=bagIds[i]||syncAmounts[i]!=bagAmounts[i]){changed=true;break;}
+   if(!changed)return;
    for(int i=0;i<TotalSlots;i++)if(bagIds[i]<0||bagIds[i]>MaxBagId||bagIds[i]==24||bagAmounts[i]<=0){bagIds[i]=-1;bagAmounts[i]=0;}
    for(int id=0;id<=MaxBagId;id++){
     if(id==24)continue;
-    int left=BagDesired(id),max=IsStackItem(id)?99:1;
+    int left=syncDesired[id],max=IsStackItem(id)?99:1;
     for(int i=0;i<TotalSlots;i++)if(bagIds[i]==id){
      int keep=Mathf.Min(left,Mathf.Min(max,bagAmounts[i]));left-=keep;bagAmounts[i]=keep;
      if(keep==0)bagIds[i]=-1;
@@ -30,6 +40,7 @@ namespace Evergrove {
     for(int i=0;i<TotalSlots&&left>0;i++)if(bagIds[i]==id){int add=Mathf.Min(left,max-bagAmounts[i]);bagAmounts[i]+=add;left-=add;}
     for(int i=0;i<TotalSlots&&left>0;i++)if(bagIds[i]<0){int n=Mathf.Min(max,left);bagIds[i]=id;bagAmounts[i]=n;left-=n;}
    }
+   System.Array.Copy(bagIds,syncIds,TotalSlots);System.Array.Copy(bagAmounts,syncAmounts,TotalSlots);syncSnapshotValid=true;
   }
   bool HasBagSpace(int id,int n){
    SyncBag();int room=0,max=IsStackItem(id)?99:1;
