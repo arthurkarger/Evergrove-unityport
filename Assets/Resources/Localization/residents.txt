@@ -1,0 +1,167 @@
+Viajante|Traveler|Viajero|旅人|旅行者
+Pescador|Fisherman|Pescador|釣り人|渔夫
+Jardineiro|Gardener|Jardinero|庭師|园丁
+Carpinteiro|Carpenter|Carpintero|大工|木匠
+Cozinheiro|Cook|Cocinero|料理人|厨师
+Entomologista|Entomologist|Entomólogo|昆虫学者|昆虫学家
+Pirata|Pirate|Pirata|海賊|海盗
+Olá! Sou o Viajante. Que ilha bonita!|Hello! I'm the Traveler. What a beautiful island!|¡Hola! Soy el Viajero. ¡Qué isla tan bonita!|こんにちは！旅人だよ。きれいな島だね！|你好！我是旅行者。多美的岛啊！
+Há muito para explorar por aqui. Espero que encontre um lugar para chamar de lar.|There's so much to explore. I hope you find a place to call home.|Hay mucho por explorar. Espero que encuentres un lugar al que llamar hogar.|探検する場所がいっぱいだね。ここが君の居場所になるといいな。|这里有很多地方可以探索。希望你能找到属于自己的家。
+Fiquei sabendo que aqui perto existe um pescador famoso.|I heard there's a famous fisherman nearby.|He oído que hay un pescador famoso cerca.|近くに有名な釣り人がいるらしいよ。|听说附近有一位著名的渔夫。
+Talvez, se a gente tivesse bastante peixe, ele passaria aqui...|Maybe if we caught enough fish, he'd visit us...|Quizá si consiguiéramos muchos peces, vendría...|魚をたくさん釣れば、来てくれるかも…|也许如果我们钓到足够多的鱼，他就会来……
+Pesque 20 peixes e prepare uma casa. Assim ele poderá morar aqui!|Catch 20 fish and prepare a house. Then he can move here!|Pesca 20 peces y prepara una casa. ¡Así podrá vivir aquí!|魚を20匹釣って家を用意しよう。そうすれば住んでくれるよ！|捕获20条鱼并准备一间房屋，他就能搬来！
+O pescador chegou! Parece que suas pescarias chamaram a atenção dele.|The fisherman arrived! Your catches must have caught his attention.|¡Llegó el pescador! Parece que tus capturas llamaron su atención.|釣り人が来たよ！君の釣果に興味を持ったみたい。|渔夫来了！你的渔获似乎引起了他的注意。
+Passe lá para vender peixes e conhecer novos equipamentos.|Visit him to sell fish and discover new gear.|Visítalo para vender peces y conocer nuevos equipos.|魚を売ったり新しい道具を見たりしに行こう。|去找他出售鱼类并了解新装备。
+O Viajante chegou à ilha!|The Traveler has arrived!|¡El Viajero llegó a la isla!|旅人が島に来た！|旅行者来到了岛上！
+O Pescador chegou à ilha!|The Fisherman has arrived!|¡El Pescador llegó a la isla!|釣り人が島に来た！|渔夫来到了岛上！
+O Jardineiro chegou à ilha!|The Gardener has arrived!|¡El Jardinero llegó a la isla!|庭師が島に来た！|园丁来到了岛上！
+chegou à ilha!|has arrived on the island!|¡llegó a la isla!|が島に来た！|来到了岛上！
+Olá! Quer negociar seus peixes?|Hello! Want to trade your fish?|¡Hola! ¿Quieres vender tus peces?|こんにちは！魚を取引する？|你好！想交易你的鱼吗？
+Que terra boa para cultivar!|What wonderful soil for growing crops!|¡Qué buena tierra para cultivar!|作物を育てるのにいい土だね！|多好的耕种土地啊！
+A chuva já está regando seus canteiros!|The rain is watering your crops!|¡La lluvia ya está regando tus cultivos!|雨が畑に水をやってくれているね！|雨水正在为你的农田浇水！
+Quer negociar algumas sementes?|Want to trade some seeds?|¿Quieres comerciar con semillas?|種を取引する？|想交易一些种子吗？
+Batatas fortalecem os braços. Cenouras ajudam a correr!|Potatoes make you stronger. Carrots help you run!|Las patatas fortalecen los brazos. ¡Las zanahorias ayudan a correr!|ジャガイモで力がつくよ。ニンジンで速く走れる！|土豆能增强力量，胡萝卜能提高跑步速度！
+Tomates e morangos crescem novamente depois da colheita.|Tomatoes and strawberries regrow after harvesting.|Los tomates y las fresas vuelven a crecer tras cosecharlos.|トマトとイチゴは収穫後もまた実るよ。|番茄和草莓在收获后会重新生长。
+Milho vira isca na bancada. Flores atraem borboletas.|Corn becomes bait at the workbench. Flowers attract butterflies.|El maíz se convierte en cebo en el banco. Las flores atraen mariposas.|トウモロコシでエサが作れるよ。花はチョウを呼ぶんだ。|玉米可以在工作台做鱼饵。花朵会吸引蝴蝶。
+Quer negociar?|Want to trade?|¿Quieres comerciar?|取引する？|想交易吗？
+CONVITE DO JARDINEIRO|GARDENER INVITATION|INVITACIÓN DEL JARDINERO|庭師への招待|园丁邀请
+Prepare uma casa para o Jardineiro|Prepare a house for the Gardener|Prepara una casa para el Jardinero|庭師の家を用意しよう|为园丁准备房屋
+CONVITE DO PESCADOR|FISHERMAN INVITATION|INVITACIÓN DEL PESCADOR|釣り人への招待|渔夫邀请
+Prepare uma casa para o Pescador|Prepare a house for the Fisherman|Prepara una casa para el Pescador|釣り人の家を用意しよう|为渔夫准备房屋
+Peixes capturados|Fish caught|Peces capturados|釣った魚|捕获鱼类
+Você não possui esse peixe.|You don't have that fish.|No tienes ese pez.|その魚を持っていません。|你没有这种鱼。
+Você já possui uma vara desse nível ou superior.|You already own a rod of this tier or higher.|Ya tienes una caña de este nivel o superior.|このレベル以上の竿を持っています。|你已有同级或更高级鱼竿。
+Fabrique a vara básica primeiro.|Craft the basic rod first.|Fabrica primero la caña básica.|先に基本の釣り竿を作ろう。|先制作基础鱼竿。
+Adquira a vara longa primeiro.|Buy the long rod first.|Adquiere primero la caña larga.|先に長い釣り竿を買おう。|先购买长鱼竿。
+Melhoria aplicada! Alcance:|Upgrade applied! Range:|¡Mejora aplicada! Alcance:|強化完了！飛距離:|升级完成！范围：
+usos.|uses.|usos.|回使用。|次使用。
+usos|uses|usos|回使用|次使用
+para reagir|to react|para reaccionar|反応時間|反应时间
++5 iscas especiais. Uso automático na pesca.|+5 special bait. Used automatically when fishing.|+5 cebos especiales. Uso automático al pescar.|特製エサ+5。釣りで自動使用。|+5特殊鱼饵，钓鱼时自动使用。
+Vender peixes|Sell fish|Vender peces|魚を売る|出售鱼类
+Vara longa|Long rod|Caña larga|長い釣り竿|长鱼竿
+Vara profissional|Professional rod|Caña profesional|プロの釣り竿|专业鱼竿
+Isca especial ×5|Special bait ×5|Cebo especial ×5|特製エサ×5|特殊鱼饵×5
+Maior chance de peixe raro • Você tem|Higher rare fish chance • You have|Mayor probabilidad de pez raro • Tienes|レア魚の確率上昇 • 所持数|稀有鱼概率提升 • 持有
+Iscas são usadas automaticamente ao lançar a linha.|Bait is used automatically when casting.|El cebo se usa automáticamente al lanzar el sedal.|エサは仕掛けを投げると自動で使われます。|抛竿时自动使用鱼饵。
+Negocie um peixe por vez.|Trade one fish at a time.|Vende un pez cada vez.|魚は1匹ずつ取引できます。|每次交易一条鱼。
+As melhorias da vara são permanentes.|Rod upgrades are permanent.|Las mejoras de caña son permanentes.|釣り竿の強化は永続です。|鱼竿升级永久有效。
+Olá! Que bom morar nesta ilha.|Hello! It's wonderful to live on this island.|¡Hola! Qué bien vivir en esta isla.|こんにちは！この島に住めてうれしいよ。|你好！很高兴住在这座岛上。
+Bem-vindo! Vou ajudá-lo a desenvolver a ilha.|Welcome! I'll help you develop the island.|¡Bienvenido! Te ayudaré a desarrollar la isla.|ようこそ！島づくりを手伝うよ。|欢迎！我会帮助你发展岛屿。
+Vamos conferir os novos moradores?|Shall we check on new residents?|¿Revisamos los nuevos habitantes?|新しい住民について確認しようか？|我们来看看新居民吧？
+já mora na ilha!|already lives on the island!|¡ya vive en la isla!|はもう島に住んでいるよ！|已经住在岛上了！
+Prepare um lote de casa para os moradores. O lote da sua casa é separado.|Prepare a house plot for residents. Your own house plot is separate.|Prepara una parcela para los habitantes. La de tu casa es independiente.|住民用の住宅用地を用意しよう。自宅用地は別だよ。|为居民准备房屋地块。你自己的住宅地块是独立的。
+troncos|logs|troncos|木材|原木
+colheitas|harvests|cosechas|収穫|收获
+Adoro trabalhar com madeira. Tenho móveis para deixar sua casa aconchegante.|I love working with wood. I have furniture to make your home cozy.|Me encanta trabajar la madera. Tengo muebles para hacer tu casa acogedora.|木工が大好きなんだ。家を居心地よくする家具があるよ。|我喜欢木工。我有家具能让你的家更温馨。
+Veja o meu catálogo de móveis!|Take a look at my furniture catalog!|¡Mira mi catálogo de muebles!|家具のカタログを見てね！|看看我的家具目录吧！
+A ilha está cheia de ingredientes frescos!|The island is full of fresh ingredients!|¡La isla está llena de ingredientes frescos!|島には新鮮な食材がいっぱい！|岛上到处都是新鲜食材！
+Posso preparar refeições que dão força e energia.|I can make meals that give you strength and energy.|Puedo preparar comidas que dan fuerza y energía.|力や元気が出る料理を作れるよ。|我能制作增强力量和活力的食物。
+Insetos são essenciais para a natureza. Posso comprar suas capturas.|Insects are essential to nature. I can buy your catches.|Los insectos son esenciales para la naturaleza. Puedo comprar tus capturas.|虫は自然に欠かせない。捕まえた虫を買い取るよ。|昆虫对自然至关重要。我可以买下你捕获的昆虫。
+Tenho colmeias para polinizar seus canteiros, além de melhorias para sua rede.|I have beehives to pollinate your crops and upgrades for your net.|Tengo colmenas para polinizar tus cultivos y mejoras para tu red.|畑の受粉に役立つ養蜂箱や虫取り網の強化もあるよ。|我有能为作物授粉的蜂箱，还可以升级捕虫网。
+Refeição preparada! Use pela mochila.|Meal prepared! Use it from your backpack.|¡Comida preparada! Úsala desde la mochila.|料理が完成！持ち物から使ってね。|食物已做好！从背包使用。
+Você não tem esse inseto|You don't have that insect|No tienes ese insecto|その虫を持っていません|你没有这种昆虫
+Fabrique uma rede primeiro|Craft a net first|Fabrica primero una red|先に虫取り網を作ろう|先制作捕虫网
+Rede no nível máximo|Net at maximum tier|Red al nivel máximo|虫取り網は最大レベル|捕虫网已达最高等级
+Rede melhorada permanentemente|Net permanently upgraded|Red mejorada permanentemente|虫取り網を永続強化しました|捕虫网永久升级
+Você não tem mel|You don't have honey|No tienes miel|ハチミツを持っていません|你没有蜂蜜
+Mel vendido por 110 folhas|Honey sold for 110 leaves|Miel vendida por 110 hojas|ハチミツを110リーフで売却|蜂蜜已售出，获得110叶币
+As colmeias ainda não produziram mel|The beehives haven't produced honey yet|Las colmenas aún no han producido miel|まだハチミツができていません|蜂箱尚未产出蜂蜜
+Mel recolhido!|Honey collected!|¡Miel recogida!|ハチミツを回収！|已收取蜂蜜！
+Pedido diário já concluído|Daily request already completed|Pedido diario ya completado|今日の依頼は完了済み|每日委托已完成
+Traga 3 insetos do tipo solicitado|Bring 3 insects of the requested kind|Trae 3 insectos del tipo solicitado|指定された虫を3匹持ってきてね|带来3只指定种类的昆虫
+Missão concluída! +240 folhas|Request completed! +240 leaves|¡Misión completada! +240 hojas|依頼完了！+240リーフ|委托完成！+240叶币
+Construa sua própria casa primeiro.|Build your own house first.|Construye primero tu propia casa.|先に自分の家を建てよう。|先建造自己的房屋。
+Sua casa já está ampliada.|Your home is already expanded.|Tu casa ya está ampliada.|家はすでに拡張されています。|你的房屋已扩建。
+Interior ampliado!|Interior expanded!|¡Interior ampliado!|室内を拡張しました！|室内已扩建！
+Este já é o estilo atual.|This is already the current style.|Este ya es el estilo actual.|現在のスタイルです。|当前已是此风格。
+Exterior renovado!|Exterior renovated!|¡Exterior renovado!|外観を改装しました！|外观已翻新！
+Vender insetos|Sell insects|Vender insectos|虫を売る|出售昆虫
+Apicultura e rede|Beekeeping and net|Apicultura y red|養蜂と虫取り網|养蜂与捕虫网
+Ampliar interior (+50% de área)|Expand interior (+50% area)|Ampliar interior (+50% de área)|室内拡張（面積+50%）|扩建室内（面积+50%）
+Salada: 1 cenoura + 1 tomate|Salad: 1 carrot + 1 tomato|Ensalada: 1 zanahoria + 1 tomate|サラダ：ニンジン1＋トマト1|沙拉：1胡萝卜+1番茄
+Ensopado: 1 batata + 1 lambari|Stew: 1 potato + 1 tetra|Guiso: 1 patata + 1 tetra|シチュー：ジャガイモ1＋テトラ1|炖鱼：1土豆+1脂鲤
+Rede • nível|Net • tier|Red • nivel|虫取り網 • レベル|捕虫网 • 等级
+Mel produzido ×|Honey produced ×|Miel producida ×|生産したハチミツ ×|已产蜂蜜 ×
+Pedido: 3|Request: 3|Pedido: 3|依頼：3|委托：3
+Arrr! Uma tempestade levou meu navio direto para esta praia. Ainda bem que encontrei terra firme!|Arrr! A storm drove my ship straight onto this beach. Glad I found dry land!|¡Arrr! Una tormenta llevó mi barco a esta playa. ¡Menos mal que encontré tierra firme!|アーッ！嵐で船が浜辺に流されたんだ。陸に着けてよかった！|啊！风暴把我的船冲到了这片沙滩。幸好找到了陆地！
+Já viajei por muitos mares, mas esta ilha tem algo especial.|I've sailed many seas, but this island has something special.|He navegado por muchos mares, pero esta isla tiene algo especial.|いろんな海を旅してきたが、この島には特別なものがある。|我航行过许多海域，但这座岛很特别。
+Acho que vou ficar por aqui. Se quiser ouvir histórias do mar, é só falar comigo!|I think I'll stay here. Come talk to me for tales of the sea!|Creo que me quedaré aquí. ¡Ven a hablar conmigo para oír historias del mar!|しばらくここにいよう。海の話が聞きたければ声をかけてくれ！|我想在这里住一阵子。想听海上的故事就来找我！
+Meu antigo navio já enfrentou ondas maiores que aquelas árvores!|My old ship faced waves taller than those trees!|¡Mi viejo barco enfrentó olas más altas que esos árboles!|昔の船はあの木より高い波にも立ち向かったぞ！|我过去的船曾经面对比那些树还高的海浪！
+O segredo de um bom capitão é saber quando deixar o vento escolher o caminho.|A good captain knows when to let the wind choose the way.|Un buen capitán sabe cuándo dejar que el viento elija el rumbo.|いい船長は風に進路を任せる時を知っている。|好船长懂得何时让风决定航向。
+Às vezes um naufrágio é só o começo de uma nova aventura, marujo.|Sometimes a shipwreck is just the start of a new adventure, matey.|A veces un naufragio es solo el inicio de una nueva aventura, grumete.|難破も新しい冒険の始まりかもしれんぞ、相棒。|有时候，船难只是新冒险的开始，伙计。
+Sinto falta do meu navio, mas esta ilha está começando a parecer meu lar.|I miss my ship, but this island is starting to feel like home.|Echo de menos mi barco, pero esta isla empieza a parecer mi hogar.|船が恋しいが、この島も我が家に思えてきた。|我想念我的船，但这座岛越来越像我的家了。
+Nem todo tesouro precisa ser de ouro. Um lugar tranquilo também vale muito.|Not every treasure is gold. A peaceful place is worth a lot too.|No todo tesoro es de oro. Un lugar tranquilo también vale mucho.|宝は金だけじゃない。静かな場所にも価値がある。|并非所有宝藏都是黄金。宁静的地方也很珍贵。
+O mar está cheio de histórias. Um dia conto como perdi meu chapéu numa tempestade.|The sea is full of stories. Someday I'll tell you how I lost my hat in a storm.|El mar está lleno de historias. Algún día te contaré cómo perdí mi sombrero en una tormenta.|海には物語がいっぱいだ。いつか嵐で帽子をなくした話をしよう。|大海充满故事。总有一天我会告诉你我如何在风暴中丢了帽子。
+Olá! Sou o Pescador. Ouvi dizer que esta ilha tem gente boa de pesca!|Hello! I'm the Fisherman. I heard there are skilled anglers on this island!|¡Hola! Soy el Pescador. ¡Oí que en esta isla hay buenos pescadores!|こんにちは！釣り人だよ。この島には釣り上手がいると聞いたよ！|你好！我是渔夫。听说岛上有钓鱼高手！
+Traga seus peixes para mim. Também tenho varas melhores e iscas especiais.|Bring me your fish. I also have better rods and special bait.|Tráeme tus peces. También tengo mejores cañas y cebos especiales.|魚を持ってきてね。いい竿や特製エサもあるよ。|把鱼带给我吧。我还有更好的鱼竿和特殊鱼饵。
+Uma captura rara entrou no seu diário desde nossa última conversa. Muito bem!|You've added a rare catch to your journal since we last spoke. Well done!|Has registrado una captura rara desde nuestra última charla. ¡Bien hecho!|前に話してからレアな魚を図鑑に追加したね。すごい！|上次交谈后，你的图鉴新增了稀有渔获。做得好！
+Vejo que suas pescarias renderam desde a última vez!|I see your fishing trips have paid off since last time!|¡Veo que tus pescas han dado frutos desde la última vez!|この前からたくさん釣れたようだね！|看来上次之后你的钓鱼收获不错！
+Você andou pescando desde que conversamos. A ilha guarda boas surpresas!|You've been fishing since we talked. The island holds lovely surprises!|Has estado pescando desde que hablamos. ¡La isla guarda buenas sorpresas!|前に話してから釣りをしていたね。島にはいい驚きがあるね！|我们聊天后你一直在钓鱼。这座岛藏着惊喜！
+Faz alguns dias que não nos vemos. Como vão as pescarias?|It's been a few days. How's fishing going?|Hace días que no nos vemos. ¿Cómo va la pesca?|数日ぶりだね。釣りはどう？|好几天没见了。钓鱼怎么样？
+Faz tempo que não conversamos! O que você descobriu por aqui?|It's been a while! What have you discovered here?|¡Hace tiempo que no hablamos! ¿Qué has descubierto por aquí?|久しぶり！ここで何を見つけた？|好久没聊了！你在这里发现了什么？
+O som desta fonte é tão tranquilo. Gosto de descansar aqui.|This fountain sounds so peaceful. I like resting here.|El sonido de esta fuente es muy tranquilo. Me gusta descansar aquí.|この噴水の音は落ち着くね。ここで休むのが好きなんだ。|喷泉的声音真宁静。我喜欢在这里休息。
+A vila ficou mais acolhedora com esta fonte!|This fountain makes the village cozier!|¡Esta fuente hace el pueblo más acogedor!|この噴水で村が居心地よくなったね！|有了这座喷泉，村庄更加温馨了！
+Uma boa pescaria começa com paciência.|Good fishing starts with patience.|Una buena pesca comienza con paciencia.|いい釣りは忍耐から始まる。|好的钓鱼从耐心开始。
+Observe a sombra do peixe antes de lançar a linha.|Watch the fish's shadow before casting.|Observa la sombra del pez antes de lanzar el sedal.|仕掛けを投げる前に魚影を見よう。|抛竿前观察鱼影。
+Nem todo peixe raro aparece no mesmo lugar.|Not all rare fish appear in the same place.|No todos los peces raros aparecen en el mismo lugar.|珍しい魚は同じ場所にいるとは限らないよ。|并非所有稀有鱼都出现在同一地点。
+Uma vara melhor ajuda a alcançar peixes mais distantes.|A better rod helps reach more distant fish.|Una mejor caña ayuda a alcanzar peces más lejanos.|いい竿なら遠くの魚にも届くよ。|更好的鱼竿能钓到更远的鱼。
+As iscas especiais são usadas quando você lança a linha.|Special bait is used when you cast.|Los cebos especiales se usan al lanzar el sedal.|特製エサは仕掛けを投げる時に使うよ。|特殊鱼饵在抛竿时使用。
+Pode trazer seus peixes quando quiser negociar.|Bring your fish whenever you want to trade.|Trae tus peces cuando quieras comerciar.|取引したい時は魚を持ってきてね。|想交易时就把鱼带来。
+Gosto de ouvir o som da água enquanto espero.|I like listening to the water while I wait.|Me gusta escuchar el agua mientras espero.|待ちながら水の音を聞くのが好きだよ。|等待时我喜欢听水声。
+O melhor equipamento não substitui a prática.|The best gear can't replace practice.|El mejor equipo no sustituye la práctica.|最高の道具も練習にはかなわない。|最好的装备也无法代替练习。
+Já passei manhãs inteiras esperando um único peixe.|I've spent entire mornings waiting for one fish.|He pasado mañanas enteras esperando un solo pez.|一匹の魚を朝いっぱい待ったこともあるよ。|我曾花整个上午等待一条鱼。
+Não tenha pressa quando a água estiver quieta.|Don't rush when the water is still.|No tengas prisa cuando el agua esté tranquila.|水面が静かな時は焦らないで。|水面平静时不要着急。
+Bom dia! Gosto de visitar as margens cedo.|Good morning! I like visiting the banks early.|¡Buenos días! Me gusta visitar las orillas temprano.|おはよう！朝早く岸辺に行くのが好きなんだ。|早上好！我喜欢清早去岸边。
+O começo do dia é perfeito para observar a água.|Early morning is perfect for watching the water.|El inicio del día es perfecto para observar el agua.|朝は水辺を観察するのにぴったりだ。|清晨最适合观察水面。
+Até um pescador precisa de uma noite tranquila.|Even a fisherman needs a quiet night.|Hasta un pescador necesita una noche tranquila.|釣り人にも静かな夜が必要だよ。|渔夫也需要安静的夜晚。
+Vou dar uma olhada nas margens mais tarde.|I'll check the banks later.|Echaré un vistazo a las orillas más tarde.|あとで岸辺を見てくるよ。|晚点我去岸边看看。
+Ainda temos bastante dia para uma boa pescaria.|There's still plenty of time for good fishing.|Aún queda mucho día para una buena pesca.|まだ釣りを楽しむ時間はたっぷりある。|今天还有很多时间可以好好钓鱼。
+A chuva não me incomoda. Vale observar os peixes.|Rain doesn't bother me. It's worth watching the fish.|La lluvia no me molesta. Vale la pena observar los peces.|雨は気にならない。魚を見てみよう。|我不介意下雨。值得观察鱼群。
+As gotas deixam a superfície da água diferente.|Raindrops change the water's surface.|Las gotas cambian la superficie del agua.|雨粒で水面の様子が変わるね。|雨滴会改变水面的样子。
+Com esse vento, preste atenção na hora de lançar a linha.|With this wind, be careful when casting.|Con este viento, ten cuidado al lanzar el sedal.|この風では仕掛けを投げる時に気をつけて。|风这么大，抛竿时小心。
+Obrigado pelos|Thanks for the|Gracias por los|ありがとう、|谢谢你交易的
+peixes que já negociamos!|fish we've traded!|peces que hemos negociado!|匹の魚を取引したね！|条鱼！
+Lembro do último peixe que você me vendeu:|I remember the last fish you sold me:|Recuerdo el último pez que me vendiste:|最後に売ってくれた魚を覚えているよ：|我记得你上次卖给我的鱼：
+Espero que o equipamento e as iscas que comprou estejam ajudando.|I hope the gear and bait you bought are helping.|Espero que el equipo y los cebos que compraste te ayuden.|買った道具やエサが役に立っているといいな。|希望你买的装备和鱼饵有帮助。
+Como está se adaptando à sua vara melhorada?|How are you getting used to your upgraded rod?|¿Cómo te adaptas a tu caña mejorada?|強化した竿には慣れた？|升级后的鱼竿用得怎么样？
+Você tem jeito para isso. Gosto de conversar com você.|You've got a knack for this. I like talking with you.|Tienes talento para esto. Me gusta hablar contigo.|才能があるね。君と話すのが好きだよ。|你很有天赋。我喜欢和你聊天。
+Com o tempo, aprenderemos muito sobre os peixes desta ilha.|Over time we'll learn a lot about this island's fish.|Con el tiempo aprenderemos mucho sobre los peces de esta isla.|いつか島の魚についてたくさん学べるね。|随着时间推移，我们会了解岛上许多鱼类知识。
+Sempre fico contente quando você passa para conversar, meu amigo!|I'm always happy when you stop by to chat, my friend!|¡Siempre me alegra que vengas a charlar, amigo!|いつでも話しに来てくれるとうれしいよ、友よ！|朋友，你来聊天我总是很开心！
+O Viajante e eu já nos encontramos por aqui. Ele conhece boas histórias.|The Traveler and I have met here. He knows great stories.|El Viajero y yo nos hemos encontrado aquí. Conoce buenas historias.|旅人とはここで会ったよ。いい話を知っているんだ。|我和旅行者在这里见过面。他知道很多好故事。
+O mar e os rios guardam peixes diferentes.|The sea and rivers hold different fish.|El mar y los ríos albergan peces diferentes.|海と川には違う魚がいるよ。|海洋与河流里有不同的鱼。
+Se perder uma captura, respire e tente de novo.|If you lose a catch, breathe and try again.|Si pierdes una captura, respira y vuelve a intentarlo.|魚を逃しても、落ち着いてもう一度挑戦しよう。|如果鱼逃走了，放松一下再试。
+A noite chegou. Hoje vou descansar um pouco.|Night has fallen. I'll rest a little today.|Ha llegado la noche. Hoy descansaré un poco.|夜になったね。今日は少し休もう。|夜幕降临了。今天我要休息一下。
+A tempestade traz mais peixes, mas prefiro esperar em terra firme.|Storms bring more fish, but I'd rather wait on dry land.|La tormenta trae más peces, pero prefiero esperar en tierra firme.|嵐で魚が増えるけど、陸で待つ方がいいな。|风暴带来更多鱼，但我更愿意在陆地上等待。
+Cada caminho desta ilha parece guardar uma surpresa.|Every path on this island seems to hold a surprise.|Cada camino de esta isla parece guardar una sorpresa.|この島の道にはどれも驚きが隠れていそうだね。|岛上的每条小路似乎都藏着惊喜。
+Gosto de explorar sem decidir antes o destino.|I like exploring without deciding on a destination.|Me gusta explorar sin decidir antes el destino.|行き先を決めずに探検するのが好きだよ。|我喜欢不预先决定目的地就出发探索。
+Já reparou como a paisagem muda conforme o dia passa?|Have you noticed how the scenery changes throughout the day?|¿Has notado cómo cambia el paisaje a lo largo del día?|時間とともに景色が変わるのに気づいた？|你注意到景色随时间变化了吗？
+Às vezes vale parar só para observar a ilha.|Sometimes it's worth stopping just to watch the island.|A veces vale la pena parar solo para observar la isla.|時には立ち止まって島を眺めるのもいいね。|有时值得停下来看看岛屿。
+Conhecer lugares novos é uma das minhas coisas favoritas.|Discovering new places is one of my favorite things.|Conocer lugares nuevos es una de mis cosas favoritas.|新しい場所を知るのは大好きなんだ。|探索新地方是我最喜欢的事情之一。
+Imagine quantas histórias ainda vão começar aqui.|Imagine how many stories will begin here.|Imagina cuántas historias empezarán aquí.|ここでこれから始まる物語を想像してみて。|想象一下这里还会开始多少故事。
+Sempre encontro algo diferente quando volto a um caminho antigo.|I always find something different when I revisit an old path.|Siempre encuentro algo diferente al volver a un camino antiguo.|昔通った道でもいつも違うものを見つけるよ。|每次重走旧路，我总会发现不同的东西。
+Não precisa construir tudo de uma vez.|You don't have to build everything at once.|No tienes que construirlo todo de una vez.|一度に全部建てなくてもいいよ。|不必一次建好所有东西。
+Uma caminhada sempre me ajuda a organizar as ideias.|A walk always helps me clear my thoughts.|Un paseo siempre me ayuda a ordenar las ideas.|散歩すると考えがまとまるんだ。|散步总能帮我理清思路。
+Gosto de ver como você está transformando este lugar.|I love seeing how you're transforming this place.|Me gusta ver cómo estás transformando este lugar.|君がこの場所を変えていくのを見るのが好きだよ。|我喜欢看你改变这个地方。
+Bom dia! Estou pensando em explorar um caminho novo.|Good morning! I'm thinking of exploring a new path.|¡Buenos días! Estoy pensando en explorar un camino nuevo.|おはよう！新しい道を探検しようと思っているよ。|早上好！我想探索一条新路。
+A ilha tem um encanto especial de manhã.|The island has a special charm in the morning.|La isla tiene un encanto especial por la mañana.|朝の島には特別な魅力があるね。|岛屿在清晨有特别的魅力。
+Já está escuro. Amanhã teremos mais aventuras.|It's dark already. More adventures await tomorrow.|Ya está oscuro. Mañana habrá más aventuras.|もう暗いね。明日も冒険しよう。|天已经黑了。明天还有更多冒险。
+Vou descansar e continuar minhas andanças depois.|I'll rest and continue my travels later.|Descansaré y continuaré mis andanzas después.|休んでからまた旅を続けるよ。|我休息一下，之后继续旅行。
+Que tal explorar um cantinho diferente hoje?|How about exploring a different corner today?|¿Qué tal explorar un rincón diferente hoy?|今日は違う場所を探検してみない？|今天去探索一个不同的角落怎么样？
+O dia passou rápido por aqui!|The day went by quickly here!|¡El día pasó rápido por aquí!|ここでは一日が早く過ぎるね！|这里的一天过得真快！
+O cheiro da terra depois da chuva é maravilhoso.|The smell of earth after rain is wonderful.|El olor de la tierra después de la lluvia es maravilloso.|雨上がりの土の匂いは素敵だね。|雨后泥土的气味真美妙。
+Com essa tempestade, melhor ficar longe das margens.|With this storm, it's better to stay away from the banks.|Con esta tormenta, mejor mantenerse lejos de las orillas.|この嵐では岸辺から離れた方がいいね。|这么大的风暴，最好远离岸边。
+Já pescou o suficiente! Agora precisamos de uma casa para ele.|You've caught enough fish! Now he needs a house.|¡Ya pescaste suficiente! Ahora necesita una casa.|魚は十分釣ったね！あとは家が必要だよ。|鱼已经钓够了！现在需要为他准备房屋。
+Já foram|You've caught|Ya llevas|今までに|已经捕获
+de 20 peixes. Continue, estamos chegando lá!|of 20 fish. Keep going, we're nearly there!|de 20 peces. ¡Sigue, ya falta poco!|匹（目標20匹）。あと少しだ！|/20条鱼。继续努力，快完成了！
+Acho que um pescador famoso adoraria conhecer esta ilha.|I think a famous fisherman would love to visit this island.|Creo que a un pescador famoso le encantaría conocer esta isla.|有名な釣り人もこの島に来たがると思うよ。|我觉得著名渔夫会很想来这座岛。
+É bom ter mais alguém vivendo na ilha.|It's nice to have someone else living on the island.|Es bueno que haya alguien más viviendo en la isla.|島に仲間が増えるのはいいね。|岛上多一个居民真好。
+O Pescador sabe muito sobre as águas daqui.|The Fisherman knows a lot about these waters.|El Pescador sabe mucho de estas aguas.|釣り人はここの水辺に詳しいんだ。|渔夫很了解这里的水域。
+Fico feliz de ver você de novo. Já me sinto em casa.|I'm glad to see you again. I already feel at home.|Me alegra volver a verte. Ya me siento en casa.|また会えてうれしいよ。もうここが家みたいだ。|很高兴再次见到你。我已经有家的感觉了。
+É bom ter alguém com quem compartilhar minhas histórias.|It's nice to have someone to share my stories with.|Es bueno tener a alguien con quien compartir mis historias.|話を聞いてくれる人がいるのはうれしいね。|有人能分享我的故事真好。
+Mesmo quando eu viajar pelo mundo, vou lembrar desta ilha e da nossa amizade.|Even when I travel the world, I'll remember this island and our friendship.|Aunque viaje por el mundo, recordaré esta isla y nuestra amistad.|世界を旅しても、この島と君との友情を忘れないよ。|即使周游世界，我也会记住这座岛和我们的友谊。
+Conversei um pouco com o Pescador. É bom ouvir histórias diferentes.|I chatted with the Fisherman. It's nice to hear different stories.|Charlé un poco con el Pescador. Es bueno oír historias distintas.|釣り人と話したよ。違う話を聞くのもいいね。|我和渔夫聊了一会儿。听不同的故事真好。
+Um lugar vira lar aos poucos.|A place becomes home little by little.|Un lugar se convierte en hogar poco a poco.|場所は少しずつ我が家になるんだ。|一个地方慢慢就会变成家。
+Os melhores encontros acontecem quando menos se espera.|The best encounters happen when you least expect them.|Los mejores encuentros ocurren cuando menos los esperas.|素敵な出会いは思いがけない時に訪れる。|最好的相遇总是在意想不到的时候发生。
+As plantas devem estar adorando esse tempo.|The plants must be loving this weather.|Las plantas deben estar encantadas con este tiempo.|植物はこの天気を喜んでいるだろうね。|植物一定很喜欢这样的天气。
+O vento parece querer me levar para outra aventura.|The wind seems to want to take me on another adventure.|El viento parece querer llevarme a otra aventura.|風がまた冒険に連れて行ってくれそうだね。|风似乎想带我踏上另一段冒险。
