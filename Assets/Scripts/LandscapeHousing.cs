@@ -24,7 +24,7 @@ namespace Evergrove {
   }
   void PlaceHouseLot(Vector3 position,int rotation){
    string resident="";
-   foreach(var candidate in new[]{TravelerId,FisherId,GardenerId}){if(houseLots.Exists(lot=>lot.resident==candidate))continue;resident=candidate;break;}
+   foreach(var candidate in harvested>=15?new[]{TravelerId,GardenerId,FisherId}:new[]{TravelerId,FisherId,GardenerId}){if(houseLots.Exists(lot=>lot.resident==candidate))continue;resident=candidate;break;}
    var h=new HouseLotSave{position=position,rotation=rotation,placedDay=day,resident=resident};
    houseLots.Add(h);RegisterHouseLot(h);NotifyGather("Lote reservado. Amanhã começa a obra!");
   }

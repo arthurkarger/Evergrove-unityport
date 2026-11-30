@@ -14,13 +14,16 @@ namespace Evergrove {
    if(carrotBuff>0){carrotBuff=Mathf.Max(0,carrotBuff-dt);if(carrotBuff==0)NotifyGather("O efeito da cenoura acabou.");}
    if(potatoBuff>0){potatoBuff=Mathf.Max(0,potatoBuff-dt);if(potatoBuff==0)NotifyGather("O efeito da batata acabou.");}
   }
-  bool FarmItemUsable(int id)=>id==7||id==8||id==9||id==43||id==44||id==46||id==47||id==48||id==49;
-  string FarmUseLabel(int id)=>id==8?"Moer trigo":id==43?"Fazer isca":id==44?"Presentear":id==46?"Fertilizar":id==47?"Fazer pão":id==49?"Usar isca":id==48?"Comer pão":"Comer";
+  bool FarmItemUsable(int id)=>id==7||id==8||id==9||id==10||id==43||id==44||id==46||id==47||id==48||id==49;
+  string FarmUseLabel(int id)=>id==10?"Preparar lanche":id==8?"Moer trigo":id==43?"Fazer isca":id==44?"Presentear":id==46?"Fertilizar":id==47?"Fazer pão":id==49?"Usar isca":id==48?"Comer pão":"Comer";
   Rect FarmUseRect(Rect p)=>new Rect(p.x+10,p.yMax-28,p.width-20,26);
   void UseFarmItem(int id){
    if(!FarmItemUsable(id)||ItemCount(id)<=0)return;
    if(id==7||id==9){SetCount(id,ItemCount(id)-1);if(id==7)carrotBuff=180;else potatoBuff=180;NotifyGather(id==7?"Corrida +25% por 3 minutos!":"Força aumentada por 3 minutos!");}
-   else if(id==8||id==47||id==43){
+   else if(id==10){
+    if(!BenchNearby()||ItemCount(48)<1){NotifyGather("Prepare um pão e aproxime-se da bancada");return;}
+    SetCount(10,ItemCount(10)-1);SetCount(48,ItemCount(48)-1);carrotBuff=Mathf.Max(carrotBuff,120);NotifyGather("Lanche de tomate: corrida +25% por 2 minutos!");
+   }else if(id==8||id==47||id==43){
     if(!BenchNearby()){NotifyGather("Aproxime-se da bancada de trabalho");return;}
     int result=id==8?47:id==47?48:49;int count=id==43?3:1;
     SetCount(id,ItemCount(id)-1);if(!AddItem(result,count)){SetCount(id,ItemCount(id)+1);SyncBag();NotifyGather("Mochila cheia");return;}NotifyGather("Fabricado: "+StackName(result));
