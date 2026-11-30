@@ -83,6 +83,7 @@ namespace Evergrove {
     for(int i=0;i<ms.Length;i++){string raw=ms[i]!=null?ms[i].name:"";string hex=raw.Length>=7&&raw[0]=='C'?raw.Substring(1,6):"739b50";ms[i]=upgradedRock?ModelMaterial(rockId,ms[i],i):raw.StartsWith("FLeaf_")||raw.StartsWith("FWood_")||raw.StartsWith("FFruit_")?TreeSurfaceMaterial(raw):AvatarMaterial(hex);}
     rr.sharedMaterials=ms;rr.enabled=true;
    }
+   if(palm)RegisterTreeLod(name,prefab,rs,root.position);
    if(solid)blockers.Add(new Bounds(root.position+Vector3.up*.6f,new Vector3(.7f*scale,1.2f,.7f*scale)));
    occupied.Add(p);return true;
   }
