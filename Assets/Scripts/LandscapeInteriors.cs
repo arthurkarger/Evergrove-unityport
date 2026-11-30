@@ -60,11 +60,7 @@ namespace Evergrove {
    homeRoom=Pivot("Private furnished interior",transform,HomePosition(0,0));
    if(lot.furniture==null)lot.furniture=new List<HomeFurnitureSave>();
    if(lot.resident!=HomeOwner&&!lot.interiorInitialized){
-    lot.furniture.Add(new HomeFurnitureSave{id=66,x=-2.6f,z=1.9f});
-    lot.furniture.Add(new HomeFurnitureSave{id=68,x=1.4f,z=.9f});
-    lot.furniture.Add(new HomeFurnitureSave{id=67,x=1.4f,z=-.1f});
-    lot.furniture.Add(new HomeFurnitureSave{id=70,x=2.5f,z=2.4f});
-    lot.furniture.Add(new HomeFurnitureSave{id=71,x=-2.8f,z=-1.8f}); 
+    HomeDefaultResidentLayout(lot);
    }
    lot.interiorInitialized=true;homeEdit=false;homeMove=-1;homeTargetSet=false;homeMessage="";
    player.position=HomePosition(0,-2.6f)+Vector3.up*.025f;player.rotation=Quaternion.identity;
@@ -138,12 +134,17 @@ namespace Evergrove {
   void HomeSelectPoint(Vector2 screen){
    Ray ray=cam.ScreenPointToRay(screen);if(Mathf.Abs(ray.direction.y)<.001f)return;
    var p=ray.GetPoint((HomeY-ray.origin.y)/ray.direction.y);Vector2 at=new Vector2(p.x,p.z);
-   if(Mathf.Abs(at.x)>4.3f||Mathf.Abs(at.y)>3.5f)return;
    if(homeMove<0&&!homeTargetSet){
-    for(int i=insideHouse.furniture.Count-1;i>=0;i--){var item=insideHouse.furniture[i];if(!HomeFurniture(item.id))continue;var h=HomeHalf(item.id,item.rotation);
-     if(Mathf.Abs(item.x-at.x)<=h.x&&Mathf.Abs(item.z-at.y)<=h.y){homeMove=i;homeSelected=item.id;homeRotation=item.rotation;homeCell=new Vector2(item.x,item.z);homeTargetSet=true;HomeRefreshGhost();return;}
+    int best=-1;float depth=float.MaxValue;
+    for(int i=0;i<insideHouse.furniture.Count;i++){
+     var item=insideHouse.furniture[i];if(!HomeFurniture(item.id)||i>=homeVisuals.Count||homeVisuals[i]==null)continue;
+     foreach(var renderer in homeVisuals[i].GetComponentsInChildren<MeshRenderer>()){
+      if(renderer.bounds.IntersectRay(ray,out float hit)&&hit<depth){best=i;depth=hit;}
+     }
     }
+    if(best>=0){var item=insideHouse.furniture[best];homeMove=best;homeSelected=item.id;homeRotation=item.rotation;homeCell=new Vector2(item.x,item.z);homeTargetSet=true;HomeRefreshGhost();return;}
    }
+   if(Mathf.Abs(at.x)>4.3f||Mathf.Abs(at.y)>3.5f)return;
    var snapped=new Vector2(Mathf.Round(at.x*2)*.5f,Mathf.Round(at.y*2)*.5f);if(homeTargetSet&&snapped==homeCell)return;homeCell=snapped;homeTargetSet=true;HomeRefreshGhost();
   }
   void HomeCommit(){
@@ -228,6 +229,16 @@ namespace Evergrove {
     if(Application.isMobilePlatform){Vector2 a=GatherGuiPoint(ActiveMoveCenter());if(!dynamicStick||moveFinger>=0){Circle(a,70,new Color(.1f,.19f,.15f,.28f));Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));}}
     else UiLabel(new Rect(x,y+78,350,25),"WASD • E interagir • B decorar • Esc pausa",uiSecondary);
     if(homeMessage!="")UiLabel(new Rect(x,y+108,350,25),homeMessage,uiSecondary);
+   }
+  }
+  void HomeDefaultResidentLayout(HouseLotSave lot){
+   void Add(int id,float x,float z,int r=0){lot.furniture.Add(new HomeFurnitureSave{id=id,x=x,z=z,rotation=r});}
+   if(lot.resident==FisherId){
+    lot.interiorStyle=1;Add(66,-2.5f,1.65f);Add(70,2.5f,2.4f);Add(68,1.65f,.65f);Add(67,1.65f,-.45f);Add(71,-2.9f,-1.7f);
+   }else if(lot.resident==GardenerId){
+    lot.interiorStyle=2;Add(66,2.5f,1.65f);Add(70,-2.5f,2.4f);Add(68,-1.7f,.25f);Add(67,-1.7f,-.8f);Add(71,2.8f,-1.7f);
+   }else{
+    Add(66,-2.55f,1.7f);Add(69,1.6f,2.35f);Add(68,1.6f,.75f);Add(67,2.8f,-.3f,1);Add(71,-2.8f,-1.8f);
    }
   }
   void HomeRestoreOriginal(){if(homeMove>=0&&homeMove<homeVisuals.Count&&homeVisuals[homeMove]!=null)homeVisuals[homeMove].gameObject.SetActive(true);}
