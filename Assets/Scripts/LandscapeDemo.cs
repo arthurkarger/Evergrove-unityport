@@ -594,7 +594,7 @@ namespace Evergrove {
     if(!buildDragged&&buildGesture==1){var list=BuildList();for(int i=0;i<list.Count;i++){var slot=BuildSlot(p,i);if(slot.x>=strip.x-.1f&&slot.xMax<=strip.xMax+.1f&&slot.Contains(point)&&strip.Contains(point)){buildSelected=list[i];buildRotation=0;break;}}}
     if(!buildDragged&&buildGesture==2){
      Ray ray=cam.ScreenPointToRay(screen);float lo=0,hi=80;
-     for(int i=0;i<18;i++){float mid=(lo+hi)*.5f;var q=ray.GetPoint(mid);if(q.y>Ground(q.x,q.z))lo=mid;else hi=mid;}
+     for(int i=0;i<18;i++){float mid=(lo+hi)*.5f;var q=ray.GetPoint(mid);float surface=Ground(q.x,q.z);if(buildSelected==BridgeId&&Inland(q.x,q.z)<0&&Coast(q.x,q.z)>1.5f)surface=Mathf.Max(surface,WaterY);if(q.y>surface)lo=mid;else hi=mid;}
      var hit=ray.GetPoint((lo+hi)*.5f);buildCell=new Vector2Int(Mathf.RoundToInt(hit.x),Mathf.RoundToInt(hit.z));
     }
     buildFinger=-999;RefreshBuildVisuals();
@@ -616,7 +616,7 @@ namespace Evergrove {
    var safe=Screen.safeArea;float k=UiScale,x=safe.xMin/k+24,y=(Screen.height-safe.yMax)/k+24;
    UiBox(new Rect(x,y,300,68),UiPanelColor,16);
    UiLabel(new Rect(x+18,y+5,264,30),"Modo construção",uiHeading);
-   UiLabel(new Rect(x+18,y+37,264,24),"Toque no terreno • arraste a câmera",uiSecondary);
+   UiLabel(new Rect(x+18,y+37,264,24),buildSelected==BridgeId?"Toque no rio • gire a ponte":"Toque no terreno • arraste a câmera",uiSecondary);
    var exit=BuildExit();UiTile(exit);UiLabel(exit,"Sair  ×",uiRun);
    var p=BuildDock();UiPanel(p);
    for(int i=0;i<5;i++){var t=BuildTab(p,i);bool selected=buildCategory==i;UiTile(t,selected);GatherIcon(buildCategoryIcons[i],new Vector2(t.x+18,t.center.y),24);UiLabel(new Rect(t.x+34,t.y,t.width-38,t.height),buildCategories[i],selected?uiDarkCenter:uiSmall);}
