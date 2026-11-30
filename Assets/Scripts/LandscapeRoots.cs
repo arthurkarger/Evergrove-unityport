@@ -7,7 +7,7 @@ namespace Evergrove {
   // Stack ids: existing resources 0-2, seeds 3-6, harvested produce 7-10, bench 11.
   readonly string[] itemNames={"Troncos","Gravetos","Pedras","Semente de cenoura","Semente de trigo","Semente de batata","Semente de tomate","Cenoura","Trigo","Batata","Tomate","Bancada","Lambari","Carpa","Perca","Truta","Sardinha","Atum","Borboleta amarela","Borboleta azul","Libélula","Besouro","Joaninha","Libélula dourada"};
   readonly string[] itemIcons={"log","branch","stone","seed_carrot","seed_wheat","seed_potato","seed_tomato","carrot","wheat","potato","tomato","bench","fish_lambari","fish_carp","fish_perch","fish_trout","fish_sardine","fish_tuna","bug_yellow","bug_blue","bug_dragon","bug_beetle","bug_lady","bug_gold"};
-  const int IronId=37,HouseLotId=38,SleepingBagId=39,MaxStackId=78;
+  const int IronId=37,HouseLotId=38,SleepingBagId=39,MaxStackId=79;
   readonly string[] recipes={"Enxada","Regador","Pá","Bancada","Semente de cenoura","Semente de trigo","Semente de batata","Semente de tomate","Vara de pesca","Rede de insetos","Tábuas","Corda","Banquinho","Floreira","Cerca","Lote de casa","Saco de dormir","Machado inicial","Picareta inicial","Machado de ferro","Picareta de ferro","Enxada de ferro","Banco de praça","Poste de luz","Fonte de pedra","Placa de madeira","Vaso de flores","Kit de ponte de madeira","Cama de madeira","Cadeira","Mesa","Sofá","Estante","Luminária","Lote da minha casa","Kit de píer de madeira"};
   readonly string[] recipeIcons={"hoe","water","shovel","bench","seed_carrot","seed_wheat","seed_potato","seed_tomato","rod","net","plank","rope","stool","planter","fence","house_lot","sleeping_bag","axe","pick","iron_axe","iron_pick","iron_hoe","decor_bench","decor_lamp","decor_fountain","decor_sign","decor_pot","wood_bridge","home_bed","home_chair","home_table","home_sofa","home_shelf","home_lamp","house_lot","wood_pier"};
   readonly int[,] costs={{1,2,1,0,0,0},{1,1,2,0,0,0},{1,2,2,0,0,0},{4,2,2,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{0,1,0,0,0,0},{1,3,0,0,1,0},{1,2,1,0,1,0},{1,0,0,0,0,0},{0,3,0,0,0,0},{0,0,0,3,0,0},{0,0,1,2,0,0},{0,1,0,2,0,0},{15,15,10,0,0,5},{0,3,0,2,2,0},{0,3,0,0,0,0},{0,4,0,0,0,0},{0,2,0,0,0,3},{0,2,0,0,0,3},{0,2,0,0,0,2},{0,0,2,5,0,0},{0,0,2,2,0,2},{0,0,12,0,0,2},{0,1,0,3,0,0},{0,0,3,0,0,0},{20,12,0,0,6,4},{0,0,0,6,3,0},{0,0,0,3,0,0},{0,0,0,5,0,0},{0,0,0,6,4,0},{0,0,0,7,0,0},{0,0,0,2,0,2},{15,15,10,0,0,5},{12,0,0,16,4,2}};
@@ -25,8 +25,8 @@ namespace Evergrove {
   int craftCategory,craftSelected=-1,pendingCraft=-1;
   string craftFeedback="";
   bool IsStackItem(int id)=>id>=0&&(id<ToolBase||id>=32&&id<=56||id>=60&&id<=MaxStackId);
-  string StackName(int id)=>id==PierId?"Kit de píer de madeira":id==SaplingId?"Broto de árvore":id==ApiaryId?"Colmeia":id==HoneyId?"Mel":id==SaladId?"Salada fresca":id==StewId?"Ensopado de peixe":HomeFurniture(id)?homeNames[id-66]:id==HomeLotId?"Lote da minha casa":id==BridgeId?"Kit de ponte de madeira":VillageDecor(id)?decorNames[id-60]:id>=32?addedNames[id-32]:itemNames[id];
-  string StackIcon(int id)=>id==PierId?"wood_pier":id==SaplingId?"tree_sapling":id==ApiaryId?"house_lot":id==HoneyId?"fertilizer":id==SaladId?"carrot":id==StewId?"fish_lambari":HomeFurniture(id)?homeArt[id-66]:id==HomeLotId?"house_lot":id==BridgeId?"wood_bridge":VillageDecor(id)?decorIcons[id-60]:id>=32?addedIcons[id-32]:itemIcons[id];
+  string StackName(int id)=>id==TreasureMapId?"Mapa do tesouro":id==PierId?"Kit de píer de madeira":id==SaplingId?"Broto de árvore":id==ApiaryId?"Colmeia":id==HoneyId?"Mel":id==SaladId?"Salada fresca":id==StewId?"Ensopado de peixe":HomeFurniture(id)?homeNames[id-66]:id==HomeLotId?"Lote da minha casa":id==BridgeId?"Kit de ponte de madeira":VillageDecor(id)?decorNames[id-60]:id>=32?addedNames[id-32]:itemNames[id];
+  string StackIcon(int id)=>id==TreasureMapId?"treasure_map":id==PierId?"wood_pier":id==SaplingId?"tree_sapling":id==ApiaryId?"house_lot":id==HoneyId?"fertilizer":id==SaladId?"carrot":id==StewId?"fish_lambari":HomeFurniture(id)?homeArt[id-66]:id==HomeLotId?"house_lot":id==BridgeId?"wood_bridge":VillageDecor(id)?decorIcons[id-60]:id>=32?addedIcons[id-32]:itemIcons[id];
   bool AdvancedRecipe(int r)=>r<3||r==8||r==9||r>=12&&r<=16||r>=19;
   bool BenchNearby(){if(player==null)return false;foreach(var p in benchPoints)if(GatherDistance(p,player.position)<=2.3f)return true;return false;}
   Vector2 BenchInteractCenter()=>TouchCenter(8);
@@ -37,7 +37,7 @@ namespace Evergrove {
   bool RecipeAffordable(int r){for(int i=0;i<ingredientIds.Length;i++)if(ItemCount(ingredientIds[i])<costs[r,i])return false;return true;}
   List<int> CategoryRecipes(){var list=new List<int>();for(int i=0;i<recipes.Length;i++)if(recipeCategory[i]==craftCategory&&DemoRecipe(i))list.Add(i);return list;}
 
-  readonly int[] extraItems=new int[68];
+  readonly int[] extraItems=new int[69];
   readonly bool[] rootTools=new bool[3];
   readonly Transform[] rootToolModels=new Transform[3];
   readonly Dictionary<string,Rect> iconUV=new Dictionary<string,Rect>();
@@ -54,6 +54,7 @@ namespace Evergrove {
   [Serializable] sealed class DropState { public int kind; public Vector3 position; }
   [Serializable] sealed class NodeState { public string key; public int hp; }
   [Serializable] sealed class RootsSave {
+   public int pirateMapSaleDay;public bool treasureActive;public Vector3 treasureTarget;public TreasureHole[] treasureHoles;
    public int[] resources,items,discoveries,bagIds,bagAmounts,toolWear; public int durabilityVersion; public int quick=-1; public bool[] tools,wildTools; public Vector3 position;public int day,seed,weatherSeed,mapId;public float clock;
    public int lifetimeLogs,lifetimeFurniture,netTier,apiaryHoney,bugCommissionDay; public int biomeResourceDay; public int eventDay,eventMask,meteorStateVersion;public Vector3[] eventPoints;public float[] meteorLandedClock; public int timeVersion,leaves,rodTier,bait,harvested;public float carrotBuff,potatoBuff;public bool travelerHint;
    public PlantedTree[] plantedTrees;public HouseLotSave[] houses;public NpcSave[] npcs;public FarmPlot[] plots;public string[] removed;public Vector3[] benches;public int[] benchAngles;public PlacedCraft[] placed;public DropState[] drops;public NodeState[] damaged;
@@ -78,6 +79,7 @@ namespace Evergrove {
     if(t.LoadImage(Convert.FromBase64String(entry.Value),false)){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;gatherIcons[entry.Key]=t;owned.Add(t);}else Destroy(t);
    }
    InitItemIllustrations();InitFarmIcons();InitBiomeIcons();InitVillageDecorIcons();
+   ItemArt("treasure_map",p=>{p.Poly("b18a56",11,24,37,13,62,24,89,13,89,78,62,89,37,78,11,89);p.Poly("eed6a2",15,25,37,18,62,29,85,19,85,74,62,84,37,73,15,84);p.Line(37,18,37,73,2,"c4a270");p.Line(62,29,62,84,2,"c4a270");for(int i=0;i<5;i++)p.Ell(23+i*10,66-i*7,3,3,"8d664a");p.Line(66,31,79,44,5,"b64f3d");p.Line(79,31,66,44,5,"b64f3d");});
    ItemArt("home_bed",p=>{p.Box(15,17,70,18,"966542");p.Box(19,32,62,56,"a87b4f");p.Box(23,35,54,17,"f4e6cf");p.Box(23,53,54,30,"7eaaa0");p.Line(19,82,81,82,5,"966542");});
    ItemArt("home_chair",p=>{p.Box(27,15,46,34,"bd9468");p.Box(24,47,52,13,"e1bc85");p.Line(29,58,29,88,7,"8b613f");p.Line(70,58,70,88,7,"8b613f");});
    ItemArt("home_table",p=>{p.Poly("c39a65",10,29,65,17,92,39,38,53);p.Line(15,43,15,83,7,"956844");p.Line(38,53,38,90,7,"956844");p.Line(88,41,88,78,7,"956844");});
@@ -263,7 +265,7 @@ namespace Evergrove {
    else if(gatherTool==GatherTool.Water){
     if(plot==null||plot.crop<0){NotifyGather("Aproxime-se de uma plantação");return true;}if(plot.wet){NotifyGather("Plantação já regada");return true;}plot.wet=true;RenderPlot(plot);NotifyGather("Plantação regada");}
    else if(gatherTool==GatherTool.Shovel){
-    if(plot==null){NotifyGather("Aproxime-se de um canteiro");return true;}
+    if(plot==null)return DigTreasureCell(cell);
     if(plot.crop>=0&&!AddItem(FarmSeedId(plot.crop),1)){NotifyGather("Mochila cheia");return true;}
     Destroy(plot.visual.gameObject);farm.Remove(cell);NotifyGather("Grama restaurada");}
    else if(gatherTool==GatherTool.Hand&&plot!=null){
@@ -344,13 +346,14 @@ namespace Evergrove {
    void SaveRoots(){if(DeveloperWorld||!rootsReady||player==null)return;
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<GatherNodeMaxHp)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
-   SyncBag();var s=new RootsSave{plantedTrees=plantedTrees.ToArray(),lifetimeLogs=lifetimeLogs,lifetimeFurniture=lifetimeFurniture,netTier=netTier,apiaryHoney=apiaryHoney,bugCommissionDay=bugCommissionDay,durabilityVersion=2,toolWear=(int[])toolDurability.Clone(),biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,meteorStateVersion=meteorStateVersion,meteorLandedClock=meteorLandedClock,mapId=worldMap,timeVersion=1,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=HomeInside?homeReturn:player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
+   SyncBag();var s=new RootsSave{pirateMapSaleDay=pirateMapSaleDay,treasureActive=treasureActive,treasureTarget=treasureTarget,treasureHoles=treasureHoles.ToArray(),plantedTrees=plantedTrees.ToArray(),lifetimeLogs=lifetimeLogs,lifetimeFurniture=lifetimeFurniture,netTier=netTier,apiaryHoney=apiaryHoney,bugCommissionDay=bugCommissionDay,durabilityVersion=2,toolWear=(int[])toolDurability.Clone(),biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,meteorStateVersion=meteorStateVersion,meteorLandedClock=meteorLandedClock,mapId=worldMap,timeVersion=1,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=HomeInside?homeReturn:player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),drops=drops.ToArray(),damaged=damaged.ToArray()};
    string next=JsonUtility.ToJson(s);string previous=PlayerPrefs.GetString(RootsSaveKey,"");
    if(next==previous)return;
    var old=ParseAlphaSave(previous);if(old!=null&&old.mapId==worldMap)PlayerPrefs.SetString(AlphaBackupKey(currentWorldSlot),previous);
    PlayerPrefs.SetString(RootsSaveKey,next);PlayerPrefs.Save();
   }
   bool LoadRoots(){rootsReady=false;try{
+   ResetTreasure();
    if(!PlayerPrefs.HasKey(RootsSaveKey)&&!PlayerPrefs.HasKey(AlphaBackupKey(currentWorldSlot))){rootsReady=true;return true;}
    var s=ReadAlphaSave(currentWorldSlot);if(s==null||s.mapId!=worldMap)throw new InvalidOperationException("Invalid world save or island identifier");
    if(s.resources!=null)Array.Copy(s.resources,gathered,Math.Min(s.resources.Length,gathered.Length));
@@ -384,7 +387,7 @@ namespace Evergrove {
    if(s.benches!=null)for(int i=0;i<s.benches.Length;i++)if(ValidSavedPoint(s.benches[i]))PlaceBench(s.benches[i],s.benchAngles!=null&&i<s.benchAngles.Length?((s.benchAngles[i]%4)+4)%4:0);
    if(s.placed!=null)foreach(var obj in s.placed){if(obj==null||!ValidSavedPoint(obj.position))continue;if(DeckItem(obj.id)){if(ValidSavedPoint(obj.bridgeEnd))RestoreWoodenBridge(obj);}else PlaceCraft(obj.id,obj.position,((obj.rotation%4)+4)%4);}
    RestoreHouseLots(s.houses);RestorePlantedTrees(s.plantedTrees,damaged);
-   RestoreBag(s.bagIds,s.bagAmounts,s.quick);
+   RestoreTreasure(s);RestoreBag(s.bagIds,s.bagAmounts,s.quick);
    if(ValidSavedPoint(s.position)&&Walkable(s.position)){var p=s.position;p.y=WalkingGround(p)+.025f;player.position=p;}
    leaves=Mathf.Max(0,s.leaves);rodTier=Mathf.Clamp(s.rodTier,0,2);fishingBait=Mathf.Clamp(s.bait,0,999);travelerHint=s.travelerHint;
    ApplyRodUpgrade();RestoreNpcState(s.npcs);AssignResidentHouses();

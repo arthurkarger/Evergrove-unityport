@@ -114,7 +114,7 @@ namespace Evergrove {
   readonly string[] pirateGreeting={
    "Arrr! Uma tempestade levou meu navio direto para esta praia. Ainda bem que encontrei terra firme!",
    "Já viajei por muitos mares, mas esta ilha tem algo especial.",
-   "Acho que vou ficar por aqui. Se quiser ouvir histórias do mar, é só falar comigo!"
+   "Acho que vou ficar por aqui. Tenho um mapa do tesouro para vender a cada dia!"
   };
   readonly string[] pirateStories={
    "Meu antigo navio já enfrentou ondas maiores que aquelas árvores!",
@@ -721,7 +721,7 @@ namespace Evergrove {
   void NextNpcDialogue(){
    if(dialogueVisible<dialoguePageLength){dialogueVisible=dialoguePageLength;if(dialogueVoice!=null)dialogueVoice.Stop();return;}
    npcDialogueIndex+=3;
-   if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";CloseNpcDialogue();if(id==FisherId)OpenFishingShop();else if(id==GardenerId)OpenGardenShop();else if(Specialist(id))OpenSpecialist(id);}
+   if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";CloseNpcDialogue();if(id==FisherId)OpenFishingShop();else if(id==PirateId)OpenPirateShop();else if(id==GardenerId)OpenGardenShop();else if(Specialist(id))OpenSpecialist(id);}
    else ResetDialogueReveal();
   }
   void UpdateNpcDialogue(){

@@ -94,10 +94,10 @@ namespace Evergrove {
   }
   void OpenFishingShop(){
    CancelFishing();CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
-   gardenShop=false;fishingShopOpen=true;fishingShopTab=0;fishingShopMessage="";
+   pirateShop=false;gardenShop=false;fishingShopOpen=true;fishingShopTab=0;fishingShopMessage="";
   }
   void CloseFishingShop(){
-   gardenShop=false;fishingShopOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
+   pirateShop=false;gardenShop=false;fishingShopOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
   }
   Rect FishingShopPanel(){
    var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(780,safe.width/k-32),h=Mathf.Min(500,safe.height/k-32);
@@ -126,6 +126,7 @@ namespace Evergrove {
    RecordFishingTrade(-1);SaveRoots();PlayGather(pickupClip);
   }
   void FishingShopPointer(Vector2 screen){
+   if(pirateShop){PirateShopPointer(screen);return;}
    if(gardenShop){GardenShopPointer(screen);return;}
    var q=GatherGuiPoint(screen);var p=FishingShopPanel();
    if(FishingShopClose(p).Contains(q)||!p.Contains(q)){CloseFishingShop();return;}
@@ -140,6 +141,7 @@ namespace Evergrove {
    for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){FishingShopPointer(t.position);return;}}
   }
   void DrawFishingShop(){
+   if(pirateShop){DrawPirateShop();return;}
    if(gardenShop){DrawGardenShop();return;}
    var p=FishingShopPanel();UiScrim();UiPanel(p);
    UiLabel(new Rect(p.x+20,p.y+12,p.width-270,42),"Pescador",uiHeading);

@@ -410,7 +410,7 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    float k=UiScale;
@@ -429,7 +429,7 @@ namespace Evergrove {
    UiBox(status,new Color(.13f,.23f,.19f,.88f),14);
    UiLabel(new Rect(x+14,y+2,176,27),(DeveloperWorld?"TESTE • Dia ":"Dia ")+day,uiHeading);
    UiLabel(new Rect(x+14,y+29,176,19),alphaMetrics,uiSecondary);
-   DrawVillageWallet(x,y);DrawFarmBuffs(x,y);
+   DrawVillageWallet(x,y);DrawFarmBuffs(x,y);DrawTreasureHUD();
    if(TouchControls){
     Vector2 sound=GatherGuiPoint(SoundCenter());
     UiControl(sound,32,"sound",33,!soundMuted);
