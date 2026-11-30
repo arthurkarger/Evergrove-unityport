@@ -20,14 +20,23 @@ namespace Evergrove {
    float coast=Coast(x,z),inland=Inland(x,z);
    return Smooth(.10f,1.35f,-Mathf.Min(coast,inland))*Mathf.Lerp(.28f,1f,Smooth(.05f,1.4f,inland-coast))*WaterGeometryFade(x,z);
   }
+  float cachedWaterDirection=float.NaN,cachedWaterAmplitude=float.NaN,cachedWaterSpeed=float.NaN,cachedWaterSteepness=float.NaN;
+  readonly float[] waveNumber=new float[3],waveFrequency=new float[3];
   void ConfigureWaterSpectrum(){
+   if(cachedWaterDirection!=waterWindDirection){
+   cachedWaterDirection=waterWindDirection;
    float turn=waterWindDirection*Mathf.Deg2Rad;
    for(int i=0;i<3;i++){
     float angle=turn+(i==0?1.0f:i==1?2.42f:-.18f);
     waterSpectrum[i]=new Vector4(Mathf.Cos(angle),Mathf.Sin(angle),i==0?.083f:i==1?.039f:.015f,i==0?5.6f:i==1?2.9f:1.65f);
    }
+   for(int i=0;i<3;i++){waveNumber[i]=2*Mathf.PI/waterSpectrum[i].w;waveFrequency[i]=Mathf.Sqrt(9.81f*waveNumber[i]);}
    Shader.SetGlobalVectorArray("_EverWaterSpectrum",waterSpectrum);
-   Shader.SetGlobalVector("_EverWaterShape",new Vector4(waterAmplitude,waterSpeed,waterSteepness,0));
+   }
+   if(cachedWaterAmplitude!=waterAmplitude||cachedWaterSpeed!=waterSpeed||cachedWaterSteepness!=waterSteepness){
+    cachedWaterAmplitude=waterAmplitude;cachedWaterSpeed=waterSpeed;cachedWaterSteepness=waterSteepness;
+    Shader.SetGlobalVector("_EverWaterShape",new Vector4(waterAmplitude,waterSpeed,waterSteepness,0));
+   }
   }
   void CreateRealWater(){
    ConfigureWaterSpectrum();
@@ -96,13 +105,15 @@ namespace Evergrove {
   }
   void WaterDisplacement(Vector2 p,out Vector2 horizontal,out float height){
    horizontal=Vector2.zero;height=0;
-   float inland=1-Smooth(.05f,1.4f,Inland(p.x,p.y)-Coast(p.x,p.y));
-   float ice=Smooth(.22f,.72f,seasonSnow)*seasonBlend.w*inland;
-   float scale=WaterLocalAmplitude(p.x,p.y)*waterAmplitude*(.75f+weatherWind*.85f)*(1-ice*.98f);
+   float coast=Coast(p.x,p.y),inland=Inland(p.x,p.y);
+   float sea=Smooth(.05f,1.4f,inland-coast);
+   float ice=Smooth(.22f,.72f,seasonSnow)*seasonBlend.w*(1-sea);
+   float scale=Smooth(.10f,1.35f,-Mathf.Min(coast,inland))*Mathf.Lerp(.28f,1f,sea)*WaterGeometryFade(p.x,p.y)*waterAmplitude*(.75f+weatherWind*.85f)*(1-ice*.98f);
+   if(scale==0)return;
    float t=Time.time*waterSpeed;
    for(int i=0;i<3;i++){
     var wave=waterSpectrum[i];var dir=new Vector2(wave.x,wave.y);
-    float a=wave.z*scale,k=2*Mathf.PI/wave.w,phase=k*Vector2.Dot(dir,p)-Mathf.Sqrt(9.81f*k)*t;
+    float a=wave.z*scale,phase=waveNumber[i]*Vector2.Dot(dir,p)-waveFrequency[i]*t;
     horizontal+=dir*(waterSteepness*a*Mathf.Cos(phase));height+=a*Mathf.Sin(phase);
    }
   }
