@@ -112,7 +112,7 @@ namespace Evergrove {
    if(v.text!=text)v.text=text;
    v.AddToClassList("eg-label");
    v.style.unityFont=LocaleFont(text,look.font!=null?look.font:defaultUiFont);
-   v.style.fontSize=look.fontSize;v.style.unityFontStyleAndWeight=look.fontStyle;
+   v.style.fontSize=LocalizedLabelSize(text,look.fontSize,r);v.style.unityFontStyleAndWeight=look.fontStyle;
    v.style.unityTextAlign=look.alignment;v.style.color=look.color;v.style.overflow=Overflow.Hidden;v.style.textOverflow=TextOverflow.Ellipsis;
   }
   void DisposeToolkit(){
