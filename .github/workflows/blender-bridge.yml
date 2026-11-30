@@ -1,0 +1,40 @@
+name: Generate Blender bridge
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_bridge.py
+      - .github/workflows/blender-bridge.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-bridge
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update -q && sudo apt-get install -y blender
+      - name: Export bridge mesh
+        run: |
+          python3 -m py_compile tools/blender_bridge.py
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_bridge.py
+          test -s Assets/Resources/BridgeArt/wood_bridge_segment.fbx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-bridge-art
+          path: Assets/Resources/BridgeArt/
+          if-no-files-found: error
+      - if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Assets/Resources/BridgeArt
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender wooden bridge mesh"
+          git pull --rebase origin main
+          git push origin HEAD:main
