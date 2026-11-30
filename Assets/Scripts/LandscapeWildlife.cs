@@ -66,8 +66,8 @@ namespace Evergrove {
   SwimmingFish NewSwimmingFish(Vector3 p){
    p.y=WaterY;return new SwimmingFish{position=p,home=p,angle=UnityEngine.Random.Range(0f,360f),phase=UnityEngine.Random.Range(0f,6.28f),kind=ChooseFish(p)};
   }
-  int SwimmingFishLimit=>Stormy?4:Rainy?3:2;
-  float SwimmingFishInterval=>(Stormy?2.8f:Rainy?4f:6f)*(worldMap==2?.8f:1f);
+  int SwimmingFishLimit=>Mathf.Min(swimmingFish.Length,(Stormy?4:Rainy?3:2)+(MigrationActive?2:0));
+  float SwimmingFishInterval=>(Stormy?2.8f:Rainy?4f:6f)*(worldMap==2?.8f:1f)*(MigrationActive?.70f:1f);
   // A two-world-unit margin protects the entire shadow and the camera's
   // next-frame movement, not merely the projected center of the fish.
   bool FishOutsideView(Vector3 p){
@@ -249,12 +249,12 @@ namespace Evergrove {
    bool sea=Coast(p.x,p.z)<Inland(p.x,p.z);
    if(sea){
     float tuna=Mathf.Lerp(Stormy?.075f:Rainy?.05f:.035f,Stormy?.65f:Rainy?.55f:.45f,remote);
-    if(MigrationActive)tuna=Mathf.Min(.82f,tuna*1.55f+.035f);
+    if(MigrationActive)tuna=Mathf.Min(.82f,tuna*1.8f+.06f);
     return u<tuna?5:4;
    }
    float trout=Mathf.Lerp(Stormy?.045f:Rainy?.025f:.015f,Stormy?.45f:Rainy?.35f:.28f,remote);
    float perch=(Stormy?.23f:Rainy?.14f:.18f)*uncommonFactor;
-   if(MigrationActive){trout=Mathf.Min(.65f,trout*1.55f+.025f);perch=Mathf.Min(.28f,perch*1.15f);}
+   if(MigrationActive){trout=Mathf.Min(.65f,trout*1.8f+.05f);perch=Mathf.Min(.28f,perch*1.15f);}
    if(u<trout)return 3;
    if(u<trout+perch)return 2;
    // Preserve the balance of common river fish after removing rare weight.
@@ -286,7 +286,9 @@ namespace Evergrove {
   bool CatchWild(int id){
    if(!AddItem(12+id,1)){NotifyGather("Mochila cheia");return false;}
    bool first=discoveries[id]==0;discoveries[id]++;PlayGather(pickupClip);
-   NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]);ShowWildCatch(id);SaveRoots();if(id<6)villageCheckClock=0;return true;
+   int bonus=0;
+    if(id<6&&MigrationActive){bonus=id==3||id==5?40:15;leaves=(int)System.Math.Min(int.MaxValue,(long)leaves+bonus);}
+    NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]+(bonus>0?" • +"+bonus+" folhas":""));ShowWildCatch(id);SaveRoots();if(id<6)villageCheckClock=0;return true;
   }
   void ShowWildCatch(int id){
    if(catchDisplay!=null)Destroy(catchDisplay.gameObject);
