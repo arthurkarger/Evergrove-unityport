@@ -17,8 +17,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y blender
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
       - run: |
+          blender -b --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
           blender -b -t 2 --python-exit-code 1 --python tools/blender_pirate_loot.py
           for item in cotton fabric gold_ore helm treasure_map; do test -s "Assets/Resources/FarmArt/$item.fbx"; done
           for item in pirate_flag fake_chest; do test -s "Assets/Resources/VillageArt/$item.fbx"; done
