@@ -51,7 +51,11 @@ namespace Evergrove {
     GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,.83f,1.42f),new Vector3(.65f,1.6f,.1f),Quaternion.identity,"775136");
    }
   }
+  sealed class CachedHouseArt {public Mesh mesh;public Material[] materials;}
+  readonly Dictionary<string,CachedHouseArt> cachedHouseArt=new Dictionary<string,CachedHouseArt>();
+  void AttachHouseArt(Transform root,string name,CachedHouseArt art){var visual=new GameObject("Blender "+name);visual.transform.SetParent(root,false);visual.AddComponent<MeshFilter>().sharedMesh=art.mesh;visual.AddComponent<MeshRenderer>().sharedMaterials=art.materials;}
   bool LoadHouseMesh(Transform root,string name){
+   if(cachedHouseArt.TryGetValue(name,out var cached)){AttachHouseArt(root,name,cached);return true;}
    var asset=Resources.Load<TextAsset>("HousingArt/"+name);if(asset==null)return false;
    Mesh mesh=null;
    try{using(var reader=new BinaryReader(new MemoryStream(asset.bytes))){
@@ -63,7 +67,7 @@ namespace Evergrove {
     mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=vertices;mesh.normals=normals;mesh.subMeshCount=count;
     for(int k=0;k<count;k++){int len=reader.ReadInt32();if(len<0||len>900000||len%3!=0)throw new InvalidDataException("Triangles");var tri=new int[len];for(int j=0;j<len;j++){tri[j]=reader.ReadInt32();if(tri[j]<0||tri[j]>=size)throw new InvalidDataException("Index");}mesh.SetTriangles(tri,k,false);}
     mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);}
-    var visual=new GameObject("Blender "+name);visual.transform.SetParent(root,false);visual.AddComponent<MeshFilter>().sharedMesh=mesh;visual.AddComponent<MeshRenderer>().sharedMaterials=materials;owned.Add(mesh);return true;
+    var art=new CachedHouseArt{mesh=mesh,materials=materials};cachedHouseArt.Add(name,art);AttachHouseArt(root,name,art);owned.Add(mesh);return true;
    }}catch(Exception e){if(mesh!=null)Destroy(mesh);Debug.LogWarning("House model unavailable: "+e.Message);return false;}
   }
   void RefreshHouseLots(){foreach(var lot in houseLots)RenderHouseLot(lot);}
