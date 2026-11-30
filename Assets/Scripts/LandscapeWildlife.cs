@@ -395,7 +395,7 @@ namespace Evergrove {
   Rect FishButton(Rect p)=>new Rect(p.x+22,p.y+83,p.width-44,42);
   bool WildPointer(Vector2 screen){
    var p=GatherGuiPoint(screen);var panel=RootsPanel();
-   if(Application.isMobilePlatform&&Vector2.Distance(screen,JournalCenter())<41*UiScale){ToggleJournal();return true;}
+   if(TouchControls&&Vector2.Distance(screen,JournalCenter())<41*UiScale){ToggleJournal();return true;}
    if(journalOpen){
     if(!panel.Contains(p)||new Rect(panel.xMax-55,panel.y+8,42,42).Contains(p))journalOpen=false;
     else if(p.y>panel.y+42&&p.y<panel.y+86)journalBugs=p.x>panel.center.x;
@@ -409,7 +409,7 @@ namespace Evergrove {
 
    
    if(fishingState==2){var f=FishPanel();UiPanel(f);UiLabel(new Rect(f.x,f.y+5,f.width,30),"Puxe na faixa verde",uiRun);
-    var bar=new Rect(f.x+24,f.y+42,f.width-48,25);FillRect(bar,C("395747"));FillRect(new Rect(bar.x+(fishZone-fishWidth*.5f)*bar.width,bar.y,fishWidth*bar.width,bar.height),C("92be76"));FillRect(new Rect(bar.x+fishMarker*bar.width-3,bar.y,6,bar.height),C("f3dc9f"));UiBox(FishButton(f),UiAccentColor,10);UiLabel(FishButton(f),Application.isMobilePlatform?"Puxar a linha":"Espaço / clique • Puxar a linha",uiDarkCenter);
+    var bar=new Rect(f.x+24,f.y+42,f.width-48,25);FillRect(bar,C("395747"));FillRect(new Rect(bar.x+(fishZone-fishWidth*.5f)*bar.width,bar.y,fishWidth*bar.width,bar.height),C("92be76"));FillRect(new Rect(bar.x+fishMarker*bar.width-3,bar.y,6,bar.height),C("f3dc9f"));UiBox(FishButton(f),UiAccentColor,10);UiLabel(FishButton(f),TouchControls?"Puxar a linha":"Espaço / clique • Puxar a linha",uiDarkCenter);
    }
    if(!journalOpen)return;
    var q=RootsPanel();UiScrim();UiPanel(q);int found=0;foreach(int n in discoveries)if(n>0)found++;
