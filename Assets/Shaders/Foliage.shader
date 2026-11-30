@@ -22,7 +22,7 @@ Shader "Evergrove/Foliage" {
  CBUFFER_START(UnityPerMaterial)
  half4 _BaseColor;float _Wind;float _GrassMode;
  CBUFFER_END
- float4 _EvergroveWeather;
+ float4 _EvergroveWeather; float _EvergroveNight;
  struct A {float4 pos:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;half4 color:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 uv:TEXCOORD2;half4 color:COLOR;};
  V vert(A a){
@@ -43,10 +43,11 @@ Shader "Evergrove/Foliage" {
   col*=lerp(.96+mottled*.055,1,_GrassMode);
   half trans=saturate(dot(-n,l.direction))*.18;
   half top=saturate(n.y*.5+.5);
-  half3 ambient=lerp(half3(.32,.39,.33),half3(.48,.55,.48),top);
+  half night=saturate(_EvergroveNight);
+  half3 ambient=lerp(lerp(half3(.32,.39,.33),half3(.48,.55,.48),top),lerp(half3(.07,.13,.23),half3(.14,.24,.42),top),night);
   half3 light=ambient+l.color*(diff*.68+trans)*lerp(.43,1,l.shadowAttenuation);
   col*=lerp(1,.79,_EvergroveWeather.x);
-  light*=lerp(.53,1,_EvergroveWeather.z);
+  half lum=dot(col,half3(.25,.60,.15));col=lerp(col,lerp(col,lum*half3(.68,.95,1.24),.50),night);
   return half4(col*light+col*_EvergroveWeather.w*.24,1);
  }
  ENDHLSL

@@ -16,7 +16,7 @@ Shader "Evergrove/Terrain" {
  TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
  TEXTURE2D(_BankTex); SAMPLER(sampler_BankTex);
  float _MapExtent;
- float4 _EvergroveWeather;
+ float4 _EvergroveWeather; float _EvergroveNight;
  struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;};
  struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;half4 color:COLOR;};
  V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.color=a.color;return o;}
@@ -54,7 +54,8 @@ Shader "Evergrove/Terrain" {
   half3 n=normalize(i.normal);
   Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half diff=saturate(dot(n,l.direction));
-  half3 lighting=half3(.44,.49,.50)+l.color*diff*l.distanceAttenuation*lerp(.22,.77,l.shadowAttenuation);
+  half night=saturate(_EvergroveNight);
+  half3 lighting=lerp(half3(.44,.49,.50),half3(.11,.20,.35),night)+l.color*diff*l.distanceAttenuation*lerp(.28,.84,l.shadowAttenuation);
   float rain=_EvergroveWeather.x;
   baseColor*=lerp(1,.76,rain);
   // Rain darkens the existing ground without creating standing water.
@@ -69,7 +70,7 @@ Shader "Evergrove/Terrain" {
    float waterFilm=(1-smoothstep(reach-.12,reach+.04,bank))*sandMask;
    float wetSand=(1-smoothstep(.30,1.0,bank))*sandMask;
    baseColor*=1-wetSand*.22;
-   baseColor=lerp(baseColor,half3(.22,.42,.35),waterFilm*.35);
+   baseColor=lerp(baseColor,lerp(half3(.22,.42,.35),half3(.085,.19,.32),night),waterFilm*.35);
    float edge=(1-smoothstep(.025,.085,abs(bank-reach)))*sandMask*pulse;
    float lace=0;
    #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
@@ -80,7 +81,8 @@ Shader "Evergrove/Terrain" {
    #endif
    baseColor=lerp(baseColor,half3(.77,.86,.79),saturate(edge*.78+lace));
   }
-  lighting*=lerp(.48,1,_EvergroveWeather.z);
+  half lum=dot(baseColor,half3(.25,.60,.15));
+  baseColor=lerp(baseColor,lerp(baseColor,lum*half3(.65,.93,1.30),.57),night);
   return half4(baseColor*lighting+baseColor*_EvergroveWeather.w*.28,1);
  }
  ENDHLSL

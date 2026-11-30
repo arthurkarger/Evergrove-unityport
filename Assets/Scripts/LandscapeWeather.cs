@@ -101,22 +101,27 @@ namespace Evergrove {
    if(thunderDelay>=0){thunderDelay-=dt;if(thunderDelay<0&&!soundMuted&&thunderAudio!=null)thunderAudio.PlayOneShot(thunderClip);}
    if(!Stormy)thunderDelay=-1;
    float light=weatherDaylight*(1-weatherRain*.38f);
+   float night=1-Smooth(.10f,.80f,weatherDaylight);
+   Quaternion moonRotation=Quaternion.Euler(28,180,0);
+   Vector3 moonDirection=-(moonRotation*Vector3.forward);
    var sun=RenderSettings.sun;
    if(sun!=null){
-    sun.intensity=.09f+1.10f*light+weatherFlash*.7f;
-    Color warm=Color.Lerp(C("8299cc"),C("fff2de"),weatherDaylight);
+    sun.intensity=Mathf.Lerp(.12f+.30f*(1-weatherRain*.8f),1.18f*(1-weatherRain*.38f),sunlight)+weatherFlash*.7f;
+    Color warm=Color.Lerp(C("91b5ff"),C("fff2de"),weatherDaylight);
     warm=Color.Lerp(warm,Color.Lerp(C("ffb6b1"),C("ff945c"),dusk),twilight*.88f);
     sun.color=Color.Lerp(warm,C("a7b8d4"),weatherRain*.65f);
-    sun.shadowStrength=Mathf.Lerp(.35f,.78f,light);
-    sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(20,63,Mathf.Sin(progress*Mathf.PI)),-64+progress*115,0);
+    sun.shadowStrength=Mathf.Lerp(.50f,.78f,sunlight)*(1-weatherRain*.4f);
+    sun.transform.rotation=Quaternion.Slerp(Quaternion.Euler(Mathf.Lerp(20,63,Mathf.Sin(progress*Mathf.PI)),-64+progress*115,0),moonRotation,night);
    }
-   RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(C("1c2845"),C("c7dff3"),light),C("d99099"),twilight*.55f*(1-weatherRain));
-   RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(C("202943"),C("b2c09b"),light),C("b77870"),twilight*.4f*(1-weatherRain));
-   RenderSettings.ambientGroundColor=Color.Lerp(C("171f33"),C("7a795d"),light);
-   Color clearSky=Color.Lerp(C("14213b"),C("b0d3dc"),weatherDaylight);
+   RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(C("354e83"),C("c7dff3"),light),C("d99099"),twilight*.55f*(1-weatherRain));
+   RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(C("263e66"),C("b2c09b"),light),C("b77870"),twilight*.4f*(1-weatherRain));
+   RenderSettings.ambientGroundColor=Color.Lerp(C("151d38"),C("7a795d"),light);
+   Color clearSky=Color.Lerp(C("121a40"),C("b0d3dc"),weatherDaylight);
    clearSky=Color.Lerp(clearSky,Color.Lerp(C("f2a8b6"),C("ee9a69"),dusk),twilight*.9f);
    cam.backgroundColor=Color.Lerp(clearSky,Color.Lerp(C("253249"),C("8396aa"),weatherDaylight),weatherRain*.8f);
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(weatherRain,weatherWind,weatherDaylight,weatherFlash));
+   Shader.SetGlobalFloat("_EvergroveNight",night);
+   Shader.SetGlobalVector("_EvergroveMoon",new Vector4(moonDirection.x,moonDirection.y,moonDirection.z,night*(1-weatherRain*.87f)));
    if(rainParticles!=null){
     Vector3 rainFocus=buildOpen?buildFocus:player.position;
     rainParticles.transform.position=rainFocus+Vector3.up*9.5f;
@@ -133,7 +138,7 @@ namespace Evergrove {
   }
   void StopWeather(){
    if(rainAudio!=null)rainAudio.Stop();if(thunderAudio!=null)thunderAudio.Stop();
-   Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));
+   Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);
   }
   void WeatherHUD(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState==2)return;
