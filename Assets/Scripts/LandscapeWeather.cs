@@ -95,6 +95,13 @@ namespace Evergrove {
     default:return new Vector4(0,.18f,.06f,0);
    }
   }
+  // Empty emitters need no simulation or transform updates; never clear live particles.
+  bool ActiveWeatherEmitter(ParticleSystem ps,float rate){
+   if(ps==null)return false;
+   if(rate<=0){if(ps.isEmitting)ps.Stop(false,ParticleSystemStopBehavior.StopEmitting);return ps.particleCount>0;}
+   var emission=ps.emission;emission.rateOverTime=rate;
+   if(!ps.isEmitting)ps.Play(false);return true;
+  }
   void UpdateWeather(float dt){
    if(lastWeatherDay!=day){lastWeatherDay=day;weatherKind=WeatherForDay(day);previousWeatherKind=WeatherForDay(Mathf.Max(1,day-1));thunderClock=UnityEngine.Random.Range(10f,22f);}
    float fraction=Mathf.Clamp01(dayClock/DaySeconds);
@@ -158,7 +165,7 @@ namespace Evergrove {
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(weatherRain,weatherWind,weatherDaylight,weatherFlash));
    Shader.SetGlobalFloat("_EvergroveNight",night);
    Shader.SetGlobalVector("_EvergroveMoon",new Vector4(moonDirection.x,moonDirection.y,moonDirection.z,night*(1-weatherCloud*.87f)));
-   if(rainParticles!=null){
+   if(ActiveWeatherEmitter(rainParticles,weatherRain*410f)){
     Vector3 rainFocus=buildOpen?buildFocus:player.position;
     rainParticles.transform.position=rainFocus+Vector3.up*9.5f;
     // Constant downward velocity, with a coherent wind-driven slant.
@@ -166,9 +173,8 @@ namespace Evergrove {
     var drift=rainParticles.velocityOverLifetime;
     drift.x=new ParticleSystem.MinMaxCurve(.30f+weatherWind*3.2f);
     drift.z=new ParticleSystem.MinMaxCurve(.12f+weatherWind*.9f);
-    var emission=rainParticles.emission;emission.rateOverTime=weatherRain*410f;
    }
-   if(leafParticles!=null){leafParticles.transform.position=player.position+Vector3.up*2.8f;var emission=leafParticles.emission;emission.rateOverTime=Mathf.Max(0,weatherWind-.35f)*12f*(1-weatherRain*.65f)*(1-seasonBlend.z)*(1-seasonBlend.w);}
+   if(ActiveWeatherEmitter(leafParticles,Mathf.Max(0,weatherWind-.35f)*12f*(1-weatherRain*.65f)*(1-seasonBlend.z)*(1-seasonBlend.w)))leafParticles.transform.position=player.position+Vector3.up*2.8f;
    if(rainAudio!=null){rainAudio.mute=soundMuted;rainAudio.volume=weatherRain*.55f;}
    if(thunderAudio!=null)thunderAudio.mute=soundMuted;
   }
