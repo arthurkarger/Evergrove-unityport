@@ -1,0 +1,155 @@
+Troncos|Logs|Troncos|木材|原木
+Gravetos|Sticks|Ramas|枝|树枝
+Pedras|Stones|Piedras|石|石头
+Semente de cenoura|Carrot seed|Semilla de zanahoria|ニンジンの種|胡萝卜种子
+Semente de trigo|Wheat seed|Semilla de trigo|小麦の種|小麦种子
+Semente de batata|Potato seed|Semilla de patata|ジャガイモの種|土豆种子
+Semente de tomate|Tomato seed|Semilla de tomate|トマトの種|番茄种子
+Cenoura|Carrot|Zanahoria|ニンジン|胡萝卜
+Trigo|Wheat|Trigo|小麦|小麦
+Batata|Potato|Patata|ジャガイモ|土豆
+Tomate|Tomato|Tomate|トマト|番茄
+Lambari|Tetra|Tetra|テトラ|脂鲤
+Carpa|Carp|Carpa|コイ|鲤鱼
+Perca|Perch|Perca|パーチ|鲈鱼
+Truta|Trout|Trucha|マス|鳟鱼
+Sardinha|Sardine|Sardina|イワシ|沙丁鱼
+Atum|Tuna|Atún|マグロ|金枪鱼
+Borboleta amarela|Yellow butterfly|Mariposa amarilla|黄色いチョウ|黄蝴蝶
+Borboleta azul|Blue butterfly|Mariposa azul|青いチョウ|蓝蝴蝶
+Libélula|Dragonfly|Libélula|トンボ|蜻蜓
+Besouro|Beetle|Escarabajo|甲虫|甲虫
+Joaninha|Ladybug|Mariquita|テントウムシ|瓢虫
+Libélula dourada|Golden dragonfly|Libélula dorada|金色のトンボ|金色蜻蜓
+Mão|Hand|Mano|素手|空手
+Machado|Axe|Hacha|オノ|斧头
+Picareta|Pickaxe|Pico|ツルハシ|镐
+Enxada|Hoe|Azada|クワ|锄头
+Regador|Watering can|Regadera|ジョウロ|浇水壶
+Pá|Shovel|Pala|スコップ|铲子
+Vara de pesca|Fishing rod|Caña de pescar|釣り竿|鱼竿
+Rede de insetos|Bug net|Red de insectos|虫取り網|捕虫网
+Rede|Net|Red|網|网
+Tábuas|Planks|Tablones|板材|木板
+Corda|Rope|Cuerda|ロープ|绳子
+Banquinho|Stool|Taburete|スツール|凳子
+Floreira|Flower planter|Jardinera|プランター|花箱
+Cerca|Fence|Valla|柵|栅栏
+Lote de casa|House plot|Parcela de casa|住宅用地|房屋地块
+Saco de dormir|Sleeping bag|Saco de dormir|寝袋|睡袋
+Machado inicial|Basic axe|Hacha básica|初級オノ|初级斧头
+Picareta inicial|Basic pickaxe|Pico básico|初級ツルハシ|初级镐
+Machado de ferro|Iron axe|Hacha de hierro|鉄のオノ|铁斧
+Picareta de ferro|Iron pickaxe|Pico de hierro|鉄のツルハシ|铁镐
+Enxada de ferro|Iron hoe|Azada de hierro|鉄のクワ|铁锄
+Banco de praça|Park bench|Banco de parque|公園のベンチ|公园长椅
+Poste de luz|Street lamp|Farola|街灯|路灯
+Fonte de pedra|Stone fountain|Fuente de piedra|石の噴水|石制喷泉
+Placa de madeira|Wooden sign|Cartel de madera|木の看板|木制标牌
+Vaso de flores|Flower pot|Maceta de flores|植木鉢|花盆
+Kit de ponte de madeira|Wooden bridge kit|Kit de puente de madera|木の橋キット|木桥套件
+Ponte de madeira|Wooden bridge|Puente de madera|木の橋|木桥
+Cama de madeira|Wooden bed|Cama de madera|木のベッド|木床
+Cadeira|Chair|Silla|イス|椅子
+Mesa|Table|Mesa|テーブル|桌子
+Sofá|Sofa|Sofá|ソファ|沙发
+Estante|Shelf|Estantería|棚|架子
+Luminária|Lamp|Lámpara|ランプ|灯具
+Lote da minha casa|My house plot|Parcela de mi casa|自宅用地|自宅地块
+Materiais|Materials|Materiales|素材|材料
+Ferramentas|Tools|Herramientas|道具|工具
+Ferro|Iron|Hierro|鉄|铁
+Interior|Interior|Interior|室内|室内
+Minério de ferro|Iron ore|Mineral de hierro|鉄鉱石|铁矿石
+Semente de milho|Corn seed|Semilla de maíz|トウモロコシの種|玉米种子
+Semente de morango|Strawberry seed|Semilla de fresa|イチゴの種|草莓种子
+Semente de flores|Flower seed|Semilla de flores|花の種|花种子
+Milho|Corn|Maíz|トウモロコシ|玉米
+Morango|Strawberry|Fresa|イチゴ|草莓
+Flores|Flowers|Flores|花|花朵
+Fertilizante|Fertilizer|Fertilizante|肥料|肥料
+Farinha|Flour|Harina|小麦粉|面粉
+Pão|Bread|Pan|パン|面包
+Isca artesanal|Handmade bait|Cebo artesanal|手作りのエサ|手工鱼饵
+Fragmento estelar|Star fragment|Fragmento estelar|星のかけら|星星碎片
+Cogumelo luminoso|Glowing mushroom|Seta luminosa|光るキノコ|发光蘑菇
+Coco|Coconut|Coco|ココナッツ|椰子
+Madeira nobre|Hardwood|Madera noble|硬木|硬木
+Erva natural|Wild herb|Hierba silvestre|野草|野生草药
+Argila|Clay|Arcilla|粘土|黏土
+Minério de cobre|Copper ore|Mineral de cobre|銅鉱石|铜矿石
+Colmeia|Beehive|Colmena|養蜂箱|蜂箱
+Mel|Honey|Miel|ハチミツ|蜂蜜
+Salada fresca|Fresh salad|Ensalada fresca|新鮮サラダ|新鲜沙拉
+Ensopado de peixe|Fish stew|Guiso de pescado|魚のシチュー|炖鱼
+Solo já preparado|Soil already tilled|Suelo ya preparado|耕作済み|土地已耕好
+Escolha uma área de grama livre|Choose an open grassy area|Elige una zona de césped libre|空いている草地を選ぼう|选择空旷草地
+Solo preparado|Soil tilled|Suelo preparado|土を耕しました|土地已耕好
+Aproxime-se de uma plantação|Approach a crop|Acércate a un cultivo|作物に近づこう|靠近作物
+Plantação já regada|Crop already watered|Cultivo ya regado|水やり済み|作物已浇水
+Plantação regada|Crop watered|Cultivo regado|水をやりました|作物已浇水
+Aproxime-se de um canteiro|Approach a garden plot|Acércate a un bancal|畑に近づこう|靠近农田
+Grama restaurada|Grass restored|Césped restaurado|草地に戻しました|已恢复草地
+Selecione e fabrique sementes|Select and craft seeds|Selecciona y fabrica semillas|種を選んで作ろう|选择并制作种子
+Semente plantada|Seed planted|Semilla plantada|種をまきました|种子已种下
+Colheita realizada|Crop harvested|Cultivo cosechado|収穫しました|已收获作物
+Ainda crescendo|Still growing|Aún creciendo|成長中|仍在生长
+15 colheitas! Prepare uma casa para o Jardineiro.|15 harvests! Prepare a house for the Gardener.|¡15 cosechas! Prepara una casa para el jardinero.|収穫15回！庭師の家を用意しよう。|收获15次！为园丁准备房屋。
+15 colheitas! Prepare a casa do Jardineiro.|15 harvests! Prepare the Gardener's house.|¡15 cosechas! Prepara la casa del jardinero.|収穫15回！庭師の家を用意しよう。|收获15次！准备园丁的房屋。
+Consumir|Consume|Consumir|食べる|食用
+Beber água de coco|Drink coconut water|Beber agua de coco|ココナッツ水を飲む|饮用椰子水
+Fazer tábuas ×3 (bancada)|Make planks ×3 (workbench)|Hacer tablones ×3 (banco)|板材×3を作る（作業台）|制作木板×3（工作台）
+Preparar fertilizante (bancada)|Make fertilizer (workbench)|Preparar fertilizante (banco)|肥料を作る（作業台）|制作肥料（工作台）
+Fazer floreira (bancada)|Make planter (workbench)|Hacer jardinera (banco)|プランターを作る（作業台）|制作花箱（工作台）
+Trocar cobre por 25 folhas|Exchange copper for 25 leaves|Cambiar cobre por 25 hojas|銅を25リーフと交換|铜兑换25叶币
+Comer cogumelo|Eat mushroom|Comer seta|キノコを食べる|吃蘑菇
+Preparar lanche|Make snack|Preparar bocadillo|軽食を作る|准备小吃
+Moer trigo|Grind wheat|Moler trigo|小麦をひく|研磨小麦
+Fazer isca|Make bait|Hacer cebo|エサを作る|制作鱼饵
+Presentear|Give gift|Regalar|プレゼント|赠送礼物
+Fertilizar|Fertilize|Fertilizar|肥料をまく|施肥
+Fazer pão|Make bread|Hacer pan|パンを作る|制作面包
+Usar isca|Use bait|Usar cebo|エサを使う|使用鱼饵
+Comer pão|Eat bread|Comer pan|パンを食べる|吃面包
+Comer|Eat|Comer|食べる|食用
+Energia renovada!|Energy restored!|¡Energía renovada!|元気回復！|活力恢复！
+Água de coco: corrida +25% por 90 segundos!|Coconut water: +25% running speed for 90 seconds!|Agua de coco: velocidad +25% durante 90 segundos.|ココナッツ水：90秒間走る速さ+25%！|椰子水：奔跑速度+25%，持续90秒！
+Aproxime-se da bancada de trabalho|Approach the workbench|Acércate al banco de trabajo|作業台に近づこう|靠近工作台
+Aproxime-se da bancada para trocar cobre|Approach the workbench to exchange copper|Acércate al banco para cambiar cobre|作業台で銅を交換しよう|靠近工作台兑换铜
+Cobre trocado: +25 folhas|Copper exchanged: +25 leaves|Cobre cambiado: +25 hojas|銅を交換：+25リーフ|铜已兑换：+25叶币
+Cogumelo luminoso: corrida +25% por 4 minutos!|Glowing mushroom: +25% running speed for 4 minutes!|Seta luminosa: velocidad +25% durante 4 minutos.|光るキノコ：4分間走る速さ+25%！|发光蘑菇：奔跑速度+25%，持续4分钟！
+Força aumentada por 3 minutos!|Strength increased for 3 minutes!|¡Fuerza aumentada durante 3 minutos!|3分間パワーアップ！|力量提升3分钟！
+Corrida +25% por 3 minutos!|Running speed +25% for 3 minutes!|¡Velocidad +25% durante 3 minutos!|3分間走る速さ+25%！|奔跑速度+25%，持续3分钟！
+Prepare um pão e aproxime-se da bancada|Make bread and approach the workbench|Haz pan y acércate al banco|パンを作って作業台に近づこう|制作面包并靠近工作台
+Lanche de tomate: corrida +25% por 2 minutos!|Tomato snack: +25% running speed for 2 minutes!|Bocadillo de tomate: velocidad +25% durante 2 minutos.|トマトの軽食：2分間走る速さ+25%！|番茄小吃：奔跑速度+25%，持续2分钟！
+Limite de iscas atingido|Bait limit reached|Límite de cebos alcanzado|エサの上限に達しました|鱼饵已达上限
+Limite de iscas atingido.|Bait limit reached.|Límite de cebos alcanzado.|エサの上限に達しました。|鱼饵已达上限。
+Isca especial pronta para a pesca|Special bait ready for fishing|Cebo especial listo para pescar|特製エサを準備しました|特殊鱼饵已就绪
+Aproxime-se de um morador|Approach a resident|Acércate a un habitante|住民に近づこう|靠近居民
+Já presenteou hoje ou amizade máxima|Already gifted today or friendship maxed|Ya regalaste hoy o amistad máxima|本日は贈り物済みか親密度最大|今天已赠礼或好感度已满
+Presente entregue! Amizade +2|Gift delivered! Friendship +2|¡Regalo entregado! Amistad +2|プレゼント成功！親密度+2|礼物已送达！好感度+2
+Vire-se para uma plantação em crescimento|Face a growing crop|Mira un cultivo en crecimiento|成長中の作物に向こう|面向正在生长的作物
+Fertilizante aplicado|Fertilizer applied|Fertilizante aplicado|肥料をまきました|已施肥
+Pão: corrida +25% por 1 minuto|Bread: +25% running speed for 1 minute|Pan: velocidad +25% durante 1 minuto|パン：1分間走る速さ+25%|面包：奔跑速度+25%，持续1分钟
+O efeito da cenoura acabou.|The carrot effect wore off.|El efecto de la zanahoria terminó.|ニンジンの効果が切れました。|胡萝卜效果已结束。
+O efeito da batata acabou.|The potato effect wore off.|El efecto de la patata terminó.|ジャガイモの効果が切れました。|土豆效果已结束。
+Corrida|Running|Velocidad|走る速さ|奔跑
+Força|Strength|Fuerza|パワー|力量
+Colheitas|Harvests|Cosechas|収穫|收获
+Vender colheita|Sell crops|Vender cosecha|作物を売る|出售作物
+Comprar sementes|Buy seeds|Comprar semillas|種を買う|购买种子
+Fabrique a ferramenta primeiro|Craft the tool first|Fabrica primero la herramienta|先に道具を作ろう|先制作工具
+Aproxime-se de um recurso|Approach a resource|Acércate a un recurso|資源に近づこう|靠近资源
+Equipe o machado|Equip the axe|Equipa el hacha|オノを装備しよう|装备斧头
+Equipe a picareta|Equip the pickaxe|Equipa el pico|ツルハシを装備しよう|装备镐
+Árvore|Tree|Árbol|木|树木
+Rocha de ferro|Iron rock|Roca de hierro|鉄鉱岩|铁矿岩
+Rocha|Rock|Roca|岩|岩石
+Árvore derrubada|Tree felled|Árbol talado|木を切り倒しました|树已砍倒
+Rocha quebrada|Rock broken|Roca rota|岩を壊しました|岩石已打碎
+quebrou! Fabrique outra.|broke! Craft another.|¡se rompió! Fabrica otra.|が壊れた！作り直そう。|已损坏！请重新制作。
+Cultivar|Cultivate|Cultivar|耕作|耕种
+Usar bancada|Use workbench|Usar banco|作業台を使う|使用工作台
+E • Pegar recurso|E • Pick up resource|E • Recoger recurso|E • 資源を拾う|E • 拾取资源
+E • Usar bancada|E • Use workbench|E • Usar banco|E • 作業台を使う|E • 使用工作台
+Clique esquerdo / Espaço • Usar ferramenta|Left click / Space • Use tool|Clic izquierdo / Espacio • Usar herramienta|左クリック / Space • 道具を使う|左键 / 空格 • 使用工具
