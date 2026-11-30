@@ -126,7 +126,7 @@ namespace Evergrove {
    if(titlePage==0){
     if(TitleMainButton(r,0).Contains(p))titlePage=1;
     else if(TitleMainButton(r,1).Contains(p))titlePage=2;
-    else if(!WebDemo&&!Application.isMobilePlatform&&TitleMainButton(r,2).Contains(p))Application.Quit();
+    else if(!WebDemo&&!TouchControls&&TitleMainButton(r,2).Contains(p))Application.Quit();
    }else if(titlePage==1){
     for(int i=0;i<AvailableWorldSlots;i++){
      if(SlotButton(r,i).Contains(p)){StartWorld(i);return;}
@@ -161,7 +161,7 @@ namespace Evergrove {
    if(Input.GetKeyDown(KeyCode.Escape)){if(titlePage==6){titlePage=2;return;}if(titlePage==3||titlePage==4){deleteSlot=-1;newMapSlot=-1;titlePage=1;}else titlePage=0;}
    if(Input.GetKeyDown(KeyCode.Return)&&titlePage==4&&newMapSlot>=0){LoadSelectedMap(newMapSlot,islandChoices[selectedMap-1]);return;}
    if(Input.GetKeyDown(KeyCode.Return)&&titlePage==0)titlePage=1;
-   if(Application.isMobilePlatform){for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){TitleInput(GatherGuiPoint(t.position));break;}}}
+   if(TouchControls){for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){TitleInput(GatherGuiPoint(t.position));break;}}}
    else if(Input.GetMouseButtonDown(0))TitleInput(GatherGuiPoint(Input.mousePosition));
   }
   void EnsureMapPreviews(){
@@ -227,7 +227,7 @@ namespace Evergrove {
     UiBox(new Rect(p.x,p.y+140,72,3),UiAccentColor,2);
     UiLabel(new Rect(p.x,p.y+154,p.width,38),"Viva no seu próprio ritmo.",titleText);
     TitleBtn(TitleMainButton(p,0),"Jogar",true);TitleBtn(TitleMainButton(p,1),"Opções");
-    if(!Application.isMobilePlatform&&!WebDemo)TitleBtn(TitleMainButton(p,2),"Sair");
+    if(!TouchControls&&!WebDemo)TitleBtn(TitleMainButton(p,2),"Sair");
    }else if(titlePage==1){
     UiLabel(new Rect(p.x,p.y,p.width,50),"Escolha seu mundo",titleHeading);
     UiLabel(new Rect(p.x,p.y+50,p.width,28),WebDemo?"Uma ilha para experimentar.":"Três espaços para suas histórias.",titleText);
@@ -281,7 +281,7 @@ namespace Evergrove {
   void ApplyAlphaFrameRate(){
    int target=60;
    if(alphaFrameMode==1)target=30;
-   else if(alphaFrameMode==0&&Application.isMobilePlatform){
+   else if(alphaFrameMode==0&&LightweightRendering){
     string gpu=(SystemInfo.graphicsDeviceName??"").ToLowerInvariant();
     // Conservative first-run target for known entry/midrange Adreno and low RAM.
     if(SystemInfo.systemMemorySize<5000||gpu.Contains("adreno (tm) 610")||gpu.Contains("adreno (tm) 619")||gpu.Contains("adreno 610")||gpu.Contains("adreno 619"))target=30;
