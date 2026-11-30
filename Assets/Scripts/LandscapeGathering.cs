@@ -150,7 +150,7 @@ namespace Evergrove {
    if(!node.tree&&gatherTool!=GatherTool.Pick){NotifyGather("Equipe a picareta");return;}
    var dir=node.root.position-player.position;dir.y=0;
    if(dir.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(dir);
-   swingClock=.32f;gatherCooldown=.42f;node.hp--;node.shake=.22f;
+   swingClock=.32f;gatherCooldown=.42f;node.hp=Mathf.Max(0,node.hp-(potatoBuff>0?2:1));node.shake=.22f;
    PlayGather(node.tree?woodHit:rockHit);
    NotifyGather(node.hp>0?(node.tree?"Árvore ":node.iron?"Rocha de ferro ":"Rocha ")+(3-node.hp)+"/3":(node.tree?"Árvore derrubada":"Rocha quebrada"));
    if(node.hp!=0)return;

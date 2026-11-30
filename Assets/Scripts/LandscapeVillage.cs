@@ -51,7 +51,7 @@ namespace Evergrove {
     var current=npcActors[TravelerId].data.dialogue;
     if(current==null||current.Length==0||current[0]!=expected[0])SetNpcDialogue(TravelerId,expected);
    }
-   AssignResidentHouses();
+   AssignResidentHouses();CheckGardenProgress();
    if(day>=3&&TotalFishCaught()>=20&&!HasNpc(FisherId)&&ReadyHouse(FisherId)!=null&&VillageArrivalPoint(out var fisherPoint)){
     if(SpawnNpc(FisherId,"Pescador",fisherPoint,new[]{"Olá! Quer negociar seus peixes?"},"d6a17a","4c493d","557f91","5f6350")){
      AssignResidentHouses();NotifyGather("O Pescador chegou à ilha!");if(HasNpc(TravelerId))SetNpcDialogue(TravelerId,travelerSuccess);
@@ -85,10 +85,10 @@ namespace Evergrove {
   }
   void OpenFishingShop(){
    CancelFishing();CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
-   fishingShopOpen=true;fishingShopTab=0;fishingShopMessage="";
+   gardenShop=false;fishingShopOpen=true;fishingShopTab=0;fishingShopMessage="";
   }
   void CloseFishingShop(){
-   fishingShopOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
+   gardenShop=false;fishingShopOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
   }
   Rect FishingShopPanel(){
    var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(780,safe.width/k-32),h=Mathf.Min(500,safe.height/k-32);
@@ -117,6 +117,7 @@ namespace Evergrove {
    RecordFishingTrade(-1);SaveRoots();PlayGather(pickupClip);
   }
   void FishingShopPointer(Vector2 screen){
+   if(gardenShop){GardenShopPointer(screen);return;}
    var q=GatherGuiPoint(screen);var p=FishingShopPanel();
    if(FishingShopClose(p).Contains(q)||!p.Contains(q)){CloseFishingShop();return;}
    for(int i=0;i<2;i++)if(FishingShopTab(p,i).Contains(q)){fishingShopTab=i;fishingShopMessage="";return;}
@@ -130,6 +131,7 @@ namespace Evergrove {
    for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){FishingShopPointer(t.position);return;}}
   }
   void DrawFishingShop(){
+   if(gardenShop){DrawGardenShop();return;}
    var p=FishingShopPanel();UiScrim();UiPanel(p);
    UiLabel(new Rect(p.x+20,p.y+12,p.width-270,42),"Pescador",uiHeading);
    UiLabel(new Rect(p.xMax-218,p.y+12,165,42),leaves+" folhas",uiLabel);UiClose(new Vector2(p.xMax-30,p.y+28));

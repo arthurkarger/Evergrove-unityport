@@ -23,9 +23,8 @@ namespace Evergrove {
    return true;
   }
   void PlaceHouseLot(Vector3 position,int rotation){
-   string resident=TravelerId;
-   foreach(var lot in houseLots)if(lot.resident==TravelerId){resident=FisherId;break;}
-   foreach(var lot in houseLots)if(lot.resident==resident){resident="";break;}
+   string resident="";
+   foreach(var candidate in new[]{TravelerId,FisherId,GardenerId}){if(houseLots.Exists(lot=>lot.resident==candidate))continue;resident=candidate;break;}
    var h=new HouseLotSave{position=position,rotation=rotation,placedDay=day,resident=resident};
    houseLots.Add(h);RegisterHouseLot(h);NotifyGather("Lote reservado. Amanhã começa a obra!");
   }
@@ -37,7 +36,7 @@ namespace Evergrove {
    int stage=HouseStage(lot);if(lot.renderedStage==stage&&lot.root!=null)return;
    if(lot.root!=null){lot.root.gameObject.SetActive(false);Destroy(lot.root.gameObject);}
    lot.root=Pivot("House lot "+lot.resident,landscape,lot.position);lot.root.rotation=Quaternion.Euler(0,90*lot.rotation,0);lot.renderedStage=stage;
-   string art=stage==0?"lot":stage==1?"construction":lot.resident==FisherId?"fisher_house":"traveler_house";
+   string art=stage==0?"lot":stage==1?"construction":lot.resident==FisherId?"fisher_house":lot.resident==GardenerId?"gardener_house":"traveler_house";
    if(LoadHouseMesh(lot.root,art))return;
    GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,.09f,0),new Vector3(3.8f,.18f,3.8f),Quaternion.identity,"b99d78");
    if(stage==0){
@@ -47,7 +46,7 @@ namespace Evergrove {
     for(int z=-1;z<=1;z+=2)GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,2.2f,z*1.3f),new Vector3(3f,.17f,.2f),Quaternion.identity,"b17d4d");
    }else{
     GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,1.15f,0),new Vector3(3,2.15f,2.8f),Quaternion.identity,"dfc9a1");
-    for(int side=-1;side<=1;side+=2)GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(side*.78f,2.55f,0),new Vector3(1.83f,.18f,3.1f),Quaternion.Euler(0,0,-side*30),lot.resident==FisherId?"527d87":"a36d4d");
+    for(int side=-1;side<=1;side+=2)GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(side*.78f,2.55f,0),new Vector3(1.83f,.18f,3.1f),Quaternion.Euler(0,0,-side*30),lot.resident==FisherId?"527d87":lot.resident==GardenerId?"769554":"a36d4d");
     GatherPrimitive(PrimitiveType.Cube,lot.root,new Vector3(0,.83f,1.42f),new Vector3(.65f,1.6f,.1f),Quaternion.identity,"775136");
    }
   }

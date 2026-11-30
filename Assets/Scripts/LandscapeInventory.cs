@@ -46,7 +46,7 @@ namespace Evergrove {
    if(i<0||i>=QuickSize||toggle&&i==activeQuick){activeQuick=-1;SelectGatherTool(0);return;}
    int id=bagIds[BagSize+i];activeQuick=id<0?-1:i;
    SelectGatherTool(id>ToolBase&&id<=31?id-ToolBase:0);
-   if(id>=3&&id<=6)selectedSeed=id-3;
+   if(FarmSeedIndex(id)>=0)selectedSeed=FarmSeedIndex(id);
    if(id==11)pendingBench=true;
    if(id>=34&&BuildItem(id))pendingCraft=id;
   }
@@ -72,7 +72,7 @@ namespace Evergrove {
       else {int tmp=bagIds[to];bagIds[to]=id;bagIds[a]=tmp;tmp=bagAmounts[to];bagAmounts[to]=bagAmounts[a];bagAmounts[a]=tmp;}
       if(activeQuick>=0&&(a==BagSize+activeQuick||to==BagSize+activeQuick))EquipQuick(activeQuick,false);
       SaveRoots();
-     }else if(!dragMoved&&to==dragSlot&&bagIds[to]>=0){int id=bagIds[to];inventorySelected=IsStackItem(id)?id:-1;if(id>=3&&id<=6)selectedSeed=id-3;if(to>=BagSize)EquipQuick(to-BagSize);}
+     }else if(!dragMoved&&to==dragSlot&&bagIds[to]>=0){int id=bagIds[to];inventorySelected=IsStackItem(id)?id:-1;if(FarmSeedIndex(id)>=0)selectedSeed=FarmSeedIndex(id);if(to>=BagSize)EquipQuick(to-BagSize);}
      CancelBagDrag();
     }
     return true;
@@ -82,6 +82,7 @@ namespace Evergrove {
     if(dragFinger!=-999)return true;
     SyncBag();var p=GatherGuiPoint(screen);var panel=BagPanel();
     if(new Rect(panel.xMax-52,panel.y+6,42,42).Contains(p)||!panel.Contains(p)){inventoryOpen=false;CancelBagDrag();return true;}
+    if(FarmItemUsable(inventorySelected)&&FarmUseRect(panel).Contains(p)){UseFarmItem(inventorySelected);return true;}
     int hit=BagHit(p);if(hit>=0&&bagIds[hit]>=0){dragFinger=finger;dragSlot=hit;dragStart=dragPoint=p;dragMoved=false;}
    }
    return true;
@@ -90,7 +91,7 @@ namespace Evergrove {
   void BagRound(Rect r,Color tint){UiBox(r,tint,9);}
   void DrawBagSlot(Rect r,int i,bool floating=false){
    int id=bagIds[i];bool active=i==BagSize+activeQuick&&activeQuick>=0;
-   UiTile(r,active||floating);
+   UiTile(r,active||floating||id>=0&&inventorySelected==id);
    if(id<0||!floating&&dragMoved&&dragSlot==i)return;
    GatherIcon(BagIcon(id),r.center,Mathf.Min(r.width,r.height)*.58f);
    if(IsStackItem(id)){
@@ -110,6 +111,7 @@ namespace Evergrove {
    var quick=BagCell(p,BagSize);
    UiLabel(new Rect(p.x+23,quick.y-23,p.width-46,22),"Acesso rápido",uiSecondary);
    UiLabel(new Rect(p.x+10,p.yMax-26,p.width-20,23),dragMoved?"Solte para mover ou trocar":"Arraste os itens entre os espaços",uiSmall);
+   if(!dragMoved&&FarmItemUsable(inventorySelected)){var use=FarmUseRect(p);UiTile(use,true);UiLabel(use,FarmUseLabel(inventorySelected),uiDarkCenter);}
    if(dragMoved&&dragSlot>=0){
     int target=BagHit(dragPoint);
     if(target>=0)UiBox(BagCell(p,target),new Color(.95f,.87f,.68f,.28f),9);

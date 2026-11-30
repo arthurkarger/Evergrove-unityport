@@ -379,7 +379,7 @@ namespace Evergrove {
    Vector2 d=inventoryOpen||craftOpen||journalOpen||fishingState>0?Vector2.zero:Vector2.ClampMagnitude(keys+stick,1);
    running=running||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
    Vector3 direction=new Vector3(d.x,0,d.y);float dt=Mathf.Min(Time.deltaTime,.05f);
-   Vector3 pos=player.position,start=pos,delta=direction*(running?RunSpeed:WalkSpeed)*dt;
+   Vector3 pos=player.position,start=pos,delta=direction*(running?RunSpeed*(carrotBuff>0?1.25f:1f):WalkSpeed)*dt;
    Vector3 p=pos+new Vector3(delta.x,0,0);if(Walkable(p)&&!NpcBlocksPlayer(p,pos))pos=p;
    p=pos+new Vector3(0,0,delta.z);if(Walkable(p)&&!NpcBlocksPlayer(p,pos))pos=p;
    pos.y=Ground(pos.x,pos.z)+.025f;player.position=pos;
@@ -406,7 +406,7 @@ namespace Evergrove {
    UiBox(status,new Color(.13f,.23f,.19f,.88f),14);
    UiLabel(new Rect(x+14,y+2,176,27),"Dia "+day,uiHeading);
    UiLabel(new Rect(x+14,y+29,176,19),alphaMetrics,uiSecondary);
-   DrawVillageWallet(x,y);
+   DrawVillageWallet(x,y);DrawFarmBuffs(x,y);
    Vector2 sound=GatherGuiPoint(SoundCenter());
    UiControl(sound,32,"sound",33,!soundMuted);
    if(soundMuted)UiLabel(new Rect(sound.x-35,sound.y+15,70,19),"Mudo",uiSmall);

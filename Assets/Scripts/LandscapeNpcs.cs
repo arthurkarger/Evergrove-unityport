@@ -142,7 +142,7 @@ namespace Evergrove {
   }
 
   // Lightweight local behavior: only these two residents opt in.
-  bool IsLivingResident(string id)=>id==TravelerId||id==FisherId;
+  bool IsLivingResident(string id)=>id==TravelerId||id==FisherId||id==GardenerId;
   int ResidentHour=>(6+Mathf.FloorToInt(dayClock/DaySeconds*24))%24;
   bool ResidentPlotClear(Vector3 p){
    return !farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z)));
@@ -234,6 +234,7 @@ namespace Evergrove {
   }
   int RareFishCaught()=>(int)Math.Min(int.MaxValue,(long)Mathf.Max(0,discoveries[3])+Mathf.Max(0,discoveries[5]));
   string[] ResidentDialogue(NpcActor a){
+   if(a.data.id==GardenerId)return GardenDialogue(a);
    var s=a.data;bool fisher=s.id==FisherId;int previousDay=s.lastTalkDay;
    bool first=!s.met;int caught=TotalFishCaught(),rare=RareFishCaught();
    bool newRare=rare>s.rareSeen&&s.met,newFish=caught>s.fishSeen&&s.met;
@@ -377,7 +378,7 @@ namespace Evergrove {
   Rect NpcDialogueClose(Rect r)=>new Rect(r.xMax-50,r.y+8,40,36);
   void NextNpcDialogue(){
    npcDialogueIndex+=3;
-   if(npcDialogueIndex>=npcDialogueLines.Count){bool shop=npcDialogue!=null&&npcDialogue.data.id==FisherId;CloseNpcDialogue();if(shop)OpenFishingShop();}
+   if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";CloseNpcDialogue();if(id==FisherId)OpenFishingShop();else if(id==GardenerId)OpenGardenShop();}
   }
   void UpdateNpcDialogue(){
    if(npcDialogue.root==null||Input.GetKeyDown(KeyCode.Escape)){CloseNpcDialogue();return;}
@@ -393,7 +394,7 @@ namespace Evergrove {
    UiLabel(new Rect(r.x+18,r.y+6,r.width-76,32),npcDialogue.data.displayName,uiHeading);
    UiClose(new Vector2(r.xMax-30,r.y+26));
    for(int i=0;i<3&&npcDialogueIndex+i<npcDialogueLines.Count;i++)UiLabel(new Rect(r.x+18,r.y+42+i*23,r.width-36,23),npcDialogueLines[npcDialogueIndex+i],uiSecondary);
-   var next=NpcDialogueNext(r);UiTile(next,true);UiLabel(next,npcDialogueIndex+3>=npcDialogueLines.Count?(npcDialogue.data.id==FisherId?"Negociar":"Fechar"):"Continuar",uiDarkCenter);
+   var next=NpcDialogueNext(r);UiTile(next,true);UiLabel(next,npcDialogueIndex+3>=npcDialogueLines.Count?((npcDialogue.data.id==FisherId||npcDialogue.data.id==GardenerId)?"Negociar":"Fechar"):"Continuar",uiDarkCenter);
   }
  }
 }
