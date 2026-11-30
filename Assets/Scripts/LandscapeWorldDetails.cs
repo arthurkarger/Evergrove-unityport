@@ -20,7 +20,7 @@ namespace Evergrove {
   bool detailMushroomWet;
   Vector3 detailMushroomCenter;
   bool detailReady;
-  sealed class DetailFruit {public MeshFilter filter;public Mesh[] stages;public MeshRenderer renderer;public int[] slots;}
+  sealed class DetailFruit {public MeshFilter filter;public Mesh[] stages;public MeshRenderer renderer;public int[] slots;public Mesh[][] lodStages;public Material[][] lodMaterials;public int[][] lodSlots;public int level;public Vector3 position;}
   readonly List<DetailFruit> detailFruit=new List<DetailFruit>();
   readonly Dictionary<Mesh,Mesh[]> detailFruitMeshes=new Dictionary<Mesh,Mesh[]>();
   int detailFruitStage=-1;
@@ -76,6 +76,27 @@ namespace Evergrove {
     if(n.StartsWith("FFruit_")||n.IndexOf("Apple",System.StringComparison.OrdinalIgnoreCase)>=0)slots.Add(i);
    }
    if(slots.Count==0||!mesh.isReadable)return;
+   var highSlots=slots.ToArray();var stages=DetailFruitStages(mesh,highSlots);
+   var f=new DetailFruit{filter=filter,renderer=renderer,stages=stages,slots=highSlots,position=renderer.transform.position};
+   // Each LOD gets its own dormant/young/ripe fruit mesh; never overwrite the seasonal morph.
+   var asset=GetTreeLodAsset("fruit_tree",ArtPrefab("fruit_tree"));
+   if(asset!=null&&mesh==asset.high&&asset.medium.isReadable&&asset.far.isReadable){
+    var high=renderer.sharedMaterials;
+    if(high.Length==asset.mediumOrder.Length&&high.Length==asset.farOrder.Length){
+     var ms=DetailFruitLodSlots(highSlots,asset.mediumOrder);var fs=DetailFruitLodSlots(highSlots,asset.farOrder);
+     if(ms.Length==highSlots.Length&&fs.Length==highSlots.Length){
+      f.lodSlots=new[]{highSlots,ms,fs};
+      f.lodMaterials=new[]{high,OrderedTreeMaterials(high,asset.mediumOrder),OrderedTreeMaterials(high,asset.farOrder)};
+      f.lodStages=new[]{stages,DetailFruitStages(asset.medium,ms),DetailFruitStages(asset.far,fs)};
+     }
+    }
+   }
+   detailFruit.Add(f);detailFruitStage=-1;
+  }
+  static int[] DetailFruitLodSlots(int[] original,int[] order){
+   var slots=new List<int>();for(int i=0;i<order.Length;i++)if(System.Array.IndexOf(original,order[i])>=0)slots.Add(i);return slots.ToArray();
+  }
+  Mesh[] DetailFruitStages(Mesh mesh,int[] slots){
    if(!detailFruitMeshes.TryGetValue(mesh,out var stages)){
     // Reuse the imported Blender geometry; only fruit submesh vertices are scaled.
     stages=new Mesh[3];stages[2]=mesh;
@@ -103,8 +124,33 @@ namespace Evergrove {
     }
     young.vertices=vertices;young.RecalculateBounds();owned.Add(young);stages[1]=young;detailFruitMeshes[mesh]=stages;
    }
-   detailFruit.Add(new DetailFruit{filter=filter,renderer=renderer,stages=stages,slots=slots.ToArray()});
-   detailFruitStage=-1;
+   return stages;
+  }
+  readonly MaterialPropertyBlock detailFruitBlock=new MaterialPropertyBlock();
+  void ApplyDetailFruit(DetailFruit f,int stage,bool swapMaterials){
+   var slots=f.lodSlots==null?f.slots:f.lodSlots[f.level];
+   if(swapMaterials&&f.lodMaterials!=null){
+    // Clear old material-index overrides before reordering the FBX submeshes.
+    for(int j=0;j<f.lodMaterials[f.level].Length;j++)f.renderer.SetPropertyBlock(null,j);
+    f.renderer.sharedMaterials=f.lodMaterials[f.level];
+   }
+   f.filter.sharedMesh=f.lodStages==null?f.stages[stage]:f.lodStages[f.level][stage];
+   foreach(int slot in slots){detailFruitBlock.Clear();if(stage==1){detailFruitBlock.SetColor("_BaseColor",C("a7b64e"));f.renderer.SetPropertyBlock(detailFruitBlock,slot);}else f.renderer.SetPropertyBlock(null,slot);}
+  }
+  void UpdateFruitLods(Vector3 center){
+   if(detailFruitStage<0)return;
+   for(int i=detailFruit.Count-1;i>=0;i--){
+    var f=detailFruit[i];if(f.filter==null||f.renderer==null){detailFruit.RemoveAt(i);continue;}
+    if(f.lodStages==null)continue;
+    var delta=f.position-center;delta.y=0;float d=delta.sqrMagnitude;
+    float near=titleQuality==3?9f:6.5f,far=titleQuality==3?17f:13f;
+    int level=f.level;
+    if(level==0){if(d>(near+1)*(near+1))level=d>(far+1)*(far+1)?2:1;}
+    else if(level==1){if(d<(near-1)*(near-1))level=0;else if(d>(far+1)*(far+1))level=2;}
+    else if(d<(far-1)*(far-1))level=d<(near-1)*(near-1)?0:1;
+    if(level==f.level)continue;
+    f.level=level;ApplyDetailFruit(f,detailFruitStage,true);
+   }
   }
   void DetailUpdateFruit(){
    float fraction=Mathf.Clamp01(dayClock/DaySeconds);
@@ -112,11 +158,9 @@ namespace Evergrove {
    int season=SeasonIndex(day);
    int stage=season==3?0:season==0?(local<8?0:1):season==1?(local<8?1:2):local<23?2:0;
    if(stage==detailFruitStage)return;detailFruitStage=stage;
-   var block=new MaterialPropertyBlock();
    for(int i=detailFruit.Count-1;i>=0;i--){
     var f=detailFruit[i];if(f.filter==null||f.renderer==null){detailFruit.RemoveAt(i);continue;}
-    f.filter.sharedMesh=f.stages[stage];
-    foreach(int slot in f.slots){block.Clear();if(stage==1){block.SetColor("_BaseColor",C("a7b64e"));f.renderer.SetPropertyBlock(block,slot);}else f.renderer.SetPropertyBlock(null,slot);}
+    ApplyDetailFruit(f,stage,false);
    }
   }
   void DetailRefreshMushrooms(){
