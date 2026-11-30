@@ -32,7 +32,7 @@ namespace Evergrove {
    Vector2 p=GatherGuiPoint(s);Rect a=TitleArea();
    return new Rect(Mathf.Clamp(p.x-67,a.x+8,a.xMax-142),Mathf.Clamp(p.y-48,a.y+112,a.yMax-145),134,42);
   }
-  void DrawSleepPrompt(){var bag=NearbySleepingBag();if(bag==null)return;var r=SleepPrompt(bag);if(r.width<=0)return;UiBox(r,UiPanelColor,12);GatherIcon("sleeping_bag",new Vector2(r.x+23,r.center.y),32);UiLabel(new Rect(r.x+39,r.y,r.width-41,r.height),CanSleepNow()?(Application.isMobilePlatform?"Dormir":"E • Dormir"):"18:30",CanSleepNow()?uiRun:uiSecondary);}
+  void DrawSleepPrompt(){var bag=NearbySleepingBag();if(bag==null)return;var r=SleepPrompt(bag);if(r.width<=0)return;UiBox(r,UiPanelColor,12);GatherIcon("sleeping_bag",new Vector2(r.x+23,r.center.y),32);UiLabel(new Rect(r.x+39,r.y,r.width-41,r.height),CanSleepNow()?(TouchControls?"Dormir":"E • Dormir"):"18:30",CanSleepNow()?uiRun:uiSecondary);}
   // The world day starts at 06:00; sleep unlocks 12.5 in-game hours later.
   bool CanSleepNow()=>Mathf.FloorToInt(dayClock/DaySeconds*1440f)>=750;
   bool TryOpenSleep(){
@@ -47,7 +47,7 @@ namespace Evergrove {
    if(sleepStage==0)return false;
    if(sleepStage==1){
     if(Input.GetKeyDown(KeyCode.Escape)){sleepStage=0;return true;}
-    if(Application.isMobilePlatform){for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){SleepConfirmPointer(GatherGuiPoint(t.position));break;}}}
+    if(TouchControls){for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){SleepConfirmPointer(GatherGuiPoint(t.position));break;}}}
     else if(Input.GetMouseButtonDown(0))SleepConfirmPointer(GatherGuiPoint(Input.mousePosition));
    }else if(sleepStage==2){
     sleepFade=Mathf.MoveTowards(sleepFade,1f,Time.unscaledDeltaTime*2f);
