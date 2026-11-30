@@ -35,13 +35,13 @@ namespace Evergrove {
     else naturalBranches.Add(d.point);
    }
   }
-  bool TreeGroundFree(Vector3 p,float radius,bool planting){
+  bool TreeGroundFree(Vector3 p,float radius,bool planting,bool ignoreLooseDrops=false){
    if(Bank(p.x,p.z)<1.5f||BridgeReserved(p,radius)||Mathf.Abs(p.x)>Extent-1||Mathf.Abs(p.z)>Extent-1)return false;
    if(blockers.IntersectsCircle(p,radius)||NpcNearPoint(p,radius+.25f))return false;
    Vector3 user=HomeInside?homeReturn:player.position;
    if(GatherDistance(user,p)<(planting?.65f:1.4f))return false;
    foreach(var f in farm.Values)if(GatherDistance(new Vector3(f.x,0,f.z),p)<radius+.6f)return false;
-   foreach(var d in gatherDrops)if(d.root!=null&&GatherDistance(d.point,p)<radius+.2f)return false;
+   if(!ignoreLooseDrops)foreach(var d in gatherDrops)if(d.root!=null&&GatherDistance(d.point,p)<radius+.2f)return false;
    foreach(var c in placedCrafts)if(GatherDistance(c.position,p)<radius+.65f)return false;
    foreach(var b in benchPoints)if(GatherDistance(b,p)<radius+.6f)return false;
    return true;
@@ -54,7 +54,7 @@ namespace Evergrove {
    foreach(var r in naturalResources){
     if(!removedNodes.Contains(r.key))continue;
     var p=new Vector3(r.point.x,Ground(r.point.x,r.point.y),r.point.y);
-    if(!TreeGroundFree(p,r.id=="mineable_rock"?.65f:.55f,false))continue;
+    if(!TreeGroundFree(p,r.id=="mineable_rock"?.65f:.55f,false,true))continue;
     if(Model(r.id,r.point,r.height,r.angle,r.iron)){removedNodes.Remove(r.key);}
    }
   }
