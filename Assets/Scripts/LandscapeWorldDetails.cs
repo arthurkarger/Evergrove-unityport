@@ -148,8 +148,8 @@ namespace Evergrove {
    if(detailUmbrellaMesh==null){
     var v=new List<Vector3>{new Vector3(0,.32f,0)};var tris=new List<int>();
     for(int ring=1;ring<=2;ring++)for(int i=0;i<16;i++){
-     float angle=i*Mathf.PI/8,r=ring==1?.35f:.67f;
-     v.Add(new Vector3(Mathf.Cos(angle)*r,ring==1?.24f:0,Mathf.Sin(angle)*r));
+     float angle=i*Mathf.PI/8,radius=ring==1?.35f:.67f;
+     v.Add(new Vector3(Mathf.Cos(angle)*radius,ring==1?.24f:0,Mathf.Sin(angle)*radius));
     }
     for(int i=0;i<16;i++){int next=(i+1)%16;tris.AddRange(new[]{0,next+1,i+1,i+1,next+1,i+17,next+1,next+17,i+17});}
     detailUmbrellaMesh=Quad("Umbrella canopy",v.ToArray(),tris.ToArray());
