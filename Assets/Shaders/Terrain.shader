@@ -7,6 +7,8 @@ Shader "Evergrove/Terrain" {
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
+ #pragma target 3.0
+ #pragma multi_compile _ _ADDITIONAL_LIGHTS
  #pragma multi_compile _ EVERGROVE_WATER_MEDIUM EVERGROVE_WATER_HIGH EVERGROVE_WATER_ULTRA
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
@@ -56,6 +58,14 @@ Shader "Evergrove/Terrain" {
   half diff=saturate(dot(n,l.direction));
   half night=saturate(_EvergroveNight);
   half3 lighting=lerp(half3(.44,.49,.50),half3(.11,.20,.35),night)+l.color*diff*l.distanceAttenuation*lerp(.28,.84,l.shadowAttenuation);
+  // Real URP point lights: the same moving sources also illuminate Lit meshes.
+  #if defined(_ADDITIONAL_LIGHTS)
+   uint extraCount=GetAdditionalLightsCount();
+   for(uint j=0u;j<extraCount;j++){
+    Light extra=GetAdditionalLight(j,i.world);
+    lighting+=extra.color*extra.distanceAttenuation*saturate(dot(n,extra.direction));
+   }
+  #endif
   float rain=_EvergroveWeather.x;
   baseColor*=lerp(1,.76,rain);
   // Rain darkens the existing ground without creating standing water.
