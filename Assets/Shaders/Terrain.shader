@@ -63,6 +63,17 @@ Shader "Evergrove/Terrain" {
   // Red and russet autumn grass, with natural variation and preserved paths.
   half3 autumnGrass=lerp(half3(.48,.075,.035),half3(.72,.24,.085),saturate(macro*.70+detail.g*.30));
   baseColor=lerp(baseColor,autumnGrass*(.72+detail.g*.60+macro*.22),autumnMask*.91);
+  // Stationary fallen leaves: irregular little silhouettes, without extra objects.
+  float2 leafCell=floor(p*2.9),leafLocal=frac(p*2.9)-.5;
+  float seed=hash21(leafCell),angle=seed*6.2831853;
+  leafLocal-=float2(hash21(leafCell+float2(7,13))-.5,hash21(leafCell+float2(19,3))-.5)*.52;
+  float2 leafUV=float2(dot(leafLocal,float2(cos(angle),sin(angle))),dot(leafLocal,float2(-sin(angle),cos(angle))));
+  float leafShape=1-smoothstep(.83,1.04,abs(leafUV.x)/.25+pow(abs(leafUV.y)/.13,1.6));
+  float leafDensity=step(lerp(.88,.52,seasons.z),hash21(leafCell+float2(13,9)));
+  half leafMask=leafShape*leafDensity*seasons.z*grass*(1-path)*(1-_EvergroveSeasonClimate.x);
+  half3 fallen=lerp(half3(.34,.048,.016),half3(.91,.36,.075),seed);
+  fallen*=1-.23*(1-smoothstep(.008,.025,abs(leafUV.y)));
+  baseColor=lerp(baseColor,fallen,leafMask*.92);
   half snowCover=saturate(_EvergroveSeasonClimate.x);
   half snowMask=smoothstep(0,.20,snowCover)*smoothstep(.12,.78,grass)*smoothstep(.33,.84,normalize(i.normal).y)*(1-path*.37)*smoothstep(.45,.68,macro*.48+detail.b*.30+snowCover*.60);
   baseColor=lerp(baseColor,half3(.76,.84,.91)*(.86+detail.r*.20+grain*.07),snowMask);
