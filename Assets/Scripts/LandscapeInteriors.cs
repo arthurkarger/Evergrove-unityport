@@ -25,6 +25,7 @@ namespace Evergrove {
   int homeTransition;
   HouseLotSave homeNext;
   string homeMessage="";
+  Color homeOldSky,homeOldEquator,homeOldGround,homeOldSunColor;float homeOldSunIntensity;Quaternion homeOldSunRotation;
   bool HomeInside=>insideHouse!=null;
   bool OwnHome=>HomeInside&&insideHouse.resident==HomeOwner;
   Vector3 HomePosition(float x,float z)=>new Vector3(x,HomeY,z);
@@ -47,6 +48,10 @@ namespace Evergrove {
    SaveRoots();homeReturn=player.position;homeReturnRotation=player.rotation;insideHouse=lot;
    CancelFishing();SelectGatherTool(0);pendingBench=false;pendingCraft=-1;HomeResetInput();
    landscape.gameObject.SetActive(false);
+   homeOldSky=RenderSettings.ambientSkyColor;homeOldEquator=RenderSettings.ambientEquatorColor;homeOldGround=RenderSettings.ambientGroundColor;
+   RenderSettings.ambientSkyColor=C("f3e5cd");RenderSettings.ambientEquatorColor=C("d0b99d");RenderSettings.ambientGroundColor=C("9c826c");
+   if(RenderSettings.sun!=null){var sun=RenderSettings.sun;homeOldSunColor=sun.color;homeOldSunIntensity=sun.intensity;homeOldSunRotation=sun.transform.rotation;sun.color=C("fff1d9");sun.intensity=1.05f;sun.transform.rotation=Quaternion.Euler(48,-32,0);}
+   Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,0,1,0));Shader.SetGlobalFloat("_EvergroveNight",0);
    homeRoom=Pivot("Private furnished interior",transform,HomePosition(0,0));
    if(lot.furniture==null)lot.furniture=new List<HomeFurnitureSave>();
    if(lot.resident!=HomeOwner&&!lot.interiorInitialized){
@@ -65,6 +70,8 @@ namespace Evergrove {
    HomeClearGhost();if(homeRoom!=null){homeRoom.gameObject.SetActive(false);Destroy(homeRoom.gameObject);}
    homeRoom=null;homeVisuals.Clear();insideHouse=null;homeEdit=false;homeMove=-1;homeTargetSet=false;
    landscape.gameObject.SetActive(true);player.position=homeReturn;player.rotation=homeReturnRotation;
+   RenderSettings.ambientSkyColor=homeOldSky;RenderSettings.ambientEquatorColor=homeOldEquator;RenderSettings.ambientGroundColor=homeOldGround;
+   if(RenderSettings.sun!=null){var sun=RenderSettings.sun;sun.color=homeOldSunColor;sun.intensity=homeOldSunIntensity;sun.transform.rotation=homeOldSunRotation;}
    HomeResetInput();UpdateWeather(0);CameraPose(true);SaveRoots();
   }
   void HomeCamera(bool instant){
@@ -178,7 +185,7 @@ namespace Evergrove {
    if(homeEdit){if(Input.GetKeyDown(KeyCode.R)){homeRotation=(homeRotation+1)%4;HomeRefreshGhost();}if(Input.GetKeyDown(KeyCode.Return))HomeCommit();if(Input.GetKeyDown(KeyCode.Delete))HomeStore();}
    stick=Vector2.zero;running=false;
    for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);
-    if(t.phase==TouchPhase.Began){if(HomePress(t.position))continue;if(!homeEdit&&moveFinger<0&&Vector2.Distance(t.position,MoveCenter())<100*UiScale){moveFinger=t.fingerId;dynamicOrigin=t.position;}}
+    if(t.phase==TouchPhase.Began){if(HomePress(t.position))continue;if(!homeEdit&&moveFinger<0&&(dynamicStick?CanStartMove(t.position):Vector2.Distance(t.position,MoveCenter())<100*UiScale)){moveFinger=t.fingerId;dynamicOrigin=t.position;}}
     if(t.fingerId!=moveFinger)continue;
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled)moveFinger=-1;else stick=Vector2.ClampMagnitude((t.position-ActiveMoveCenter())/(62*UiScale),1);
    }
