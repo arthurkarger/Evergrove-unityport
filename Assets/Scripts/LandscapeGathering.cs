@@ -20,10 +20,10 @@ namespace Evergrove {
   readonly string[] resourceIcons={"log","branch","stone","iron","biome_coconut","biome_hardwood","biome_herb","biome_clay","biome_copper"};
   readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel","rod","net"};
   GatherTool gatherTool;
-  readonly int[] toolDurability={0,50,50,40,60,40,30,40};
+  readonly int[] toolDurability={0,25,25,25,60,40,30,40};
   readonly string[] toolDisplayNames={"Mão","Machado","Picareta","Enxada","Regador","Pá","Vara de pesca","Rede"};
   int ToolMaxDurability(int i){
-   switch(i){case 1:case 2:return 50;case 3:case 5:case 7:return 40;case 4:return 60;case 6:return 30+rodTier*15;default:return 0;}
+   switch(i){case 1:case 2:case 3:return 25;case 5:case 7:return 40;case 4:return 60;case 6:return 30+rodTier*15;default:return 0;}
   }
   void RestoreToolDurability(int i){if(i>0&&i<toolDurability.Length)toolDurability[i]=ToolMaxDurability(i);}
   bool WearTool(int i){
