@@ -8,7 +8,7 @@ namespace Evergrove {
   enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel, Rod, Net, IronAxe, IronPick, IronHoe }
   const int GatherNodeMaxHp=5;
   sealed class GatherNode {
-   public Transform root; public Bounds obstacle; public bool tree,iron; public int hp=GatherNodeMaxHp;
+   public Transform root; public Bounds obstacle; public bool tree,iron;public string modelId;public float modelHeight,modelAngle;public PlantedTree planted; public int hp=GatherNodeMaxHp;
    public Quaternion rotation; public float shake,fall; public Vector3 fallAxis;
   }
   sealed class GatherDrop { public Transform root; public int kind; public float age; public Vector3 point; }
@@ -16,8 +16,8 @@ namespace Evergrove {
   readonly List<GatherDrop> gatherDrops=new List<GatherDrop>();
   readonly Dictionary<string,Texture2D> gatherIcons=new Dictionary<string,Texture2D>();
   readonly int[] gathered=new int[3];
-  readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre"};
-  readonly string[] resourceIcons={"log","branch","stone","iron","biome_coconut","biome_hardwood","biome_herb","biome_clay","biome_copper"};
+  readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre","Broto de árvore"};
+  readonly string[] resourceIcons={"log","branch","stone","iron","biome_coconut","biome_hardwood","biome_herb","biome_clay","biome_copper","tree_sapling"};
   readonly string[] toolIcons={"hand","axe","pick","hoe","water","shovel","rod","net","iron_axe","iron_pick","iron_hoe"};
   GatherTool gatherTool;
   readonly int[] toolDurability={0,25,25,25,60,40,30,40,0,0,0};
@@ -73,11 +73,11 @@ namespace Evergrove {
   bool inventoryOpen,actionQueued;
   AudioSource gatherAudio; AudioClip woodHit,rockHit,pickupClip;
   const float GatherRange=1.95f, PickupRange=1.25f;
-  void RegisterGatherNode(Transform t,Bounds obstacle,bool tree,bool bakedOre=false){
-   var node=new GatherNode{root=t,obstacle=obstacle,tree=tree,rotation=t.rotation};
+  void RegisterGatherNode(Transform t,Bounds obstacle,bool tree,bool bakedOre=false,string modelId="tree",float modelHeight=3.4f,float modelAngle=0,bool? forcedIron=null){
+   var node=new GatherNode{root=t,obstacle=obstacle,tree=tree,rotation=t.rotation,modelId=modelId,modelHeight=modelHeight,modelAngle=modelAngle};
    if(!tree){
     int index=0;foreach(var existing in gatherNodes)if(!existing.tree)index++;
-    node.iron=index%2==0;
+    node.iron=forcedIron??(index%2==0);
     if(node.iron&&!bakedOre)for(int k=0;k<3;k++)GatherPrimitive(PrimitiveType.Sphere,t,new Vector3((k-1)*.19f,.32f+k%2*.12f,.36f),new Vector3(.22f,.18f,.17f),Quaternion.Euler(0,k*30,0),"a6aab7");
    }
    gatherNodes.Add(node);
@@ -125,12 +125,13 @@ namespace Evergrove {
    var collider=g.GetComponent<Collider>();if(collider!=null)collider.enabled=false;
    g.GetComponent<Renderer>().sharedMaterial=AvatarMaterial(color);return g.transform;
   }
-  int DropItemId(int kind)=>kind<3?kind:kind==3?IronId:52+kind-4;
+  int DropItemId(int kind)=>kind==SaplingDrop?SaplingId:kind<3?kind:kind==3?IronId:52+kind-4;
   void SpawnGatherDrop(int kind,Vector3 p){
    p.y=Ground(p.x,p.z)+.035f;
    var root=Pivot(resourceNames[kind],landscape,p);
    root.localRotation=Quaternion.Euler(0,UnityEngine.Random.Range(0,360),0);
-   if(kind>=4){if(!FarmModel(resourceIcons[kind],root)){Destroy(root.gameObject);return;}}
+   if(kind==SaplingDrop){SaplingArt(root,0);}
+   else if(kind>=4){if(!FarmModel(resourceIcons[kind],root)){Destroy(root.gameObject);return;}}
    else if(kind==0){
     GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(0,.105f,0),new Vector3(.22f,.27f,.22f),Quaternion.Euler(0,0,90),"94613d");
     for(int s=-1;s<=1;s+=2)GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(s*.275f,.105f,0),new Vector3(.19f,.012f,.19f),Quaternion.Euler(0,0,90),"e3bf89");
@@ -193,6 +194,7 @@ namespace Evergrove {
   }
   void GatherAction(){
    if(inventoryOpen||craftOpen||journalOpen||gatherCooldown>0)return;
+   if(SelectedSapling){PlantSapling();return;}
    if(gatherTool==GatherTool.Rod||gatherTool==GatherTool.Net){WildAction();return;}
    if(pendingBench||pendingCraft>=34){OpenBuild(pendingBench?11:pendingCraft);return;}
    if(gatherTool==GatherTool.IronHoe||((int)gatherTool>=3&&(int)gatherTool<=5)){RootsAction();return;}
@@ -208,7 +210,7 @@ namespace Evergrove {
    NotifyGather(node.hp>0?(node.tree?"Árvore ":node.iron?"Rocha de ferro ":"Rocha ")+(GatherNodeMaxHp-node.hp)+"/"+GatherNodeMaxHp:(node.tree?"Árvore derrubada":"Rocha quebrada"));
    int usedTool=(int)gatherTool;
    if(node.hp!=0){if(WearTool(usedTool))SaveRoots();return;}
-   removedNodes.Add(NodeKey(node.root.position));blockers.Remove(node.obstacle);node.fall=.52f;
+   if(node.planted!=null)plantedTrees.Remove(node.planted);else removedNodes.Add(NodeKey(node.root.position));blockers.Remove(node.obstacle);node.fall=.52f;
    var away=dir.normalized;if(away.sqrMagnitude<.01f)away=Vector3.forward;
    node.fallAxis=Vector3.Cross(Vector3.up,away);
    int count=node.tree?3:node.iron?5:3;
@@ -217,6 +219,7 @@ namespace Evergrove {
     if(Bank(p.x,p.z)<1.2f||!Walkable(p))p=node.root.position;
     SpawnGatherDrop(node.tree?0:node.iron&&i<2?3:2,p);
    }
+   if(node.tree)SpawnGatherDrop(SaplingDrop,node.root.position+away*.55f);
    WearTool(usedTool);SaveRoots();
   }
   Vector2 GatherSlotCenter(int i){var s=Screen.safeArea;return new Vector2(s.center.x+(i-2.5f)*72*UiScale,s.yMin+49*UiScale);}
@@ -297,7 +300,7 @@ namespace Evergrove {
    if(ToolActionVisible()){
     var action=GatherGuiPoint(GatherActionCenter());
     if(gatherTool!=GatherTool.Hand)UiControl(action,46,gatherTool==GatherTool.Rod?RodIcon(rodTier):toolIcons[(int)gatherTool],45);
-    else{Circle(action,46,UiTileColor);UiLabel(new Rect(action.x-45,action.y-18,90,36),pendingBench||pendingCraft>=34?"Posicionar":"Cultivar",uiSmall);}
+    else{Circle(action,46,UiTileColor);UiLabel(new Rect(action.x-45,action.y-18,90,36),SelectedSapling?"Plantar broto":pendingBench||pendingCraft>=34?"Posicionar":"Cultivar",uiSmall);}
    }
    if(!inventoryOpen&&!craftOpen&&!journalOpen&&BenchNearby()){var b=GatherGuiPoint(BenchInteractCenter());UiControl(b,42,"bench",38,true);UiBox(new Rect(b.x-53,b.y+43,106,24),UiPanelColor,8);UiLabel(new Rect(b.x-53,b.y+43,106,24),"Usar bancada",uiSmall);}
    PickupHUD();
