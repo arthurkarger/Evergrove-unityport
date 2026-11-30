@@ -18,6 +18,7 @@ namespace Evergrove {
   Rect DevOptionsButton(Rect p)=>new Rect(p.x+40,p.yMax-74,(p.width-92)*.5f,50);
   Rect DevOptionsBack(Rect p)=>new Rect(p.center.x+6,p.yMax-74,(p.width-92)*.5f,50);
   void StartDeveloperWorld(int map){
+   if(WebDemo)return;
    if(loadingMap||leavingWorld)return;
    bool fromGame=!titleOpen;
    try{
