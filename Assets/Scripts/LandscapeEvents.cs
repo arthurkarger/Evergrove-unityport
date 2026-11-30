@@ -445,18 +445,41 @@ namespace Evergrove {
    foreach(var plot in farm.Values)if(GatherDistance(CellPoint(new Vector2Int(plot.x,plot.z)),p)<2f)return false;
    return true;
   }
+  bool MeteorLandingMatchesView(Vector3 p,bool offscreen){
+   var v=cam.WorldToViewportPoint(p);
+   if(offscreen)return v.z<=0||v.x<-.05f||v.x>1.05f||v.y<-.05f||v.y>1.05f;
+   return v.z>0&&v.x>.08f&&v.x<.92f&&v.y>.09f&&v.y<.86f;
+  }
   bool FindMeteorLanding(int i,out Vector3 target){
    target=Vector3.zero;
-   // Prioritize a visible empty clearing, rather than a random offscreen point.
-   for(int a=0;a<128;a++){
-    float angle=UnityEngine.Random.Range(0,Mathf.PI*2),radius=UnityEngine.Random.Range(4f,9f);
-    Vector3 p=player.position+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
-    if(!MeteorSafe(p)||!EventSeparated(p,i))continue;
-    p.y=Ground(p.x,p.z);var v=cam.WorldToViewportPoint(p);
-    if(v.z>0&&v.x>.08f&&v.x<.92f&&v.y>.09f&&v.y<.86f){target=p;return true;}
+   // Alternate nearby and off-camera impacts; day parity changes which comes first.
+   bool offscreen=((i-4+day)&1)!=0;
+   for(int pass=0;pass<2;pass++){
+    bool preferOffscreen=pass==0?offscreen:!offscreen;
+    for(int a=0;a<192;a++){
+     Vector3 p;
+     if(preferOffscreen&&a>=128){
+      p=new Vector3(UnityEngine.Random.Range(-Extent+2,Extent-2),0,UnityEngine.Random.Range(-Extent+2,Extent-2));
+     }else{
+      float angle=UnityEngine.Random.Range(0,Mathf.PI*2);
+      float radius=preferOffscreen?UnityEngine.Random.Range(10f,34f):UnityEngine.Random.Range(4f,12f);
+      p=player.position+new Vector3(Mathf.Cos(angle)*radius,0,Mathf.Sin(angle)*radius);
+     }
+     if(!MeteorSafe(p)||!EventSeparated(p,i))continue;
+     p.y=Ground(p.x,p.z);
+     if(MeteorLandingMatchesView(p,preferOffscreen)){target=p;return true;}
+    }
+    var planned=eventPoints[i];
+    if(planned!=Vector3.zero&&MeteorSafe(planned)&&EventSeparated(planned,i)){
+     planned.y=Ground(planned.x,planned.z);
+     if(MeteorLandingMatchesView(planned,preferOffscreen)){target=planned;return true;}
+    }
    }
+   // Keep a safe fallback even if it is near the camera boundary.
    var fallback=eventPoints[i];
-   if(fallback!=Vector3.zero&&MeteorSafe(fallback)&&EventSeparated(fallback,i)){target=fallback;return true;}
+   if(fallback!=Vector3.zero&&MeteorSafe(fallback)&&EventSeparated(fallback,i)){
+    fallback.y=Ground(fallback.x,fallback.z);target=fallback;return true;
+   }
    return false;
   }
   Vector3 MeteorPath(float u){
