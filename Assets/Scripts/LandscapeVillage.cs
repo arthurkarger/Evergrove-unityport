@@ -51,7 +51,7 @@ namespace Evergrove {
     var current=npcActors[TravelerId].data.dialogue;
     if(current==null||current.Length==0||current[0]!=expected[0])SetNpcDialogue(TravelerId,expected);
    }
-   AssignSpareResidentHouses();AssignResidentHouses();CheckGardenProgress();CheckSpecialistProgress();
+   AssignSpareResidentHouses();AssignResidentHouses();if(!WebDemo){CheckGardenProgress();CheckSpecialistProgress();}
    if(day>=3&&TotalFishCaught()>=20&&!HasNpc(FisherId)&&ReadyHouse(FisherId)!=null&&VillageArrivalPoint(out var fisherPoint)){
     if(SpawnNpc(FisherId,"Pescador",fisherPoint,new[]{"Olá! Quer negociar seus peixes?"},"d6a17a","4c493d","557f91","5f6350")){
      AssignResidentHouses();NotifyGather("O Pescador chegou à ilha!");if(HasNpc(TravelerId))SetNpcDialogue(TravelerId,travelerSuccess);
