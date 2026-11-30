@@ -66,7 +66,7 @@ namespace Evergrove {
   Rect SpecialistClose(Rect p)=>new Rect(p.xMax-54,p.y+8,44,44);
   Rect SpecialistTab(Rect p,int i)=>new Rect(p.x+20+i*(p.width-50)/2,p.y+52,(p.width-60)/2,40);
   void SpecialistTrade(int i){
-   if(specialistShop==CarpenterId){int id=66+i;BuySpecialistItem(id,180+i*55);return;}
+   if(specialistShop==CarpenterId){if(specialistPage==1){UpgradePlayerHouse(i);return;}int id=66+i;BuySpecialistItem(id,180+i*55);return;}
    if(specialistShop==CookId){
     int output=i==0?SaladId:StewId;int a=i==0?7:9,b=i==0?10:12;
     if(ItemCount(a)<1||ItemCount(b)<1){specialistNotice="Ingredientes insuficientes";return;}
@@ -98,6 +98,12 @@ namespace Evergrove {
     apiaryHoney--;SaveRoots();specialistNotice="Mel recolhido!";return;
    }
   }
+  void UpgradePlayerHouse(int i){
+   var house=ReadyHouse(HomeOwner);if(house==null){specialistNotice="Construa sua própria casa primeiro.";return;}
+   if(i==0){if(house.homeExpanded){specialistNotice="Sua casa já está ampliada.";return;}if(leaves<1000){specialistNotice="Folhas insuficientes";return;}leaves-=1000;house.homeExpanded=true;specialistNotice="Interior ampliado!";}
+   else if(i>=1&&i<=4){if(house.exteriorStyle==i-1){specialistNotice="Este já é o estilo atual.";return;}if(leaves<250){specialistNotice="Folhas insuficientes";return;}leaves-=250;house.exteriorStyle=i-1;house.renderedStage=-1;RenderHouseLot(house);specialistNotice="Exterior renovado!";}
+   SaveRoots();
+  }
   void BuySpecialistItem(int id,int price){
    if(leaves<price){specialistNotice="Folhas insuficientes";return;}
    if(!AddItem(id,1)){specialistNotice="Mochila cheia";return;}
@@ -105,8 +111,8 @@ namespace Evergrove {
   }
   void SpecialistPointer(Vector2 q){
    var p=SpecialistPanel();if(SpecialistClose(p).Contains(q)||!p.Contains(q)){CloseSpecialist();return;}
-   if(specialistShop==EntomologistId)for(int i=0;i<2;i++)if(SpecialistTab(p,i).Contains(q)){specialistPage=i;specialistNotice="";return;}
-   int count=specialistShop==CookId?2:specialistShop==EntomologistId&&specialistPage==1?5:6;
+   if(specialistShop==EntomologistId||specialistShop==CarpenterId)for(int i=0;i<2;i++)if(SpecialistTab(p,i).Contains(q)){specialistPage=i;specialistNotice="";return;}
+   int count=specialistShop==CookId?2:specialistShop==CarpenterId&&specialistPage==1?5:specialistShop==EntomologistId&&specialistPage==1?5:6;
    for(int i=0;i<count;i++)if(SpecialistButton(SpecialistRow(p,i)).Contains(q)){SpecialistTrade(i);return;}
   }
   void UpdateSpecialist(){
@@ -117,13 +123,15 @@ namespace Evergrove {
   void DrawSpecialist(){
    var p=SpecialistPanel();UiScrim();UiPanel(p);
    UiLabel(new Rect(p.x+20,p.y+10,p.width-80,38),ResidentRoleName(specialistShop)+"  •  "+leaves+" folhas",uiHeading);UiClose(SpecialistClose(p).center);
+   if(specialistShop==CarpenterId){PauseButton(SpecialistTab(p,0),"Móveis",specialistPage==0);PauseButton(SpecialistTab(p,1),"Minha casa",specialistPage==1);}
    if(specialistShop==EntomologistId){PauseButton(SpecialistTab(p,0),"Vender insetos",specialistPage==0);PauseButton(SpecialistTab(p,1),"Apicultura e rede",specialistPage==1);}
-   int count=specialistShop==CookId?2:specialistShop==EntomologistId&&specialistPage==1?5:6;
+   int count=specialistShop==CookId?2:specialistShop==CarpenterId&&specialistPage==1?5:specialistShop==EntomologistId&&specialistPage==1?5:6;
    for(int i=0;i<count;i++){
     var r=SpecialistRow(p,i);UiTile(r);
     int id=specialistShop==CarpenterId?66+i:specialistShop==CookId?(i==0?SaladId:StewId):specialistPage==0?18+i:i==0?ApiaryId:i==1?35:i==2?31:HoneyId;
     string name=id==31?"Rede":StackName(id),action="";
-    if(specialistShop==CarpenterId)action=(180+i*55)+" folhas";
+    if(specialistShop==CarpenterId&&specialistPage==1){var house=ReadyHouse(HomeOwner);name=i==0?"Ampliar interior (+50% de área)":ownHouseStyles[i-1];action=house==null?"Sem casa":i==0?(house.homeExpanded?"Concluído":"1000 folhas"):house.exteriorStyle==i-1?"Atual":"250 folhas";id=HomeLotId;}
+    else if(specialistShop==CarpenterId)action=(180+i*55)+" folhas";
     else if(specialistShop==CookId){name=i==0?"Salada: 1 cenoura + 1 tomate":"Ensopado: 1 batata + 1 lambari";action="Preparar";}
     else if(specialistPage==0){name+=" ×"+ItemCount(id);action="+"+new[]{35,55,70,80,45,160}[i]+" folhas";}
     else if(i==0)action="350 folhas";else if(i==1){name="Floreira";action="85 folhas";}else if(i==2){name="Rede • nível "+(netTier+1);action=netTier>=2?"Máximo":(netTier==0?350:800)+" folhas";}else if(i==3){name="Mel ×"+ItemCount(HoneyId);action="+110 folhas";}else{name="Mel produzido ×"+apiaryHoney;action="Recolher";}
