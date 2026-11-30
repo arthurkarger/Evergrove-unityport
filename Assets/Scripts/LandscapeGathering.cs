@@ -228,6 +228,7 @@ namespace Evergrove {
    if(craftOpen)return RootsPointer(p);
    if(WildPointer(p))return true;
    if(RootsPointer(p))return true;
+   if(HomeDoorPointer(p))return true;
    if(SleepPointer(p))return true;
     if(NpcPointer(p))return true;
     if(EventPointer(p))return true;
@@ -247,8 +248,8 @@ namespace Evergrove {
    if(Input.GetKeyDown(KeyCode.Escape)){inventoryOpen=false;craftOpen=false;journalOpen=false;CancelFishing();}
    SyncBag();if(!inventoryOpen&&dragFinger!=-999)CancelBagDrag();
    if(!Application.isMobilePlatform){if(Input.GetMouseButtonDown(0)){if(!BagTouch(-10,Input.mousePosition,TouchPhase.Began)&&!GatherPointer(Input.mousePosition)&&!inventoryOpen&&!craftOpen&&!journalOpen)actionQueued=true;}else if(Input.GetMouseButtonUp(0))BagTouch(-10,Input.mousePosition,TouchPhase.Ended);else if(Input.GetMouseButton(0))BagTouch(-10,Input.mousePosition,TouchPhase.Moved);}
-   if(Input.GetKeyDown(KeyCode.E)&&!PickupNearby()&&!InteractBench()&&!TryOpenSleep()&&!TryTalkToNpc()&&!TryEventAction()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
-   if(npcDialogue!=null||fishingShopOpen||eventShopOpen||sleepStage!=0){actionQueued=false;return;}
+   if(Input.GetKeyDown(KeyCode.E)&&!TryEnterHome()&&!PickupNearby()&&!InteractBench()&&!TryOpenSleep()&&!TryTalkToNpc()&&!TryEventAction()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
+   if(homeTransition!=0||npcDialogue!=null||fishingShopOpen||eventShopOpen||sleepStage!=0){actionQueued=false;return;}
    if(actionQueued){actionQueued=false;GatherAction();}
    if(swingClock>0){
     swingClock=Mathf.Max(0,swingClock-dt);
