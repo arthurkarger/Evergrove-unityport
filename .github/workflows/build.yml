@@ -1,4 +1,4 @@
-name: Build Evergrove (Android / PC)
+name: Build Evergrove (Android / PC / Web Demo)
 on:
   workflow_dispatch:
     inputs:
@@ -8,6 +8,7 @@ on:
         options:
           - Android
           - StandaloneWindows64
+          - WebGL
         default: Android
         required: true
 permissions:
@@ -129,6 +130,10 @@ jobs:
         run: |
           if [[ "${{ inputs.target }}" == "Android" ]]; then
             test -s build/Android/Evergrove.apk
+          elif [[ "${{ inputs.target }}" == "WebGL" ]]; then
+            test -s build/WebGL/index.html
+            test -d build/WebGL/Build
+            du -sh build/WebGL
           else
             test -s build/StandaloneWindows64/Evergrove.exe
           fi
