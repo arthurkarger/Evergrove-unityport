@@ -99,6 +99,7 @@ jobs:
           unityVersion: 6000.0.60f1
           buildMethod: Evergrove.Editor.PrototypeBuilder.Build
           versioning: None
+          allowDirtyBuild: true
           androidExportType: androidPackage
           customParameters: -evergroveBuildNumber ${{ github.run_number }}
       - name: Restore Android build output ownership

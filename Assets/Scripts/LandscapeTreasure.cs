@@ -205,7 +205,7 @@ namespace Evergrove {
   }
   void ResetTreasure(){
    foreach(var h in treasureHoles)if(h.visual!=null){h.visual.gameObject.SetActive(false);Destroy(h.visual.gameObject);}
-   treasureHoles.Clear();pirateRecipeFlags=0;cottonResourceDay=0;treasureActive=false;pirateShop=false;pirateMapSaleDay=0;treasureTarget=Vector3.zero;treasureRouteAt=treasureCleanupAt=treasureLastRefresh=0;
+   treasureHoles.Clear();treasureReceiptOpen=false;treasureReceiptLabels.Clear();treasureReceiptIcons.Clear();pirateRecipeFlags=0;cottonResourceDay=0;treasureActive=false;pirateShop=false;pirateMapSaleDay=0;treasureTarget=Vector3.zero;treasureRouteAt=treasureCleanupAt=treasureLastRefresh=0;
    if(treasureRouteObject!=null)treasureRouteObject.SetActive(false);
   }
   void RestoreTreasure(RootsSave s){

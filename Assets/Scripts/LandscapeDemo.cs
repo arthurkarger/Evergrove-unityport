@@ -377,6 +377,7 @@ namespace Evergrove {
    if(demoFinished){UpdateDemoEnd();return;}
    UpdateAlphaMetrics();UpdateDevPerformance();
    if(titleOpen){UpdateTitle();return;}
+   if(treasureReceiptOpen){UpdateTreasureReceipt();return;}
    if(HomeInside||homeTransition!=0){HomeTick();return;}
    if(SpecialistOpen){UpdateSpecialist();return;}
    if(eventShopOpen){UpdateEventShop();return;}
@@ -416,6 +417,7 @@ namespace Evergrove {
    float k=UiScale;
    if(demoFinished){DrawDemoEnd();return;}
    if(titleOpen){DrawTitle();return;}
+   if(treasureReceiptOpen){DrawTreasureReceipt();return;}
     if(pausePage!=0){DrawPauseUI();return;}
     if(sleepStage!=0){DrawSleepUI();return;}
    if(SpecialistOpen){DrawSpecialist();return;}
