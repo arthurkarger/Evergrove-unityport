@@ -240,11 +240,12 @@ namespace Evergrove {
   void UpdateNpcs(float dt){
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
-    if(npcDialogue!=a){if(TickResidentHouse(a,dt))continue;if(!a.returningHome&&(IsLivingResident(a.data.id)||a.data.id==PirateId))TickResidentRoutine(a,dt);}
-     bool detailed=NeedsFullSimulation(a.root.position,7f)||npcDialogue==a;
+     bool detailed=!a.data.atHome&&(NeedsFullSimulation(a.root.position,7f)||npcDialogue==a);
      a.simulationDebt+=dt;
-     if(!detailed&&a.simulationDebt<.12f)continue;
+     float interval=a.data.atHome?.5f:.12f;
+     if(!detailed&&a.simulationDebt<interval)continue;
      float stepTime=a.simulationDebt;a.simulationDebt=0;
+     if(npcDialogue!=a){if(TickResidentHouse(a,stepTime))continue;if(!a.returningHome&&(IsLivingResident(a.data.id)||a.data.id==PirateId))TickResidentRoutine(a,stepTime);}
     var p=a.root.position;var delta=a.destination-p;delta.y=0;bool walking=false;
     if(a.moving&&npcDialogue!=a){
      if(delta.sqrMagnitude<.0025f){if(a.route!=null&&++a.routeIndex<a.route.Count)a.destination=a.route[a.routeIndex];else{a.route=null;a.moving=false;}}
