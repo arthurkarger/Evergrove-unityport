@@ -55,7 +55,7 @@ namespace Evergrove {
   Rect QualityChoice(Rect p,int i){float w=(p.width-110)/4;return new Rect(p.x+40+i*(w+10),p.y+140,w,52);}
   Rect EditLayoutButton(Rect p)=>new Rect(p.x+40,p.y+256,p.width-80,52);
   Rect StickChoice(Rect p,int i){float w=(p.width-90)/2;return new Rect(p.x+40+i*(w+10),p.y+369,w,48);}
-  Rect GameVolume(Rect p)=>new Rect(p.x+40,p.y+467,p.width-80,32);
+  Rect GameVolume(Rect p)=>new Rect(p.x+40,p.y+(Application.isMobilePlatform?467:276),p.width-80,32);
   Rect LayoutFooter(int i){var a=TitleArea();float w=Mathf.Min(220,(a.width-48)/3);return new Rect(a.center.x+(i-1)*(w+12)-w/2,a.yMax-58,w,48);}
   void BeginLayout(){System.Array.Copy(controlLayout,layoutBackup,9);pausePage=3;settingsFinger=-999;layoutDrag=-1;}
   void CancelLayout(){System.Array.Copy(layoutBackup,controlLayout,9);pausePage=2;settingsFinger=-999;layoutDrag=-1;}
@@ -72,7 +72,7 @@ namespace Evergrove {
     if(buildOpen||fishingShopOpen||npcDialogue!=null||inventoryOpen||craftOpen||journalOpen)return false;
     bool open=Input.GetKeyDown(KeyCode.Escape);
     if(Application.isMobilePlatform){for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began&&Vector2.Distance(t.position,PauseCenter())<36*UiScale)open=true;}}
-    else if(Input.GetMouseButtonDown(0)&&Vector2.Distance(Input.mousePosition,PauseCenter())<36*UiScale)open=true;
+    // Desktop opens the pause menu with Escape, never with an invisible touch target.
     if(open){OpenPause();return true;}return false;
    }
    if(Input.GetKeyDown(KeyCode.Escape)){if(pausePage==3)CancelLayout();else if(pausePage==1)ResumePause();else pausePage=1;return true;}
@@ -91,8 +91,10 @@ namespace Evergrove {
    else if(pausePage==2){
     var r=PausePanel(760,590);
     for(int i=0;i<4;i++)if(QualityChoice(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
-    if(EditLayoutButton(r).Contains(p)){BeginLayout();return;}
-    for(int i=0;i<2;i++)if(StickChoice(r,i).Contains(p)){dynamicStick=i==1;SaveTouchSettings();return;}
+    if(Application.isMobilePlatform){
+     if(EditLayoutButton(r).Contains(p)){BeginLayout();return;}
+     for(int i=0;i<2;i++)if(StickChoice(r,i).Contains(p)){dynamicStick=i==1;SaveTouchSettings();return;}
+    }
     if(GameVolume(r).Contains(p)){settingsFinger=finger;var v=GameVolume(r);masterVolume=Mathf.Clamp01((p.x-v.x)/v.width);AudioListener.volume=masterVolume;SaveTitleSettings();return;}
     if(PauseBack(r).Contains(p)){SaveTitleSettings();pausePage=1;}
    }else if(pausePage==3){
@@ -127,9 +129,15 @@ namespace Evergrove {
     UiLabel(new Rect(r.x+40,r.y+25,r.width-80,45),"Opções",new UiTextStyle(uiHeading){fontSize=34});
     UiLabel(new Rect(r.x+40,r.y+94,r.width-80,34),"Gráficos",uiHeading);
     for(int i=0;i<4;i++)PauseButton(QualityChoice(r,i),qualityNames[i],i==titleQuality);
-    UiLabel(new Rect(r.x+40,r.y+211,r.width-80,32),"Personalizar botões",uiHeading);PauseButton(EditLayoutButton(r),"Editar posição dos controles  ›");
-    UiLabel(new Rect(r.x+40,r.y+327,r.width-80,32),"Analógico",uiHeading);PauseButton(StickChoice(r,0),"Fixo",!dynamicStick);PauseButton(StickChoice(r,1),"Dinâmico",dynamicStick);
-    UiLabel(new Rect(r.x+40,r.y+434,r.width-80,30),"Volume do jogo   "+Mathf.RoundToInt(masterVolume*100)+"%",uiLabel);
+    if(Application.isMobilePlatform){
+     UiLabel(new Rect(r.x+40,r.y+211,r.width-80,32),"Personalizar botões",uiHeading);PauseButton(EditLayoutButton(r),"Editar posição dos controles  ›");
+     UiLabel(new Rect(r.x+40,r.y+327,r.width-80,32),"Analógico",uiHeading);PauseButton(StickChoice(r,0),"Fixo",!dynamicStick);PauseButton(StickChoice(r,1),"Dinâmico",dynamicStick);
+    }else{
+     UiLabel(new Rect(r.x+40,r.y+332,r.width-80,32),"Teclado e mouse",uiHeading);
+     UiLabel(new Rect(r.x+40,r.y+370,r.width-80,28),"WASD • Shift • E • Espaço / clique esquerdo • 1–6",uiSecondary);
+     UiLabel(new Rect(r.x+40,r.y+402,r.width-80,28),"I: mochila   C: criar   J: diário   B: construir   Esc: pausa",uiSecondary);
+    }
+    UiLabel(new Rect(r.x+40,r.y+(Application.isMobilePlatform?434:243),r.width-80,30),"Volume do jogo   "+Mathf.RoundToInt(masterVolume*100)+"%",uiLabel);
     var v=GameVolume(r);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(masterVolume>0)UiBox(new Rect(v.x,v.center.y-6,v.width*masterVolume,12),UiAccentColor,6);Circle(new Vector2(v.x+masterVolume*v.width,v.center.y),10,UiAccentColor);PauseButton(PauseBack(r),"Voltar");
    }else if(pausePage==3){
     var a=TitleArea();float w=Mathf.Min(660,a.width-24);var h=new Rect(a.center.x-w/2,a.y+18,w,94);UiPanel(h);

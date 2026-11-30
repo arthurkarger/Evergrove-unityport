@@ -326,7 +326,7 @@ namespace Evergrove {
    return TouchCenter(1);
   }
   void ReadTouch(){
-   stick=Vector2.zero;running=false;bool moveSeen=false,runSeen=false;float k=UiScale;
+   stick=Vector2.zero;running=false;if(!Application.isMobilePlatform){moveFinger=runFinger=-1;return;}bool moveSeen=false,runSeen=false;float k=UiScale;
    for(int ti=0;ti<Input.touchCount;ti++){var t=Input.GetTouch(ti);
     if(BagTouch(t.fingerId,t.position,t.phase))continue;
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;if(t.fingerId==runFinger)runFinger=-1;continue;}
@@ -367,7 +367,7 @@ namespace Evergrove {
    ReadTouch();
     if(sleepStage!=0)return;
    if(npcDialogue!=null||fishingShopOpen)return;
-   if(Input.GetKeyDown(KeyCode.B)||!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&BuildEntryPointer(Input.mousePosition)){if(!buildOpen)OpenBuild();return;}
+   if(Input.GetKeyDown(KeyCode.B)&&!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(!buildOpen)OpenBuild();return;}
    if(buildOpen)return;
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
     (Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
@@ -380,7 +380,7 @@ namespace Evergrove {
    pos.y=Ground(pos.x,pos.z)+.025f;player.position=pos;
    if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-dt*18));
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
-   if(Input.GetKeyDown(KeyCode.M)||(!Application.isMobilePlatform&&Input.GetMouseButtonDown(0)&&Vector2.Distance((Vector2)Input.mousePosition,SoundCenter())<38*UiScale))ToggleSound();
+   if(Input.GetKeyDown(KeyCode.M))ToggleSound();
    AnimateLivingPlayer(moved,dt);
    UpdateGathering(dt);if(sleepStage!=0)return;UpdateWeather(dt);UpdateRoots(dt);UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
    UpdateLivingWorld(dt);
@@ -403,18 +403,22 @@ namespace Evergrove {
    UiLabel(new Rect(x+14,y+2,176,27),"Dia "+day,uiHeading);
    UiLabel(new Rect(x+14,y+29,176,19),alphaMetrics,uiSecondary);
    DrawVillageWallet(x,y);DrawFarmBuffs(x,y);
-   Vector2 sound=GatherGuiPoint(SoundCenter());
-   UiControl(sound,32,"sound",33,!soundMuted);
-   if(soundMuted)UiLabel(new Rect(sound.x-35,sound.y+15,70,19),"Mudo",uiSmall);
    if(Application.isMobilePlatform){
+    Vector2 sound=GatherGuiPoint(SoundCenter());
+    UiControl(sound,32,"sound",33,!soundMuted);
+    if(soundMuted)UiLabel(new Rect(sound.x-35,sound.y+15,70,19),"Mudo",uiSmall);
     Vector2 a=GatherGuiPoint(ActiveMoveCenter()),b=GatherGuiPoint(RunCenter());
     if(!dynamicStick||moveFinger>=0){Circle(a,74,new Color(.10f,.19f,.15f,.25f));
     Circle(a,70,new Color(.92f,.94f,.86f,.09f));
     Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));
     }UiControl(b,52,"run",46,running);
-   }else UiLabel(new Rect(x,y+83,600,25),"WASD • Shift • E: usar • I: mochila • C: criar • J: diário",uiSecondary);
-   WeatherHUD();GatherHUD();DrawPauseEntry();DrawEventHUD();
-   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawNpcPrompt();DrawSleepPrompt();}
+   }else if(!inventoryOpen&&!craftOpen&&!journalOpen){
+    float w=Mathf.Min(750,safe.width/k-32),cx=safe.center.x/k;
+    UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-115,w,22),"WASD • Shift correr • E interagir • Espaço usar • 1–6 equipar",uiSmall);
+    UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-95,w,22),"I mochila • C criar • J diário • B construir • Esc pausa • M som",uiSmall);
+   }
+   WeatherHUD();GatherHUD();if(Application.isMobilePlatform)DrawPauseEntry();DrawEventHUD();
+   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(Application.isMobilePlatform)DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawNpcPrompt();DrawSleepPrompt();}
   }
 
   // Construction blueprint — Figma 4:2. Screen layout uses the shared dark-green UI tokens.
@@ -436,6 +440,7 @@ namespace Evergrove {
   int BuildItemCategory(int id)=>id==34||id==SleepingBagId?1:id==35?2:id==36||id==HouseLotId?3:4;
   Vector2 BuildEntryCenter()=>TouchCenter(6);
   bool BuildEntryPointer(Vector2 p){
+   if(!Application.isMobilePlatform)return false;
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return false;
    if(Vector2.Distance(p,BuildEntryCenter())>40*UiScale)return false;
    OpenBuild();return true;

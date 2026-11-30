@@ -185,7 +185,7 @@ namespace Evergrove {
    }
    if(message!=""){var s=Screen.safeArea;float k=UiScale;var r=new Rect(s.xMin/k+18,(Screen.height-s.yMax)/k+180,260,32);UiBox(r,UiPanelColor,8);UiLabel(r,message,uiSmall);}
    int i=NearbyEvent();if(i<0)return;var a=EventActionRect(i);UiTile(a,true);
-   string model=EventModel(i);UiLabel(a,model=="event_merchant"?"Mercador":model=="event_wreck"||model=="event_treasure"?"Vasculhar":"Pegar",uiDarkCenter);
+   string model=EventModel(i);string action=model=="event_merchant"?"Mercador":model=="event_wreck"||model=="event_treasure"?"Vasculhar":"Pegar";UiLabel(a,(Application.isMobilePlatform?"":"E • ")+action,uiDarkCenter);
   }
   Rect EventShopRow(Rect p,int i)=>new Rect(p.x+20,p.y+82+i*65,p.width-40,58);
   void DrawEventShop(){
