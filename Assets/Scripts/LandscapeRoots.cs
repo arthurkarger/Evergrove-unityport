@@ -322,11 +322,12 @@ namespace Evergrove {
    if(r>=4&&r<8)selectedSeed=r-4;
    SyncBag();craftFeedback="Fabricado: "+recipes[r];PlayGather(pickupClip);NotifyGather(craftFeedback);SaveRoots();
   }
-  void UpdateRoots(float dt){if(!rootsReady)return;UpdateVillageDecorLights();TickFarmBuffs(Time.unscaledDeltaTime);dayClock+=Time.unscaledDeltaTime;saveClock+=Time.unscaledDeltaTime;
+  void UpdateRoots(float dt){if(!rootsReady||demoFinished)return;UpdateVillageDecorLights();TickFarmBuffs(Time.unscaledDeltaTime);dayClock+=Time.unscaledDeltaTime;saveClock+=Time.unscaledDeltaTime;
    if(dayClock>=DaySeconds){AdvanceWorldDay(dayClock-DaySeconds);}
     if(saveClock>=12){saveClock=0;SaveRoots();}
    }
    void AdvanceWorldDay(float nextClock){
+    if(WebDemo&&(demoFinished||day>=WebDemoDays)){FinishWebDemo();return;}
      var previousWeather=WeatherForDay(day);bool wasRainy=previousWeather==WeatherKind.Rain||previousWeather==WeatherKind.Storm;
      dayClock=Mathf.Max(0,nextClock);day++;
     villageCheckClock=0;RefreshHouseLots();AssignResidentHouses();
