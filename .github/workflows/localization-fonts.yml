@@ -1,0 +1,65 @@
+name: Generate localization fonts
+on:
+  push:
+    branches: [main]
+    paths:
+      - Assets/Resources/Localization/**
+      - .github/workflows/localization-fonts.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: evergrove-localization-fonts
+  cancel-in-progress: true
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and subset licensed CJK fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user fonttools
+          mkdir -p "$RUNNER_TEMP/fonts" Assets/Resources/LocalizationFonts
+          python3 - <<'PY'
+          from pathlib import Path
+          rows=[line.split('|') for file in Path('Assets/Resources/Localization').glob('*.txt') for line in file.read_text(encoding='utf-8').splitlines() if line.strip()]
+          assert rows and all(len(row)==5 and all(row) for row in rows)
+          base=''.join(chr(n) for n in range(32,127))+''.join(chr(n) for n in range(160,256))+'日本語简体中文•×›←→…–—'
+          for idx,name in [(3,'JP'),(4,'SC')]:
+              Path('/tmp/locale-'+name+'.txt').write_text(base+''.join(r[idx] for r in rows),encoding='utf-8')
+          print(len(rows),'localized rows')
+          PY
+          for locale in JP SC; do
+            dir="notosans${locale,,}"
+            curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/$dir/NotoSans$locale%5Bwght%5D.ttf" -o "$RUNNER_TEMP/fonts/source-$locale.ttf"
+            curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/$dir/OFL.txt" -o "Assets/Resources/LocalizationFonts/OFL-$locale.txt"
+            python3 -m fontTools.varLib.instancer "$RUNNER_TEMP/fonts/source-$locale.ttf" wght=400 --output "$RUNNER_TEMP/fonts/regular-$locale.ttf"
+            python3 -m fontTools.subset "$RUNNER_TEMP/fonts/regular-$locale.ttf" --text-file="/tmp/locale-$locale.txt" --output-file="Assets/Resources/LocalizationFonts/NotoSans$locale.ttf" --layout-features='*' --name-IDs='*'
+            test -s "Assets/Resources/LocalizationFonts/NotoSans$locale.ttf"
+          done
+      - name: Publish CJK fonts
+        run: |
+          set -euo pipefail
+          source_hash=$(git ls-tree HEAD Assets/Resources/Localization)
+          mkdir -p "$RUNNER_TEMP/output"
+          cp Assets/Resources/LocalizationFonts/* "$RUNNER_TEMP/output/"
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            if [ "$(git ls-tree HEAD Assets/Resources/Localization)" != "$source_hash" ]; then
+              echo "A newer catalog revision will publish its own fonts"
+              exit 0
+            fi
+            mkdir -p Assets/Resources/LocalizationFonts
+            cp "$RUNNER_TEMP/output/"* Assets/Resources/LocalizationFonts/
+            git add -f Assets/Resources/LocalizationFonts/
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish licensed subset Japanese and Simplified Chinese fonts"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
