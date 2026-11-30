@@ -157,3 +157,7 @@ Broto de árvore|Tree sapling|Brote de árbol|木の苗|树苗
 Plantar broto|Plant sapling|Plantar brote|苗を植える|种植树苗
 Escolha um espaço livre para plantar|Choose an empty spot to plant|Elige un espacio libre para plantar|空いている場所に植えよう|选择空地种植
 Broto plantado! Cresce em 3 dias.|Sapling planted! Grows in 3 days.|¡Brote plantado! Crece en 3 días.|苗を植えた！3日で成長するよ。|树苗已种下！3天后长成。
+Kit de píer de madeira|Wooden pier kit|Kit de muelle de madera|木製桟橋キット|木制码头套件
+Píer de madeira|Wooden pier|Muelle de madera|木製桟橋|木制码头
+Escolha a praia e gire o píer para o mar|Choose the beach and rotate the pier toward the sea|Elige la playa y gira el muelle hacia el mar|浜辺を選び桟橋を海に向けて回転|选择海滩并将码头转向大海
+Toque na praia • gire para o mar|Tap the beach • rotate toward the sea|Toca la playa • gira hacia el mar|浜辺をタップ • 海に向けて回転|点击海滩 • 转向大海
