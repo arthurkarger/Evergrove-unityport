@@ -329,6 +329,32 @@ namespace Evergrove {
    }
    return t;
   }
+  float pirateArrivalRetry;
+  void UpdatePirateArrival(float dt){
+   if(EventForDay(day)!=IslandEvent.Wreck||HasNpc(PirateId)||player==null||titleOpen)return;
+   pirateArrivalRetry-=dt;if(pirateArrivalRetry>0&&dt>0)return;
+   pirateArrivalRetry=1.5f;
+   // The pirate is a regular saved NPC, not part of the daily event object pool.
+   // Even after looting the wreck or changing days, the NPC remains on the island.
+   if(eventPoints==null||eventPoints.Length!=8)return;
+   if(eventPoints[0]==Vector3.zero)eventPoints[0]=EventPoint(0,true);
+   Vector3 wreck=eventPoints[0];if(wreck==Vector3.zero)return;
+   for(int ring=0;ring<6;ring++)for(int j=0;j<24;j++){
+    float a=(j+EventHash(day,833)%24)*Mathf.PI/12;
+    float radius=2.1f+ring*.65f;
+    Vector3 p=wreck+new Vector3(Mathf.Cos(a)*radius,0,Mathf.Sin(a)*radius);
+    if(!EventPointValid(p,false)||!NpcValidPoint(p,null,true))continue;
+    p.y=Ground(p.x,p.z)+.025f;
+    if(SpawnNpc(PirateId,"Pirata",p,pirateGreeting,"c99368","50332d","903b39","393c4c")){
+     if(npcActors.TryGetValue(PirateId,out var actor)){
+      Vector3 facing=wreck-actor.root.position;facing.y=0;
+      if(facing.sqrMagnitude>.01f)actor.root.rotation=Quaternion.LookRotation(facing);
+     }
+     NotifyGather("Um pirata sobreviveu ao naufrágio!");
+     SaveRoots();return;
+    }
+   }
+  }
   void UpdateEvents(float dt){
    if(!rootsReady)return;
    bool newDay=eventDay!=day||eventPoints==null||eventPoints.Length!=8;
@@ -346,6 +372,7 @@ namespace Evergrove {
     if(model!=null&&eventObjects[i]==null)eventObjects[i]=MakeEventObject(i,model);
     if(eventObjects[i]!=null&&eventObjects[i].gameObject.activeSelf!=(model!=null))eventObjects[i].gameObject.SetActive(model!=null);
    }
+   UpdatePirateArrival(dt);
    UpdateMeteorTrail(dt);
    UpdateMeteorCraters();
    UpdateBioluminescence(dt);
