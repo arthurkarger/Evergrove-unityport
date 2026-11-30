@@ -10,7 +10,7 @@ namespace Evergrove {
    public Vector3 position; public float yaw;
    public string[] dialogue;
    // Optional fields: absent in older saves; the existing JSON save remains compatible.
-   public bool routineHomeSet,met,celebratedArrival;
+   public bool routineHomeSet,met,celebratedArrival,atHome;public float homeUntil;
    public Vector3 routineHome;
    public int lastGiftDay;public int friendship,lastTalkDay,talkCount,fishSeen,rareSeen,fishSold,lastTradeDay,purchases,lastSocialDay,socialBond;
    public string lastSoldFish;
@@ -41,6 +41,7 @@ namespace Evergrove {
    public bool scheduleFallback;
    public string lastPose;
    public NpcActor socialPartner;
+    public bool returningHome,homeIndoorLeaving;public int homeDoorPhase,homeIndoorIndex,homeIndoorStep;public float homeDoorProgress,homeRouteRetry,homeIndoorWait;public Vector3 homeDoorStart,homeIndoorTarget;public List<Vector3> homeIndoorRoute;
   }
   readonly Dictionary<string,NpcActor> npcActors=new Dictionary<string,NpcActor>(StringComparer.Ordinal);
   NpcActor npcDialogue;
@@ -176,7 +177,7 @@ namespace Evergrove {
    return value.Length==6&&ColorUtility.TryParseHtmlString("#"+value,out _)?value:fallback;
   }
   bool NpcNearPoint(Vector3 p,float radius){
-   foreach(var a in npcActors.Values)if(a.root!=null&&GatherDistance(a.root.position,p)<radius)return true;
+   foreach(var a in npcActors.Values)if(ResidentOutdoor(a)&&GatherDistance(a.root.position,p)<radius)return true;
    return false;
   }
   bool NpcBlocksPlayer(Vector3 next,Vector3 previous){
@@ -184,8 +185,8 @@ namespace Evergrove {
     var p=eventMerchantActor.root.position;float d=GatherDistance(p,next);
     if(d<NpcSeparation&&d<GatherDistance(p,previous))return true;
    }
-   foreach(var a in npcActors.Values)if(a.root!=null){
-    float distance=GatherDistance(a.root.position,next);
+   foreach(var a in npcActors.Values)if(ResidentOutdoor(a)){
+     float distance=GatherDistance(a.root.position,next);
     if(distance<NpcSeparation&&distance<GatherDistance(a.root.position,previous))return true;
    }
    return false;
@@ -193,11 +194,13 @@ namespace Evergrove {
   bool NpcValidPoint(Vector3 p,NpcActor self,bool avoidPlayer){
    if(float.IsNaN(p.x)||float.IsNaN(p.z)||float.IsInfinity(p.x)||float.IsInfinity(p.z)||Mathf.Abs(p.x)>Extent||Mathf.Abs(p.z)>Extent||!Walkable(p))return false;
    if(avoidPlayer&&player!=null&&GatherDistance(player.position,p)<NpcSeparation)return false;
-   foreach(var a in npcActors.Values)if(a!=self&&a.root!=null&&GatherDistance(a.root.position,p)<NpcSeparation)return false;
+   foreach(var a in npcActors.Values)if(a!=self&&ResidentOutdoor(a)&&GatherDistance(a.root.position,p)<NpcSeparation)return false;
    return true;
   }
   bool CreateNpc(NpcSave data){
-   if(data==null||string.IsNullOrWhiteSpace(data.id)||string.IsNullOrWhiteSpace(data.displayName)||npcActors.ContainsKey(data.id)||!NpcValidPoint(data.position,null,false))return false;
+   if(data==null||string.IsNullOrWhiteSpace(data.id)||string.IsNullOrWhiteSpace(data.displayName)||npcActors.ContainsKey(data.id))return false;
+    if(data.atHome&&ReadyHouse(data.id)!=null)data.position=ResidentDoor(ReadyHouse(data.id));
+    if(!data.atHome&&!NpcValidPoint(data.position,null,false)||data.atHome&&!Walkable(data.position))return false;
    string skin=NpcColor(data.skin,"e9b58c"),hair=NpcColor(data.hair,"624332"),shirt=NpcColor(data.shirt,"438b81"),shorts=NpcColor(data.shorts,"415b6c");
    data.skin=skin;data.hair=hair;data.shirt=shirt;data.shorts=shorts;
    var p=data.position;p.y=WalkingGround(p)+.025f;
@@ -232,12 +235,12 @@ namespace Evergrove {
    }
    }
    if(data.id==PirateId&&!loadedSculpt)AddPirateCostume(a.visual);
-   npcActors.Add(data.id,a);return true;
+   npcActors.Add(data.id,a);RestoreResidentHome(a);return true;
   }
   void UpdateNpcs(float dt){
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
-    if(npcDialogue!=a&&(IsLivingResident(a.data.id)||a.data.id==PirateId))TickResidentRoutine(a,dt);
+    if(npcDialogue!=a){if(TickResidentHouse(a,dt))continue;if(!a.returningHome&&(IsLivingResident(a.data.id)||a.data.id==PirateId))TickResidentRoutine(a,dt);}
      bool detailed=NeedsFullSimulation(a.root.position,7f)||npcDialogue==a;
      a.simulationDebt+=dt;
      if(!detailed&&a.simulationDebt<.12f)continue;
@@ -344,7 +347,7 @@ namespace Evergrove {
    float t=hour-shift;
    if(t<7.5f){task="home";return 1;}
    if(t<11.5f){task=fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 2;}
-   if(t<13.3f){task="fountain";return 3;}
+   if(t<13.3f){task=ReadyHouse(a.data.id)!=null?"lunch":"fountain";return 3;}
    if(t<15.8f){task=fisher?"fish":gardener?"garden":pirate?"shore":"explore";return 4;}
    if(t<18.2f){task="social";return 5;}
    if(t<20f){task="fountain";return 6;}
@@ -355,7 +358,7 @@ namespace Evergrove {
    var candidates=new List<Vector3>();var faces=new List<Vector3>();var scores=new List<float>();
    void Offer(Vector3 p,Vector3 face,float score){
     if(!NpcValidPoint(p,a,true)||!ResidentPlotClear(p))return;
-    foreach(var other in npcActors.Values)if(other!=a&&other.scheduleGoalSet&&GatherDistance(other.scheduleGoal,p)<.85f)return;
+    foreach(var other in npcActors.Values)if(other!=a&&ResidentOutdoor(other)&&other.scheduleGoalSet&&GatherDistance(other.scheduleGoal,p)<.85f)return;
     int i=scores.Count;while(i>0&&scores[i-1]>score)i--;
     if(i>=8)return;candidates.Insert(i,p);faces.Insert(i,face);scores.Insert(i,score);
     if(scores.Count>8){scores.RemoveAt(8);candidates.RemoveAt(8);faces.RemoveAt(8);}
@@ -384,7 +387,7 @@ namespace Evergrove {
     }
    }else if(task=="social"){
     foreach(var other in npcActors.Values){
-     if(other==a||other.root==null||other.moving||npcDialogue==other||GatherDistance(home,other.root.position)>24f)continue;
+     if(other==a||!ResidentOutdoor(other)||other.moving||npcDialogue==other||GatherDistance(home,other.root.position)>24f)continue;
      var center=other.root.position;
      for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.65f;Offer(p,center,GatherDistance(here,p)+(other.scheduleActivity=="social"?0:6));}
     }
@@ -448,7 +451,7 @@ namespace Evergrove {
    Vector3 target=a.scheduleLook;
    if(task=="social"&&!a.scheduleFallback){
     NpcActor partner=null;float best=2.7f;
-    foreach(var other in npcActors.Values)if(other!=a&&other.root!=null&&!other.moving&&npcDialogue!=other){
+    foreach(var other in npcActors.Values)if(other!=a&&ResidentOutdoor(other)&&!other.moving&&npcDialogue!=other){
      float d=GatherDistance(a.root.position,other.root.position);
      if(d<best&&d>1f){partner=other;best=d;}
     }
@@ -639,7 +642,7 @@ namespace Evergrove {
   NpcSave[] CaptureNpcState(){
    var result=new List<NpcSave>(npcActors.Count);
    foreach(var a in npcActors.Values)if(a.root!=null){
-    a.data.position=a.root.position;a.data.yaw=a.root.eulerAngles.y;result.Add(a.data);
+    var lot=ReadyHouse(a.data.id);a.data.position=lot!=null&&(a.data.atHome||a.homeDoorPhase!=0)?ResidentDoor(lot):a.root.position;a.data.yaw=a.root.eulerAngles.y;result.Add(a.data);
    }
    return result.ToArray();
   }
@@ -648,7 +651,7 @@ namespace Evergrove {
    foreach(var data in saved)if(!CreateNpc(data))Debug.LogWarning("Evergrove: NPC snapshot skipped (invalid position or duplicate ID).");
   }
   bool NpcCanTalk(NpcActor a){
-   if(a==null||a.root==null||a.data.dialogue==null)return false;
+   if(a==null||a.root==null||a.data.dialogue==null||!(HomeInside?ResidentInVisitedHouse(a):ResidentOutdoor(a)))return false;
    foreach(var line in a.data.dialogue)if(!string.IsNullOrWhiteSpace(line))return true;
    return false;
   }
