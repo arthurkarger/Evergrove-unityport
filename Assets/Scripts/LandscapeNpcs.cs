@@ -199,8 +199,8 @@ namespace Evergrove {
   }
   bool CreateNpc(NpcSave data){
    if(data==null||string.IsNullOrWhiteSpace(data.id)||string.IsNullOrWhiteSpace(data.displayName)||npcActors.ContainsKey(data.id))return false;
-    if(data.atHome&&ReadyHouse(data.id)!=null)data.position=ResidentDoor(ReadyHouse(data.id));
-    if(!data.atHome&&!NpcValidPoint(data.position,null,false)||data.atHome&&!Walkable(data.position))return false;
+    var savedHouse=data.atHome?ReadyHouse(data.id):null;
+    if(savedHouse!=null)data.position=ResidentDoor(savedHouse);else {data.atHome=false;if(!NpcValidPoint(data.position,null,false))return false;}
    string skin=NpcColor(data.skin,"e9b58c"),hair=NpcColor(data.hair,"624332"),shirt=NpcColor(data.shirt,"438b81"),shorts=NpcColor(data.shorts,"415b6c");
    data.skin=skin;data.hair=hair;data.shirt=shirt;data.shorts=shorts;
    var p=data.position;p.y=WalkingGround(p)+.025f;
