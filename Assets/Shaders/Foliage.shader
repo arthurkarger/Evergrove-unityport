@@ -13,6 +13,8 @@ Shader "Evergrove/Foliage" {
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
+ #pragma target 3.0
+ #pragma multi_compile _ _ADDITIONAL_LIGHTS
  #pragma multi_compile_instancing
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
@@ -46,6 +48,14 @@ Shader "Evergrove/Foliage" {
   half night=saturate(_EvergroveNight);
   half3 ambient=lerp(lerp(half3(.32,.39,.33),half3(.48,.55,.48),top),lerp(half3(.07,.13,.23),half3(.14,.24,.42),top),night);
   half3 light=ambient+l.color*(diff*.68+trans)*lerp(.43,1,l.shadowAttenuation);
+  // Real URP point lights: the same moving sources also illuminate Lit meshes.
+  #if defined(_ADDITIONAL_LIGHTS)
+   uint extraCount=GetAdditionalLightsCount();
+   for(uint j=0u;j<extraCount;j++){
+    Light extra=GetAdditionalLight(j,i.world);
+    light+=extra.color*extra.distanceAttenuation*lerp(saturate(dot(n,extra.direction))*.75+.20,.75,_GrassMode);
+   }
+  #endif
   col*=lerp(1,.79,_EvergroveWeather.x);
   half lum=dot(col,half3(.25,.60,.15));col=lerp(col,lerp(col,lum*half3(.68,.95,1.24),.50),night);
   return half4(col*light+col*_EvergroveWeather.w*.24,1);
