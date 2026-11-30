@@ -7,12 +7,12 @@
 <title>Evergrove — Web Demo</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#142b23;color:#f5eddb;font:16px system-ui,sans-serif}
-#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#142b23;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#142b23;padding:calc(env(safe-area-inset-top) + 44px) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #unity-canvas{width:100%;height:100%;display:block;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;background:#142b23}
 #loading,#rotate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;background:#142b23;z-index:3}
 #loading h1{font-size:clamp(26px,6vw,48px);margin:0;font-weight:650}#loading p,#rotate p{margin:0;color:#c3d6bb}
 progress{width:min(280px,80%);height:12px;accent-color:#a9ca8d}
-#fullscreen{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;width:38px;height:38px;border:1px solid #a9ca8d70;border-radius:10px;background:#142b23b8;color:#f5eddb;font-size:22px;cursor:pointer;touch-action:manipulation}
+#fullscreen{position:absolute;top:calc(env(safe-area-inset-top) + 3px);right:max(8px,env(safe-area-inset-right));z-index:2;width:38px;height:38px;border:1px solid #a9ca8d70;border-radius:10px;background:#142b23b8;color:#f5eddb;font-size:22px;cursor:pointer;touch-action:manipulation}
 #rotate{z-index:4}#rotate strong{font-size:22px}#rotate button{border:0;border-radius:9px;padding:12px 20px;background:#a9ca8d;color:#142b23;font:600 15px system-ui}
 [hidden]{display:none!important}
 </style>
@@ -41,7 +41,7 @@ progress{width:min(280px,80%);height:12px;accent-color:#a9ca8d}
    if(request){await request.call(stage);}
    else if(instance&&typeof instance.SetFullscreen==='function'){instance.SetFullscreen(1);}
    if(touch&&screen.orientation&&screen.orientation.lock){try{await screen.orientation.lock('landscape');}catch(e){}}
-  }catch(e){status.textContent='A tela cheia não está disponível neste navegador.';}
+  }catch(e){full.title='Tela cheia indisponível neste navegador';full.setAttribute('aria-label',full.title);}
  }
  full.addEventListener('click',fullscreen);
  document.getElementById('rotate-fullscreen').addEventListener('click',fullscreen);
