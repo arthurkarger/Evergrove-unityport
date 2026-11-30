@@ -1,0 +1,108 @@
+Primavera|Spring|Primavera|春|春季
+Verão|Summer|Verano|夏|夏季
+Outono|Autumn|Otoño|秋|秋季
+Inverno|Winter|Invierno|冬|冬季
+Neve|Snow|Nieve|雪|雪
+Nevasca|Blizzard|Ventisca|吹雪|暴雪
+Ensolarado|Sunny|Soleado|晴れ|晴天
+Sol|Sunny|Sol|晴れ|晴天
+Chuva|Rain|Lluvia|雨|雨天
+Ventania|Windy|Viento|強風|大风
+Tempestade|Storm|Tormenta|嵐|风暴
+Chuva de meteoros|Meteor shower|Lluvia de meteoros|流星群|流星雨
+Naufrágio na praia|Shipwreck on the beach|Naufragio en la playa|浜辺の難破船|海滩沉船
+Mercador ambulante|Traveling merchant|Mercader ambulante|旅の商人|流动商人
+Migração de peixes|Fish migration|Migración de peces|魚の回遊|鱼群迁徙
+Noite bioluminescente|Bioluminescent night|Noche bioluminiscente|生物発光の夜|生物荧光之夜
+Garrafa misteriosa|Mysterious bottle|Botella misteriosa|謎のボトル|神秘瓶子
+Um pirata sobreviveu ao naufrágio!|A pirate survived the shipwreck!|¡Un pirata sobrevivió al naufragio!|難破船から海賊が生き残った！|一名海盗在沉船中幸存！
+Evento:|Event:|Evento:|イベント:|事件：
+Fragmentos estelares caíram na ilha!|Star fragments fell on the island!|¡Cayeron fragmentos estelares en la isla!|島に星のかけらが降った！|星星碎片落在岛上了！
+Meteoro caiu! Fragmento disponível por 24 horas.|Meteor landed! Fragment available for 24 hours.|¡Cayó un meteoro! Fragmento disponible durante 24 horas.|隕石が落ちた！24時間かけらを拾えるよ。|陨石坠落！碎片在24小时内可拾取。
+Mapa encontrado! Siga a direção no painel.|Map found! Follow the direction on the panel.|¡Mapa encontrado! Sigue la dirección del panel.|地図を発見！パネルの方向に進もう。|发现地图！按照面板方向前进。
+Mapa encontrado! + 300 folhas|Map found! + 300 leaves|¡Mapa encontrado! + 300 hojas|地図発見！+300リーフ|发现地图！+300叶币
+2 fragmentos estelares + 60 folhas|2 star fragments + 60 leaves|2 fragmentos estelares + 60 hojas|星のかけら2個 +60リーフ|2个星星碎片+60叶币
+Cogumelo luminoso + 45 folhas|Glowing mushroom + 45 leaves|Seta luminosa + 45 hojas|光るキノコ +45リーフ|发光蘑菇+45叶币
+Destroços: 3 ferros + 180 folhas|Wreckage: 3 iron + 180 leaves|Restos: 3 hierros + 180 hojas|残骸：鉄3個 +180リーフ|残骸：3铁+180叶币
+Tesouro: floreira + 300 folhas!|Treasure: planter + 300 leaves!|¡Tesoro: jardinera + 300 hojas!|宝物：プランター +300リーフ！|宝藏：花箱+300叶币！
+Fragmento|Fragment|Fragmento|かけら|碎片
+Cogumelo|Mushroom|Seta|キノコ|蘑菇
+Destroços|Wreckage|Restos|残骸|残骸
+Mercador|Merchant|Mercader|商人|商人
+Garrafa|Bottle|Botella|ボトル|瓶子
+Tesouro|Treasure|Tesoro|宝物|宝藏
+Meteoros caindo • procure as crateras|Meteors falling • look for craters|Meteoros cayendo • busca los cráteres|隕石落下中 • クレーターを探そう|陨石坠落中 • 寻找陨石坑
+Começa às 19h • impactos reais|Starts at 19:00 • real impacts|Empieza a las 19:00 • impactos reales|19時開始 • 隕石落下|19点开始 • 陨石撞击
+Vaga-lumes azuis nas florestas|Blue fireflies in the forests|Luciérnagas azules en los bosques|森に青いホタル|森林中的蓝色萤火虫
+Começa às 19h • 45 folhas por cogumelo|Starts at 19:00 • 45 leaves per mushroom|Empieza a las 19:00 • 45 hojas por seta|19時開始 • キノコ1個45リーフ|19点开始 • 每个蘑菇45叶币
+Atendimento das 7h às 19h|Open 07:00–19:00|Abierto de 7:00 a 19:00|営業時間 7時〜19時|营业时间7点至19点
+Mais peixes raros • bônus por captura|More rare fish • catch bonus|Más peces raros • bono por captura|レア魚増加 • 釣果ボーナス|更多稀有鱼 • 捕获奖励
+Fragmentos estelares • duram 24h|Star fragments • last 24h|Fragmentos estelares • duran 24h|星のかけら • 24時間限定|星星碎片 • 持续24小时
+restantes)|remaining)|restantes)|残り）|剩余）
+Coleta concluída ou sem locais disponíveis|Collection complete or no spots available|Recolección terminada o sin lugares disponibles|採集完了または場所なし|收集完成或没有可用位置
+Vasculhar|Search|Registrar|探す|搜寻
+Sementes de morango ×3 • 45 folhas|Strawberry seeds ×3 • 45 leaves|Semillas de fresa ×3 • 45 hojas|イチゴの種×3 • 45リーフ|草莓种子×3 • 45叶币
+Iscas especiais ×5 • 50 folhas|Special bait ×5 • 50 leaves|Cebos especiales ×5 • 50 hojas|特製エサ×5 • 50リーフ|特殊鱼饵×5 • 50叶币
+Fertilizante ×3 • 60 folhas|Fertilizer ×3 • 60 leaves|Fertilizante ×3 • 60 hojas|肥料×3 • 60リーフ|肥料×3 • 60叶币
+Trocar fragmento estelar • +150 folhas|Exchange star fragment • +150 leaves|Cambiar fragmento estelar • +150 hojas|星のかけらを交換 • +150リーフ|兑换星星碎片 • +150叶币
+Você precisa de um fragmento.|You need a fragment.|Necesitas un fragmento.|かけらが必要です。|需要一个碎片。
+Limite de iscas.|Bait limit.|Límite de cebos.|エサの上限。|鱼饵已达上限。
+Negócio concluído!|Trade complete!|¡Trato completado!|取引完了！|交易完成！
+06:00 • Amanhecer|06:00 • Dawn|06:00 • Amanecer|06:00 • 夜明け|06:00 • 黎明
+12:00 • Meio-dia|12:00 • Noon|12:00 • Mediodía|12:00 • 正午|12:00 • 正午
+18:00 • Entardecer|18:00 • Dusk|18:00 • Atardecer|18:00 • 夕暮れ|18:00 • 黄昏
+00:00 • Noite|00:00 • Night|00:00 • Noche|00:00 • 深夜|00:00 • 午夜
+Avançar um dia|Advance one day|Avanzar un día|1日進める|推进一天
+Recursos e ferramentas|Resources and tools|Recursos y herramientas|資源と道具|资源与工具
+ALPHA • Ilha temporária • Progresso descartado ao sair|ALPHA • Temporary island • Progress discarded on exit|ALPHA • Isla temporal • Progreso descartado al salir|ALPHA • 一時的な島 • 終了時に進行状況を破棄|ALPHA • 临时岛屿 • 退出时丢弃进度
+Fragmentos de meteoros|Meteor fragments|Fragmentos de meteoros|隕石のかけら|陨石碎片
+Evento natural|Natural event|Evento natural|自然イベント|自然事件
+Clima natural|Natural weather|Clima natural|自然な天気|自然天气
+Estações|Seasons|Estaciones|季節|季节
+Ir até evento|Go to event|Ir al evento|イベントへ移動|前往事件
+Monitor: ON|Monitor: ON|Monitor: SÍ|モニター: ON|监视器：开启
+Monitor: OFF|Monitor: OFF|Monitor: NO|モニター: OFF|监视器：关闭
+Escolha uma ação; o mundo continua pausado.|Choose an action; the world stays paused.|Elige una acción; el mundo sigue en pausa.|操作を選んでください。世界は一時停止中。|选择操作，世界仍处于暂停状态。
+Sair do teste|Exit test|Salir de la prueba|テスト終了|退出测试
+Voltar ao jogo|Return to game|Volver al juego|ゲームに戻る|返回游戏
+Fragmentos disponíveis para coleta.|Fragments ready to collect.|Fragmentos disponibles para recoger.|かけらを採集できます。|碎片可供收集。
+Eventos naturais restaurados.|Natural events restored.|Eventos naturales restaurados.|自然イベントを復元しました。|自然事件已恢复。
+Horário alterado.|Time changed.|Hora cambiada.|時刻を変更しました。|时间已更改。
+Clima natural restaurado.|Natural weather restored.|Clima natural restaurado.|自然な天気に戻しました。|自然天气已恢复。
+Monitor ativo ao voltar ao jogo.|Monitor active when returning to game.|Monitor activo al volver al juego.|ゲームに戻るとモニターが表示されます。|返回游戏时显示监视器。
+Monitor desativado.|Monitor disabled.|Monitor desactivado.|モニターを無効にしました。|监视器已关闭。
+Estações do ano|Seasons|Estaciones del año|四季|四季
+Calendário natural|Natural calendar|Calendario natural|自然な暦|自然日历
+Estação forçada|Forced season|Estación forzada|季節固定|强制季节
+Transição gradual: SIM|Gradual transition: ON|Transición gradual: SÍ|段階的な変化: ON|渐变：开启
+Transição gradual: NÃO|Gradual transition: OFF|Transición gradual: NO|段階的な変化: OFF|渐变：关闭
+A mudança não altera o dia, inventário ou saves normais.|The change does not affect the day, inventory or regular saves.|El cambio no altera el día, inventario ni partidas normales.|日付、持ち物、通常のセーブには影響しません。|更改不影响日期、背包或普通存档。
+Escolha uma estação para testar.|Choose a season to test.|Elige una estación para probar.|テストする季節を選んでください。|选择测试季节。
+Voltar ao painel|Back to panel|Volver al panel|パネルに戻る|返回面板
+Transição ao voltar ao jogo.|Transition on returning to game.|Transición al volver al juego.|ゲームに戻ると変化します。|返回游戏时过渡。
+Mudança imediata ativada.|Instant change enabled.|Cambio inmediato activado.|即時変更を有効にしました。|已启用即时更改。
+Transição preparada:|Transition ready:|Transición preparada:|変化準備完了:|过渡已准备：
+Estação ativada:|Season activated:|Estación activada:|季節を設定:|季节已激活：
+Ferramentas liberadas, +1000 folhas,|Tools unlocked, +1000 leaves,|Herramientas desbloqueadas, +1000 hojas,|道具解放、+1000リーフ、|工具已解锁，+1000叶币，
+tipos de itens (limite da mochila).|item types (backpack limit).|tipos de objetos (límite de mochila).|種類のアイテム（持ち物上限）。|种物品（背包上限）。
+Não há posição segura próxima do evento.|No safe position near the event.|No hay posición segura cerca del evento.|イベント付近に安全な場所がありません。|事件附近没有安全位置。
+Margem segura não encontrada.|No safe bank found.|No se encontró una orilla segura.|安全な岸辺が見つかりません。|未找到安全岸边。
+Aguarde a queda de um meteoro após voltar ao jogo.|Wait for a meteor to fall after returning to game.|Espera la caída de un meteoro al volver al juego.|ゲームに戻って隕石の落下を待ってください。|返回游戏后等待陨石坠落。
+Nenhum objeto de evento visível. Confira o horário.|No event object visible. Check the time.|No hay objeto de evento visible. Comprueba la hora.|イベント物体が見えません。時刻を確認してください。|没有可见事件物体，请检查时间。
+Teleportado para perto do evento.|Teleported near the event.|Teletransportado cerca del evento.|イベント付近に移動しました。|已传送到事件附近。
+Teleportado à margem para testar pesca.|Teleported to the bank to test fishing.|Teletransportado a la orilla para probar la pesca.|釣りテスト用に岸へ移動しました。|已传送至岸边测试钓鱼。
+Clima:|Weather:|Clima:|天気:|天气：
+Ativado:|Activated:|Activado:|有効化:|已激活：
+iniciado.|started.|iniciado.|開始。|已开始。
+CPU/GPU: coletando amostras|CPU/GPU: sampling|CPU/GPU: tomando muestras|CPU/GPU: 計測中|CPU/GPU：采样中
+Renderização: coletando amostras|Rendering: sampling|Renderizado: tomando muestras|レンダリング: 計測中|渲染：采样中
+Memória: coletando amostras|Memory: sampling|Memoria: tomando muestras|メモリ: 計測中|内存：采样中
+Meta 16,7 ms|Target 16.7 ms|Objetivo 16,7 ms|目標16.7ms|目标16.7ms
+Triângulos|Triangles|Triángulos|三角形|三角面
+Bateria|Battery|Batería|バッテリー|电池
+Bateria N/D|Battery N/A|Batería N/D|バッテリー不明|电池未知
+N/D|N/A|N/D|不明|未知
+Cena indisponível|Scene unavailable|Escena no disponible|シーンが利用できません|场景不可用
+Cena não disponível|Scene unavailable|Escena no disponible|シーンが利用できません|场景不可用
+Falha ao carregar ilha de testes|Failed to load test island|Error al cargar isla de pruebas|テスト島の読み込み失敗|测试岛加载失败
+Falha ao abrir menu|Failed to open menu|Error al abrir menú|メニューを開けませんでした|菜单打开失败
