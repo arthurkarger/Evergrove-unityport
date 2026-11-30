@@ -10,7 +10,7 @@ namespace Evergrove {
   readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
   readonly List<Vector2> occupied=new List<Vector2>();
   Camera cam;Transform landscape,player,avatar,leftLeg,rightLeg,leftArm,rightArm;
-  readonly List<Bounds> blockers=new List<Bounds>();
+  readonly SpatialBlockers blockers=new SpatialBlockers();
   Vector3 focus;float gait, fps;int moveFinger=-1,runFinger=-1;Vector2 stick;bool running;
   UiTextStyle uiLabel,uiRun;
   const float PlayerRadius=.32f, WalkSpeed=3.2f, RunSpeed=5.3f;
@@ -320,11 +320,7 @@ namespace Evergrove {
   }
   bool Walkable(Vector3 p){
    if(Bank(p.x,p.z)<.95f&&!(ProceduralIsland&&Island.fullRiver&&Island.FordBlend(p.x,p.z)>.80f))return false;
-   foreach(var b in blockers){
-    float x=Mathf.Clamp(p.x,b.min.x,b.max.x),z=Mathf.Clamp(p.z,b.min.z,b.max.z);
-    float dx=p.x-x,dz=p.z-z;if(dx*dx+dz*dz<PlayerRadius*PlayerRadius)return false;
-   }
-   return true;
+   return !blockers.IntersectsCircle(p,PlayerRadius);
   }
   float UiScale=>Mathf.Max(.1f,Screen.height/720f);
   Vector2 MoveCenter(){
@@ -385,9 +381,9 @@ namespace Evergrove {
    running=running||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
    Vector3 direction=new Vector3(d.x,0,d.y);float dt=Mathf.Min(Time.deltaTime,.05f);
    Vector3 pos=player.position,start=pos,delta=direction*(running?RunSpeed*(carrotBuff>0?1.25f:1f):WalkSpeed)*dt;
-   Vector3 p=pos+new Vector3(delta.x,0,0);if(Walkable(p)&&!NpcBlocksPlayer(p,pos))pos=p;
-   p=pos+new Vector3(0,0,delta.z);if(Walkable(p)&&!NpcBlocksPlayer(p,pos))pos=p;
-   pos.y=Ground(pos.x,pos.z)+.025f;player.position=pos;
+   if(delta.x!=0){Vector3 p=pos+new Vector3(delta.x,0,0);if(Walkable(p)&&!NpcBlocksPlayer(p,pos))pos=p;}
+   if(delta.z!=0){Vector3 p=pos+new Vector3(0,0,delta.z);if(Walkable(p)&&!NpcBlocksPlayer(p,pos))pos=p;}
+   if(pos.x!=start.x||pos.z!=start.z){pos.y=Ground(pos.x,pos.z)+.025f;player.position=pos;}
    if(direction.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-dt*18));
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M))ToggleSound();
