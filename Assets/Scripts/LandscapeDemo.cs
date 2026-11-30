@@ -406,7 +406,7 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(HomeInside)HomeCamera(false);else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    float k=UiScale;
