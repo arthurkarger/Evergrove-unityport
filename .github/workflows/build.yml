@@ -162,6 +162,16 @@ jobs:
             blender -b -t 2 --python-exit-code 1 --python tools/blender_golden_ruins.py
           fi
           for item in arch_wall side_wall steps rubble white_flowers chest_closed chest_open; do test -s "Assets/Resources/RuinArt/ruin_$item.fbx"; done
+      - name: Ensure Blender abandoned lighthouse
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -s Assets/Resources/CoastalArt/abandoned_lighthouse.fbx || ! -s Assets/Resources/CoastalArt/abandoned_lighthouse_lod.fbx ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_abandoned_lighthouse.py
+          fi
+          test -s Assets/Resources/CoastalArt/abandoned_lighthouse.fbx
+          test -s Assets/Resources/CoastalArt/abandoned_lighthouse_lod.fbx
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
