@@ -261,7 +261,7 @@ namespace Evergrove {
   }
   Material AvatarMaterial(string color){
    if(materials.TryGetValue("avatar/"+color,out var existing))return existing;
-   var m=Copy("LandscapeLit");m.SetColor("_BaseColor",C(color));m.SetFloat("_Smoothness",.18f);materials["avatar/"+color]=m;return m;
+   var m=Copy("LandscapeLit");m.SetColor("_BaseColor",C(color));m.SetFloat("_Smoothness",.18f);m.enableInstancing=true;materials["avatar/"+color]=m;return m;
   }
   Transform Pivot(string name,Transform parent,Vector3 pos){
    var t=new GameObject(name).transform;t.SetParent(parent,false);t.localPosition=pos;return t;
@@ -418,7 +418,7 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}UpdateResidentMeshDetail();RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    float k=UiScale;
