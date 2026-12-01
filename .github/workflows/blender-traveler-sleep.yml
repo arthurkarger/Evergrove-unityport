@@ -1,0 +1,45 @@
+name: Generate Blender sleeping traveler
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_traveler_sleep.py
+      - .github/workflows/blender-traveler-sleep.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: blender-traveler-sleep
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Author and bake sleeping traveler
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/blender_traveler_sleep.py
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_traveler_sleep.py
+          test -s Assets/Resources/HousingArt/traveler_sleep_motion.json
+          test -s blender-output/traveler_sleep.blend
+          python3 -c 'import json; a=json.load(open("Assets/Resources/HousingArt/traveler_sleep_motion.json")); assert len(a["sleep"])==85 and len(a["wake"])==64'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traveler-sleep-blender
+          path: |
+            blender-output/traveler_sleep.blend
+            Assets/Resources/HousingArt/traveler_sleep_motion.json
+      - name: Publish baked animation
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/HousingArt/traveler_sleep_motion.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender traveler sleep and wake animation"
+          git pull --rebase origin main
+          git push origin HEAD:main
