@@ -1,0 +1,39 @@
+name: Generate Blender fishing species
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_fishing_species.py
+      - .github/workflows/blender-fishing-species.yml
+permissions:
+  contents: write
+concurrency:
+  group: blender-fishing-species
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender
+      - name: Export new fish
+        run: |
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_fishing_species.py
+          for fish in tilapia dourado piranha koi salmon moon ghost; do test -s "Assets/Resources/Wildlife040/fish_$fish.fbx"; done
+      - name: Publish fish models
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Assets/Resources/Wildlife040/fish_{tilapia,dourado,piranha,koi,salmon,moon,ghost}.fbx
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish seven Blender fishing species"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-fishing-species
+          path: Assets/Resources/Wildlife040/fish_*.fbx
+          if-no-files-found: error
