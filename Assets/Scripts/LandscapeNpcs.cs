@@ -155,6 +155,7 @@ namespace Evergrove {
   }
   public bool RemoveNpc(string id){
    if(!rootsReady||titleOpen||id==null||!npcActors.TryGetValue(id,out var a))return false;
+   if(ResidentChatMember(a))ClearResidentChat(false);
    if(npcDialogue==a)CloseNpcDialogue();
    npcActors.Remove(id);if(a.root!=null){a.root.gameObject.SetActive(false);Destroy(a.root.gameObject);}
    SaveRoots();return true;
@@ -656,7 +657,19 @@ namespace Evergrove {
   }
   void RestoreNpcState(NpcSave[] saved){
    if(saved==null)return; // old saves intentionally have zero residents.
-   foreach(var data in saved)if(!CreateNpc(data))Debug.LogWarning("Evergrove: NPC snapshot skipped (invalid position or duplicate ID).");
+   foreach(var data in saved){
+    if(data==null||string.IsNullOrWhiteSpace(data.id)||HasNpc(data.id))continue;
+    if(CreateNpc(data))continue;
+    // World updates may put an obstacle over an old saved NPC position.
+    // Recover the original resident and all friendship/dialogue progress.
+    var home=ReadyHouse(data.id);
+    Vector3 point=home!=null?ResidentDoor(home):data.routineHome;
+    if(!NpcValidPoint(point,null,false)||!ResidentPlotClear(point)){
+     if(!VillageArrivalPoint(out point)){Debug.LogWarning("Evergrove: NPC snapshot could not be relocated: "+data.id);continue;}
+    }
+    data.position=point;data.atHome=false;
+    if(!CreateNpc(data))Debug.LogWarning("Evergrove: NPC snapshot could not be restored: "+data.id);
+   }
   }
   bool NpcCanTalk(NpcActor a){
    if(a==null||a.root==null||a.data.dialogue==null||!(HomeInside?ResidentInVisitedHouse(a):ResidentOutdoor(a)))return false;
