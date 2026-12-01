@@ -9,7 +9,7 @@ namespace Evergrove {
    return Pivot(name,parent,new Vector3(x,y,z)*ApprovedScale);
   }
   bool TryApprovedCharacter(){
-   return LoadApprovedBody(avatar,"CharacterApproved/villager",null);
+   return LoadApprovedBody(avatar,"CharacterApproved/villager_v2",null)||LoadApprovedBody(avatar,"CharacterApproved/villager",null);
   }
   bool TryResidentModel(NpcActor actor){
    string id=actor.data.id;
@@ -96,7 +96,7 @@ namespace Evergrove {
   void FitApprovedTools(){
    if(!approvedCharacter)return;
    foreach(Transform child in rightArm){
-    if(child.name=="Equipped axe"||child.name=="Equipped pickaxe"||child.name=="Fishing rod"||child.name=="Bug net"||child.name.StartsWith("Equipped iron "))
+    if(child.name.StartsWith("Equipped ")||child.name=="Fishing rod"||child.name=="Bug net")
      child.localPosition=new Vector3(.18f,-.32f,.055f);
    }
   }
