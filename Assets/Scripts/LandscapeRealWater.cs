@@ -50,6 +50,7 @@ namespace Evergrove {
    ConfigureWaterSpectrum();
    Shader.SetGlobalFloat("_EverWaterClock",Time.time);
    Shader.SetGlobalVector("_EverWaterImpact",Vector4.zero);
+   ClearCanoeWake();
    var mat=Copy("LandscapeWater");
    mat.SetColor("_Deep",C("125671"));mat.SetColor("_Shallow",C("53b6b0"));
    mat.SetTexture("_BankTex",shorelineMap);mat.SetFloat("_MapExtent",Extent);
@@ -119,6 +120,7 @@ namespace Evergrove {
    waterImpact.z=Mathf.Max(0,Time.time-waterImpactStart);
    if(waterImpact.z>1.4f)waterImpact.w=0;
    Shader.SetGlobalVector("_EverWaterImpact",waterImpact);
+   if(CanoeActive)UpdateCanoeWaterShader();
    bool capture=!LightweightRendering&&titleQuality==3&&!titleOpen;
    if(!capture){if(waterProbe!=null)waterProbe.enabled=false;Shader.SetGlobalFloat("_EverWaterProbe",0);return;}
    if(waterProbe==null){
