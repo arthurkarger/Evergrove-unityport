@@ -53,6 +53,7 @@ namespace Evergrove.Editor {
   }
   public static void Build(){
    Prepare();
+   EvergroveAssetAudit.Run();
    var target=EditorUserBuildSettings.activeBuildTarget;
    if(target!=BuildTarget.Android&&target!=BuildTarget.StandaloneWindows64&&target!=BuildTarget.WebGL)throw new Exception("Unsupported target: "+target);
    string path=target==BuildTarget.Android?"build/Android/Evergrove.apk":target==BuildTarget.WebGL?"build/WebGL":"build/StandaloneWindows64/Evergrove.exe";
