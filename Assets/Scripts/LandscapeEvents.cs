@@ -341,7 +341,7 @@ namespace Evergrove {
    var visual=Pivot("Standing merchant character",root,Vector3.zero);
    eventMerchantActor=new NpcActor{root=root,visual=visual};
    // Use the same upright EVG1 skeletal format as the permanent villagers.
-   if(!LoadApprovedBody(visual,"HousingArt/merchant",eventMerchantActor)){
+   if(!LoadApprovedBody(visual,"ResidentArtV2/merchant",eventMerchantActor)&&!LoadApprovedBody(visual,"HousingArt/merchant",eventMerchantActor)){
     if(!LoadApprovedBody(visual,"CharacterApproved/villager",eventMerchantActor)){
      Part("character_head",visual,new Vector3(0,1.30f,0),new Vector3(.76f,.72f,.72f),"e9b58c");
      Part("character_hair",visual,new Vector3(0,1.57f,-.045f),new Vector3(.82f,.45f,.76f),"624332");
