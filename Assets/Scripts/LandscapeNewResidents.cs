@@ -13,8 +13,9 @@ namespace Evergrove {
   bool Specialist(string id)=>id==CarpenterId||id==CookId||id==EntomologistId;
   string ResidentRoleName(string id)=>id==TravelerId?"Viajante":id==FisherId?"Pescador":id==GardenerId?"Jardineiro":id==CarpenterId?"Carpinteiro":id==CookId?"Cozinheiro":"Entomologista";
   int TotalBugsCaught(){long count=0;for(int i=6;i<discoveries.Length;i++)count+=Mathf.Max(0,discoveries[i]);return (int)Math.Min(int.MaxValue,count);}
-  bool ResidentRequirements(string id)=>id==TravelerId?day>=1:id==FisherId?TotalFishCaught()>=20:id==GardenerId?harvested>=15:id==CarpenterId?lifetimeFurniture>=10&&lifetimeLogs>=100:id==CookId?harvested>=30:id==EntomologistId&&TotalBugsCaught()>=25&&harvested>=20;
-  string ResidentRequirementText(string id)=>id==FisherId?"Peixes "+Mathf.Min(20,TotalFishCaught())+"/20":id==GardenerId?"Colheitas "+Mathf.Min(15,harvested)+"/15":id==CarpenterId?"Móveis "+Mathf.Min(10,lifetimeFurniture)+"/10; troncos "+Mathf.Min(100,lifetimeLogs)+"/100":id==CookId?"Colheitas "+Mathf.Min(30,harvested)+"/30":"Insetos "+Mathf.Min(25,TotalBugsCaught())+"/25; colheitas "+Mathf.Min(20,harvested)+"/20";
+  const int FisherArrivalFish=16,GardenerArrivalHarvests=12,CarpenterArrivalFurniture=8,CarpenterArrivalLogs=85,CookArrivalHarvests=25,EntomologistArrivalBugs=20,EntomologistArrivalHarvests=16;
+  bool ResidentRequirements(string id)=>id==TravelerId?day>=1:id==FisherId?TotalFishCaught()>=FisherArrivalFish:id==GardenerId?harvested>=GardenerArrivalHarvests:id==CarpenterId?lifetimeFurniture>=CarpenterArrivalFurniture&&lifetimeLogs>=CarpenterArrivalLogs:id==CookId?harvested>=CookArrivalHarvests:id==EntomologistId&&TotalBugsCaught()>=EntomologistArrivalBugs&&harvested>=EntomologistArrivalHarvests;
+  string ResidentRequirementText(string id)=>id==FisherId?"Peixes "+Mathf.Min(FisherArrivalFish,TotalFishCaught())+"/"+FisherArrivalFish:id==GardenerId?"Colheitas "+Mathf.Min(GardenerArrivalHarvests,harvested)+"/"+GardenerArrivalHarvests:id==CarpenterId?"Móveis "+Mathf.Min(CarpenterArrivalFurniture,lifetimeFurniture)+"/"+CarpenterArrivalFurniture+"; troncos "+Mathf.Min(CarpenterArrivalLogs,lifetimeLogs)+"/"+CarpenterArrivalLogs:id==CookId?"Colheitas "+Mathf.Min(CookArrivalHarvests,harvested)+"/"+CookArrivalHarvests:"Insetos "+Mathf.Min(EntomologistArrivalBugs,TotalBugsCaught())+"/"+EntomologistArrivalBugs+"; colheitas "+Mathf.Min(EntomologistArrivalHarvests,harvested)+"/"+EntomologistArrivalHarvests;
   bool ReservedHouse(string id)=>houseLots.Exists(h=>h.resident==id);
   string NextHouseResident(){
    foreach(var id in residentRoles)if(!ReservedHouse(id)&&ResidentRequirements(id))return id;
@@ -80,19 +81,19 @@ namespace Evergrove {
    switch(chosen){
     case 0:
      lines.Add("Conheço um pescador que adora lugares cheios de peixes.");
-     lines.Add("Capture 20 peixes e prepare uma casa para ele.");break;
+     lines.Add("Capture 16 peixes e prepare uma casa para ele.");break;
     case 1:
      lines.Add("Tenho um amigo jardineiro que adoraria ver esta ilha florescer.");
-     lines.Add("Faça 15 colheitas e prepare uma casa para ele.");break;
+     lines.Add("Faça 12 colheitas e prepare uma casa para ele.");break;
     case 2:
      lines.Add("Conheço um carpinteiro que procura um novo lar.");
-     lines.Add("Colete 100 troncos, fabrique 10 móveis e prepare uma casa para ele.");break;
+     lines.Add("Colete 85 troncos, fabrique 8 móveis e prepare uma casa para ele.");break;
     case 3:
      lines.Add("Conheço um cozinheiro que procura ingredientes frescos.");
-     lines.Add("Faça 30 colheitas e prepare uma casa para ele.");break;
+     lines.Add("Faça 25 colheitas e prepare uma casa para ele.");break;
     case 4:
      lines.Add("Um entomologista adoraria conhecer os insetos desta ilha.");
-     lines.Add("Capture 25 insetos, faça 20 colheitas e prepare uma casa para ele.");break;
+     lines.Add("Capture 20 insetos, faça 16 colheitas e prepare uma casa para ele.");break;
     case 5:
      lines.Add("Ouvi histórias de um pirata que navega por estas águas.");
      lines.Add("Depois de uma tempestade, procure um naufrágio na praia. Talvez ele esteja lá!");break;
