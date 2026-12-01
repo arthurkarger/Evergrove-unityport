@@ -223,3 +223,9 @@ Observe a vegetação da ilha.|Look around the island's vegetation.|Observa la v
 Vela de barco|Boat sail|Vela de barco|船の帆|船帆
 Abrir baú antigo|Open ancient chest|Abrir cofre antiguo|古い宝箱を開く|打开古老宝箱
 E • Abrir baú antigo|E • Open ancient chest|E • Abrir cofre antiguo|E • 古い宝箱を開く|E • 打开古老宝箱
+Redonda de marfim|Ivory round cottage|Casa redonda de marfil|アイボリーの丸い家|象牙色圆屋
+Azul colonial|Blue colonial cottage|Casa colonial azul|青いコロニアル風の家|蓝色殖民风小屋
+Chalé dourado|Golden cottage|Chalé dorado|金色のコテージ|金色小屋
+Chalé de madeira vermelho|Red timber cottage|Chalé rojo de madera|赤い木組みの家|红色木构小屋
+Novos estilos|New styles|Nuevos estilos|新しいスタイル|新款式
+Modelo indisponível.|Model unavailable.|Modelo no disponible.|モデルが利用できません。|模型不可用。
