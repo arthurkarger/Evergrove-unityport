@@ -12,7 +12,7 @@ namespace Evergrove {
   ParticleSystem canoeSpray;
   AudioClip canoeSplashSound;
   Vector3 canoeSafeShore,canoeLaunch,canoeReturn,canoeWater,canoeVelocity;
-  float canoeClock,canoeFade,canoeStroke,canoeSplashClock,canoeHeave,canoeHeaveVelocity,canoeRoll,canoeRollVelocity,canoePitch,canoeWakeTimer,canoeBowSprayTimer;
+  float canoeClock,canoeFade,canoeStroke,canoeHeave,canoeHeaveVelocity,canoeRoll,canoeRollVelocity,canoePitch,canoeWakeTimer,canoeBowSprayTimer;
   int canoeWakeIndex,canoeBoardImpact;
   bool canoePaddleWet;
   Quaternion canoeHeading;
@@ -115,7 +115,17 @@ namespace Evergrove {
    var main=canoeSpray.main;main.loop=true;main.playOnAwake=false;main.simulationSpace=ParticleSystemSimulationSpace.World;
    main.maxParticles=LightweightRendering?96:160;main.gravityModifier=1f;main.startLifetime=.55f;main.startSpeed=0;main.startSize=.045f;
    var emission=canoeSpray.emission;emission.enabled=false;var shape=canoeSpray.shape;shape.enabled=false;
-   var renderer=canoeSpray.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=VillageWaterFxMaterial();
+   var renderer=canoeSpray.GetComponent<ParticleSystemRenderer>();
+   var sprayMaterial=new Material(VillageWaterFxMaterial());owned.Add(sprayMaterial);
+   const int texSize=32;var tex=new Texture2D(texSize,texSize,TextureFormat.RGBA32,false);tex.name="Canoe droplet soft mask";
+   var pixels=new Color32[texSize*texSize];
+   for(int y=0;y<texSize;y++)for(int x=0;x<texSize;x++){
+    float u=(x+.5f)/texSize*2-1,v=(y+.5f)/texSize*2-1;
+    float alpha=1-Mathf.SmoothStep(.22f,1f,Mathf.Sqrt(u*u+v*v));
+    pixels[y*texSize+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(alpha*255));
+   }
+   tex.SetPixels32(pixels);tex.wrapMode=TextureWrapMode.Clamp;tex.Apply(false,true);owned.Add(tex);
+   sprayMaterial.mainTexture=tex;renderer.sharedMaterial=sprayMaterial;
    renderer.renderMode=ParticleSystemRenderMode.Stretch;renderer.lengthScale=1.5f;renderer.velocityScale=.10f;
    renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
    var size=canoeSpray.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,1),new Keyframe(.70f,.65f),new Keyframe(1,0)));
@@ -183,7 +193,6 @@ namespace Evergrove {
     EmitCanoeSpray(bow-side*.28f,-side*moving,.45f*moving,2);
    }
   }
-  void UpdateCanoeSplash(float dt){canoeSplashClock=Mathf.Max(0,canoeSplashClock-dt);}
   Vector2 ReadCanoeInput(out bool exit){
    exit=Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Space);
    Vector2 keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
@@ -205,7 +214,7 @@ namespace Evergrove {
    canoeReturn=shore;canoeStage=3;canoeFade=0;moveFinger=-1;stick=Vector2.zero;
   }
   void UpdateCanoe(){
-   float dt=Mathf.Min(Time.unscaledDeltaTime,.05f);UpdateCanoeSplash(dt);canoeClock+=dt;
+   float dt=Mathf.Min(Time.unscaledDeltaTime,.05f);canoeClock+=dt;
    if(canoeStage==1){
     if(canoeRoot==null){StartCanoeReturn(canoeSafeShore);return;}
     float t=Mathf.Clamp01(canoeClock/1.14f);CanoePose(dt,0);
@@ -277,7 +286,7 @@ namespace Evergrove {
    if(canoeFade>0)UiBox(new Rect(0,0,Screen.width/k,Screen.height/k),new Color(0,0,0,canoeFade),0);
   }
   void ResetCanoe(){
-   canoeRecipe=false;canoeStage=0;canoeFade=0;canoeClock=0;canoeSplashClock=0;
+   canoeRecipe=false;canoeStage=0;canoeFade=0;canoeClock=0;
    if(canoeRoot!=null)Destroy(canoeRoot.gameObject);if(canoeSplash!=null)Destroy(canoeSplash.gameObject);
    canoeRoot=canoePaddle=canoeSplash=null;canoeSpray=null;canoeVelocity=Vector3.zero;ClearCanoeWake();
   }
