@@ -375,6 +375,7 @@ namespace Evergrove {
   }
   void Update(){
    if(player==null||cam==null)return;
+   if(cinematicActive){UpdateCinematic();return;}
    if(WebDemo&&TouchControls&&Screen.height>Screen.width){
     stick=Vector2.zero;running=false;moveFinger=runFinger=-1;actionQueued=false;CancelBagDrag();return;
    }
@@ -418,9 +419,10 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}UpdateResidentMeshDetail();RenderToolkit();}}
-  void OnApplicationFocus(bool hasFocus){if(!hasFocus){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}UpdateResidentMeshDetail();RenderToolkit();}}
+  void OnApplicationFocus(bool hasFocus){if(!hasFocus){ResetCinemaTouch();buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
+   if(cinematicActive){DrawCinemaUI();return;}
    float k=UiScale;
    if(demoFinished){DrawDemoEnd();return;}
    if(titleOpen){DrawTitle();return;}
