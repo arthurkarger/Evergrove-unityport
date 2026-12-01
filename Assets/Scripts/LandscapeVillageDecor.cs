@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
-  static bool VillageDecor(int id)=>id>=60&&id<=64||id==PirateFlagId||id==FakeChestId;
+  static bool VillageDecor(int id)=>id>=60&&id<=64||id==PirateFlagId||id==FakeChestId||id==RequestBoardId;
   readonly string[] decorNames={"Banco de praça","Poste de luz","Fonte de pedra","Placa de madeira","Vaso de flores"};
   readonly string[] decorIcons={"decor_bench","decor_lamp","decor_fountain","decor_sign","decor_pot"};
   readonly List<Light> villageLamps=new List<Light>();
@@ -84,7 +84,7 @@ namespace Evergrove {
   }
 
   static Vector2 DecorHalf(int id,int rotation){
-   Vector2 h=id==PirateFlagId?new Vector2(.55f,.40f):id==FakeChestId?new Vector2(.72f,.52f):id==60?new Vector2(.95f,.48f):id==62?new Vector2(1.05f,1.05f):new Vector2(.5f,.5f);
+   Vector2 h=id==RequestBoardId?new Vector2(.96f,.38f):id==PirateFlagId?new Vector2(.55f,.40f):id==FakeChestId?new Vector2(.72f,.52f):id==60?new Vector2(.95f,.48f):id==62?new Vector2(1.05f,1.05f):new Vector2(.5f,.5f);
    return rotation%2==0?h:new Vector2(h.y,h.x);
   }
   bool VillageDecorValid(int id,Vector3 p,int rotation){
@@ -120,6 +120,7 @@ namespace Evergrove {
    }
   }
   void RenderVillageDecor(int id,Transform t){
+   if(id==RequestBoardId){RenderRequestBoard(t);return;}
    var prefab=Resources.Load<GameObject>("VillageArt/"+(id==PirateFlagId?"pirate_flag":id==FakeChestId?"fake_chest":decorIcons[id-60]));
    if(prefab!=null){
     var obj=Instantiate(prefab,t,false);obj.transform.localPosition=Vector3.zero;obj.transform.localRotation=Quaternion.identity;
