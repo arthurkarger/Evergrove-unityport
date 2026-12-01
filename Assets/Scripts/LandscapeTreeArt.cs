@@ -18,15 +18,28 @@ namespace Evergrove {
    }
    leafSurface.SetPixels32(px);leafSurface.Apply(true,true);owned.Add(leafSurface);return leafSurface;
   }
+  // Legacy golden canopy meshes keep the original geometry and palette.
+  // Unlike the old generic Lit path, only their foliage moves with weather.
+  Material BeyondCanopyMaterial(string id,string raw){
+   if(raw.Length<7||raw[0]!='C')return null;
+   string hex=raw.Substring(1,6).ToLowerInvariant();
+   bool golden=id=="isle_golden_oak"||id=="isle_golden_birch";
+   bool foliage=golden?(hex=="a9552d"||hex=="d38b31"||hex=="ebba55"||hex=="b47b2e"||hex=="d9a83c"||hex=="f2cf6a"):
+    (id=="isle_swamp_willow"||id=="isle_swamp_twisted")&&(hex=="28705a"||hex=="479c55"||hex=="8ac65d"||hex=="315f49"||hex=="508a4f"||hex=="79aa59");
+   if(!foliage)return null;
+   string cache="BeyondCanopy/"+hex;
+   if(materials.TryGetValue(cache,out var existing))return existing;
+   var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",C(hex));m.SetTexture("_BaseMap",Texture2D.whiteTexture);m.SetFloat("_Wind",.045f);m.SetFloat("_GrassMode",0);m.enableInstancing=true;materials[cache]=m;return m;
+  }
   Material TreeSurfaceMaterial(string raw){
    string cache="TreeArt/"+raw;
    if(materials.TryGetValue(cache,out var existing))return existing;
-   bool leaf=raw.StartsWith("FLeaf_"),wood=raw.StartsWith("FWood_");
+   bool vine=raw.StartsWith("FVine_"),leaf=raw.StartsWith("FLeaf_"),wood=raw.StartsWith("FWood_");
    int offset=raw.IndexOf('_')+1;
    string hex=raw.Length>=offset+6?raw.Substring(offset,6):"719650";
-   var m=Copy(leaf?"LandscapeFoliage":"LandscapeLit");
+   var m=Copy(leaf||vine?"LandscapeFoliage":"LandscapeLit");
    m.SetColor("_BaseColor",C(hex));
-   if(leaf){m.SetTexture("_BaseMap",TreeLeafSurface());m.SetFloat("_Wind",.045f);m.SetFloat("_GrassMode",0);}
+   if(leaf||vine){m.SetTexture("_BaseMap",vine?Texture2D.whiteTexture:TreeLeafSurface());m.SetFloat("_Wind",vine?.025f:.045f);m.SetFloat("_GrassMode",0);}
    else{if(wood)m.SetTexture("_BaseMap",SurfaceTexture("Wood"));m.SetFloat("_Smoothness",wood?.20f:.36f);m.SetFloat("_Metallic",0);}
    m.enableInstancing=true;materials[cache]=m;return m;
   }
