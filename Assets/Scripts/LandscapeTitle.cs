@@ -96,7 +96,7 @@ namespace Evergrove {
     return;
    }
    if(WebDemo&&day>WebDemoDays){FinishWebDemo();return;}
-   SpawnGoldenRuin();InitWeather();RefreshBiomeResources();RefreshCotton();InitAlphaGuide(fresh);if(DeveloperWorld){alphaGuideStage=alphaGuideTips.Length;leaves=1000;}SaveRoots();
+   SpawnGoldenRuin();SpawnAbandonedLighthouse();InitWeather();RefreshBiomeResources();RefreshCotton();InitAlphaGuide(fresh);if(DeveloperWorld){alphaGuideStage=alphaGuideTips.Length;leaves=1000;}SaveRoots();
    titleOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;
    CheckVillageProgress();
    if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);SeedSwimmingFish();
