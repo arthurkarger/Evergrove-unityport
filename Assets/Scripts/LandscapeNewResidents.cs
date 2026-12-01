@@ -49,13 +49,52 @@ namespace Evergrove {
    travelerHint=true;
    var lines=new System.Collections.Generic.List<string>();
    if(ReadyHouse(TravelerId)==null)lines.Add(ReservedHouse(TravelerId)?"Obrigado pelo lote! Estou ansioso para ver a casa pronta.":"Você acha que conseguiria construir uma moradia para mim?");
-   lines.Add(day==2?"Bem-vindo! Vou ajudá-lo a desenvolver a ilha.":"Vamos conferir os novos moradores?");
-   for(int i=1;i<residentRoles.Length;i++){
-    string id=residentRoles[i];if(HasNpc(id)){lines.Add(ResidentRoleName(id)+": já mora na ilha!");continue;}
-    string house=ReadyHouse(id)!=null?"Casa pronta":ReservedHouse(id)?"Casa em obras":"Precisa de uma casa";
-    lines.Add(ResidentRoleName(id)+": "+ResidentRequirementText(id)+". "+house+".");
+   // The first recruitment hint is always the Fisher, then a saved shuffle bag.
+   string[] roles={FisherId,GardenerId,CarpenterId,CookId,EntomologistId,PirateId,"event.merchant"};
+   int eligible=0;
+   for(int i=0;i<roles.Length;i++){
+    if(WebDemo&&i!=0)continue;
+    if(i==6||!HasNpc(roles[i]))eligible|=1<<i;
    }
-   lines.Add("Prepare um lote de casa para os moradores. O lote da sua casa é separado.");
+   if(eligible==0){lines.Add("Todos os moradores disponíveis já chegaram!");return lines.ToArray();}
+   int chosen=-1;
+   if(!a.data.travelerFisherHintGiven){
+    a.data.travelerFisherHintGiven=true;
+    if(!HasNpc(FisherId))chosen=0;
+   }
+   if(chosen<0){
+    int remaining=eligible&~a.data.travelerAdviceMask;
+    if(remaining==0){a.data.travelerAdviceMask=0;remaining=eligible;}
+    var choices=new System.Collections.Generic.List<int>();
+    for(int i=0;i<roles.Length;i++)if((remaining&(1<<i))!=0)choices.Add(i);
+    if(choices.Count>1)choices.RemoveAll(i=>roles[i]==a.data.travelerLastAdvice);
+    chosen=choices[UnityEngine.Random.Range(0,choices.Count)];
+   }
+   string id=roles[chosen];a.data.travelerAdviceMask|=1<<chosen;a.data.travelerLastAdvice=id;
+   switch(chosen){
+    case 0:
+     lines.Add("Conheço um pescador que adora lugares cheios de peixes.");
+     lines.Add("Capture 20 peixes e prepare uma casa para ele.");break;
+    case 1:
+     lines.Add("Tenho um amigo jardineiro que adoraria ver esta ilha florescer.");
+     lines.Add("Faça 15 colheitas e prepare uma casa para ele.");break;
+    case 2:
+     lines.Add("Conheço um carpinteiro que procura um novo lar.");
+     lines.Add("Colete 100 troncos, fabrique 10 móveis e prepare uma casa para ele.");break;
+    case 3:
+     lines.Add("Conheço um cozinheiro que procura ingredientes frescos.");
+     lines.Add("Faça 30 colheitas e prepare uma casa para ele.");break;
+    case 4:
+     lines.Add("Um entomologista adoraria conhecer os insetos desta ilha.");
+     lines.Add("Capture 25 insetos, faça 20 colheitas e prepare uma casa para ele.");break;
+    case 5:
+     lines.Add("Ouvi histórias de um pirata que navega por estas águas.");
+     lines.Add("Depois de uma tempestade, procure um naufrágio na praia. Talvez ele esteja lá!");break;
+    case 6:
+     lines.Add("Um vendedor ambulante visita ilhas de vez em quando.");
+     lines.Add("Ele aparece em dias aleatórios, das 07h às 19h, sem precisar de casa.");break;
+   }
+   if(chosen<5&&ReservedHouse(id))lines.Add(ReadyHouse(id)!=null?"A casa dele já está pronta!":"A casa dele já está em preparação.");
    return lines.ToArray();
   }
   string[] SpecialistDialogue(NpcActor a){
