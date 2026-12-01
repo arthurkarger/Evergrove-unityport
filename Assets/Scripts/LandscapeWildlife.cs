@@ -15,6 +15,7 @@ namespace Evergrove {
   readonly Transform[] rodTierModels=new Transform[3];
   void BuildRodTier(int tier){
    var t=Pivot("Rod tier "+tier,rodModel,Vector3.zero);rodTierModels[tier]=t;
+   if(DetailedToolModel("rod_"+tier,t))return;
    float length=tier==2?1.62f:tier==1?1.34f:1.05f;
    string shaft=tier==2?"344957":tier==1?"426f73":"a36e44";
    string trim=tier==2?"d9b26d":tier==1?"b8d6db":"b7a17d";
@@ -64,7 +65,7 @@ namespace Evergrove {
    for(int i=0;i<3;i++)BuildRodTier(i);
    ApplyRodUpgrade();
    netModel=Pivot("Bug net",rightArm,new Vector3(0,-.32f,.055f));
-   if(!ImportedWild("net",netModel)){
+   if(!DetailedToolModel("net",netModel)&&!ImportedWild("net",netModel)){
     GatherPrimitive(PrimitiveType.Cylinder,netModel,new Vector3(0,0,.35f),new Vector3(.05f,.35f,.05f),Quaternion.Euler(90,0,0),"a36e44");
     for(int i=0;i<12;i++){float t=i*Mathf.PI/6;GatherPrimitive(PrimitiveType.Sphere,netModel,new Vector3(Mathf.Cos(t)*.23f,Mathf.Sin(t)*.23f,.76f),Vector3.one*.105f,Quaternion.identity,"efe1c1");}
    }
