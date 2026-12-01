@@ -26,8 +26,8 @@ jobs:
       - name: Sculpt and export rocks
         run: |
           blender -b -t 2 --python-exit-code 1 --python tools/blender_rocks.py
-          test "$(find Assets/Resources/VisualRocks -name 'rock_*.fbx' | wc -l)" -eq 16
-          for asset in rock_coastal rock_wood rock_river rock_moss rock_biome; do test -s "Assets/Resources/VisualRocks/$asset.fbx"; done
+          test "$(find Assets/Resources/VisualRocks -name 'rock_*.fbx' | wc -l)" -eq 20
+          for asset in rock_coastal rock_wood rock_river rock_moss rock_biome rock_copper_0 rock_copper_1 rock_copper_2 rock_copper_drop; do test -s "Assets/Resources/VisualRocks/$asset.fbx"; done
       - name: Publish FBX assets
         if: github.ref == 'refs/heads/main'
         run: |
