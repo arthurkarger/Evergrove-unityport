@@ -26,7 +26,7 @@ namespace Evergrove {
    cinemaFov=55;cinemaSpeed=4;cinematicFreeze=false;cinematicHidden=false;cinematicNpcPage=false;cinemaNotice="";
    ResetCinemaTouch();CancelFishing();actionQueued=false;running=false;stick=Vector2.zero;cinematicActive=true;
    cam.orthographic=false;cam.nearClipPlane=.05f;cam.farClipPlane=Mathf.Max(160,cinemaSavedFar);cam.fieldOfView=cinemaFov;
-   ResumePause();ApplyCinemaPose();
+   ResumePause();ApplyCinemaPose(true);
   }
   void EndCinematic(bool menu){
    if(!cinematicActive)return;
@@ -83,15 +83,16 @@ namespace Evergrove {
    return false;
   }
   void CinemaFocusPlayer(){
-   cinemaPosition=player.position-player.forward*4.5f+Vector3.up*2.0f;
+   cinemaPosition=player.position+player.forward*4.5f+Vector3.up*2.0f;
    var direction=player.position+Vector3.up*.9f-cinemaPosition;
    var a=Quaternion.LookRotation(direction).eulerAngles;cinemaYaw=a.y;cinemaPitch=Mathf.DeltaAngle(0,a.x);cinemaVelocity=Vector3.zero;
   }
-  void ApplyCinemaPose(){
+  void ApplyCinemaPose(bool immediate=false){
    cinemaPitch=Mathf.Clamp(cinemaPitch,-85,85);
    cinemaPosition.x=Mathf.Clamp(cinemaPosition.x,-Extent-24,Extent+24);cinemaPosition.z=Mathf.Clamp(cinemaPosition.z,-Extent-24,Extent+24);
    cinemaPosition.y=Mathf.Clamp(cinemaPosition.y,Mathf.Max(WaterY,Ground(cinemaPosition.x,cinemaPosition.z))+.12f,80);
-   cam.transform.SetPositionAndRotation(cinemaPosition,Quaternion.Euler(cinemaPitch,cinemaYaw,0));cam.fieldOfView=cinemaFov;
+   float blend=immediate?1:1-Mathf.Exp(-Mathf.Min(Time.unscaledDeltaTime,.05f)*20);
+   cam.transform.SetPositionAndRotation(cinemaPosition,Quaternion.Slerp(cam.transform.rotation,Quaternion.Euler(cinemaPitch,cinemaYaw,0),blend));cam.fieldOfView=Mathf.Lerp(cam.fieldOfView,cinemaFov,blend);
   }
   void ReadCinemaTouch(){
    bool moveSeen=false,lookSeen=false,heightSeen=false;
@@ -141,7 +142,7 @@ namespace Evergrove {
   }
   Vector3 CinemaSpawnCenter(){
    var ray=cam.ViewportPointToRay(new Vector3(.5f,.5f,0));
-   for(float d=.5f;d<=50;d+=.5f){
+   for(float d=.5f;d<=cam.farClipPlane;d+=.5f){
     var p=ray.GetPoint(d);if(Mathf.Abs(p.x)>Extent||Mathf.Abs(p.z)>Extent)continue;
     if(p.y<=Ground(p.x,p.z)+.1f)return p;
    }
