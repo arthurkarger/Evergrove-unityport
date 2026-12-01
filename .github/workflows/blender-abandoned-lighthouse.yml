@@ -1,0 +1,37 @@
+name: Generate Blender abandoned lighthouse
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_abandoned_lighthouse.py
+      - .github/workflows/blender-abandoned-lighthouse.yml
+permissions:
+  contents: write
+concurrency:
+  group: blender-abandoned-lighthouse
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Export lighthouse and distant LOD
+        run: blender -b -t 2 --python-exit-code 1 --python tools/blender_abandoned_lighthouse.py
+      - name: Publish lighthouse
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Assets/Resources/CoastalArt/abandoned_lighthouse*.fbx
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender abandoned lighthouse and LOD"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-abandoned-lighthouse
+          path: Assets/Resources/CoastalArt/abandoned_lighthouse*.fbx
+          if-no-files-found: error
