@@ -1,0 +1,47 @@
+name: Generate Blender player and tools V2
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_player_tools_v2.py
+      - .github/workflows/blender-player-tools-v2.yml
+permissions:
+  contents: write
+concurrency:
+  group: blender-player-tools-v2
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Sculpt and export player and tools
+        run: |
+          python3 -m py_compile tools/blender_player_tools_v2.py
+          blender -b -t 4 --python-exit-code 1 --python tools/blender_player_tools_v2.py
+          test -s Assets/Resources/CharacterApproved/villager_v2.bytes
+          for item in axe pick hoe iron_axe iron_pick iron_hoe shovel water rod_0 rod_1 rod_2 net; do test -s "Assets/Resources/ToolArtV2/$item.bytes"; done
+      - name: Publish player and tool assets
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Assets/Resources/CharacterApproved/villager_v2.bytes Assets/Resources/ToolArtV2/*.bytes
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish detailed player and equipment Blender meshes"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: player-tools-v2
+          path: |
+            Assets/Resources/CharacterApproved/villager_v2.bytes
+            Assets/Resources/ToolArtV2/*.bytes
+          if-no-files-found: error
