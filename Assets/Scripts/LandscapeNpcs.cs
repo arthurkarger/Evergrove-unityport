@@ -15,7 +15,7 @@ namespace Evergrove {
    public int lastGiftDay;public int friendship,lastTalkDay,talkCount,fishSeen,rareSeen,fishSold,lastTradeDay,purchases,lastSocialDay,socialBond;
    public string lastSoldFish;
    public string[] recentLines;
-   public int travelerAdviceMask;public string travelerLastAdvice;public bool travelerFisherHintGiven;
+   public int travelerAdviceMask;public string travelerLastAdvice;public bool travelerFisherHintGiven;public int travelerAdviceDay;
   }
   sealed class NpcActor {
    public NpcSave data; public Transform root,visual,leftLeg,rightLeg,leftArm,rightArm;
