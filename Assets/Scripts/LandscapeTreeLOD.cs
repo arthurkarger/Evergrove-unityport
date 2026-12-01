@@ -45,6 +45,8 @@ namespace Evergrove {
    if(original==null)return null;
    var medium=Resources.Load<GameObject>("TreeLOD/medium/"+id);
    var far=Resources.Load<GameObject>("TreeLOD/far/"+id);
+   if(medium==null)medium=Resources.Load<GameObject>("BeyondArt/LOD/medium/"+id);
+   if(far==null)far=Resources.Load<GameObject>("BeyondArt/LOD/far/"+id);
    if(medium==null||far==null)return null;
    var h=original.GetComponentsInChildren<MeshRenderer>(true);
    var m=medium.GetComponentsInChildren<MeshRenderer>(true);
