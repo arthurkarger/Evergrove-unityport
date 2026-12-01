@@ -94,8 +94,8 @@ Selecione e fabrique sementes|Select and craft seeds|Selecciona y fabrica semill
 Semente plantada|Seed planted|Semilla plantada|種をまきました|种子已种下
 Colheita realizada|Crop harvested|Cultivo cosechado|収穫しました|已收获作物
 Ainda crescendo|Still growing|Aún creciendo|成長中|仍在生长
-15 colheitas! Prepare uma casa para o Jardineiro.|15 harvests! Prepare a house for the Gardener.|¡15 cosechas! Prepara una casa para el jardinero.|収穫15回！庭師の家を用意しよう。|收获15次！为园丁准备房屋。
-15 colheitas! Prepare a casa do Jardineiro.|15 harvests! Prepare the Gardener's house.|¡15 cosechas! Prepara la casa del jardinero.|収穫15回！庭師の家を用意しよう。|收获15次！准备园丁的房屋。
+12 colheitas! Prepare uma casa para o Jardineiro.|12 harvests! Prepare a house for the Gardener.|¡12 cosechas! Prepara una casa para el jardinero.|収穫12回！庭師の家を用意しよう。|收获12次！为园丁准备房屋。
+12 colheitas! Prepare a casa do Jardineiro.|12 harvests! Prepare the Gardener's house.|¡12 cosechas! Prepara la casa del jardinero.|収穫12回！庭師の家を用意しよう。|收获12次！准备园丁的房屋。
 Consumir|Consume|Consumir|食べる|食用
 Beber água de coco|Drink coconut water|Beber agua de coco|ココナッツ水を飲む|饮用椰子水
 Fazer tábuas ×3 (bancada)|Make planks ×3 (workbench)|Hacer tablones ×3 (banco)|板材×3を作る（作業台）|制作木板×3（工作台）
