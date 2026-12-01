@@ -8,7 +8,7 @@ namespace Evergrove {
   readonly List<Light> villageLamps=new List<Light>();
   sealed class VillageFountainFx {
    public Transform root,fx;
-   public LineRenderer[] jets,ripples;
+   public LineRenderer[] jets,ripples,falls;
    public ParticleSystem spray;
    public float phase;
   }
@@ -29,19 +29,27 @@ namespace Evergrove {
   }
   void CreateVillageFountain(Transform root){
    var fx=Pivot("Animated fountain water",root,Vector3.zero);
-   var f=new VillageFountainFx{root=root,fx=fx,jets=new LineRenderer[5],ripples=new LineRenderer[2],phase=Mathf.Repeat(root.position.x*.53f+root.position.z*.37f,6.28f)};
+   var f=new VillageFountainFx{root=root,fx=fx,jets=new LineRenderer[4],ripples=new LineRenderer[4],falls=new LineRenderer[8],phase=Mathf.Repeat(root.position.x*.53f+root.position.z*.37f,6.28f)};
    for(int i=0;i<f.jets.Length;i++){
     f.jets[i]=FountainLine(fx,"Flowing water jet",19,i==0?.055f:.035f,false);
     f.jets[i].startColor=new Color(.75f,.95f,1,.88f);f.jets[i].endColor=new Color(.54f,.84f,.94f,.55f);
     f.jets[i].endWidth=.018f;
    }
    for(int i=0;i<f.ripples.Length;i++)f.ripples[i]=FountainLine(fx,"Basin ripple",32,.016f,true);
-   var spray=Pivot("Fountain droplets",fx,new Vector3(0,1.23f,0));spray.localRotation=Quaternion.Euler(-90,0,0);
+   for(int i=0;i<f.falls.Length;i++){
+    bool highlight=i%2==1;
+    var line=FountainLine(fx,highlight?"Cascade highlight":"Overflow curtain",16,highlight?.024f:.22f,false);
+    line.startColor=highlight?new Color(.85f,.99f,1,.6f):new Color(.27f,.83f,.91f,.66f);
+    line.endColor=highlight?new Color(.82f,.98f,1,.20f):new Color(.50f,.90f,.95f,.45f);
+    line.endWidth=highlight?.013f:.16f;
+    f.falls[i]=line;
+   }
+   var spray=Pivot("Fountain droplets",fx,new Vector3(0,1.82f,0));spray.localRotation=Quaternion.Euler(-90,0,0);
    var ps=spray.gameObject.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
    var main=ps.main;main.loop=true;main.playOnAwake=false;main.duration=2f;main.startLifetime=new ParticleSystem.MinMaxCurve(.48f,.72f);
-   main.startSpeed=new ParticleSystem.MinMaxCurve(1.05f,1.85f);main.startSize=new ParticleSystem.MinMaxCurve(.022f,.048f);
+   main.startSpeed=new ParticleSystem.MinMaxCurve(.75f,1.3f);main.startSize=new ParticleSystem.MinMaxCurve(.022f,.048f);
    main.startColor=new Color(.78f,.96f,1,.8f);main.gravityModifier=.85f;main.simulationSpace=ParticleSystemSimulationSpace.Local;main.maxParticles=64;
-   var emission=ps.emission;emission.rateOverTime=42f;
+   var emission=ps.emission;emission.rateOverTime=28f;
    var shape=ps.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=24f;shape.radius=.035f;
    var renderer=ps.GetComponent<ParticleSystemRenderer>();renderer.renderMode=ParticleSystemRenderMode.Billboard;renderer.sharedMaterial=VillageWaterFxMaterial();renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
    var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.6f),new Keyframe(.25f,1),new Keyframe(1,0)));
@@ -51,22 +59,38 @@ namespace Evergrove {
   void AnimateVillageFountain(VillageFountainFx f,float time){
    float t=time+f.phase;
    for(int j=0;j<f.jets.Length;j++){
-    float a=(j-1)*Mathf.PI*.5f+.35f;
-    float radius=j==0?.22f:.69f,landY=j==0?.935f:.275f;
+    float a=j*Mathf.PI*.5f+.35f;
     for(int i=0;i<19;i++){
      float u=i/18f;
-     float rise=(j==0?.65f:.54f)*4*u*(1-u);
-     float wobble=.024f*Mathf.Sin(u*20-t*8+j)*Mathf.Sin(Mathf.PI*u);
-     float r=radius*u+wobble;
-     f.jets[j].SetPosition(i,new Vector3(Mathf.Cos(a)*r,Mathf.Lerp(1.23f,landY,u)+rise,Mathf.Sin(a)*r));
+     float rise=.52f*4*u*(1-u);
+     float wobble=.012f*Mathf.Sin(u*20-t*8+j)*Mathf.Sin(Mathf.PI*u);
+     float r=.49f*u+wobble;
+     f.jets[j].SetPosition(i,new Vector3(Mathf.Cos(a)*r,Mathf.Lerp(1.82f,1.53f,u)+rise,Mathf.Sin(a)*r));
     }
-    float width=(j==0?.055f:.035f)*(1+.14f*Mathf.Sin(t*6+j));
-    f.jets[j].startWidth=width;
+    f.jets[j].startWidth=.064f*(1+.10f*Mathf.Sin(t*6+j));
+    f.jets[j].endWidth=.038f;
+   }
+   for(int j=0;j<f.falls.Length;j++){
+    bool highlight=j%2==1;
+    float a=(j/2)*Mathf.PI*.5f+.35f;
+    var radial=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));var side=new Vector3(-radial.z,0,radial.x);
+    var line=f.falls[j];
+    for(int i=0;i<16;i++){
+     float u=i/15f;
+     // Overflow rolls out over the lip and accelerates into the lower basin.
+     float r=.685f+.105f*Mathf.Sin(u*Mathf.PI*.5f);
+     float y=Mathf.Lerp(1.557f,.726f,Mathf.Pow(u,1.30f));
+     float wobble=.008f*Mathf.Sin(u*23-t*9+j)*Mathf.Sin(u*Mathf.PI);
+     line.SetPosition(i,radial*(r+wobble)+Vector3.up*y+side*(highlight?.035f+wobble:0));
+    }
+    line.startWidth=highlight?.024f:.23f;
+    line.endWidth=highlight?.014f:.16f;
    }
    for(int j=0;j<f.ripples.Length;j++){
-    float u=Mathf.Repeat(t*.72f+j*.5f,1f),radius=Mathf.Lerp(.42f,.79f,u);
+    bool upper=j<2;
+    float u=Mathf.Repeat(t*.72f+(j%2)*.5f,1f),radius=upper?Mathf.Lerp(.15f,.60f,u):Mathf.Lerp(.34f,.85f,u);
     var c=new Color(.78f,.95f,1,.55f*Mathf.Sin(u*Mathf.PI));f.ripples[j].startColor=c;f.ripples[j].endColor=c;
-    for(int i=0;i<32;i++){float a=i*Mathf.PI*2/32;f.ripples[j].SetPosition(i,new Vector3(Mathf.Cos(a)*radius,.36f,Mathf.Sin(a)*radius));}
+    for(int i=0;i<32;i++){float a=i*Mathf.PI*2/32;f.ripples[j].SetPosition(i,new Vector3(Mathf.Cos(a)*radius,upper?1.535f:.725f,Mathf.Sin(a)*radius));}
    }
   }
   void UpdateVillageFountains(){
@@ -121,7 +145,7 @@ namespace Evergrove {
   }
   void RenderVillageDecor(int id,Transform t){
    if(id==RequestBoardId){RenderRequestBoard(t);return;}
-   var prefab=Resources.Load<GameObject>("VillageArt/"+(id==PirateFlagId?"pirate_flag":id==FakeChestId?"fake_chest":decorIcons[id-60]));
+   var prefab=Resources.Load<GameObject>("VillageArt/"+(id==PirateFlagId?"pirate_flag":id==FakeChestId?"fake_chest":id==62?"decor_fountain_v2":decorIcons[id-60]));
    if(prefab!=null){
     var obj=Instantiate(prefab,t,false);obj.transform.localPosition=Vector3.zero;obj.transform.localRotation=Quaternion.identity;
     foreach(var col in obj.GetComponentsInChildren<Collider>())col.enabled=false;
@@ -137,14 +161,22 @@ namespace Evergrove {
    }else if(id==61){
     Cylinder(new Vector3(0,.12f,0),new Vector3(.43f,.12f,.43f),"66746e");Cylinder(new Vector3(0,.83f,0),new Vector3(.12f,.73f,.12f),"4b5854");Box(new Vector3(0,1.67f,0),new Vector3(.32f,.38f,.32f),"f5cf83");Box(new Vector3(0,1.9f,0),new Vector3(.45f,.10f,.45f),"4b5854");
    }else if(id==62){
-    Cylinder(new Vector3(0,.12f,0),new Vector3(1.9f,.12f,1.9f),"929d99");Cylinder(new Vector3(0,.26f,0),new Vector3(1.74f,.09f,1.74f),"72b9c2");Cylinder(new Vector3(0,.56f,0),new Vector3(.33f,.35f,.33f),"b8c4bf");Cylinder(new Vector3(0,.9f,0),new Vector3(.80f,.08f,.80f),"929d99");
+    // Emergency fallback only; normal builds require the Blender FBX.
+    Cylinder(new Vector3(0,.085f,0),new Vector3(1.08f,.085f,1.08f),"c9c0ad");
+    Cylinder(new Vector3(0,.28f,0),new Vector3(.42f,.19f,.42f),"e5dcc9");
+    Cylinder(new Vector3(0,.59f,0),new Vector3(1.96f,.17f,1.96f),"c9c0ad");
+    Cylinder(new Vector3(0,.71f,0),new Vector3(1.71f,.01f,1.71f),"4daebd");
+    Cylinder(new Vector3(0,1.02f,0),new Vector3(.40f,.30f,.40f),"e5dcc9");
+    Cylinder(new Vector3(0,1.42f,0),new Vector3(1.41f,.135f,1.41f),"c9c0ad");
+    Cylinder(new Vector3(0,1.52f,0),new Vector3(1.23f,.01f,1.23f),"4daebd");
+    Cylinder(new Vector3(0,1.675f,0),new Vector3(.18f,.145f,.18f),"827c70");
    }else if(id==63){Box(new Vector3(0,.50f,0),new Vector3(.12f,1f,.12f),"79533b");Box(new Vector3(0,.91f,0),new Vector3(.82f,.35f,.12f),"bc8957");}
    else{Cylinder(new Vector3(0,.20f,0),new Vector3(.65f,.20f,.65f),"b97851");for(int j=-1;j<=1;j++){Cylinder(new Vector3(j*.15f,.46f,0),new Vector3(.045f,.16f,.045f),"66934a");GatherPrimitive(PrimitiveType.Sphere,t,new Vector3(j*.15f,.64f,0),Vector3.one*.18f,Quaternion.identity,j==0?"edc96c":"e2959a");}}
   }
   void InitVillageDecorIcons(){
    ItemArt("decor_bench",p=>{p.Box(19,49,8,36,"59645e");p.Box(74,49,8,36,"59645e");p.Box(13,48,74,12,"bc8957");p.Box(13,26,74,18,"bc8957");});
    ItemArt("decor_lamp",p=>{p.Box(46,36,8,49,"4b5854");p.Box(29,17,42,25,"f5cf83");p.Poly("4b5854",23,17,50,5,77,17);p.Box(33,83,34,8,"66746e");});
-   ItemArt("decor_fountain",p=>{p.Ell(50,76,42,15,"929d99");p.Ell(50,70,34,10,"72b9c2");p.Box(45,28,10,42,"b8c4bf");p.Ell(50,30,24,9,"929d99");p.Ell(50,24,19,5,"72b9c2");});
+   ItemArt("decor_fountain",p=>{p.Ell(50,88,24,7,"c9c0ad");p.Box(43,62,14,25,"e5dcc9");p.Ell(50,65,43,14,"c9c0ad");p.Ell(50,56,43,10,"f1e9d8");p.Ell(50,55,37,7,"4daebd");p.Box(44,33,12,23,"e5dcc9");p.Ell(50,34,31,10,"c9c0ad");p.Ell(50,27,31,8,"f1e9d8");p.Ell(50,26,26,5,"4daebd");p.Box(48,13,4,12,"827c70");p.Line(24,30,20,55,5,"73cfda");p.Line(76,30,80,55,5,"73cfda");p.Line(50,13,36,24,4,"73cfda");p.Line(50,13,64,24,4,"73cfda");});
    ItemArt("decor_sign",p=>{p.Box(45,22,10,65,"79533b");p.Box(12,19,76,33,"bc8957");p.Poly("79533b",31,30,61,30,61,24,76,36,61,47,61,40,31,40);});
    ItemArt("decor_pot",p=>{p.Poly("b97851",23,54,77,54,66,88,34,88);for(int i=-1;i<=1;i++){p.Line(50,60,50+i*17,25,4,"66934a");p.Ell(50+i*17,26,10,10,i==0?"edc96c":"e2959a");}});
   }
