@@ -220,3 +220,6 @@ Margens e regiões úmidas|Banks and wetlands|Orillas y humedales|水辺・湿�
 Solo e vegetação|Ground and plants|Suelo y vegetación|地面・植物|地面和植物
 Vegetação e flores|Plants and flowers|Vegetación y flores|植物・花|植物和花卉
 Observe a vegetação da ilha.|Look around the island's vegetation.|Observa la vegetación de la isla.|島の植物を観察しよう。|观察岛上的植物。
+Vela de barco|Boat sail|Vela de barco|船の帆|船帆
+Abrir baú antigo|Open ancient chest|Abrir cofre antiguo|古い宝箱を開く|打开古老宝箱
+E • Abrir baú antigo|E • Open ancient chest|E • Abrir cofre antiguo|E • 古い宝箱を開く|E • 打开古老宝箱
