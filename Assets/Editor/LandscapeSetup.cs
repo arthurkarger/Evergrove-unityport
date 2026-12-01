@@ -35,7 +35,7 @@ namespace Evergrove.Editor {
    var extraLights=settings.FindProperty("m_AdditionalLightsRenderingMode");if(extraLights!=null)extraLights.intValue=1;
    var extraLimit=settings.FindProperty("m_AdditionalLightsPerObjectLimit");if(extraLimit!=null)extraLimit.intValue=4;
    var extraShadows=settings.FindProperty("m_AdditionalLightShadowsSupported");if(extraShadows!=null)extraShadows.boolValue=false;
-   settings.ApplyModifiedPropertiesWithoutUndo();QualitySettings.shadows=UnityEngine.ShadowQuality.All;
+   settings.ApplyModifiedPropertiesWithoutUndo();EnsureCinemaRenderer(renderer,pipeline);QualitySettings.shadows=UnityEngine.ShadowQuality.All;
    GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;
    EditorUtility.SetDirty(pipeline);PlayerSettings.colorSpace=ColorSpace.Linear;
    EnsureMaterial("LandscapeLit","Universal Render Pipeline/Lit");
@@ -45,6 +45,45 @@ namespace Evergrove.Editor {
    EnsureMaterial("LandscapeMote","Evergrove/Mote");
    EnsureMaterial("LandscapeRain","Evergrove/Rain");
    AssetDatabase.SaveAssets();
+  }
+  // The second renderer is only selected by the cinematic camera. Keeping the
+  // feature active in its own asset also preserves SSAO shader variants in builds.
+  static void EnsureCinemaRenderer(UniversalRendererData original,UniversalRenderPipelineAsset pipeline){
+   var type=typeof(UniversalRendererData).Assembly.GetType("UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion");
+   if(type==null||!typeof(ScriptableRendererFeature).IsAssignableFrom(type)){Debug.LogWarning("Cinema SSAO not available in this URP package.");return;}
+   const string path="Assets/Resources/EvergroveCinemaRenderer.asset";
+   var cinema=AssetDatabase.LoadAssetAtPath<UniversalRendererData>(path);
+   if(cinema==null){cinema=Object.Instantiate(original);cinema.name="Evergrove Cinema Renderer";AssetDatabase.CreateAsset(cinema,path);}
+   ScriptableRendererFeature ao=null;
+   foreach(var feature in cinema.rendererFeatures)if(feature!=null&&feature.GetType()==type){ao=feature;break;}
+   if(ao==null){
+    ao=ScriptableObject.CreateInstance(type) as ScriptableRendererFeature;
+    if(ao==null)return;
+    ao.name="Cinema SSAO";AssetDatabase.AddObjectToAsset(ao,cinema);
+    cinema.rendererFeatures.Add(ao);
+   }
+   var data=new SerializedObject(ao);
+   var config=data.FindProperty("m_Settings");
+   if(config!=null){
+    void Bool(string name,bool value){var prop=config.FindPropertyRelative(name);if(prop!=null)prop.boolValue=value;}
+    void Float(string name,float value){var prop=config.FindPropertyRelative(name);if(prop!=null)prop.floatValue=value;}
+    void EnumValue(string name,string value){var prop=config.FindPropertyRelative(name);if(prop==null||prop.propertyType!=SerializedPropertyType.Enum)return;int i=System.Array.IndexOf(prop.enumNames,value);if(i>=0)prop.enumValueIndex=i;}
+    Bool("Downsample",true);Bool("AfterOpaque",true);EnumValue("Source","Depth");EnumValue("NormalSamples","Medium");EnumValue("Samples","Low");EnumValue("BlurQuality","Medium");
+    Float("Intensity",.65f);Float("Radius",.22f);Float("DirectLightingStrength",.15f);Float("Falloff",65f);
+   }
+   data.ApplyModifiedPropertiesWithoutUndo();ao.SetActive(true);EditorUtility.SetDirty(ao);
+   // Keep the renderer feature's local-ID map consistent with the inspector.
+   var rd=new SerializedObject(cinema);var map=rd.FindProperty("m_RendererFeatureMap");var features=rd.FindProperty("m_RendererFeatures");
+   if(map!=null&&features!=null){map.arraySize=features.arraySize;for(int i=0;i<features.arraySize;i++){
+    var feature=features.GetArrayElementAtIndex(i).objectReferenceValue;
+    if(feature!=null&&AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature,out string guid,out long id))map.GetArrayElementAtIndex(i).longValue=id;
+   }}
+   rd.ApplyModifiedPropertiesWithoutUndo();cinema.SetDirty();EditorUtility.SetDirty(cinema);
+   var asset=new SerializedObject(pipeline);var list=asset.FindProperty("m_RendererDataList");
+   if(list==null)return;
+   list.arraySize=2;list.GetArrayElementAtIndex(0).objectReferenceValue=original;list.GetArrayElementAtIndex(1).objectReferenceValue=cinema;
+   var defaultIndex=asset.FindProperty("m_DefaultRendererIndex");if(defaultIndex!=null)defaultIndex.intValue=0;
+   asset.ApplyModifiedPropertiesWithoutUndo();EditorUtility.SetDirty(pipeline);
   }
   static void EnsureMaterial(string name,string shaderName){
    var shader=Shader.Find(shaderName);if(shader==null)throw new System.Exception("Missing shader "+shaderName);
