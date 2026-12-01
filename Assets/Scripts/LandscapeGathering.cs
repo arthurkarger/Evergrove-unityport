@@ -99,10 +99,7 @@ namespace Evergrove {
     foreach(var q in rockPositions)if((q-p).sqrMagnitude<rockSpacing*rockSpacing){clear=false;break;}
     if(!clear)continue;
     // Keep the entire visible rock cluster away from building footprints and obstacles.
-    foreach(var obstacle in blockers){
-     if(x>=obstacle.min.x-1.5f&&x<=obstacle.max.x+1.5f&&
-        z>=obstacle.min.z-1.5f&&z<=obstacle.max.z+1.5f){clear=false;break;}
-    }
+    if(blockers.ContainsExpandedXZ(new Vector3(x,0,z),1.5f))clear=false;
     if(!clear)continue;
     if(Model("mineable_rock",p,.83f+(float)rockRng.NextDouble()*.36f,rockRng.Next(360))){
      occupied.Add(p);rockPositions.Add(p);
