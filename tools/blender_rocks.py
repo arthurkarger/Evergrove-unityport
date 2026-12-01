@@ -21,6 +21,8 @@ MATS=[
     material("StoneCap",(.57,.58,.55)),
     material("StoneMoss",(.30,.39,.20)),
     material("StoneCrack",(.25,.27,.26)),
+    material("StoneCopper",(.49,.22,.095)),
+    material("StoneCopperLight",(.78,.39,.16)),
 ]
 
 def clear():
@@ -35,7 +37,7 @@ def smin(a,b,k):
     h=max(k-abs(a-b),0)/k
     return min(a,b)-h*h*k*.25
 
-def rock(seed,loc,size,style="granite",iron=False,detail=5):
+def rock(seed,loc,size,style="granite",iron=False,detail=5,copper=False):
     rng=random.Random(seed)
     w,d,h=size
     offset=Vector((rng.uniform(-40,40),rng.uniform(-40,40),rng.uniform(-40,40)))
@@ -101,6 +103,14 @@ def rock(seed,loc,size,style="granite",iron=False,detail=5):
         # Coherent iron-bearing veins, not random metallic triangles.
         if iron and abs(q.dot(ore_axis)+.11*noise.noise(q*8+offset)-.17)<.16 and ore>-.15 and f.normal.z>-.45:
             idx=3
+        if copper and f.normal.z>-.45:
+            # Two winding mineral seams, varying thickness with the surface grain.
+            vein=q.dot(ore_axis)+.13*noise.noise(q*7+offset)
+            cross=q.dot(seam_axis)-.22+.10*noise.noise(q*6+offset)
+            band1=abs(vein-.16)<.145+.045*grain and ore>-.36
+            band2=abs(cross)<.095 and q.dot(ore_axis)<.43 and variation>-.25
+            if band1 or band2:
+                idx=8 if grain>.14 or abs(vein-.16)<.045 else 7
         f.material_index=idx
         f.use_smooth=True
     obj=bpy.data.objects.new("Sculpted "+style,mesh)
@@ -154,4 +164,9 @@ for i,(name,style,size) in enumerate([
 ]):
     rock(1771+i*143,(0,0,0),size,style=style,detail=4)
     export(name,1200)
-assert len(list(OUT.glob("rock_*.fbx")))==16
+for i,size in enumerate(sizes):
+    rock(2061+i*173,(0,0,0),size,style=("granite","slate","granite")[i],copper=True)
+    export("rock_copper_"+str(i),5000)
+rock(2941,(0,0,0),(.31,.28,.22),detail=4,copper=True)
+export("rock_copper_drop",1200)
+assert len(list(OUT.glob("rock_*.fbx")))==20
