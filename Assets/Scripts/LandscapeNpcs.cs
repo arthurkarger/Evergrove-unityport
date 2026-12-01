@@ -628,7 +628,7 @@ namespace Evergrove {
     if(Stormy)Add("vs1","Com essa tempestade, melhor ficar longe das margens.",8);
     if(Windy)Add("vw1","O vento parece querer me levar para outra aventura.",6);
     if(day>=3&&!HasNpc(FisherId)){
-     Add("vp1",caught>=20&&ReadyHouse(FisherId)==null?"Já pescou o suficiente! Agora precisamos de uma casa para ele.":"Já foram "+Mathf.Min(20,caught)+" de 20 peixes. Continue, estamos chegando lá!",8);
+     Add("vp1",caught>=FisherArrivalFish&&ReadyHouse(FisherId)==null?"Já pescou o suficiente! Agora precisamos de uma casa para ele.":"Já foram "+Mathf.Min(FisherArrivalFish,caught)+" de 16 peixes. Continue, estamos chegando lá!",8);
      Add("vp2","Acho que um pescador famoso adoraria conhecer esta ilha.",5);
     }
     if(HasNpc(FisherId)){Add("vf1","É bom ter mais alguém vivendo na ilha.",5);Add("vf2","O Pescador sabe muito sobre as águas daqui.",4);}
