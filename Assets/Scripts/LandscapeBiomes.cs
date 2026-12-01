@@ -50,6 +50,8 @@ namespace Evergrove {
    return b;
   }
   bool BiomeProp(string name,Vector2 p,float scale,float rotation,bool solid){
+   // Count skipped ornamental rocks toward their original decor quota to avoid respawn saturation.
+   if((name.EndsWith("_rock")||name=="biome_rock")&&ResourceHash(new Vector3(p.x,0,p.y))%100u<50u)return true;
    string rockId=name=="isle_coastal_rock"?"rock_coastal":name=="isle_wood_rock"?"rock_wood":name=="isle_river_rock"?"rock_river":name=="isle_moss_rock"?"rock_moss":name=="biome_rock"?"rock_biome":null;
    var prefab=rockId==null?null:ArtPrefab(rockId);bool upgradedRock=prefab!=null;
    if(prefab==null)prefab=Resources.Load<GameObject>("TreeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("BeyondArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("BiomeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("FarmArt/"+name);if(prefab==null)return false;
