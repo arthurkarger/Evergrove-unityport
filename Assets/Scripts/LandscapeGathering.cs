@@ -61,7 +61,7 @@ namespace Evergrove {
   void InitIronTools(){
    for(int i=0;i<3;i++){
     var t=Pivot("Equipped iron "+i,rightArm,new Vector3(0,-.32f,.055f));ironToolVisuals[i]=t;
-    if(FarmModel(toolIcons[8+i],t))continue;
+    if(DetailedToolModel(toolIcons[8+i],t)||FarmModel(toolIcons[8+i],t))continue;
     GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,0,.20f),new Vector3(.055f,.28f,.055f),Quaternion.Euler(90,0,0),"79543a");
     GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,0,.36f),new Vector3(.082f,.055f,.082f),Quaternion.Euler(90,0,0),"535d63");
     if(i==0)GatherPrimitive(PrimitiveType.Cube,t,new Vector3(-.08f,0,.45f),new Vector3(.27f,.13f,.095f),Quaternion.identity,"c3d2db");
@@ -186,11 +186,15 @@ namespace Evergrove {
   }
   void InitGathering(){
    axeVisual=Pivot("Equipped axe",rightArm,new Vector3(0,-.32f,.055f));
+   if(!DetailedToolModel("axe",axeVisual)){
    GatherPrimitive(PrimitiveType.Cylinder,axeVisual,new Vector3(0,0,.18f),new Vector3(.052f,.25f,.052f),Quaternion.Euler(90,0,0),"a36e44");
    GatherPrimitive(PrimitiveType.Cube,axeVisual,new Vector3(-.05f,0,.39f),new Vector3(.23f,.12f,.09f),Quaternion.Euler(0,0,10),"b8c4bb");
+   }
    pickVisual=Pivot("Equipped pickaxe",rightArm,new Vector3(0,-.32f,.055f));
+   if(!DetailedToolModel("pick",pickVisual)){
    GatherPrimitive(PrimitiveType.Cylinder,pickVisual,new Vector3(0,0,.18f),new Vector3(.052f,.25f,.052f),Quaternion.Euler(90,0,0),"a36e44");
    for(int s=-1;s<=1;s+=2)GatherPrimitive(PrimitiveType.Cube,pickVisual,new Vector3(s*.075f,0,.39f),new Vector3(.18f,.075f,.075f),Quaternion.Euler(0,s*25,0),"a4b5af");
+   }
    InitIronTools();SelectGatherTool(0);
    InitRootsArt(); // Loads gathering, roots and wildlife icons once, with alpha bounds.
    gatherAudio=SoundSource("Gathering effects",false,.45f);
@@ -293,7 +297,7 @@ namespace Evergrove {
    if(actionQueued){actionQueued=false;GatherAction();}
    if(swingClock>0){
     swingClock=Mathf.Max(0,swingClock-dt);
-    rightArm.localRotation=Quaternion.Euler(-105*Mathf.Sin((1-swingClock/.32f)*Mathf.PI),0,-14);
+    AnimateToolSwing(Mathf.Clamp01(1-swingClock/.32f));
    }
    for(int i=gatherNodes.Count-1;i>=0;i--){
     var n=gatherNodes[i];
