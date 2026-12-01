@@ -149,6 +149,19 @@ jobs:
             blender -b -t 2 --python-exit-code 1 --python tools/blender_fishing_species.py
           fi
           for fish in tilapia dourado piranha koi salmon moon ghost; do test -s "Assets/Resources/Wildlife040/fish_$fish.fbx"; done
+      - name: Ensure Blender golden ruin assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          for item in arch_wall side_wall steps rubble white_flowers chest_closed chest_open; do
+            if [[ ! -s "Assets/Resources/RuinArt/ruin_$item.fbx" ]]; then missing=true; fi
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_golden_ruins.py
+          fi
+          for item in arch_wall side_wall steps rubble white_flowers chest_closed chest_open; do test -s "Assets/Resources/RuinArt/ruin_$item.fbx"; done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
