@@ -47,6 +47,7 @@ namespace Evergrove {
   }
   Rect DevFooter(Rect p,int i){float w=(p.width-68)/3;return new Rect(p.x+24+i*(w+10),p.yMax-63,w,43);}
   readonly string[] devActions={"06:00 • Amanhecer","12:00 • Meio-dia","18:00 • Entardecer","00:00 • Noite","Sol","Chuva","Ventania","Tempestade","Avançar um dia","Recursos e ferramentas"};
+  Rect DevCinemaButton(Rect p)=>new Rect(p.x+24,p.y+479,p.width-48,31);
   void DrawDeveloperPanel(){
    if(developerSeasonPage){DrawDeveloperSeasonPanel();return;}
    var p=DeveloperPanel();UiPanel(p);
@@ -63,6 +64,7 @@ namespace Evergrove {
    PauseButton(DevCell(p,1,5),devActions[8]);
    PauseButton(DevCell(p,1,6),devActions[9]);
    PauseButton(DevHalf(p,0,7),"Ir até evento");PauseButton(DevHalf(p,1,7),devPerformance?"Monitor: ON":"Monitor: OFF",devPerformance);
+   PauseButton(DevCinemaButton(p),"Câmera cinematográfica • Elenco NPCs",true);
    UiLabel(new Rect(p.x+24,p.yMax-106,p.width-48,34),developerNotice==""?"Escolha uma ação; o mundo continua pausado.":developerNotice,uiSmall);
    PauseButton(DevFooter(p,0),"Opções");PauseButton(DevFooter(p,1),"Sair do teste");PauseButton(DevFooter(p,2),"Voltar ao jogo",true);
   }
@@ -71,6 +73,7 @@ namespace Evergrove {
    if(!DeveloperWorld)return;
    if(developerSeasonPage){DeveloperSeasonPointer(q);return;}
    var p=DeveloperPanel();
+   if(DevCinemaButton(p).Contains(q)){BeginCinematic();return;}
    if(DevFooter(p,0).Contains(q)){pausePage=2;return;}
    if(DevFooter(p,1).Contains(q)){pausePage=4;return;}
    if(DevFooter(p,2).Contains(q)){ResumePause();return;}
