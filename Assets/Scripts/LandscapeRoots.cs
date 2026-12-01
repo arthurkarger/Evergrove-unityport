@@ -379,7 +379,16 @@ namespace Evergrove {
    if(s.removed!=null)foreach(var key in s.removed)if(!string.IsNullOrEmpty(key))removedNodes.Add(key);
    var damaged=new Dictionary<string,int>();if(s.damaged!=null)foreach(var n in s.damaged)if(n!=null&&!string.IsNullOrEmpty(n.key))damaged[n.key]=n.hp;
    for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp+(s.durabilityVersion==0?2:0),1,GatherNodeMaxHp);}
-   if(s.drops!=null){foreach(var d in gatherDrops)if(d.root!=null){d.root.gameObject.SetActive(false);Destroy(d.root.gameObject);}gatherDrops.Clear();foreach(var d in s.drops)if(d!=null&&d.kind>=0&&d.kind<=CottonDrop&&ValidSavedPoint(d.position))SpawnGatherDrop(d.kind,d.position);}
+   if(s.drops!=null){
+    foreach(var d in gatherDrops)if(d.root!=null){d.root.gameObject.SetActive(false);Destroy(d.root.gameObject);}gatherDrops.Clear();
+    int savedBranches=0;foreach(var d in s.drops)if(d!=null&&d.kind==1&&ValidSavedPoint(d.position))savedBranches++;
+    int branchCap=Mathf.Max(8,naturalBranches.Count);
+    // Thin only excess loose branches from older worlds, not collected inventory.
+    foreach(var d in s.drops)if(d!=null&&d.kind>=0&&d.kind<=CottonDrop&&ValidSavedPoint(d.position)){
+     if(d.kind==1&&savedBranches>branchCap&&ResourceHash(d.position)%100u<38u){savedBranches--;continue;}
+     SpawnGatherDrop(d.kind,d.position);
+    }
+   }
    if(s.plots!=null)foreach(var f in s.plots){
     if(f==null||f.crop < -1||f.crop>6||Mathf.Abs((float)f.x)>Extent||Mathf.Abs((float)f.z)>Extent)continue;
     var cell=new Vector2Int(f.x,f.z);if(farm.ContainsKey(cell))continue;
@@ -389,6 +398,14 @@ namespace Evergrove {
    if(s.benches!=null)for(int i=0;i<s.benches.Length;i++)if(ValidSavedPoint(s.benches[i]))PlaceBench(s.benches[i],s.benchAngles!=null&&i<s.benchAngles.Length?((s.benchAngles[i]%4)+4)%4:0);
    if(s.placed!=null)foreach(var obj in s.placed){if(obj==null||!ValidSavedPoint(obj.position))continue;if(DeckItem(obj.id)){if(ValidSavedPoint(obj.bridgeEnd))RestoreWoodenBridge(obj);}else PlaceCraft(obj.id,obj.position,((obj.rotation%4)+4)%4);}
    RestoreHouseLots(s.houses);RestorePlantedTrees(s.plantedTrees,damaged);
+   // New deposits must not overlap structures or farms from an existing save.
+   for(int i=gatherNodes.Count-1;i>=0;i--){
+    var n=gatherNodes[i];if(!n.copper||n.root==null)continue;
+    var p=n.root.position;blockers.Remove(n.obstacle);
+    bool clear=!blockers.IntersectsCircle(p,.65f)&&ResidentPlotClear(p);
+    if(clear){blockers.Add(n.obstacle);continue;}
+    removedNodes.Add(NodeKey(p));n.root.gameObject.SetActive(false);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);
+   }
    RestoreTreasure(s);RestoreBag(s.bagIds,s.bagAmounts,s.quick);
    if(ValidSavedPoint(s.position)&&Walkable(s.position)){var p=s.position;p.y=WalkingGround(p)+.025f;player.position=p;}
    leaves=Mathf.Max(0,s.leaves);rodTier=Mathf.Clamp(s.rodTier,0,2);fishingBait=Mathf.Clamp(s.bait,0,999);travelerHint=s.travelerHint;
