@@ -1,0 +1,42 @@
+name: Generate Blender mangrove trees V2
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_mangrove_v2.py
+      - .github/workflows/blender-mangrove-v2.yml
+permissions:
+  contents: write
+concurrency:
+  group: blender-mangrove-v2
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Sculpt and export mangroves
+        run: |
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_mangrove_v2.py
+          for tree in isle_swamp_willow isle_swamp_twisted isle_swamp_mangrove; do
+            for dir in TreeArt TreeLOD/medium TreeLOD/far; do
+              test -s "Assets/Resources/$dir/$tree.fbx"
+            done
+          done
+      - name: Publish all nine Blender assets
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Assets/Resources/TreeArt/isle_swamp_*.fbx Assets/Resources/TreeLOD/medium/isle_swamp_*.fbx Assets/Resources/TreeLOD/far/isle_swamp_*.fbx
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish three detailed Blender mangrove trees and LODs"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
