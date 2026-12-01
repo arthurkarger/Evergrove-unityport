@@ -13,32 +13,104 @@ def leaf_fan(center,length,width,angle,tilt,col):
        (x+dx*length*.45,y+dy*length*.45,z+tilt*.45+width*.29)]
     m=bpy.data.meshes.new("Leaf");m.from_pydata(v,[],[(0,1,4),(1,2,4),(2,3,4),(3,0,4),(4,1,0),(4,2,1),(4,3,2),(4,0,3)]);m.update()
     o=bpy.data.objects.new("Leaf",m);bpy.context.collection.objects.link(o);finish(o,col)
+# Reference-driven crowns: real rounded leaf blades over hidden canopy volumes.
+# Keep the original four resource IDs, height proportions, palette and FBX exporter.
+def layered_crown(center, radii, rng, pal, droop=False):
+    cx,cy,cz=center; rx,ry,rz=radii
+    ell(center,(rx*.86,ry*.86,rz*.83),pal[0])
+    verts=[]; faces=[]; colors=[]
+    rings=[(.08,5),(.36,8),(.67,12),(.98,15),(1.29,15),(1.60,13),(1.91,10),(2.22,7)]
+    def surface(theta,phi):
+        return Vector((cx+rx*math.sin(theta)*math.cos(phi),
+                       cy+ry*math.sin(theta)*math.sin(phi),
+                       cz+rz*math.cos(theta)))
+    def normal(theta,phi):
+        return Vector((math.sin(theta)*math.cos(phi)/rx,
+                       math.sin(theta)*math.sin(phi)/ry,
+                       math.cos(theta)/rz)).normalized()
+    for k,(theta,count) in enumerate(rings):
+        for j in range(count):
+            phi=(j+(k%2)*.5)*math.tau/count+rng.uniform(-.09,.09)
+            start=theta+rng.uniform(-.055,.055)
+            span=rng.uniform(.55,.72) if not droop else rng.uniform(.76,.97)
+            w=(rx+ry)*(.115 if not droop else .090)*rng.uniform(.88,1.17)
+            outward=normal(min(2.8,start+span*.5),phi)
+            side=Vector((-math.sin(phi),math.cos(phi),0))
+            base=len(verts)
+            # Rounded pointed tip, wide shoulders and a gently raised central vein.
+            for t,profile in [(0,0),(.23,.77),(.49,1),(.76,.72),(1,0)]:
+                a=min(3.02,start+span*t)
+                p=surface(a,phi)+normal(a,phi)*(.025+rx*.055*math.sin(math.pi*t))
+                if droop:
+                    p.z-=rz*.52*t*t*(.40+.60*math.sin(min(theta,math.pi/2)))
+                if profile==0:
+                    verts.append(tuple(p))
+                else:
+                    verts.extend((tuple(p-side*w*profile),
+                                  tuple(p+normal(a,phi)*w*.26),
+                                  tuple(p+side*w*profile)))
+            local=[(0,1,2),(0,2,3),(1,4,5),(1,5,2),(2,5,6),(2,6,3),
+                   (4,7,8),(4,8,5),(5,8,9),(5,9,6),(7,10,8),(8,10,9)]
+            shade=2 if k<2 else 1 if k<5 else 0
+            if rng.random()<.23:shade=max(0,min(2,shade+rng.choice((-1,1))))
+            for face in local:
+                a,b,c=(Vector(verts[base+i]) for i in face)
+                if (b-a).cross(c-a).dot(outward)<0:face=face[::-1]
+                faces.append(tuple(base+i for i in face));colors.append(shade)
+    mesh=bpy.data.meshes.new("Sculpted layered foliage")
+    mesh.from_pydata(verts,[],faces);mesh.update()
+    obj=bpy.data.objects.new("Rounded overlapping leaf blades",mesh)
+    bpy.context.collection.objects.link(obj)
+    for col in pal:mesh.materials.append(material(col))
+    for poly,shade in zip(mesh.polygons,colors):
+        poly.material_index=shade;poly.use_smooth=True
+
+def sculpted_trunk(h,r,lean,bark,rng,swamp):
+    # Continuous tapered trunk with a flared, lobed root collar and curved silhouette.
+    rings=[(0,1.66),(.045,1.40),(.13,1.02),(.29,.86),(.47,.68),(.64,.48),(.82,.19)]
+    n=12;verts=[];faces=[]
+    for k,(t,scale) in enumerate(rings):
+        for j in range(n):
+            a=j*math.tau/n
+            flare=1+(.23 if k<2 else .065)*math.cos(a*5+.35)
+            rr=r*scale*flare
+            verts.append((lean*(t**1.35)+rr*math.cos(a),
+                          (math.sin(t*math.pi*1.4)*r*.35 if swamp else 0)+rr*math.sin(a),h*t))
+    faces.append(tuple(reversed(range(n))))
+    for k in range(len(rings)-1):
+        for j in range(n):
+            a=k*n+j;b=k*n+(j+1)%n
+            faces.append((a,b,b+n,a+n))
+    faces.append(tuple(range((len(rings)-1)*n,len(rings)*n)))
+    mesh=bpy.data.meshes.new("Continuous root and trunk");mesh.from_pydata(verts,[],faces);mesh.update()
+    obj=bpy.data.objects.new("Sculpted trunk",mesh);bpy.context.collection.objects.link(obj);finish(obj,bark)
+    for j in range(5):
+        a=j*math.tau/5+rng.uniform(-.13,.13)
+        reach=r*(2.0 if swamp else 1.8)
+        ell((math.cos(a)*r*.77,math.sin(a)*r*.77,r*.26),(reach,r*.46,r*.44),bark,(0,.12,a))
+
 def tree(name,h,seed,kind,pal,bark):
-    rng=random.Random(seed);lean=.20 if kind=="birch" else .52 if kind=="swamp" else .10
-    r=h*(.052 if kind=="birch" else .075)
-    points=[(0,0,0),(0,0,h*.25),(lean*.5,.10,h*.52),(lean,0,h*.79),(lean*.8,0,h*.92)]
-    for i in range(4):stem(points[i],points[i+1],r*(1-i*.23),r*(.77-i*.21),bark)
-    for j in range(6):
-        a=j*math.tau/6;stem((0,0,h*.12),(math.cos(a)*r*2.8,math.sin(a)*r*2.8,.025),r*.55,r*.10,bark)
-    branches=5
-    for j in range(branches):
-        a=j*math.tau/branches+.4;spread=h*(.21 if kind=="birch" else .28)
-        end=(lean+math.cos(a)*spread,math.sin(a)*spread,h*(.70+.06*(j%2)))
-        stem(points[2],end,r*.50,r*.12,bark)
-        for k in range(6):
-            ring=k/5;radius=spread*(.75*math.sin(math.pi*(ring*.86+.09))+.16)
-            for m in range(10):
-                t=m*math.tau/10+k*.28;cx=end[0]+math.cos(t)*radius*.52;cy=end[1]+math.sin(t)*radius*.52;cz=end[2]+h*(ring-.5)*.24
-                leaf_fan((cx,cy,cz),spread*(.62+rng.random()*.15),spread*.21,t+rng.uniform(-.2,.2),(-h*.12 if kind=="swamp" else h*.03),pal[(k+m)%3])
-        if kind=="swamp":
-            for m in range(8):
-                a2=m*math.tau/8;px=end[0]+math.cos(a2)*spread*.6;py=end[1]+math.sin(a2)*spread*.6
-                for k in range(4):leaf_fan((px,py,end[2]-.14-k*h*.055),spread*.30,spread*.10,a2,-h*.11,pal[k%3])
+    rng=random.Random(seed)
+    swamp=kind=="swamp";birch=kind=="birch";twisted="twisted" in name
+    r=h*(.052 if birch else .074 if not swamp else .079)
+    lean=h*(.15 if twisted else .085 if swamp else .035)
+    sculpted_trunk(h,r,lean,bark,rng,swamp)
+    # Three main crowns, arranged asymmetrically rather than five identical balls.
+    if swamp:
+        crowns=[(lean,0,.76,.24,.24,.24),(-.205,-.035,.55,.245,.23,.29),(.25,.06,.60,.25,.235,.29)]
+    elif birch:
+        crowns=[(lean,0,.79,.205,.20,.21),(-.18,-.04,.65,.22,.205,.20),(.17,.08,.62,.225,.21,.20)]
+    else:
+        crowns=[(lean,0,.77,.25,.235,.23),(-.23,-.035,.62,.265,.25,.215),(.235,.065,.64,.265,.25,.215)]
+    for j,(x,y,z,rx,ry,rz) in enumerate(crowns):
+        center=(x if j==0 else x*h,y*h,z*h)
+        stem((lean*.44,0,h*.43),center,r*.58,r*.14,bark)
+        layered_crown(center,(rx*h,ry*h,rz*h),rng,pal,swamp)
     export(name)
 tree("isle_golden_oak",3.8,31,"oak",("a9552d","d38b31","ebba55"),"8b5f41")
 tree("isle_golden_birch",4.4,32,"birch",("b47b2e","d9a83c","f2cf6a"),"c8b6a0")
-tree("isle_swamp_willow",4.3,33,"swamp",("355f43","5d8f56","87ad69"),"82634b")
-tree("isle_swamp_twisted",3.6,34,"swamp",("335c4a","4e7d56","739c66"),"665440")
+tree("isle_swamp_willow",4.3,33,"swamp",("28705a","479c55","8ac65d"),"82634b")
+tree("isle_swamp_twisted",3.6,34,"swamp",("315f49","508a4f","79aa59"),"665440")
 def shrub(name,pal):
     for j in range(8):
         a=j*math.tau/8;stem((0,0,0),(math.cos(a)*.22,math.sin(a)*.22,.28),.018,.008,"866448")
