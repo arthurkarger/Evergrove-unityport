@@ -13,6 +13,7 @@ namespace Evergrove {
   }
   bool TryResidentModel(NpcActor actor){
    string id=actor.data.id;
+   if(DeveloperWorld&&id==DevMerchantId)return LoadApprovedBody(actor.visual,"ResidentArtV2/merchant",actor)||LoadApprovedBody(actor.visual,"HousingArt/merchant",actor);
    string role=id==TravelerId?"traveler":id==FisherId?"fisher":id==GardenerId?"gardener":id==CarpenterId?"carpenter":id==CookId?"cook":id==EntomologistId?"entomologist":id==PirateId?"pirate":null;
    if(role!=null&&LoadApprovedBody(actor.visual,"ResidentArtV2/"+role,actor))return true;
    if(id==PirateId)return LoadApprovedBody(actor.visual,"HousingArt/pirate",actor);
