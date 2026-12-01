@@ -468,7 +468,7 @@ namespace Evergrove {
   void SetNpcWorkProp(NpcActor a,string prop){
    if(a.rodProp==null&&prop=="rod"){
     a.rodProp=Pivot("Resident fishing rod",a.rightArm,new Vector3(0,-.32f,.055f));
-    if(!ImportedWild("rod",a.rodProp))GatherPrimitive(PrimitiveType.Cylinder,a.rodProp,new Vector3(0,0,.48f),new Vector3(.045f,.48f,.045f),Quaternion.Euler(90,0,0),"a36e44");
+    if(!DetailedToolModel("rod_0",a.rodProp)&&!ImportedWild("rod",a.rodProp))GatherPrimitive(PrimitiveType.Cylinder,a.rodProp,new Vector3(0,0,.48f),new Vector3(.045f,.48f,.045f),Quaternion.Euler(90,0,0),"a36e44");
     a.npcFloat=Pivot("Resident bobber",a.root,Vector3.zero);
     GatherPrimitive(PrimitiveType.Sphere,a.npcFloat,Vector3.zero,new Vector3(.10f,.13f,.10f),Quaternion.identity,"cf5540");
     a.npcLine=FountainLine(a.root,"Resident fishing line",10,.011f,false);a.npcLine.useWorldSpace=true;
@@ -476,7 +476,7 @@ namespace Evergrove {
    }
    if(a.waterProp==null&&prop=="water"){
     a.waterProp=Pivot("Resident watering can",a.rightArm,new Vector3(0,-.32f,.055f));
-    if(!FarmModel("water",a.waterProp))GatherPrimitive(PrimitiveType.Cube,a.waterProp,new Vector3(0,0,.18f),new Vector3(.22f,.20f,.28f),Quaternion.identity,"91afb2");
+    if(!DetailedToolModel("water",a.waterProp)&&!FarmModel("water",a.waterProp))GatherPrimitive(PrimitiveType.Cube,a.waterProp,new Vector3(0,0,.18f),new Vector3(.22f,.20f,.28f),Quaternion.identity,"91afb2");
     a.wateringStreams=new LineRenderer[3];
     for(int j=0;j<3;j++){var l=FountainLine(a.root,"Resident watering stream",9,.018f,false);l.useWorldSpace=true;l.startColor=new Color(.75f,.92f,1,.8f);l.endColor=new Color(.60f,.85f,1,.25f);a.wateringStreams[j]=l;}
    }
@@ -491,7 +491,8 @@ namespace Evergrove {
    if(a.lastPose!=kind){a.lastPose=kind;a.actionTime=0;}else a.actionTime+=dt;
    string prop=fishing?"rod":gardening?"water":"";
    if(a.workPropKind!=prop)SetNpcWorkProp(a,prop);
-   float blend=1-Mathf.Exp(-dt*10),swing=Mathf.Sin(a.gait)*28*a.motionBlend;
+   float characterStride=a.data.id==TravelerId?32:a.data.id==CarpenterId?25:a.data.id==FisherId?23:a.data.id==CookId?24:a.data.id==EntomologistId?30:28;
+   float blend=1-Mathf.Exp(-dt*12),swing=(Mathf.Sin(a.gait)+.065f*Mathf.Sin(a.gait*3))*characterStride*a.motionBlend;
    float la=-swing*.72f,ra=swing*.72f,legL=swing,legR=-swing,rollL=-4,rollR=4,lean=0,headPitch=0,headYaw=0;
    float t=a.actionTime,breath=Mathf.Sin(a.idleTime*1.9f);
    bool castLine=false,waterFlow=false;
@@ -536,8 +537,8 @@ namespace Evergrove {
    a.rightLeg.localRotation=Quaternion.Slerp(a.rightLeg.localRotation,Quaternion.Euler(legR,0,0),blend);
    a.leftArm.localRotation=Quaternion.Slerp(a.leftArm.localRotation,Quaternion.Euler(la,0,rollL),blend);
    a.rightArm.localRotation=Quaternion.Slerp(a.rightArm.localRotation,Quaternion.Euler(ra,0,rollR),blend);
-   float bob=Mathf.Abs(Mathf.Sin(a.gait))*.035f*a.motionBlend+breath*.008f*(1-a.motionBlend);
-   a.visual.localPosition=Vector3.Lerp(a.visual.localPosition,Vector3.up*bob,blend);
+   float bob=(1-Mathf.Cos(a.gait*2))*.5f*.035f*a.motionBlend+breath*.008f*(1-a.motionBlend);
+   a.visual.localPosition=Vector3.Lerp(a.visual.localPosition,new Vector3(Mathf.Sin(a.gait)*.013f*a.motionBlend,bob,0),blend);
    a.visual.localRotation=Quaternion.Slerp(a.visual.localRotation,Quaternion.Euler(lean,0,Mathf.Sin(a.gait)*2.4f*a.motionBlend),blend);
    if(a.head!=null)a.head.localRotation=Quaternion.Slerp(a.head.localRotation,Quaternion.Euler(headPitch,headYaw,0),blend);
    a.blinkTime-=dt;if(a.blinkTime<-.16f)a.blinkTime=2.4f+UnityEngine.Random.value*3.6f;
