@@ -67,8 +67,8 @@ namespace Evergrove {
     // Retain the original mesh for every visible character and generous margin.
     var b=d.renderer.bounds;b.Expand(d.simplified?5f:7f);
     bool simplify=!HomeInside&&!titleOpen&&!buildOpen&&
-     (d.renderer.transform.position-player.position).sqrMagnitude>144f&&
-     !GeometryUtility.TestPlanesAABB(residentViewPlanes,b);
+     (d.renderer.transform.position-(cinematicActive?cam.transform.position:player.position)).sqrMagnitude>144f&&
+     (!GeometryUtility.TestPlanesAABB(residentViewPlanes,b)||(cinematicActive&&(d.renderer.transform.position-cam.transform.position).sqrMagnitude>900f));
     if(simplify==d.simplified)continue;
     d.renderer.sharedMesh=simplify?d.low:d.high;
     d.simplified=simplify;
