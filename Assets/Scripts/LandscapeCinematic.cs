@@ -59,9 +59,9 @@ namespace Evergrove {
    PauseButton(CinemaTop(2),cinematicFreeze?"Mundo: pausa":"Mundo: vivo",cinematicFreeze);
    PauseButton(CinemaTop(3),"Jogador");
    PauseButton(CinemaHide(),"Ocultar");
-   var p=CinemaPad();
-   UiBox(p,new Color(.1f,.18f,.15f,.52f),88);
-   var knob=p.center+new Vector2(cinemaStick.x,-cinemaStick.y)*52;
+   var pad=CinemaPad();
+   UiBox(pad,new Color(.1f,.18f,.15f,.52f),88);
+   var knob=pad.center+new Vector2(cinemaStick.x,-cinemaStick.y)*52;
    UiBox(new Rect(knob.x-26,knob.y-26,52,52),new Color(.84f,.91f,.82f,.78f),26);
    PauseButton(CinemaHeight(0),"Subir");PauseButton(CinemaHeight(1),"Descer");
    PauseButton(CinemaOpt(0),"Vel −");PauseButton(CinemaOpt(1),"Vel +");
