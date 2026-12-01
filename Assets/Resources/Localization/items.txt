@@ -161,3 +161,5 @@ Kit de píer de madeira|Wooden pier kit|Kit de muelle de madera|木製桟橋キ�
 Píer de madeira|Wooden pier|Muelle de madera|木製桟橋|木制码头
 Escolha a praia e gire o píer para o mar|Choose the beach and rotate the pier toward the sea|Elige la playa y gira el muelle hacia el mar|浜辺を選び桟橋を海に向けて回転|选择海滩并将码头转向大海
 Toque na praia • gire para o mar|Tap the beach • rotate toward the sea|Toca la playa • gira hacia el mar|浜辺をタップ • 海に向けて回転|点击海滩 • 转向大海
+Previsão do tempo|Weather forecast|Pronóstico del tiempo|天気予報|天气预报
+Amanhã:|Tomorrow:|Mañana:|明日：|明天：
