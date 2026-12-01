@@ -399,39 +399,16 @@ namespace Evergrove {
   }
   Vector2 JournalCenter()=>TouchCenter(5);
   Vector2 PageCenter()=>GatherSlotCenter(5)+new Vector2(68*UiScale,0);
-  void ToggleJournal(){journalOpen=!journalOpen;fishJournalPage=0;inventoryOpen=false;craftOpen=false;CancelFishing();}
+  void ToggleJournal(){
+   journalOpen=!journalOpen;inventoryOpen=false;craftOpen=false;CancelFishing();
+   if(journalOpen){encyclopediaDiscoveredOnly=false;ResetEncyclopediaSelection();}
+  }
   bool WildPointer(Vector2 screen){
-   var p=GatherGuiPoint(screen);var panel=RootsPanel();
+   if(journalOpen)return EncyclopediaPointer(GatherGuiPoint(screen));
    if(TouchControls&&Vector2.Distance(screen,JournalCenter())<41*UiScale){ToggleJournal();return true;}
-   if(journalOpen){
-    if(!panel.Contains(p)||new Rect(panel.xMax-55,panel.y+8,42,42).Contains(p))journalOpen=false;
-    else if(p.y>panel.y+42&&p.y<panel.y+86){journalBugs=p.x>panel.center.x;fishJournalPage=0;}
-    else if(!journalBugs&&p.y>panel.yMax-45){if(p.x<panel.center.x)fishJournalPage=Mathf.Max(0,fishJournalPage-1);else fishJournalPage=Mathf.Min((FishSpeciesCount-1)/6,fishJournalPage+1);}
-    return true;
-   }
-   
-
    return false;
   }
-  void WildHUD(){
+  void WildHUD(){DrawEncyclopedia();}
 
-   
-   if(!journalOpen)return;
-   var q=RootsPanel();UiScrim();UiPanel(q);int found=0;foreach(int n in discoveries)if(n>0)found++;foreach(int n in extraFishCounts)if(n>0)found++;
-   UiLabel(new Rect(q.x+18,q.y+8,q.width-85,38),"Enciclopédia  •  "+found+"/"+(FishSpeciesCount+6),uiHeading);UiClose(new Vector2(q.xMax-34,q.y+29));
-   for(int i=0;i<2;i++){var r=new Rect(q.x+18+i*(q.width-36)/2,q.y+45,(q.width-42)/2,35);UiTile(r,journalBugs==(i==1));UiLabel(r,i==0?"Peixes":"Insetos",uiRun);}
-   for(int i=0;i<6;i++){
-    int kind=journalBugs?i:fishJournalPage*6+i;if(!journalBugs&&kind>=FishSpeciesCount)break;
-    int caught=journalBugs?discoveries[6+i]:FishCaughtCount(kind);
-    float w=(q.width-48)/2,h=Mathf.Min(81,(q.height-150)/3);var r=new Rect(q.x+18+(i%2)*(w+12),q.y+92+(i/2)*(h+6),w,h);UiTile(r);
-    GatherIcon(caught>0?(journalBugs?itemIcons[18+i]:FishIcon(kind)):(journalBugs?"bug":"fish"),new Vector2(r.x+31,r.center.y),37);
-    UiLabel(new Rect(r.x+58,r.y+4,r.width-60,23),caught>0?(journalBugs?itemNames[18+i]:FishName(kind)):"???",uiLabel);
-    string detail=caught>0?(journalBugs?rarity[6+i]:FishRarity(kind))+" • "+caught:"Não descoberto";
-    UiLabel(new Rect(r.x+58,r.y+26,r.width-60,22),detail,uiSecondary);
-    if(!journalBugs&&caught>0&&fishRecordLength[kind]>0)UiLabel(new Rect(r.x+58,r.y+47,r.width-60,22),fishRecordLength[kind].ToString("0.0")+" cm • "+fishRecordWeight[kind].ToString("0.00")+" kg",uiSmall);
-   }
-   if(!journalBugs){UiLabel(new Rect(q.x+18,q.yMax-38,q.width/2-20,30),"‹  "+(fishJournalPage+1)+"/"+((FishSpeciesCount+5)/6),uiSmall);UiLabel(new Rect(q.center.x,q.yMax-38,q.width/2-18,30),"›",uiSmall);}
-
-  }
  }
 }
