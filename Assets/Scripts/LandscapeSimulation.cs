@@ -37,6 +37,14 @@ namespace Evergrove {
     }
     return false;
    }
+   // Identical inclusive expanded AABB test, limited to the intersecting spatial cells.
+   public bool ContainsExpandedXZ(Vector3 p,float margin){
+    for(int z=Cell(p.z-margin);z<=Cell(p.z+margin);z++)for(int x=Cell(p.x-margin);x<=Cell(p.x+margin);x++){
+     if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
+     foreach(var b in bucket)if(p.x>=b.min.x-margin&&p.x<=b.max.x+margin&&p.z>=b.min.z-margin&&p.z<=b.max.z+margin)return true;
+    }
+    return false;
+   }
    public List<Bounds>.Enumerator GetEnumerator()=>all.GetEnumerator();
    IEnumerator<Bounds> IEnumerable<Bounds>.GetEnumerator()=>all.GetEnumerator();
    IEnumerator IEnumerable.GetEnumerator()=>all.GetEnumerator();
