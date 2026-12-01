@@ -9,7 +9,7 @@ Olá! Sou o Viajante. Que ilha bonita!|Hello! I'm the Traveler. What a beautiful
 Há muito para explorar por aqui. Espero que encontre um lugar para chamar de lar.|There's so much to explore. I hope you find a place to call home.|Hay mucho por explorar. Espero que encuentres un lugar al que llamar hogar.|探検する場所がいっぱいだね。ここが君の居場所になるといいな。|这里有很多地方可以探索。希望你能找到属于自己的家。
 Fiquei sabendo que aqui perto existe um pescador famoso.|I heard there's a famous fisherman nearby.|He oído que hay un pescador famoso cerca.|近くに有名な釣り人がいるらしいよ。|听说附近有一位著名的渔夫。
 Talvez, se a gente tivesse bastante peixe, ele passaria aqui...|Maybe if we caught enough fish, he'd visit us...|Quizá si consiguiéramos muchos peces, vendría...|魚をたくさん釣れば、来てくれるかも…|也许如果我们钓到足够多的鱼，他就会来……
-Pesque 20 peixes e prepare uma casa. Assim ele poderá morar aqui!|Catch 20 fish and prepare a house. Then he can move here!|Pesca 20 peces y prepara una casa. ¡Así podrá vivir aquí!|魚を20匹釣って家を用意しよう。そうすれば住んでくれるよ！|捕获20条鱼并准备一间房屋，他就能搬来！
+Pesque 16 peixes e prepare uma casa. Assim ele poderá morar aqui!|Catch 16 fish and prepare a house. Then he can move here!|Pesca 16 peces y prepara una casa. ¡Así podrá vivir aquí!|魚を16匹釣って家を用意しよう。そうすれば住んでくれるよ！|捕获16条鱼并准备一间房屋，他就能搬来！
 O pescador chegou! Parece que suas pescarias chamaram a atenção dele.|The fisherman arrived! Your catches must have caught his attention.|¡Llegó el pescador! Parece que tus capturas llamaron su atención.|釣り人が来たよ！君の釣果に興味を持ったみたい。|渔夫来了！你的渔获似乎引起了他的注意。
 Passe lá para vender peixes e conhecer novos equipamentos.|Visit him to sell fish and discover new gear.|Visítalo para vender peces y conocer nuevos equipos.|魚を売ったり新しい道具を見たりしに行こう。|去找他出售鱼类并了解新装备。
 O Viajante chegou à ilha!|The Traveler has arrived!|¡El Viajero llegó a la isla!|旅人が島に来た！|旅行者来到了岛上！
@@ -153,7 +153,7 @@ O cheiro da terra depois da chuva é maravilhoso.|The smell of earth after rain 
 Com essa tempestade, melhor ficar longe das margens.|With this storm, it's better to stay away from the banks.|Con esta tormenta, mejor mantenerse lejos de las orillas.|この嵐では岸辺から離れた方がいいね。|这么大的风暴，最好远离岸边。
 Já pescou o suficiente! Agora precisamos de uma casa para ele.|You've caught enough fish! Now he needs a house.|¡Ya pescaste suficiente! Ahora necesita una casa.|魚は十分釣ったね！あとは家が必要だよ。|鱼已经钓够了！现在需要为他准备房屋。
 Já foram|You've caught|Ya llevas|今までに|已经捕获
-de 20 peixes. Continue, estamos chegando lá!|of 20 fish. Keep going, we're nearly there!|de 20 peces. ¡Sigue, ya falta poco!|匹（目標20匹）。あと少しだ！|/20条鱼。继续努力，快完成了！
+de 16 peixes. Continue, estamos chegando lá!|of 16 fish. Keep going, we're nearly there!|de 16 peces. ¡Sigue, ya falta poco!|匹（目標16匹）。あと少しだ！|/16条鱼。继续努力，快完成了！
 Acho que um pescador famoso adoraria conhecer esta ilha.|I think a famous fisherman would love to visit this island.|Creo que a un pescador famoso le encantaría conocer esta isla.|有名な釣り人もこの島に来たがると思うよ。|我觉得著名渔夫会很想来这座岛。
 É bom ter mais alguém vivendo na ilha.|It's nice to have someone else living on the island.|Es bueno que haya alguien más viviendo en la isla.|島に仲間が増えるのはいいね。|岛上多一个居民真好。
 O Pescador sabe muito sobre as águas daqui.|The Fisherman knows a lot about these waters.|El Pescador sabe mucho de estas aguas.|釣り人はここの水辺に詳しいんだ。|渔夫很了解这里的水域。
@@ -235,15 +235,15 @@ Um pouco de água faz toda a diferença.|A little water makes all the difference
 Vou prestar mais atenção nas minhas plantas.|I'll pay more attention to my plants.|Prestaré más atención a mis plantas.|自分の植物ももっと大事にしよう。|我会更用心照顾我的植物。
 Todos os moradores disponíveis já chegaram!|All available residents have arrived!|¡Ya llegaron todos los vecinos disponibles!|来られる住民はみんな到着したよ！|所有可入住的居民都到了！
 Conheço um pescador que adora lugares cheios de peixes.|I know a fisherman who loves places full of fish.|Conozco a un pescador al que le encantan los lugares llenos de peces.|魚がたくさんいる場所が大好きな釣り人を知っているよ。|我认识一位喜欢鱼群聚集之地的渔夫。
-Capture 20 peixes e prepare uma casa para ele.|Catch 20 fish and prepare a house for him.|Captura 20 peces y prepara una casa para él.|魚を20匹釣って、彼の家を用意してね。|捕获20条鱼，再为他准备一间房子。
+Capture 16 peixes e prepare uma casa para ele.|Catch 16 fish and prepare a house for him.|Captura 16 peces y prepara una casa para él.|魚を16匹釣って、彼の家を用意してね。|捕获16条鱼，再为他准备一间房子。
 Tenho um amigo jardineiro que adoraria ver esta ilha florescer.|I have a gardener friend who would love to see this island bloom.|Tengo un amigo jardinero al que le encantaría ver florecer esta isla.|この島に花が咲くのを楽しみにしている園芸家の友達がいるよ。|我有个园丁朋友，很想看到这座岛鲜花盛开。
-Faça 15 colheitas e prepare uma casa para ele.|Harvest 15 crops and prepare a house for him.|Realiza 15 cosechas y prepara una casa para él.|15回収穫して、彼の家を用意してね。|收获15次作物，再为他准备一间房子。
+Faça 12 colheitas e prepare uma casa para ele.|Harvest 12 crops and prepare a house for him.|Realiza 12 cosechas y prepara una casa para él.|12回収穫して、彼の家を用意してね。|收获12次作物，再为他准备一间房子。
 Conheço um carpinteiro que procura um novo lar.|I know a carpenter looking for a new home.|Conozco a un carpintero que busca un nuevo hogar.|新しい住まいを探している大工を知っているよ。|我认识一位正在寻找新家的木匠。
-Colete 100 troncos, fabrique 10 móveis e prepare uma casa para ele.|Collect 100 logs, craft 10 pieces of furniture and prepare a house for him.|Recoge 100 troncos, fabrica 10 muebles y prepara una casa para él.|丸太を100本集め、家具を10個作って、彼の家を用意してね。|收集100根原木，制作10件家具，再为他准备一间房子。
+Colete 85 troncos, fabrique 8 móveis e prepare uma casa para ele.|Collect 85 logs, craft 8 pieces of furniture and prepare a house for him.|Recoge 85 troncos, fabrica 8 muebles y prepara una casa para él.|丸太を85本集め、家具を8個作って、彼の家を用意してね。|收集85根原木，制作8件家具，再为他准备一间房子。
 Conheço um cozinheiro que procura ingredientes frescos.|I know a cook looking for fresh ingredients.|Conozco a un cocinero que busca ingredientes frescos.|新鮮な食材を探している料理人を知っているよ。|我认识一位正在寻找新鲜食材的厨师。
-Faça 30 colheitas e prepare uma casa para ele.|Harvest 30 crops and prepare a house for him.|Realiza 30 cosechas y prepara una casa para él.|30回収穫して、彼の家を用意してね。|收获30次作物，再为他准备一间房子。
+Faça 25 colheitas e prepare uma casa para ele.|Harvest 25 crops and prepare a house for him.|Realiza 25 cosechas y prepara una casa para él.|25回収穫して、彼の家を用意してね。|收获25次作物，再为他准备一间房子。
 Um entomologista adoraria conhecer os insetos desta ilha.|An entomologist would love to discover this island's insects.|A un entomólogo le encantaría conocer los insectos de esta isla.|この島の昆虫を調べたがっている昆虫学者がいるよ。|有位昆虫学家很想了解这座岛上的昆虫。
-Capture 25 insetos, faça 20 colheitas e prepare uma casa para ele.|Catch 25 insects, harvest 20 crops and prepare a house for him.|Captura 25 insectos, realiza 20 cosechas y prepara una casa para él.|昆虫を25匹捕まえ、20回収穫して、彼の家を用意してね。|捕获25只昆虫，收获20次作物，再为他准备一间房子。
+Capture 20 insetos, faça 16 colheitas e prepare uma casa para ele.|Catch 20 insects, harvest 16 crops and prepare a house for him.|Captura 20 insectos, realiza 16 cosechas y prepara una casa para él.|昆虫を20匹捕まえ、16回収穫して、彼の家を用意してね。|捕获20只昆虫，收获16次作物，再为他准备一间房子。
 Ouvi histórias de um pirata que navega por estas águas.|I've heard stories of a pirate sailing these waters.|He oído historias de un pirata que navega por estas aguas.|この辺りの海を航海する海賊の話を聞いたよ。|我听说有个海盗在这片海域航行。
 Depois de uma tempestade, procure um naufrágio na praia. Talvez ele esteja lá!|After a storm, look for a shipwreck on the beach. He might be there!|Después de una tormenta, busca un naufragio en la playa. ¡Quizás esté allí!|嵐のあと、浜辺で難破船を探してみて。彼がいるかも！|暴风雨过后，到海滩寻找沉船。他也许就在那里！
 Um vendedor ambulante visita ilhas de vez em quando.|A wandering merchant visits islands from time to time.|Un vendedor ambulante visita las islas de vez en cuando.|時々、行商人が島を訪れるよ。|有位流动商人偶尔会拜访岛屿。
