@@ -94,7 +94,7 @@ namespace Evergrove {
   void UpdateTreeLods(){
    if(cam==null||player==null||HomeInside||Time.unscaledTime<nextTreeLod)return;
    nextTreeLod=Time.unscaledTime+.12f;
-   Vector3 center=titleOpen?focus:buildOpen?buildFocus:player.position;
+   Vector3 center=cinematicActive?cam.transform.position:titleOpen?focus:buildOpen?buildFocus:player.position;
    for(int i=treeLodActors.Count-1;i>=0;i--){
     var tree=treeLodActors[i];if(tree.filter==null||tree.renderer==null){treeLodActors.RemoveAt(i);continue;}
     // Hysteresis prevents rapid mesh toggling while crossing a boundary.
