@@ -198,6 +198,21 @@ jobs:
             blender -b -t 4 --python-exit-code 1 --python tools/blender_residents_v2.py
           fi
           for role in traveler fisher gardener carpenter cook entomologist pirate merchant; do test -s "Assets/Resources/ResidentArtV2/$role.bytes"; done
+      - name: Ensure detailed Blender player and equipment
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          if [[ ! -s Assets/Resources/CharacterApproved/villager_v2.bytes ]]; then missing=true; fi
+          for item in axe pick hoe iron_axe iron_pick iron_hoe shovel water rod_0 rod_1 rod_2 net; do
+            if [[ ! -s "Assets/Resources/ToolArtV2/$item.bytes" ]]; then missing=true; fi
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 4 --python-exit-code 1 --python tools/blender_player_tools_v2.py
+          fi
+          test -s Assets/Resources/CharacterApproved/villager_v2.bytes
+          for item in axe pick hoe iron_axe iron_pick iron_hoe shovel water rod_0 rod_1 rod_2 net; do test -s "Assets/Resources/ToolArtV2/$item.bytes"; done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
