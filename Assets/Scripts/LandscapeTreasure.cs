@@ -70,8 +70,7 @@ namespace Evergrove {
   bool TreasureGround(Vector3 p){
    if(!ValidSavedPoint(p)||Mathf.Abs(p.x)>=Extent-2||Mathf.Abs(p.z)>=Extent-2||Bank(p.x,p.z)<1.7f||BridgeReserved(p,.55f)||!Walkable(p)||!ResidentPlotClear(p))return false;
    foreach(var h in treasureHoles)if(GatherDistance(h.position,p)<.8f)return false;
-   foreach(var b in blockers)if(p.x>=b.min.x-.55f&&p.x<=b.max.x+.55f&&p.z>=b.min.z-.55f&&p.z<=b.max.z+.55f)return false;
-   return true;
+   return !blockers.ContainsExpandedXZ(p,.55f);
   }
   // Bounded breadth-first search over walkable land. Runs only on purchase or throttled route refresh.
   bool FindTreasureRoute(bool existing,out Vector3 target,out List<Vector3> route){
