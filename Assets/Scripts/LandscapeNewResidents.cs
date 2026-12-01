@@ -39,16 +39,12 @@ namespace Evergrove {
    }
   }
   void MarkResidentConversation(NpcActor a){var s=a.data;if(s.lastTalkDay!=day)s.friendship=Mathf.Min(10,s.friendship+1);s.lastTalkDay=day;s.met=true;if(s.talkCount<int.MaxValue)s.talkCount++;}
-  string[] GuideResidents(NpcActor a){
-   MarkResidentConversation(a);
-   if(day<3){
-    if(ReadyHouse(TravelerId)!=null)return new[]{"Muito obrigado pela minha nova casa! Em breve conversaremos sobre a vila."};
-    if(ReservedHouse(TravelerId))return new[]{"Obrigado pelo lote! Estou ansioso para ver a casa pronta."};
-    return new[]{"Você acha que conseguiria construir uma moradia para mim?","Faça um lote de casa na bancada e escolha um cantinho da ilha. Ficarei muito agradecido!"};
-   }
+  string[] GuideResidents(NpcActor a,bool waking=false){
+   if(!waking)MarkResidentConversation(a);
    travelerHint=true;
    var lines=new System.Collections.Generic.List<string>();
-   if(ReadyHouse(TravelerId)==null)lines.Add(ReservedHouse(TravelerId)?"Obrigado pelo lote! Estou ansioso para ver a casa pronta.":"Você acha que conseguiria construir uma moradia para mim?");
+   if(waking)lines.AddRange(travelerWakeGreeting);
+   else if(ReadyHouse(TravelerId)==null)lines.Add(ReservedHouse(TravelerId)?"Obrigado pelo lote! Estou ansioso para ver a casa pronta.":"Você acha que conseguiria construir uma moradia para mim?");
    // The first recruitment hint is always the Fisher, then a saved shuffle bag.
    string[] roles={FisherId,GardenerId,CarpenterId,CookId,EntomologistId,PirateId,"event.merchant"};
    int eligible=0;
