@@ -571,7 +571,7 @@ namespace Evergrove {
    recent.Add(chosen.key);while(recent.Count>10)recent.RemoveAt(0);s.recentLines=recent.ToArray();
    return chosen.text;
   }
-  int RareFishCaught()=>(int)Math.Min(int.MaxValue,(long)Mathf.Max(0,discoveries[3])+Mathf.Max(0,discoveries[5]));
+  int RareFishCaught(){long count=0;for(int i=0;i<FishSpeciesCount;i++)if(RareFishKind(i))count+=FishCaughtCount(i);return (int)Math.Min(int.MaxValue,count);}
   string[] ResidentDialogue(NpcActor a){
    if(a.data.id==TravelerId)return GuideResidents(a);
    if(Specialist(a.data.id))return SpecialistDialogue(a);
@@ -641,9 +641,9 @@ namespace Evergrove {
   void RecordFishingTrade(int soldKind){
    if(!npcActors.TryGetValue(FisherId,out var a))return;
    var s=a.data;
-   if(soldKind>=0&&soldKind<6){
+   if(soldKind>=0&&soldKind<FishSpeciesCount){
     if(s.fishSold<int.MaxValue)s.fishSold++;
-    s.lastSoldFish=itemNames[12+soldKind];
+    s.lastSoldFish=FishName(soldKind);
    }else if(s.purchases<int.MaxValue)s.purchases++;
    if(s.lastTradeDay!=day){s.lastTradeDay=day;s.friendship=Mathf.Clamp(s.friendship+1,0,10);}
   }
