@@ -8,7 +8,7 @@ namespace Evergrove {
   enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel, Rod, Net, IronAxe, IronPick, IronHoe }
   const int GatherNodeMaxHp=5;
   sealed class GatherNode {
-   public Transform root; public Bounds obstacle; public bool tree,iron;public string modelId;public float modelHeight,modelAngle;public PlantedTree planted; public int hp=GatherNodeMaxHp;
+   public Transform root; public Bounds obstacle; public bool tree,iron,copper;public string modelId;public float modelHeight,modelAngle;public PlantedTree planted; public int hp=GatherNodeMaxHp;
    public Quaternion rotation; public float shake,fall; public Vector3 fallAxis;
   }
   sealed class GatherDrop { public Transform root; public int kind; public float age; public Vector3 point; }
@@ -44,9 +44,9 @@ namespace Evergrove {
   }
   void ReplenishBranches(){
    int count=0;foreach(var drop in gatherDrops)if(drop.kind==1&&drop.root!=null)count++;
-   if(count>=12)return;
+   if(count>=8)return;
    var rng=new System.Random(unchecked(12031+worldMap*17+day*701));
-   for(int a=0;a<300&&count<12;a++){
+   for(int a=0;a<300&&count<8;a++){
     float angle=(float)rng.NextDouble()*Mathf.PI*2,dist=3+(float)rng.NextDouble()*12;
     Vector3 p=(HomeInside?homeReturn:player.position)+new Vector3(Mathf.Cos(angle)*dist,0,Mathf.Sin(angle)*dist);
     if(Bank(p.x,p.z)<1.6f||!Walkable(p)||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z))))continue;
@@ -77,7 +77,8 @@ namespace Evergrove {
    var node=new GatherNode{root=t,obstacle=obstacle,tree=tree,rotation=t.rotation,modelId=modelId,modelHeight=modelHeight,modelAngle=modelAngle};
    if(!tree){
     int index=0;foreach(var existing in gatherNodes)if(!existing.tree)index++;
-    node.iron=forcedIron??(index%2==0);
+    node.copper=modelId=="copper_rock";node.iron=!node.copper&&(forcedIron??(index%2==0));
+    if(node.copper&&!bakedOre)for(int k=0;k<5;k++){float a=k*72*Mathf.Deg2Rad;GatherPrimitive(PrimitiveType.Sphere,t,new Vector3(Mathf.Cos(a)*.34f,.38f+(k%2)*.16f,Mathf.Sin(a)*.34f),new Vector3(.19f,.12f,.17f),Quaternion.Euler(15,k*72,18),k%2==0?"d69259":"a56340");}
     if(node.iron&&!bakedOre)for(int k=0;k<3;k++)GatherPrimitive(PrimitiveType.Sphere,t,new Vector3((k-1)*.19f,.32f+k%2*.12f,.36f),new Vector3(.22f,.18f,.17f),Quaternion.Euler(0,k*30,0),"a6aab7");
    }
    gatherNodes.Add(node);
@@ -131,7 +132,12 @@ namespace Evergrove {
    var root=Pivot(resourceNames[kind],landscape,p);
    root.localRotation=Quaternion.Euler(0,UnityEngine.Random.Range(0,360),0);
    if(kind==SaplingDrop){SaplingArt(root,0);}
-   else if(kind>=4){if(!FarmModel(resourceIcons[kind],root)){Destroy(root.gameObject);return;}}
+   else if(kind==8){
+    if(!TryCopperDrop(root)&&!FarmModel(resourceIcons[kind],root)){
+     GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(0,.10f,0),new Vector3(.30f,.22f,.29f),Quaternion.identity,"626c6a");
+     GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(.07f,.19f,.025f),new Vector3(.16f,.12f,.15f),Quaternion.identity,"d69259");
+    }
+   }else if(kind>=4){if(!FarmModel(resourceIcons[kind],root)){Destroy(root.gameObject);return;}}
    else if(kind==0){
     GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(0,.105f,0),new Vector3(.22f,.27f,.22f),Quaternion.Euler(0,0,90),"94613d");
     for(int s=-1;s<=1;s+=2)GatherPrimitive(PrimitiveType.Cylinder,root,new Vector3(s*.275f,.105f,0),new Vector3(.19f,.012f,.19f),Quaternion.Euler(0,0,90),"e3bf89");
@@ -146,6 +152,30 @@ namespace Evergrove {
     GatherPrimitive(PrimitiveType.Sphere,root,new Vector3(0,.10f,0),new Vector3(.26f,.20f,.32f),Quaternion.Euler(10,0,20),"989d91");
    }
    gatherDrops.Add(new GatherDrop{root=root,kind=kind,point=p});
+  }
+  bool TryCopperDrop(Transform root){
+   const string id="rock_copper_drop";var prefab=ArtPrefab(id);if(prefab==null)return false;
+   var obj=Instantiate(prefab,root,false);obj.transform.localPosition=Vector3.zero;
+   foreach(var col in obj.GetComponentsInChildren<Collider>(true))col.enabled=false;
+   foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>(true)){var ms=rr.sharedMaterials;for(int i=0;i<ms.Length;i++)ms[i]=ModelMaterial(id,ms[i],i);rr.sharedMaterials=ms;}
+   return true;
+  }
+  void ScatterCopperRocks(){
+   var rng=new System.Random(unchecked(8329+worldMap*137));
+   // Separate population: do not displace ordinary stone or iron nodes.
+   int golden=0,other=0,goldenCap=LargeIsland?7:4,otherCap=LargeIsland?3:1;
+   for(int i=0;i<1800&&(golden<goldenCap||other<otherCap);i++){
+    float x=((float)rng.NextDouble()*100-50)*IslandSizeScale,z=((float)rng.NextDouble()*84-42)*IslandSizeScale;
+    var p=new Vector2(x,z);bool gold=BiomeAt(x,z)==Biome.Golden;
+    if(gold?golden>=goldenCap:other>=otherCap)continue;
+    if(rng.NextDouble()>(gold?.62:.045))continue;
+    if(!Free(p,2.0f)||Bank(x,z)<3.6f||PathDistance(x,z)<2.8f||Vector2.Distance(p,new Vector2(-3,-1))<5f)continue;
+    var q=new Vector3(x,Ground(x,z),z);
+    if(blockers.IntersectsCircle(q,1.25f))continue;
+    bool close=false;foreach(var n in gatherNodes)if(!n.tree&&GatherDistance(n.root.position,q)<4f){close=true;break;}
+    if(close)continue;
+    if(Model("copper_rock",p,.85f+(float)rng.NextDouble()*.34f,rng.Next(360),false)){occupied.Add(p);if(gold)golden++;else other++;}
+   }
   }
   bool TryRockDrop(Transform root,bool iron){
    string id=iron?"rock_ore_drop":"rock_stone_drop";var prefab=ArtPrefab(id);if(prefab==null)return false;
@@ -211,17 +241,17 @@ namespace Evergrove {
    if(dir.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(dir);
    swingClock=.32f;gatherCooldown=.42f;node.hp=Mathf.Max(0,node.hp-((IronEquipped?2:1)+(potatoBuff>0?1:0)));node.shake=.22f;
    PlayGather(node.tree?woodHit:rockHit);
-   NotifyGather(node.hp>0?(node.tree?"Árvore ":node.iron?"Rocha de ferro ":"Rocha ")+(GatherNodeMaxHp-node.hp)+"/"+GatherNodeMaxHp:(node.tree?"Árvore derrubada":"Rocha quebrada"));
+   NotifyGather(node.hp>0?(node.tree?"Árvore ":node.copper?"Rocha de cobre ":node.iron?"Rocha de ferro ":"Rocha ")+(GatherNodeMaxHp-node.hp)+"/"+GatherNodeMaxHp:(node.tree?"Árvore derrubada":"Rocha quebrada"));
    int usedTool=(int)gatherTool;
    if(node.hp!=0){if(WearTool(usedTool))SaveRoots();return;}
    if(node.planted!=null)plantedTrees.Remove(node.planted);else removedNodes.Add(NodeKey(node.root.position));blockers.Remove(node.obstacle);node.fall=.52f;
    var away=dir.normalized;if(away.sqrMagnitude<.01f)away=Vector3.forward;
    node.fallAxis=Vector3.Cross(Vector3.up,away);
-   int count=node.tree?3:node.iron?5:3;
+   int count=node.tree?3:node.iron||node.copper?5:3;
    for(int i=0;i<count;i++){
     float angle=(i*360f/count+30)*Mathf.Deg2Rad;var p=node.root.position+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(.72f+i*.12f);
     if(Bank(p.x,p.z)<1.2f||!Walkable(p))p=node.root.position;
-    SpawnGatherDrop(node.tree?0:node.iron&&i<2?3:2,p);
+    SpawnGatherDrop(node.tree?0:node.copper&&i<2?8:node.iron&&i<2?3:2,p);
    }
    if(node.tree)SpawnGatherDrop(SaplingDrop,node.root.position+away*.55f);
    WearTool(usedTool);SaveRoots();
