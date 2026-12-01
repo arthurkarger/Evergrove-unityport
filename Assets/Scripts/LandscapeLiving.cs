@@ -40,17 +40,23 @@ namespace Evergrove {
    idleClock+=dt;
    gait=Mathf.Repeat(gait+moved*Mathf.Lerp(5.5f,4.8f,runBlend),Mathf.PI*2);
    float cycle=Mathf.Sin(gait),lift=Mathf.Cos(gait);
-   float amplitude=Mathf.Lerp(28,43,runBlend)*motionBlend;
-   float leftSwing=cycle*amplitude,rightSwing=-leftSwing;
-   leftLeg.localRotation=Quaternion.Euler(leftSwing+Mathf.Max(0,lift)*9*motionBlend,0,-2);
-   rightLeg.localRotation=Quaternion.Euler(rightSwing+Mathf.Max(0,-lift)*9*motionBlend,0,2);
+   float amplitude=Mathf.Lerp(27,46,runBlend)*motionBlend;
+   float strideWave=cycle+.08f*Mathf.Sin(gait*3);
+   float leftSwing=strideWave*amplitude,rightSwing=-leftSwing;
+   float jointBlend=1-Mathf.Exp(-dt*22);
+   leftLeg.localRotation=Quaternion.Slerp(leftLeg.localRotation,Quaternion.Euler(leftSwing+Mathf.Max(0,lift)*Mathf.Lerp(8,16,runBlend)*motionBlend,0,-2*motionBlend),jointBlend);
+   rightLeg.localRotation=Quaternion.Slerp(rightLeg.localRotation,Quaternion.Euler(rightSwing+Mathf.Max(0,-lift)*Mathf.Lerp(8,16,runBlend)*motionBlend,0,2*motionBlend),jointBlend);
    float armSwing=amplitude*Mathf.Lerp(.72f,.92f,runBlend);
-   leftArm.localRotation=Quaternion.Euler(-cycle*armSwing-9*runBlend*motionBlend,0,Mathf.Lerp(6,12,runBlend));
-   rightArm.localRotation=Quaternion.Euler(cycle*armSwing-9*runBlend*motionBlend,0,-Mathf.Lerp(6,12,runBlend));
+   float holding=(int)gatherTool==0?0:1;
+   float leftPitch=-cycle*armSwing-9*runBlend*motionBlend;
+   float rightPitch=Mathf.Lerp(cycle*armSwing-9*runBlend*motionBlend,-17+cycle*armSwing*.25f,holding);
+   leftArm.localRotation=Quaternion.Slerp(leftArm.localRotation,Quaternion.Euler(leftPitch,0,Mathf.Lerp(6,12,runBlend)),jointBlend);
+   if(swingClock<=0&&fishingState==0)rightArm.localRotation=Quaternion.Slerp(rightArm.localRotation,Quaternion.Euler(rightPitch,0,-Mathf.Lerp(6,12,runBlend)),jointBlend);
    float breathe=Mathf.Sin(idleClock*2.5f)*.009f*(1-motionBlend);
-   avatar.localPosition=new Vector3(cycle*.016f*motionBlend,Mathf.Abs(lift)*Mathf.Lerp(.038f,.085f,runBlend)*motionBlend+breathe,0);
-   avatar.localRotation=Quaternion.Euler(7*runBlend*motionBlend,cycle*2.8f*motionBlend,-cycle*2.0f*motionBlend);
-   headRig.localRotation=Quaternion.Euler(-4*runBlend*motionBlend+Mathf.Sin(idleClock*1.7f)*1.2f*(1-motionBlend),-cycle*3*motionBlend,cycle*1.5f*motionBlend);
+   float bob=(1-Mathf.Cos(gait*2))*.5f*Mathf.Lerp(.038f,.075f,runBlend)*motionBlend;
+   avatar.localPosition=Vector3.Lerp(avatar.localPosition,new Vector3(cycle*.017f*motionBlend,bob+breathe,0),jointBlend);
+   if(swingClock<=0&&fishingState==0)avatar.localRotation=Quaternion.Slerp(avatar.localRotation,Quaternion.Euler(9*runBlend*motionBlend,cycle*3.2f*motionBlend,-cycle*2.4f*motionBlend),jointBlend);
+   headRig.localRotation=Quaternion.Slerp(headRig.localRotation,Quaternion.Euler(-5*runBlend*motionBlend+Mathf.Sin(idleClock*1.7f)*1.8f*(1-motionBlend),-cycle*3.4f*motionBlend,cycle*1.5f*motionBlend),jointBlend);
    blinkClock-=dt;
    if(blinkClock<-.16f)blinkClock=2.5f+Rand()*3.7f;
    float open=blinkClock>0?1:Mathf.Max(.07f,1-Mathf.Sin(Mathf.Clamp01(-blinkClock/.16f)*Mathf.PI));
@@ -62,6 +68,23 @@ namespace Evergrove {
      Vector3 p=player.position+player.right*(stepSide?.11f:-.11f)-player.forward*.06f;
      if(!HomeInside){p.y=Ground(p.x,p.z)+.035f;PlayFootstep(p);EmitStep(p,runBlend);DetailStep(p);}}
    }else if(motionBlend<.1f)stepDistance=Mathf.Min(stepDistance,.18f);
+  }
+  // Anticipation, impact and recovery; each tool has a distinct silhouette.
+  void AnimateToolSwing(float u){
+   float wind=Mathf.SmoothStep(0,1,Mathf.Clamp01(u/.32f));
+   float hit=Mathf.SmoothStep(0,1,Mathf.Clamp01((u-.32f)/.28f));
+   float recover=Mathf.SmoothStep(0,1,Mathf.Clamp01((u-.60f)/.40f));
+   int tool=(int)gatherTool;
+   float prep=tool==4?-48:tool==7?-85:tool==3||tool==10?-73:-112;
+   float strike=tool==4?18:tool==7?12:tool==3||tool==10?40:26;
+   float pitch=Mathf.Lerp(Mathf.Lerp(-17,prep,wind),strike,hit);
+   pitch=Mathf.Lerp(pitch,tool==0?0:-17,recover);
+   float envelope=Mathf.Sin(u*Mathf.PI);
+   float twist=tool==7?34:tool==4?8:18;
+   rightArm.localRotation=Quaternion.Euler(pitch,Mathf.Lerp(-twist,twist,hit)*envelope,-8-14*envelope);
+   leftArm.localRotation=Quaternion.Euler(-15*envelope,0,9+10*envelope);
+   avatar.localRotation=Quaternion.Euler((hit-wind*.5f)*9*envelope,-twist*.35f*envelope,-3*envelope);
+   headRig.localRotation=Quaternion.Euler((tool==3||tool==5||tool==10?15:6)*envelope,twist*.18f*envelope,0);
   }
   AudioSource SoundSource(string name,bool loop,float volume){
    var o=new GameObject(name);o.transform.SetParent(transform,false);var a=o.AddComponent<AudioSource>();
