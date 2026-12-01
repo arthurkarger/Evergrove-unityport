@@ -15,7 +15,7 @@ namespace Evergrove {
    public int lastGiftDay;public int friendship,lastTalkDay,talkCount,fishSeen,rareSeen,fishSold,lastTradeDay,purchases,lastSocialDay,socialBond;
    public string lastSoldFish;
    public string[] recentLines;
-   public int travelerAdviceMask;public string travelerLastAdvice;public bool travelerFisherHintGiven;public int travelerAdviceDay;
+   public int travelerAdviceMask;public string travelerLastAdvice;public bool travelerFisherHintGiven;public int travelerAdviceDay,travelerCasualTalks;
   }
   sealed class NpcActor {
    public NpcSave data; public Transform root,visual,leftLeg,rightLeg,leftArm,rightArm;
@@ -573,7 +573,16 @@ namespace Evergrove {
   }
   int RareFishCaught(){long count=0;for(int i=0;i<FishSpeciesCount;i++)if(RareFishKind(i))count+=FishCaughtCount(i);return (int)Math.Min(int.MaxValue,count);}
   string[] ResidentDialogue(NpcActor a){
-   if(a.data.id==TravelerId)return GuideResidents(a);
+   if(a.data.id==TravelerId){
+    var guide=a.data;
+    // Older saves may have advice history without a recorded day.
+    if(guide.travelerAdviceDay<=0&&guide.travelerAdviceMask!=0)guide.travelerAdviceDay=Mathf.Clamp(guide.lastTalkDay,0,day);
+    // Keep the first fishing hint, then require two ordinary chats between hints.
+    if(day>=3&&guide.travelerAdviceDay!=day&&TravelerHasRecruitmentTopic(guide)&&(!guide.travelerFisherHintGiven||guide.travelerCasualTalks>=2)){
+     guide.travelerCasualTalks=0;return GuideResidents(a);
+    }
+    guide.travelerCasualTalks=Mathf.Min(2,Mathf.Max(0,guide.travelerCasualTalks)+1);
+   }
    if(Specialist(a.data.id))return SpecialistDialogue(a);
    if(a.data.id==GardenerId)return GardenDialogue(a);
    var s=a.data;bool fisher=s.id==FisherId;int previousDay=s.lastTalkDay;
@@ -583,7 +592,7 @@ namespace Evergrove {
    s.lastTalkDay=day;s.met=true;if(s.talkCount<int.MaxValue)s.talkCount++;
    // Story messages take precedence over random chatter.
    if(!fisher&&day==2&&first){s.fishSeen=caught;s.rareSeen=rare;return travelerGreeting;}
-   if(!fisher&&day>=3&&!travelerHint&&!HasNpc(FisherId)){travelerHint=true;s.fishSeen=caught;s.rareSeen=rare;return travelerAdvice;}
+   
    if(!fisher&&HasNpc(FisherId)&&!s.celebratedArrival){s.celebratedArrival=true;s.fishSeen=caught;s.rareSeen=rare;return travelerSuccess;}
    if(fisher&&first){s.fishSeen=caught;s.rareSeen=rare;return new[]{"Olá! Sou o Pescador. Ouvi dizer que esta ilha tem gente boa de pesca!","Traga seus peixes para mim. Também tenho varas melhores e iscas especiais."};}
    // A real change in the saved catch journal is acknowledged once.
@@ -627,10 +636,15 @@ namespace Evergrove {
     if(Rainy){Add("vr1","O cheiro da terra depois da chuva é maravilhoso.",6);Add("vr2","As plantas devem estar adorando esse tempo.",5);}
     if(Stormy)Add("vs1","Com essa tempestade, melhor ficar longe das margens.",8);
     if(Windy)Add("vw1","O vento parece querer me levar para outra aventura.",6);
-    if(day>=3&&!HasNpc(FisherId)){
-     Add("vp1",caught>=FisherArrivalFish&&ReadyHouse(FisherId)==null?"Já pescou o suficiente! Agora precisamos de uma casa para ele.":"Já foram "+Mathf.Min(FisherArrivalFish,caught)+" de 16 peixes. Continue, estamos chegando lá!",8);
-     Add("vp2","Acho que um pescador famoso adoraria conhecer esta ilha.",5);
-    }
+    Add("v13","Já vi ilhas inteiras mudarem com a passagem das estações.",3);
+    Add("v14","Às vezes encontro conchas tão bonitas que tenho vontade de guardá-las.",3);
+    Add("v15","O céu no fim da tarde é uma das minhas paisagens favoritas.",3);
+    Add("v16","Quando viajo, gosto de imaginar as histórias que cada lugar esconde.",3);
+    Add("v17","Não se preocupe em fazer tudo hoje. Amanhã a ilha ainda estará aqui.",3);
+    if(goldenRuinPlaced)Add("vruin","Vi pedras antigas entre as árvores douradas. Quem será que viveu aqui antes de nós?",4);
+    if(lighthousePlaced)Add("vlighthouse","Há um farol antigo na costa. Fico imaginando os barcos que ele já guiou.",4);
+    if(goldenRuinClaimed)Add("vsail","Às vezes, um pedaço de tecido guarda mais história do que parece.",3);
+    if(ReadyHouse(TravelerId)==null)Add("vhome",ReservedHouse(TravelerId)?"Obrigado pelo lote! Estou ansioso para ver a casa pronta.":"Você acha que conseguiria construir uma moradia para mim?",2);
     if(HasNpc(FisherId)){Add("vf1","É bom ter mais alguém vivendo na ilha.",5);Add("vf2","O Pescador sabe muito sobre as águas daqui.",4);}
     if(s.friendship>=5){Add("vf3","Fico feliz de ver você de novo. Já me sinto em casa.",5);Add("vf4","É bom ter alguém com quem compartilhar minhas histórias.",5);}
     if(s.friendship>=9)Add("vf5","Mesmo quando eu viajar pelo mundo, vou lembrar desta ilha e da nossa amizade.",6);
@@ -705,7 +719,7 @@ namespace Evergrove {
    if(!NpcCanTalk(a))return false;
    if(residentChat!=null)ClearResidentChat(false);
    bool waking=TravelerSleeping(a);
-    string[] lines=forcedLines??(waking?GuideResidents(a,true):a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue);
+    string[] lines=forcedLines??(waking?travelerWakeGreeting:a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue);
    npcDialogueLines.Clear();
    foreach(var original in lines){
     string raw=Localize(original);
