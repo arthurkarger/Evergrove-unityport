@@ -353,7 +353,7 @@ namespace Evergrove {
     if(t.phase==TouchPhase.Began){
      if(Vector2.Distance(t.position,SoundCenter())<38*k){ToggleSound();continue;}
      if(BuildEntryPointer(t.position))return;
-     if(GatherPointer(t.position)){if(npcDialogue!=null||fishingShopOpen)return;continue;}
+     if(GatherPointer(t.position)){if(npcDialogue!=null||fishingShopOpen||requestBoardOpen)return;continue;}
      if(runFinger<0&&Vector2.Distance(t.position,RunCenter())<70*k)runFinger=t.fingerId;
      else if(moveFinger<0&&CanStartMove(t.position)){moveFinger=t.fingerId;dynamicOrigin=t.position;}
     }
@@ -383,6 +383,7 @@ namespace Evergrove {
    if(treasureReceiptOpen){UpdateTreasureReceipt();return;}
    if(CanoeActive){if(!UpdatePauseInput())UpdateCanoe();return;}
    if(HomeInside||homeTransition!=0){HomeTick();return;}
+   if(requestBoardOpen){UpdateRequestBoard();return;}
    if(SpecialistOpen){UpdateSpecialist();return;}
    if(eventShopOpen){UpdateEventShop();return;}
     if(UpdateSleepInput())return;
@@ -395,7 +396,7 @@ namespace Evergrove {
    ReadTouch();
     if(homeTransition!=0)return;
     if(sleepStage!=0)return;
-   if(npcDialogue!=null||fishingShopOpen)return;
+   if(npcDialogue!=null||fishingShopOpen||requestBoardOpen)return;
    if(Input.GetKeyDown(KeyCode.B)&&!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(!buildOpen)OpenBuild();return;}
    if(buildOpen)return;
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
@@ -411,7 +412,7 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);if(CanoeActive||sleepStage!=0||homeTransition!=0)return;UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
+   UpdateGathering(dt);if(CanoeActive||sleepStage!=0||homeTransition!=0||requestBoardOpen)return;UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
    UpdateLivingWorld(dt);
 
   }
@@ -425,6 +426,7 @@ namespace Evergrove {
     if(pausePage!=0){DrawPauseUI();return;}
     if(CanoeActive){DrawCanoeHUD();return;}
     if(sleepStage!=0){DrawSleepUI();return;}
+   if(requestBoardOpen){DrawRequestBoard();return;}
    if(SpecialistOpen){DrawSpecialist();return;}
    if(HomeInside){if(npcDialogue!=null)DrawNpcDialogue();else if(fishingShopOpen)DrawFishingShop();else HomeDraw();return;}
    if(buildOpen){DrawBuildHUD();return;}
@@ -452,7 +454,7 @@ namespace Evergrove {
     UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-95,w,22),"I mochila • C criar • J diário • B construir • Esc pausa • M som",uiSmall);
    }
    WeatherHUD();DrawBiomeHUD();GatherHUD();if(TouchControls)DrawPauseEntry();DrawEventHUD();
-   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(TouchControls)DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawResidentSocial();DrawNpcPrompt();DrawSleepPrompt();HomeDoorHUD();}
+   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(TouchControls)DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawResidentSocial();DrawRequestPrompt();DrawNpcPrompt();DrawSleepPrompt();HomeDoorHUD();}
   }
 
   // Construction blueprint — Figma 4:2. Screen layout uses the shared dark-green UI tokens.
@@ -469,7 +471,7 @@ namespace Evergrove {
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
   readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench"};
-  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId,PierId,PirateFlagId,FakeChestId};
+  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId,PierId,PirateFlagId,FakeChestId,RequestBoardId};
   bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==HomeLotId||id==SleepingBagId||DeckItem(id)||id==ApiaryId||VillageDecor(id);
   int BuildItemCategory(int id)=>id==34||id==SleepingBagId||id==60?1:id==35||id==ApiaryId||VillageDecor(id)?2:id==36||id==HouseLotId||id==HomeLotId||DeckItem(id)?3:4;
   Vector2 BuildEntryCenter()=>TouchCenter(6);
