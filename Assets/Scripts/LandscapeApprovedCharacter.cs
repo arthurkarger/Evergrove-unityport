@@ -55,7 +55,7 @@ namespace Evergrove {
      var er=ApprovedBone("Right eyelid",h,.275f,.64f,.516f);
      var bones=new[]{root,h,la,ra,ll,rl,el,er};
      var bind=new Matrix4x4[bones.Length];for(int i=0;i<bones.Length;i++)bind[i]=bones[i].worldToLocalMatrix*visual.transform.localToWorldMatrix;
-     mesh=new Mesh{name="Evergrove approved skinned body",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+     mesh=new Mesh{name="Evergrove approved skinned body",indexFormat=n<=65535?UnityEngine.Rendering.IndexFormat.UInt16:UnityEngine.Rendering.IndexFormat.UInt32};
      mesh.vertices=verts;mesh.normals=normals;mesh.boneWeights=weights;mesh.bindposes=bind;mesh.subMeshCount=count;
      // EVG1 exporter maps Blender (x,y,z) to (x,z,-y), a proper rotation,
      // but also reverses the triangle winding. Restore outward-facing triangles
@@ -69,24 +69,11 @@ namespace Evergrove {
      }
      mesh.RecalculateBounds();
      var mats=new Material[count];
-     for(int i=0;i<count;i++){
-      var m=Copy("LandscapeLit");
-      m.SetColor("_BaseColor",colors[i]);m.SetFloat("_Smoothness",.18f);
-      // Character skin, clothes and accessories are solid URP Lit surfaces.
-      m.SetFloat("_Surface",0);m.SetFloat("_AlphaClip",0);
-      m.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.One);
-      m.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.Zero);
-      m.SetFloat("_ZWrite",1);m.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Back);
-      m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");m.DisableKeyword("_ALPHATEST_ON");
-      m.DisableKeyword("_ALPHAPREMULTIPLY_ON");m.DisableKeyword("_ALPHAMODULATE_ON");
-      m.SetOverrideTag("RenderType","Opaque");m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Geometry;
-      m.SetShaderPassEnabled("ShadowCaster",true);
-      mats[i]=m;
-     }
-     var skin=visual.AddComponent<SkinnedMeshRenderer>();skin.sharedMesh=mesh;skin.sharedMaterials=mats;skin.bones=bones;skin.rootBone=root;skin.quality=SkinQuality.Bone2;
+     for(int i=0;i<count;i++)mats[i]=SharedResidentMaterial(colors[i]);
+     var skin=visual.AddComponent<SkinnedMeshRenderer>();skin.sharedMesh=mesh;skin.sharedMaterials=mats;skin.bones=bones;skin.rootBone=root;skin.quality=SkinQuality.Bone2;skin.updateWhenOffscreen=false;
      skin.localBounds=new Bounds(new Vector3(0,.85f,0),new Vector3(2.3f,2.6f,2.3f));
      owned.Add(mesh);
-     if(actor!=null){actor.leftArm=la;actor.rightArm=ra;actor.leftLeg=ll;actor.rightLeg=rl;actor.head=h;actor.eyeL=el;actor.eyeR=er;return true;}
+     if(actor!=null){RegisterResidentDetail(skin,mesh,resource,bind,count);actor.leftArm=la;actor.rightArm=ra;actor.leftLeg=ll;actor.rightLeg=rl;actor.head=h;actor.eyeL=el;actor.eyeR=er;return true;}
       headRig=h;leftArm=la;rightArm=ra;leftLeg=ll;rightLeg=rl;eyeLeft=el;eyeRight=er;
      eyeGlintLeft=Pivot("Glint control L",h,Vector3.zero);eyeGlintRight=Pivot("Glint control R",h,Vector3.zero);
      approvedCharacter=true;return true;
