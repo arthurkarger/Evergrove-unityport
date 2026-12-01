@@ -83,6 +83,19 @@ jobs:
           fi
           test -s Assets/Resources/BoatArt/canoe.fbx
           test -s Assets/Resources/BoatArt/canoe_paddle.fbx
+      - name: Ensure Blender copper rock models
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          for item in rock_copper_0 rock_copper_1 rock_copper_2 rock_copper_drop; do
+            if [[ ! -s "Assets/Resources/VisualRocks/$item.fbx" ]]; then missing=true; fi
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_rocks.py
+          fi
+          for item in rock_copper_0 rock_copper_1 rock_copper_2 rock_copper_drop; do test -s "Assets/Resources/VisualRocks/$item.fbx"; done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
