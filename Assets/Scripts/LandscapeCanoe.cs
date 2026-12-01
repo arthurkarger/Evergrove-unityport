@@ -195,8 +195,21 @@ namespace Evergrove {
     EmitCanoeSpray(bow-side*.28f,-side*moving,.45f*moving,2);
    }
   }
+  bool canoeFishMode;
+  Vector2 CanoeFishCenter()=>GatherActionCenter()+new Vector2(-108*UiScale,0);
+  void CanoeFishAction(){
+   if(!ToolUnlocked(6)){NotifyGather("Fabrique uma vara de pesca primeiro.");return;}
+   if(gatherCooldown>0&&fishingState==0)return;
+   canoeFishMode=true;canoeVelocity=Vector3.zero;SelectGatherTool(6);WildAction();
+   if(fishingState==0)StopCanoeFishing();
+  }
+  void StopCanoeFishing(){
+   CancelFishing();canoeFishMode=false;SelectGatherTool(0);
+   if(canoePaddle!=null)canoePaddle.gameObject.SetActive(true);
+  }
   Vector2 ReadCanoeInput(out bool exit){
-   exit=Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Space);
+   exit=Input.GetKeyDown(KeyCode.E);
+   if(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.F))CanoeFishAction();
    Vector2 keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
     (Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
    stick=Vector2.zero;bool seen=false;
@@ -204,6 +217,7 @@ namespace Evergrove {
     var t=Input.GetTouch(i);
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;continue;}
     if(t.phase==TouchPhase.Began){
+     if(Vector2.Distance(t.position,CanoeFishCenter())<46*UiScale){CanoeFishAction();continue;}
      if(Vector2.Distance(t.position,GatherActionCenter())<53*UiScale){exit=true;continue;}
      if(moveFinger<0&&CanStartMove(t.position)){moveFinger=t.fingerId;dynamicOrigin=t.position;}
     }
@@ -213,7 +227,7 @@ namespace Evergrove {
    return Vector2.ClampMagnitude(keys+stick,1);
   }
   void StartCanoeReturn(Vector3 shore){
-   canoeReturn=shore;canoeStage=3;canoeFade=0;moveFinger=-1;stick=Vector2.zero;
+   StopCanoeFishing();canoeReturn=shore;canoeStage=3;canoeFade=0;moveFinger=-1;stick=Vector2.zero;
   }
   void UpdateCanoe(){
    float dt=Mathf.Min(Time.unscaledDeltaTime,.05f);canoeClock+=dt;
@@ -255,7 +269,10 @@ namespace Evergrove {
    }
    if(canoeStage==4){canoeFade=Mathf.MoveTowards(canoeFade,0,dt*2f);if(canoeFade<=0){canoeStage=0;moveFinger=-1;stick=Vector2.zero;NotifyGather("Canoa guardada na mochila.");SaveRoots();}return;}
    if(canoeRoot==null){StartCanoeReturn(canoeSafeShore);return;}
+   gatherCooldown=Mathf.Max(0,gatherCooldown-dt);
    var input=ReadCanoeInput(out bool exit);var p=canoeRoot.position;
+   if(canoeFishMode){if(input.sqrMagnitude>.04f||exit){StopCanoeFishing();}else{input=Vector2.zero;canoeVelocity=Vector3.zero;}}
+   if(canoePaddle!=null)canoePaddle.gameObject.SetActive(!canoeFishMode);
    if(exit){
     if(FindCanoeShore(p,4.5f,false,out var shore)){StartCanoeReturn(shore);return;}
     NotifyGather("Aproxime-se da margem para desembarcar.");
@@ -270,7 +287,8 @@ namespace Evergrove {
    }
    var actual=(p-previous)/Mathf.Max(.001f,dt);actual.y=0;
    canoeVelocity=actual;float moving=Mathf.Clamp01(actual.magnitude/CanoeSpeed);
-   canoeRoot.position=p;CanoePose(dt,moving);player.position=canoeRoot.TransformPoint(new Vector3(0,.25f,0));player.rotation=canoeRoot.rotation;
+   canoeRoot.position=p;CanoePose(dt,moving);player.position=canoeRoot.TransformPoint(new Vector3(0,.25f,0));player.rotation=canoeFishMode&&fishingState>0?Quaternion.LookRotation(new Vector3(castPoint.x-player.position.x,0,castPoint.z-player.position.z)):canoeRoot.rotation;
+   UpdateWildlife(dt);if(canoeFishMode&&fishingState==0)StopCanoeFishing();
    UpdateCanoeWake(dt,moving);
    if(Coast(p.x,p.z)<-CanoeSeaLimit||Mathf.Abs(p.x)>OceanExtent-30||Mathf.Abs(p.z)>OceanExtent-30){
     FindCanoeShore(p,35f,true,out var shore);StartCanoeReturn(shore);return;
@@ -280,19 +298,20 @@ namespace Evergrove {
   void DrawCanoeHUD(){
    float k=UiScale;var safe=Screen.safeArea;
    var panel=new Rect(safe.center.x/k-172,(Screen.height-safe.yMax)/k+15,344,44);UiBox(panel,UiPanelColor,10);
-   UiLabel(panel,"Canoa • Navegação",uiHeading);
+   UiLabel(panel,canoeFishMode?"Canoa • Pesca":"Canoa • Navegação",uiHeading);
    if(canoeStage==2){
     if(TouchControls){
      var a=GatherGuiPoint(ActiveMoveCenter());if(!dynamicStick||moveFinger>=0){Circle(a,74,new Color(.10f,.19f,.15f,.36f));Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));}
      var b=GatherGuiPoint(GatherActionCenter());UiControl(b,46,"canoe",42,true);UiLabel(new Rect(b.x-72,b.y+49,144,30),"Desembarcar",uiSmall);
+     var fish=GatherGuiPoint(CanoeFishCenter());UiControl(fish,43,RodIcon(rodTier),40,ToolUnlocked(6));UiLabel(new Rect(fish.x-60,fish.y+45,120,30),fishingState>0?"Puxar":"Pescar",uiSmall);
      DrawPauseEntry();
-    }else UiLabel(new Rect(panel.x-50,panel.yMax+6,panel.width+100,30),"WASD • Navegar / E • Desembarcar",uiSmall);
+    }else UiLabel(new Rect(panel.x-50,panel.yMax+6,panel.width+100,30),"WASD • Navegar / E • Desembarcar / Espaço • Pescar",uiSmall);
     if(gatherNoticeTimer>0)UiLabel(new Rect(panel.x-70,panel.yMax+38,panel.width+140,30),gatherNotice,uiRun);
    }
    if(canoeFade>0)UiBox(new Rect(0,0,Screen.width/k,Screen.height/k),new Color(0,0,0,canoeFade),0);
   }
   void ResetCanoe(){
-   canoeRecipe=false;canoeStage=0;canoeFade=0;canoeClock=0;
+   canoeFishMode=false;canoeRecipe=false;canoeStage=0;canoeFade=0;canoeClock=0;
    if(canoeRoot!=null)Destroy(canoeRoot.gameObject);if(canoeSplash!=null)Destroy(canoeSplash.gameObject);
    canoeRoot=canoePaddle=canoeSplash=null;canoeSpray=null;canoeVelocity=Vector3.zero;ClearCanoeWake();
   }
