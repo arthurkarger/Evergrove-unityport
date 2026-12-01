@@ -246,7 +246,7 @@ namespace Evergrove {
     if(u>=1){
      bool success=reelSuccess;int caught=fishKind,slot=targetFish;
      CancelFishing();if(success){if(CatchWild(caught)&&slot>=0&&slot<swimmingFish.Length)swimmingFish[slot]=null;}
-     if(WearTool(6))SaveRoots();
+     WearTool(6);SaveRoots();
     }
    }
   }
@@ -306,7 +306,7 @@ namespace Evergrove {
     foreach(var bug in insects){float d=GatherDistance(bug.root.position,player.position);if(d<distance&&bug.root.position.y-player.position.y<1.7f){distance=d;best=bug;}}
     if(best==null){NotifyGather("Aproxime-se de um inseto");return;}
     if(!CatchWild(6+best.kind))return;
-    Destroy(best.root.gameObject);insects.Remove(best);if(WearTool(7))SaveRoots();return;
+    Destroy(best.root.gameObject);insects.Remove(best);WearTool(7);SaveRoots();return;
    }
    if(fishingState==0){
     if(!CastLocation(out castPoint)){NotifyGather("Vire-se para a água e aproxime-se da margem");return;}
@@ -324,7 +324,7 @@ namespace Evergrove {
   }
   bool CatchWild(int id){
    if(!AddItem(12+id,1)){NotifyGather("Mochila cheia");return false;}
-   bool first=discoveries[id]==0;discoveries[id]++;PlayGather(pickupClip);
+   bool first=discoveries[id]==0;if(discoveries[id]<int.MaxValue)discoveries[id]++;PlayGather(pickupClip);
    int bonus=0;
     if(id<6&&MigrationActive){bonus=id==3||id==5?40:15;leaves=(int)System.Math.Min(int.MaxValue,(long)leaves+bonus);}
     NotifyGather((first?"Nova descoberta: ":"Capturado: ")+itemNames[12+id]+(bonus>0?" • +"+bonus+" folhas":""));ShowWildCatch(id);SaveRoots();villageCheckClock=0;return true;
