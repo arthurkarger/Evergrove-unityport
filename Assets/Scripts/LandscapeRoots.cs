@@ -230,7 +230,7 @@ namespace Evergrove {
   Vector2Int TargetCell(){Vector3 p=player.position+player.forward*1.15f;return new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z));}
   Vector3 CellPoint(Vector2Int c)=>new Vector3(c.x,Ground(c.x,c.y),c.y);
   bool SoilValid(Vector2Int c){Vector3 p=CellPoint(c);if(LighthouseReserved(p,.65f)||GoldenRuinReserved(p,.65f)||BridgeReserved(p,.55f)||Bank(p.x,p.z)<3.3f||PathDistance(p.x,p.z)<2f||!Walkable(p)||NpcNearPoint(p,.85f))return false;
-   foreach(var b in blockers)if(p.x>=b.min.x-.6f&&p.x<=b.max.x+.6f&&p.z>=b.min.z-.6f&&p.z<=b.max.z+.6f)return false;return true;}
+   return !blockers.ContainsExpandedXZ(p,.6f);}
   void RenderPlot(FarmPlot f){
    if(f.visual!=null)Destroy(f.visual.gameObject);
    var p=CellPoint(new Vector2Int(f.x,f.z));f.visual=Pivot("Farm plot",landscape,p);
