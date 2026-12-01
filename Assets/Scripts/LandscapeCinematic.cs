@@ -169,7 +169,8 @@ namespace Evergrove {
   float cinemaPreviousScale,cinemaPreviousShadowDistance;
   int cinemaPreviousSamples;
   bool cinemaPreviousOpaque,cinemaPreviousDepthTexture,cinemaPreviousPipelineHdr,cinemaPreviousOcclusion;
-  bool cinemaExiting,cinemaLetterbox=true;
+  bool cinemaExiting,cinemaLetterbox=true,cinemaRendererSelected;
+  UpscalingFilterSelection cinemaPreviousUpscaling;
   float cinemaBlend,cinemaFocus=8f,cinemaFocusTarget=8f,cinemaNextFocus,cinemaFrameAverage,cinemaBudgetClock;
   float cinemaBaseSun,cinemaBaseStrength;
   Color cinemaBaseSky,cinemaBaseEquator,cinemaBaseGround;
@@ -196,15 +197,17 @@ namespace Evergrove {
    cinemaPipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
    if(cinemaPipeline!=null){
     cinemaPreviousScale=cinemaPipeline.renderScale;cinemaPreviousShadowDistance=cinemaPipeline.shadowDistance;cinemaPreviousSamples=cinemaPipeline.msaaSampleCount;
-    cinemaPreviousPipelineHdr=cinemaPipeline.supportsHDR;cinemaPreviousOpaque=cinemaPipeline.supportsCameraOpaqueTexture;cinemaPreviousDepthTexture=cinemaPipeline.supportsCameraDepthTexture;
+    cinemaPreviousUpscaling=cinemaPipeline.upscalingFilter;cinemaPreviousPipelineHdr=cinemaPipeline.supportsHDR;cinemaPreviousOpaque=cinemaPipeline.supportsCameraOpaqueTexture;cinemaPreviousDepthTexture=cinemaPipeline.supportsCameraDepthTexture;
    }
    cinemaSun=RenderSettings.sun;
    cinemaPreviousAmbientSky=RenderSettings.ambientSkyColor;cinemaPreviousAmbientEquator=RenderSettings.ambientEquatorColor;cinemaPreviousAmbientGround=RenderSettings.ambientGroundColor;
    if(cinemaSun!=null){cinemaPreviousSunShadows=cinemaSun.shadows;cinemaPreviousSunResolution=cinemaSun.shadowResolution;cinemaPreviousSunIntensity=cinemaSun.intensity;cinemaPreviousSunStrength=cinemaSun.shadowStrength;}
    titleQuality=3;ApplyTitleSettings();
-   if(cinemaPipeline!=null){cinemaPipeline.supportsHDR=true;cinemaPipeline.renderScale=LightweightRendering?.95f:1.05f;cinemaPipeline.shadowDistance=CinemaShadowDistance;cinemaPipeline.msaaSampleCount=LightweightRendering?1:2;cinemaPipeline.supportsCameraOpaqueTexture=true;cinemaPipeline.supportsCameraDepthTexture=true;}
+   if(cinemaPipeline!=null){cinemaPipeline.supportsHDR=true;if(SystemInfo.graphicsShaderLevel>=45)cinemaPipeline.upscalingFilter=UpscalingFilterSelection.FSR;cinemaPipeline.renderScale=LightweightRendering?.95f:1.05f;cinemaPipeline.shadowDistance=CinemaShadowDistance;cinemaPipeline.msaaSampleCount=LightweightRendering?1:2;cinemaPipeline.supportsCameraOpaqueTexture=true;cinemaPipeline.supportsCameraDepthTexture=true;}
    cam.allowHDR=true;cam.allowMSAA=true;cam.useOcclusionCulling=true;cinemaCameraData.renderPostProcessing=true;
    cinemaCameraData.requiresColorOption=CameraOverrideOption.On;cinemaCameraData.requiresDepthOption=CameraOverrideOption.On;
+   cinemaRendererSelected=cinemaPipeline!=null&&Resources.Load<UniversalRendererData>("EvergroveCinemaRenderer")!=null;
+   if(cinemaRendererSelected)cinemaCameraData.SetRenderer(1);
    var shader=Resources.Load<Shader>("CinematicSky");
    if(shader!=null&&shader.isSupported){cinemaSky=new Material(shader);RenderSettings.skybox=cinemaSky;cam.clearFlags=CameraClearFlags.Skybox;}
    var volumeObject=new GameObject("Cinema color and lens");volumeObject.hideFlags=HideFlags.DontSave;
@@ -301,15 +304,15 @@ namespace Evergrove {
   }
   void EndCinemaGraphics(){
    titleQuality=cinemaQualityBefore;ApplyTitleSettings();
-   if(cinemaPipeline!=null){cinemaPipeline.supportsHDR=cinemaPreviousPipelineHdr;cinemaPipeline.renderScale=cinemaPreviousScale;cinemaPipeline.shadowDistance=cinemaPreviousShadowDistance;cinemaPipeline.msaaSampleCount=cinemaPreviousSamples;cinemaPipeline.supportsCameraOpaqueTexture=cinemaPreviousOpaque;cinemaPipeline.supportsCameraDepthTexture=cinemaPreviousDepthTexture;}
+   if(cinemaPipeline!=null){cinemaPipeline.upscalingFilter=cinemaPreviousUpscaling;cinemaPipeline.supportsHDR=cinemaPreviousPipelineHdr;cinemaPipeline.renderScale=cinemaPreviousScale;cinemaPipeline.shadowDistance=cinemaPreviousShadowDistance;cinemaPipeline.msaaSampleCount=cinemaPreviousSamples;cinemaPipeline.supportsCameraOpaqueTexture=cinemaPreviousOpaque;cinemaPipeline.supportsCameraDepthTexture=cinemaPreviousDepthTexture;}
    if(cam!=null){cam.clearFlags=cinemaPreviousClear;cam.allowHDR=cinemaPreviousHdr;cam.allowMSAA=cinemaPreviousMsaa;cam.useOcclusionCulling=cinemaPreviousOcclusion;}
-   if(cinemaCameraData!=null){cinemaCameraData.renderPostProcessing=cinemaPreviousPost;cinemaCameraData.volumeLayerMask=cinemaPreviousVolumeMask;cinemaCameraData.requiresColorOption=cinemaPreviousColor;cinemaCameraData.requiresDepthOption=cinemaPreviousDepth;}
+   if(cinemaCameraData!=null){if(cinemaRendererSelected)cinemaCameraData.SetRenderer(-1);cinemaCameraData.renderPostProcessing=cinemaPreviousPost;cinemaCameraData.volumeLayerMask=cinemaPreviousVolumeMask;cinemaCameraData.requiresColorOption=cinemaPreviousColor;cinemaCameraData.requiresDepthOption=cinemaPreviousDepth;}
    RenderSettings.skybox=cinemaPreviousSky;
    RenderSettings.ambientSkyColor=cinemaPreviousAmbientSky;RenderSettings.ambientEquatorColor=cinemaPreviousAmbientEquator;RenderSettings.ambientGroundColor=cinemaPreviousAmbientGround;
    if(cinemaSun!=null){cinemaSun.shadows=cinemaPreviousSunShadows;cinemaSun.shadowResolution=cinemaPreviousSunResolution;cinemaSun.intensity=cinemaPreviousSunIntensity;cinemaSun.shadowStrength=cinemaPreviousSunStrength;}
    if(cinemaVolume!=null){cinemaVolume.enabled=false;Destroy(cinemaVolume.gameObject);}if(cinemaProfile!=null)Destroy(cinemaProfile);if(cinemaSky!=null)Destroy(cinemaSky);
    foreach(var pair in cinemaParticleModes)if(pair.Key!=null){var main=pair.Key.main;main.cullingMode=pair.Value;}cinemaParticleModes.Clear();
-   cinemaVolume=null;cinemaProfile=null;cinemaSky=null;cinemaDof=null;cinemaWhite=null;cinemaExiting=false;cinemaBlend=0;nextWaterProbe=0;
+   cinemaVolume=null;cinemaProfile=null;cinemaSky=null;cinemaDof=null;cinemaWhite=null;cinemaExiting=false;cinemaRendererSelected=false;cinemaBlend=0;nextWaterProbe=0;
   }
 
   Vector3 CinemaSpawnCenter(){
