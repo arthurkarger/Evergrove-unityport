@@ -147,10 +147,10 @@ namespace Evergrove {
    waterProbe.enabled=true;
    bool ready=waterProbeJob>=0&&waterProbe.IsFinishedRendering(waterProbeJob);
    Shader.SetGlobalFloat("_EverWaterProbe",ready?1:0);
-   if(Time.unscaledTime>=nextWaterProbe&&(waterProbeJob<0||ready)&&CameraSeesWater(6f)){
+   if(Time.unscaledTime>=nextWaterProbe&&(waterProbeJob<0||ready)&&CameraSeesWater(6f)&&(!cinematicActive||!LightweightRendering||cinemaFrameAverage<.040f||waterProbeJob<0)){
     waterProbe.transform.position=(cinematicActive?cam.transform.position:player.position)+Vector3.up*2;
     waterProbe.backgroundColor=RenderSettings.ambientSkyColor;
-    waterProbeJob=waterProbe.RenderProbe();nextWaterProbe=Time.unscaledTime+(cinematicActive?8:18);
+    waterProbeJob=waterProbe.RenderProbe();nextWaterProbe=Time.unscaledTime+(cinematicActive?(LightweightRendering?14:6):18);
    }
   }
   void WaterDisplacement(Vector2 p,out Vector2 horizontal,out float height){
