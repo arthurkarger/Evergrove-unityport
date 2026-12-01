@@ -103,13 +103,25 @@ namespace Evergrove {
    renderer.receiveShadows=false;renderer.reflectionProbeUsage=ReflectionProbeUsage.Simple;waterSectors.Add(new WaterRenderSector{renderer=renderer,bounds=renderer.bounds});
   }
   // A desktop Ultra probe captures nearby scenery infrequently. Mobile never renders six extra faces.
+  int lastVisibleWaterSector=-1;
+  bool VisibleWaterSector(int i,float margin){
+   if(i<0||i>=waterSectors.Count)return false;
+   var sector=waterSectors[i];if(sector.renderer==null||!sector.renderer.gameObject.activeInHierarchy)return false;
+   var b=sector.bounds;if(margin>0)b.Expand(margin*2);
+   return GeometryUtility.TestPlanesAABB(waterFrustum,b);
+  }
+  bool CameraSeesWater(float margin=0){
+   GeometryUtility.CalculateFrustumPlanes(cam,waterFrustum);
+   if(VisibleWaterSector(lastVisibleWaterSector,margin))return true;
+   for(int i=0;i<waterSectors.Count;i++)if(VisibleWaterSector(i,margin)){lastVisibleWaterSector=i;return true;}
+   lastVisibleWaterSector=-1;return false;
+  }
   void UpdateWaterCameraCopy(){
    if(cam==null||!LightweightRendering)return;
    if(waterCameraData==null)waterCameraData=cam.GetUniversalAdditionalCameraData();
    bool needsColor=false;
    if(titleQuality>=2&&!HomeInside){
-    GeometryUtility.CalculateFrustumPlanes(cam,waterFrustum);
-    foreach(var sector in waterSectors){if(!GeometryUtility.TestPlanesAABB(waterFrustum,sector.bounds))continue;var renderer=sector.renderer;if(renderer!=null&&renderer.gameObject.activeInHierarchy){needsColor=true;break;}}
+    needsColor=CameraSeesWater();
    }
    var option=needsColor?CameraOverrideOption.On:CameraOverrideOption.Off;
    if(waterCameraData.requiresColorOption!=option)waterCameraData.requiresColorOption=option;
@@ -134,7 +146,7 @@ namespace Evergrove {
    waterProbe.enabled=true;
    bool ready=waterProbeJob>=0&&waterProbe.IsFinishedRendering(waterProbeJob);
    Shader.SetGlobalFloat("_EverWaterProbe",ready?1:0);
-   if(Time.unscaledTime>=nextWaterProbe&&(waterProbeJob<0||ready)){
+   if(Time.unscaledTime>=nextWaterProbe&&(waterProbeJob<0||ready)&&CameraSeesWater(6f)){
     waterProbe.transform.position=player.position+Vector3.up*2;
     waterProbe.backgroundColor=RenderSettings.ambientSkyColor;
     waterProbeJob=waterProbe.RenderProbe();nextWaterProbe=Time.unscaledTime+18;
