@@ -154,7 +154,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           targetPlatform: ${{ inputs.target }}
-          unityVersion: 6000.0.60f1
+          # Unity 6.0 LTS patch fixes Mono ToFileDescriptor crash (UUM-145761).
+          unityVersion: 6000.0.83f1
           buildMethod: Evergrove.Editor.PrototypeBuilder.Build
           versioning: None
           allowDirtyBuild: true
