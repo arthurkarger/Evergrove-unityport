@@ -62,7 +62,7 @@ namespace Evergrove {
    return false;
   }
   void CheckGardenProgress(){
-   if(harvested<15||HasNpc(GardenerId))return;
+   if(harvested<GardenerArrivalHarvests||HasNpc(GardenerId))return;
    if(!houseLots.Exists(h=>h.resident==GardenerId)){
     var spare=houseLots.Find(h=>string.IsNullOrEmpty(h.resident));if(spare!=null){spare.resident=GardenerId;spare.renderedStage=-1;RenderHouseLot(spare);SaveRoots();}
    }
@@ -77,7 +77,7 @@ namespace Evergrove {
    if(Rainy)return new[]{"A chuva já está regando seus canteiros!","Quer negociar algumas sementes?"};
    return new[]{new[]{"Batatas fortalecem os braços. Cenouras ajudam a correr!","Tomates e morangos crescem novamente depois da colheita.","Milho vira isca na bancada. Flores atraem borboletas."}[day%3],"Quer negociar?"};
   }
-  void DrawGardenProgress(){var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(500,safe.width/k-30),top=(Screen.height-safe.yMax)/k;var r=new Rect(safe.center.x/k-w/2,top+140,w,52);UiBox(r,UiPanelColor,12);UiLabel(new Rect(r.x+12,r.y+2,w-24,20),"CONVITE DO JARDINEIRO",uiSmall);UiLabel(new Rect(r.x+12,r.y+22,w-24,26),harvested>=15?"Prepare uma casa para o Jardineiro":"Colheitas  "+Mathf.Min(harvested,15)+" / 15",uiSecondary);}
+  void DrawGardenProgress(){var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(500,safe.width/k-30),top=(Screen.height-safe.yMax)/k;var r=new Rect(safe.center.x/k-w/2,top+140,w,52);UiBox(r,UiPanelColor,12);UiLabel(new Rect(r.x+12,r.y+2,w-24,20),"CONVITE DO JARDINEIRO",uiSmall);UiLabel(new Rect(r.x+12,r.y+22,w-24,26),harvested>=GardenerArrivalHarvests?"Prepare uma casa para o Jardineiro":"Colheitas  "+Mathf.Min(harvested,GardenerArrivalHarvests)+" / "+GardenerArrivalHarvests,uiSecondary);}
   void OpenGardenShop(){OpenFishingShop();gardenShop=true;}
   int GardenRows=>fishingShopTab==0?7:8;
   Rect GardenRow(Rect p,int i){float h=Mathf.Min(39,(p.height-155)/8);return new Rect(p.x+16,p.y+108+i*h,p.width-32,h-2);}
