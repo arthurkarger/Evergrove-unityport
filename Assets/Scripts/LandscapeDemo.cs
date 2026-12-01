@@ -66,6 +66,7 @@ namespace Evergrove {
    if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
    Lighting();ResetSeasons();Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));shorelineMap=BankMap();Terrain();Water();
+   PrepareGoldenRuin(resumeSlot);
    originalPopulation=true;try{Populate();ScatterGatherables();ScatterCopperRocks();}finally{originalPopulation=false;}
    PopulateBiomes();PrepareRenewableResources();Grass();
    SpawnPlayer();
@@ -191,7 +192,7 @@ namespace Evergrove {
    }
    return true;
   }
-  bool Free(Vector2 p,float radius){if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
+  bool Free(Vector2 p,float radius){if(GoldenRuinReserved(new Vector3(p.x,0,p.y),radius*.45f))return false;if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
   void Populate(){
    if(ProceduralIsland){PopulateProceduralIsland();return;}
    var rng=new System.Random(731+worldMap*173);
@@ -241,7 +242,7 @@ namespace Evergrove {
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
-     if(Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
+     if(GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
      var p=new Vector2(x,z);bool near=false;foreach(var q in occupied){if((q-p).sqrMagnitude<.8f){near=true;break;}}if(near)continue;
      for(int blade=0;blade<3;blade++){
       float a=(float)rng.NextDouble()*Mathf.PI*2,w=.028f+(float)rng.NextDouble()*.025f,h=.11f+(float)rng.NextDouble()*.20f;
@@ -456,7 +457,7 @@ namespace Evergrove {
     UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-95,w,22),"I mochila • C criar • J diário • B construir • Esc pausa • M som",uiSmall);
    }
    WeatherHUD();DrawBiomeHUD();GatherHUD();if(TouchControls)DrawPauseEntry();DrawEventHUD();
-   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(TouchControls)DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawResidentSocial();DrawRequestPrompt();DrawNpcPrompt();DrawSleepPrompt();HomeDoorHUD();}
+   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(TouchControls)DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawResidentSocial();DrawRequestPrompt();DrawGoldenRuinPrompt();DrawNpcPrompt();DrawSleepPrompt();HomeDoorHUD();}
   }
 
   // Construction blueprint — Figma 4:2. Screen layout uses the shared dark-green UI tokens.
