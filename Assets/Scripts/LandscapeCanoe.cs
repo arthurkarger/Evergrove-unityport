@@ -39,6 +39,8 @@ namespace Evergrove {
     float a=i*Mathf.PI*2/32;var dir=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
     var p=shore+dir*radius;
     if(!CanoeWaterValid(p))continue;
+    bool crossed=false;for(int j=1;j<5;j++){var q=Vector3.Lerp(shore,p,j/5f);if(blockers.IntersectsCircle(q,.23f)){crossed=true;break;}}
+    if(crossed)continue;
     float score=radius-.45f*Vector3.Dot(dir,facing);if(score>=best)continue;
     best=score;water=p;
    }
@@ -240,11 +242,15 @@ namespace Evergrove {
    }
    if(canoeStage==3){
     canoeFade=Mathf.MoveTowards(canoeFade,1,dt*2.0f);if(canoeFade<1)return;
-    player.position=CanoeShoreValid(canoeReturn)?canoeReturn:canoeSafeShore;
+    Vector3 landing=canoeReturn;
+    if(!CanoeShoreValid(landing)&&!FindCanoeShore(canoeRoot!=null?canoeRoot.position:canoeSafeShore,35f,false,out landing))landing=canoeSafeShore;
+    if(!CanoeShoreValid(landing)&&!VillageArrivalPoint(out landing))landing=canoeSafeShore;
+    player.position=landing;
     player.position=new Vector3(player.position.x,WalkingGround(player.position)+.025f,player.position.z);
     if(canoeRoot!=null)Destroy(canoeRoot.gameObject);canoeRoot=null;canoePaddle=null;
     if(canoeSpray!=null)canoeSpray.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-    ClearCanoeWake();player.rotation=canoeHeading;
+    ClearCanoeWake();player.rotation=Quaternion.Euler(0,canoeHeading.eulerAngles.y,0);
+    avatar.localPosition=Vector3.zero;avatar.localRotation=Quaternion.identity;
     canoeStage=4;canoeSafeShore=player.position;CameraPose(true);AnimateLivingPlayer(0,.05f);SaveRoots();return;
    }
    if(canoeStage==4){canoeFade=Mathf.MoveTowards(canoeFade,0,dt*2f);if(canoeFade<=0){canoeStage=0;moveFinger=-1;stick=Vector2.zero;NotifyGather("Canoa guardada na mochila.");SaveRoots();}return;}
@@ -269,7 +275,7 @@ namespace Evergrove {
    if(Coast(p.x,p.z)<-CanoeSeaLimit||Mathf.Abs(p.x)>OceanExtent-30||Mathf.Abs(p.z)>OceanExtent-30){
     FindCanoeShore(p,35f,true,out var shore);StartCanoeReturn(shore);return;
    }
-   gatherNoticeTimer=Mathf.Max(0,gatherNoticeTimer-dt);UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateLivingWorld(dt);UpdateNpcs(dt);
+   gatherNoticeTimer=Mathf.Max(0,gatherNoticeTimer-dt);UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateLivingWorld(dt);UpdateNpcs(dt);UpdateEvents(dt);TickVillageProgress();
   }
   void DrawCanoeHUD(){
    float k=UiScale;var safe=Screen.safeArea;
