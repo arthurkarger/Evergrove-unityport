@@ -75,6 +75,28 @@ jobs:
             blender -b -t 2 --python-exit-code 1 --python tools/blender_beyond.py
           fi
           for item in isle_golden_oak isle_golden_birch isle_swamp_willow isle_swamp_twisted isle_autumn_shrub isle_mushroom_cluster isle_leaf_pile isle_autumn_rock isle_swamp_reeds isle_swamp_moss isle_swamp_log isle_swamp_fern isle_lily_pad; do test -s "Assets/Resources/BeyondArt/$item.fbx"; done
+      - name: Ensure complete tree LODs and traveler motion
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          for level in medium far; do
+            for item in isle_golden_oak isle_golden_birch isle_swamp_willow isle_swamp_twisted; do
+              if [[ ! -s "Assets/Resources/BeyondArt/LOD/$level/$item.fbx" ]]; then missing=true; fi
+            done
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_beyond.py
+          fi
+          for level in medium far; do
+            for item in isle_golden_oak isle_golden_birch isle_swamp_willow isle_swamp_twisted; do test -s "Assets/Resources/BeyondArt/LOD/$level/$item.fbx"; done
+          done
+          if [[ ! -s Assets/Resources/HousingArt/traveler_sleep_motion.json ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_traveler_sleep.py
+          fi
+          python3 -c 'import json; a=json.load(open("Assets/Resources/HousingArt/traveler_sleep_motion.json")); assert len(a["sleep"])>=2 and len(a["wake"])>=2'
       - name: Ensure Blender canoe models
         run: |
           if [[ ! -s Assets/Resources/BoatArt/canoe.fbx || ! -s Assets/Resources/BoatArt/canoe_paddle.fbx ]]; then
