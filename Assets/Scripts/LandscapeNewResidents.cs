@@ -13,7 +13,7 @@ namespace Evergrove {
   bool Specialist(string id)=>id==CarpenterId||id==CookId||id==EntomologistId;
   string ResidentRoleName(string id)=>id==TravelerId?"Viajante":id==FisherId?"Pescador":id==GardenerId?"Jardineiro":id==CarpenterId?"Carpinteiro":id==CookId?"Cozinheiro":"Entomologista";
   int TotalBugsCaught(){long count=0;for(int i=6;i<discoveries.Length;i++)count+=Mathf.Max(0,discoveries[i]);return (int)Math.Min(int.MaxValue,count);}
-  bool ResidentRequirements(string id)=>id==TravelerId?day>=2:id==FisherId?TotalFishCaught()>=20:id==GardenerId?harvested>=15:id==CarpenterId?lifetimeFurniture>=10&&lifetimeLogs>=100:id==CookId?harvested>=30:id==EntomologistId&&TotalBugsCaught()>=25&&harvested>=20;
+  bool ResidentRequirements(string id)=>id==TravelerId?day>=1:id==FisherId?TotalFishCaught()>=20:id==GardenerId?harvested>=15:id==CarpenterId?lifetimeFurniture>=10&&lifetimeLogs>=100:id==CookId?harvested>=30:id==EntomologistId&&TotalBugsCaught()>=25&&harvested>=20;
   string ResidentRequirementText(string id)=>id==FisherId?"Peixes "+Mathf.Min(20,TotalFishCaught())+"/20":id==GardenerId?"Colheitas "+Mathf.Min(15,harvested)+"/15":id==CarpenterId?"Móveis "+Mathf.Min(10,lifetimeFurniture)+"/10; troncos "+Mathf.Min(100,lifetimeLogs)+"/100":id==CookId?"Colheitas "+Mathf.Min(30,harvested)+"/30":"Insetos "+Mathf.Min(25,TotalBugsCaught())+"/25; colheitas "+Mathf.Min(20,harvested)+"/20";
   bool ReservedHouse(string id)=>houseLots.Exists(h=>h.resident==id);
   string NextHouseResident(){
@@ -40,8 +40,15 @@ namespace Evergrove {
   }
   void MarkResidentConversation(NpcActor a){var s=a.data;if(s.lastTalkDay!=day)s.friendship=Mathf.Min(10,s.friendship+1);s.lastTalkDay=day;s.met=true;if(s.talkCount<int.MaxValue)s.talkCount++;}
   string[] GuideResidents(NpcActor a){
-   MarkResidentConversation(a);travelerHint=true;
+   MarkResidentConversation(a);
+   if(day<3){
+    if(ReadyHouse(TravelerId)!=null)return new[]{"Muito obrigado pela minha nova casa! Em breve conversaremos sobre a vila."};
+    if(ReservedHouse(TravelerId))return new[]{"Obrigado pelo lote! Estou ansioso para ver a casa pronta."};
+    return new[]{"Você acha que conseguiria construir uma moradia para mim?","Faça um lote de casa na bancada e escolha um cantinho da ilha. Ficarei muito agradecido!"};
+   }
+   travelerHint=true;
    var lines=new System.Collections.Generic.List<string>();
+   if(ReadyHouse(TravelerId)==null)lines.Add(ReservedHouse(TravelerId)?"Obrigado pelo lote! Estou ansioso para ver a casa pronta.":"Você acha que conseguiria construir uma moradia para mim?");
    lines.Add(day==2?"Bem-vindo! Vou ajudá-lo a desenvolver a ilha.":"Vamos conferir os novos moradores?");
    for(int i=1;i<residentRoles.Length;i++){
     string id=residentRoles[i];if(HasNpc(id)){lines.Add(ResidentRoleName(id)+": já mora na ilha!");continue;}
