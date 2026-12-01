@@ -185,6 +185,19 @@ jobs:
             blender -b -t 2 --python-exit-code 1 --python tools/blender_cottage_variants.py
           fi
           for name in cream_round blue_scallop golden_scallop red_gable; do test -s "Assets/Resources/HousingArt/cottage_$name.bytes"; done
+      - name: Ensure detailed Blender residents
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          for role in traveler fisher gardener carpenter cook entomologist pirate merchant; do
+            if [[ ! -s "Assets/Resources/ResidentArtV2/$role.bytes" ]]; then missing=true; fi
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 4 --python-exit-code 1 --python tools/blender_residents_v2.py
+          fi
+          for role in traveler fisher gardener carpenter cook entomologist pirate merchant; do test -s "Assets/Resources/ResidentArtV2/$role.bytes"; done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
