@@ -55,7 +55,7 @@ namespace Evergrove {
    foreach(var rr in o.GetComponentsInChildren<Renderer>()){
     var mats=rr.sharedMaterials;for(int i=0;i<mats.Length;i++){
      string n=mats[i]!=null?mats[i].name:"";string[] palette={"a36e44","e9c563","63b8e4","74c6b8","70513c","cf5540","e6b348","efe1c1","313c35","a4b5af"};
-     string tint=palette[0];if(n.StartsWith("C")&&int.TryParse(n.Substring(1,1),out int index)&&index<palette.Length)tint=palette[index];mats[i]=AvatarMaterial(tint);
+     string tint=palette[0];if(n.Length>=7&&n[0]=='C'&&System.UInt32.TryParse(n.Substring(1,6),System.Globalization.NumberStyles.HexNumber,System.Globalization.CultureInfo.InvariantCulture,out _))tint=n.Substring(1,6);else if(n.Length>=2&&n.StartsWith("C")&&int.TryParse(n.Substring(1,1),out int index)&&index<palette.Length)tint=palette[index];mats[i]=AvatarMaterial(tint);
     }rr.sharedMaterials=mats;
    }return true;
   }
@@ -98,7 +98,7 @@ namespace Evergrove {
     v.x< -mx||v.x>1f+mx||v.y< -my||v.y>1f+my;
   }
   bool FishSpawnPoint(Vector3 p){
-   if(!FishWater(p)||Bank(p.x,p.z)<-5f)return false;
+   if(!FishWater(p)||Bank(p.x,p.z)<(CanoeActive?-15f:-5f))return false;
    foreach(var other in swimmingFish)if(other!=null&&GatherDistance(other.position,p)<4f)return false;
    return true;
   }
@@ -171,6 +171,14 @@ namespace Evergrove {
     bool active=i==targetFish;
     Vector3 dest=f.home+new Vector3(Mathf.Sin(Time.time*.38f+f.phase)*1.2f,0,Mathf.Cos(Time.time*.31f+f.phase)*1.2f);
     float speed=.46f;
+    if(!active&&(f.kind==0||f.kind==4||f.kind==6)&&f.fleeTime<=0){
+     // Loose schooling of common fish without introducing extra shadow slots.
+     for(int j=0;j<i;j++){var lead=swimmingFish[j];if(lead==null||lead.kind!=f.kind||lead.fleeTime>0||j==targetFish||GatherDistance(f.position,lead.position)>7f)continue;
+      var heading=new Vector3(Mathf.Cos(lead.angle*Mathf.Deg2Rad),0,Mathf.Sin(lead.angle*Mathf.Deg2Rad));
+      var follow=lead.position-heading*(.9f+.25f*(i%2))+new Vector3(-heading.z,0,heading.x)*((i%2==0?1:-1)*.5f);
+      if(FishWater(follow)){dest=follow;speed=.70f;}break;
+     }
+    }
     if(!active&&fleeTimeForFish(f,dt,out var fleeDest)){dest=fleeDest;speed=2.8f;}
     else if(!active&&running&&!CanoeActive&&GatherDistance(f.position,player.position)<3f){
      ScareSwimmingFish(f);dest=f.position+f.fleeDirection*2;speed=2.8f;
