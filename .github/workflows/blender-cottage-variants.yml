@@ -31,8 +31,12 @@ jobs:
           git add -f Assets/Resources/HousingArt/cottage_{cream_round,blue_scallop,golden_scallop,red_gable}.bytes
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Publish four Blender cottage variations"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: evergrove-cottage-variants
