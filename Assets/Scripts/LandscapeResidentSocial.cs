@@ -66,7 +66,8 @@ namespace Evergrove {
   }
   void StartResidentChatTurn(ResidentChat c){
    c.localized=Localize(c.lines[c.turn]);c.letter=0;c.voiceTimer=.12f;c.turnTime=0;
-   c.turnLength=Mathf.Clamp(c.localized.Length*.055f+1.05f,2.5f,5.5f);
+   float length=0;foreach(char ch in c.localized)length+=char.IsWhiteSpace(ch)?.036f:ch=='.'||ch=='!'||ch=='?'?.19f:.055f;
+   c.turnLength=Mathf.Max(2.5f,length+.65f);
    if(residentSocialVoice!=null)residentSocialVoice.Stop();
   }
   void BeginResidentChat(NpcActor a,NpcActor b,bool approaching){
@@ -85,7 +86,7 @@ namespace Evergrove {
    c.voiceTimer+=char.IsWhiteSpace(letter)?.036f:letter=='.'||letter=='!'||letter=='?'?.19f:.055f;
    if(!char.IsLetterOrDigit(letter)||soundMuted||player==null)return;
    var speaker=ResidentChatSpeaker();float distance=GatherDistance(player.position,speaker.root.position);
-   if(distance>7f)return;
+   if(distance>7f||HomeInside||CanoeActive)return;
    InitDialogueVoice();
    if(residentSocialVoice==null){
     residentSocialVoice=SoundSource("Nearby resident conversation",false,.43f);
@@ -106,7 +107,7 @@ namespace Evergrove {
    foreach(var a in npcActors.Values)a.socialCooldown=Mathf.Max(0,a.socialCooldown-dt);
    var c=residentChat;
    if(c!=null){
-    if(!ResidentChatValid(c.a)||!ResidentChatValid(c.b)||Stormy){ClearResidentChat(false);return;}
+    if(!ResidentChatValid(c.a)||!ResidentChatValid(c.b)||Stormy||ResidentHour>=21||ResidentHour<7){ClearResidentChat(false);return;}
     c.elapsed+=dt;float dist=GatherDistance(c.a.root.position,c.b.root.position);
     if(c.approaching){
      FaceResidentChat(c.b,c.a,dt);
