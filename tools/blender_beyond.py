@@ -1,4 +1,4 @@
-"""New Evergrove biomes: Blender-generated low-poly trees and props."""
+"""Evergrove Beyond biomes: detailed Blender trees with matched mobile LODs."""
 from pathlib import Path
 import math, random
 src=Path("tools/blender_farm.py").read_text()
@@ -15,7 +15,7 @@ def leaf_fan(center,length,width,angle,tilt,col):
     o=bpy.data.objects.new("Leaf",m);bpy.context.collection.objects.link(o);finish(o,col)
 # Reference-driven crowns: real rounded leaf blades over hidden canopy volumes.
 # Keep the original four resource IDs, height proportions, palette and FBX exporter.
-def layered_crown(center, radii, rng, pal, droop=False):
+def layered_crown(center, radii, rng, pal, droop=False, rows=11, cols=7):
     cx,cy,cz=center; rx,ry,rz=radii
     ell(center,(rx*.86,ry*.86,rz*.83),pal[0])
     verts=[]; faces=[]; colors=[]
@@ -37,20 +37,33 @@ def layered_crown(center, radii, rng, pal, droop=False):
             outward=normal(min(2.8,start+span*.5),phi)
             side=Vector((-math.sin(phi),math.cos(phi),0))
             base=len(verts)
-            # Rounded pointed tip, wide shoulders and a gently raised central vein.
-            for t,profile in [(0,0),(.23,.77),(.49,1),(.76,.72),(1,0)]:
+            # Sample a genuinely curved, lobed blade; lower LODs use the same
+            # leaf positions and continuous surface with fewer samples.
+            local=[]; row_indices=[]
+            for i in range(rows):
+                t=i/(rows-1)
+                profile=math.sin(math.pi*t)**.72
+                if not droop:profile*=1+.09*math.sin(t*math.tau*3)
                 a=min(3.02,start+span*t)
-                p=surface(a,phi)+normal(a,phi)*(.025+rx*.055*math.sin(math.pi*t))
+                nn=normal(a,phi)
+                p=surface(a,phi)+nn*(.025+rx*.055*math.sin(math.pi*t))
                 if droop:
                     p.z-=rz*.52*t*t*(.40+.60*math.sin(min(theta,math.pi/2)))
-                if profile==0:
-                    verts.append(tuple(p))
+                indices=[]
+                for j in range(1 if i in (0,rows-1) else cols):
+                    u=0 if i in (0,rows-1) else 2*j/(cols-1)-1
+                    q=p+side*(w*profile*u)+nn*(w*.26*profile*(1-u*u))
+                    indices.append(len(verts)-base);verts.append(tuple(q))
+                row_indices.append(indices)
+            for i in range(rows-1):
+                left,right=row_indices[i],row_indices[i+1]
+                if len(left)==1:
+                    for j in range(cols-1):local.append((left[0],right[j],right[j+1]))
+                elif len(right)==1:
+                    for j in range(cols-1):local.append((left[j],right[0],left[j+1]))
                 else:
-                    verts.extend((tuple(p-side*w*profile),
-                                  tuple(p+normal(a,phi)*w*.26),
-                                  tuple(p+side*w*profile)))
-            local=[(0,1,2),(0,2,3),(1,4,5),(1,5,2),(2,5,6),(2,6,3),
-                   (4,7,8),(4,8,5),(5,8,9),(5,9,6),(7,10,8),(8,10,9)]
+                    for j in range(cols-1):
+                        local.extend(((left[j],right[j],right[j+1]),(left[j],right[j+1],left[j+1])))
             shade=2 if k<2 else 1 if k<5 else 0
             if rng.random()<.23:shade=max(0,min(2,shade+rng.choice((-1,1))))
             for face in local:
@@ -89,7 +102,7 @@ def sculpted_trunk(h,r,lean,bark,rng,swamp):
         reach=r*(2.0 if swamp else 1.8)
         ell((math.cos(a)*r*.77,math.sin(a)*r*.77,r*.26),(reach,r*.46,r*.44),bark,(0,.12,a))
 
-def tree(name,h,seed,kind,pal,bark):
+def tree(name,h,seed,kind,pal,bark,rows=11,cols=7,level=None):
     rng=random.Random(seed)
     swamp=kind=="swamp";birch=kind=="birch";twisted="twisted" in name
     r=h*(.052 if birch else .074 if not swamp else .079)
@@ -105,12 +118,38 @@ def tree(name,h,seed,kind,pal,bark):
     for j,(x,y,z,rx,ry,rz) in enumerate(crowns):
         center=(x if j==0 else x*h,y*h,z*h)
         stem((lean*.44,0,h*.43),center,r*.58,r*.14,bark)
-        layered_crown(center,(rx*h,ry*h,rz*h),rng,pal,swamp)
-    export(name)
-tree("isle_golden_oak",3.8,31,"oak",("a9552d","d38b31","ebba55"),"8b5f41")
-tree("isle_golden_birch",4.4,32,"birch",("b47b2e","d9a83c","f2cf6a"),"c8b6a0")
-tree("isle_swamp_willow",4.3,33,"swamp",("28705a","479c55","8ac65d"),"82634b")
-tree("isle_swamp_twisted",3.6,34,"swamp",("315f49","508a4f","79aa59"),"665440")
+        layered_crown(center,(rx*h,ry*h,rz*h),rng,pal,swamp,rows,cols)
+    export_tree(name,level)
+def export_tree(name,level):
+    # The shared farm exporter retains its 5500-triangle cap for small props.
+    # Only these four trees receive the higher detailed-tree budget.
+    objects=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+    assert objects
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects:o.select_set(True)
+    bpy.context.view_layer.objects.active=objects[0];bpy.ops.object.join()
+    o=bpy.context.object;o.name=name
+    bpy.context.scene.cursor.location=(0,0,0)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    bpy.ops.object.transform_apply(location=False,rotation=True,scale=True)
+    o.data.calc_loop_triangles();count=len(o.data.loop_triangles)
+    lower,upper={None:(27000,31000),"medium":(12000,14500),"far":(6000,8500)}[level]
+    assert lower<=count<=upper,(name,level,count)
+    folder=OUT if level is None else OUT/"LOD"/level
+    folder.mkdir(parents=True,exist_ok=True)
+    bpy.ops.export_scene.fbx(filepath=str(folder/(name+".fbx")),use_selection=True,object_types={"MESH"},axis_forward="-Z",axis_up="Y",add_leaf_bones=False,bake_anim=False,mesh_smooth_type="FACE")
+    print(name,level or "high",count,"triangles",flush=True)
+    clear()
+
+TREE_SPECS=[
+    ("isle_golden_oak",3.8,31,"oak",("a9552d","d38b31","ebba55"),"8b5f41"),
+    ("isle_golden_birch",4.4,32,"birch",("b47b2e","d9a83c","f2cf6a"),"c8b6a0"),
+    ("isle_swamp_willow",4.3,33,"swamp",("28705a","479c55","8ac65d"),"82634b"),
+    ("isle_swamp_twisted",3.6,34,"swamp",("315f49","508a4f","79aa59"),"665440"),
+]
+for spec in TREE_SPECS:
+    for level,rows,cols in [(None,11,7),("medium",6,7),("far",6,4)]:
+        tree(*spec,rows=rows,cols=cols,level=level)
 def shrub(name,pal):
     for j in range(8):
         a=j*math.tau/8;stem((0,0,0),(math.cos(a)*.22,math.sin(a)*.22,.28),.018,.008,"866448")
