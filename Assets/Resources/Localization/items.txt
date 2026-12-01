@@ -173,3 +173,19 @@ Pedido concluído!|Request completed!|¡Pedido completado!|依頼完了！|委�
 Entregar|Deliver|Entregar|届ける|交付
 Concluído|Completed|Completado|完了|已完成
 folhas|leaves|hojas|リーフ|叶币
+Tilápia|Tilapia|Tilapia|ティラピア|罗非鱼
+Dourado|Golden dorado|Dorado|ドラド|黄金河虎
+Piranha|Piranha|Piraña|ピラニア|食人鱼
+Carpa koi|Koi carp|Carpa koi|錦鯉|锦鲤
+Salmão|Salmon|Salmón|サケ|鲑鱼
+Peixe-lua|Ocean sunfish|Pez luna|マンボウ|翻车鱼
+Peixe-fantasma|Ghostfish|Pez fantasma|幽霊魚|幽灵鱼
+Muito raro|Very rare|Muy raro|とても珍しい|非常稀有
+Lendário|Legendary|Legendario|伝説|传说
+Observe a boia e espere a mordida verdadeira.|Watch the bobber and wait for the real bite.|Observa la boya y espera la picada de verdad.|ウキを見て、本当のアタリを待とう。|观察浮标，等待真正的咬钩。
+Mordeu! Puxe a linha!|It's biting! Reel in!|¡Picó! ¡Recoge el sedal!|食いついた！引き上げよう！|咬钩了！快收线！
+Nenhum peixe se aproximou.|No fish approached.|No se acercó ningún pez.|魚が近づかなかった。|没有鱼靠近。
+Canoa • Pesca|Canoe • Fishing|Canoa • Pesca|カヌー • 釣り|独木舟 • 钓鱼
+Pescar|Fish|Pescar|釣る|钓鱼
+Puxar|Reel in|Recoger|引き上げる|收线
+Fabrique uma vara de pesca primeiro.|Craft a fishing rod first.|Fabrica una caña de pescar primero.|先に釣り竿を作ろう。|请先制作鱼竿。
