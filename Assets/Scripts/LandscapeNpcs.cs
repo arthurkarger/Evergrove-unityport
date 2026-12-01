@@ -244,6 +244,7 @@ namespace Evergrove {
    if(requestBoardIntroPhase==0)TickResidentSocial(dt);
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
+    if(cinematicActive&&cinemaStaged.Contains(a.data.id)){a.idleTime+=dt;AnimateResidentActivity(a,false,dt);continue;}
      bool detailed=!a.data.atHome&&(NeedsFullSimulation(a.root.position,7f)||npcDialogue==a||RequestIntroActor(a));
      a.simulationDebt+=dt;
      float interval=a.data.atHome?.5f:.12f;
