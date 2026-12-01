@@ -4,7 +4,9 @@ namespace Evergrove {
  public sealed partial class LandscapeDemo {
   const int CanoeId=86,CanoeRecipePrice=850;
   const float CanoeSeaLimit=15f,CanoeSpeed=4.6f;
-  bool canoeRecipe;
+  bool canoeRecipe,canoeFishingUnlocked;
+  const int CanoeFishingPrice=500;
+  bool CanCanoeFish=>canoeRecipe&&canoeFishingUnlocked&&!WebDemo;
   int canoeStage; // 1 boarding, 2 navigation, 3 fade out, 4 fade in
   bool CanoeActive=>canoeStage!=0;
   bool SelectedCanoe=>!WebDemo&&activeQuick>=0&&activeQuick<QuickSize&&bagIds[BagSize+activeQuick]==CanoeId&&ItemCount(CanoeId)>0;
@@ -198,6 +200,7 @@ namespace Evergrove {
   bool canoeFishMode;
   Vector2 CanoeFishCenter()=>GatherActionCenter()+new Vector2(-108*UiScale,0);
   void CanoeFishAction(){
+   if(!CanCanoeFish){NotifyGather("Aprenda a pescar na canoa com o Pescador.");return;}
    if(!ToolUnlocked(6)){NotifyGather("Fabrique uma vara de pesca primeiro.");return;}
    if(gatherCooldown>0&&fishingState==0)return;
    canoeFishMode=true;canoeVelocity=Vector3.zero;SelectGatherTool(6);WildAction();
@@ -209,7 +212,7 @@ namespace Evergrove {
   }
   Vector2 ReadCanoeInput(out bool exit){
    exit=Input.GetKeyDown(KeyCode.E);
-   if(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.F))CanoeFishAction();
+   if(CanCanoeFish&&(Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.F)))CanoeFishAction();
    Vector2 keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),
     (Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
    stick=Vector2.zero;bool seen=false;
@@ -217,7 +220,7 @@ namespace Evergrove {
     var t=Input.GetTouch(i);
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled){if(t.fingerId==moveFinger)moveFinger=-1;continue;}
     if(t.phase==TouchPhase.Began){
-     if(Vector2.Distance(t.position,CanoeFishCenter())<46*UiScale){CanoeFishAction();continue;}
+     if(CanCanoeFish&&Vector2.Distance(t.position,CanoeFishCenter())<46*UiScale){CanoeFishAction();continue;}
      if(Vector2.Distance(t.position,GatherActionCenter())<53*UiScale){exit=true;continue;}
      if(moveFinger<0&&CanStartMove(t.position)){moveFinger=t.fingerId;dynamicOrigin=t.position;}
     }
@@ -303,15 +306,15 @@ namespace Evergrove {
     if(TouchControls){
      var a=GatherGuiPoint(ActiveMoveCenter());if(!dynamicStick||moveFinger>=0){Circle(a,74,new Color(.10f,.19f,.15f,.36f));Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));}
      var b=GatherGuiPoint(GatherActionCenter());UiControl(b,46,"canoe",42,true);UiLabel(new Rect(b.x-72,b.y+49,144,30),"Desembarcar",uiSmall);
-     var fish=GatherGuiPoint(CanoeFishCenter());UiControl(fish,43,RodIcon(rodTier),40,ToolUnlocked(6));UiLabel(new Rect(fish.x-60,fish.y+45,120,30),fishingState>0?"Puxar":"Pescar",uiSmall);
+     if(CanCanoeFish){var fish=GatherGuiPoint(CanoeFishCenter());UiControl(fish,43,RodIcon(rodTier),40,ToolUnlocked(6));UiLabel(new Rect(fish.x-60,fish.y+45,120,30),fishingState>0?"Puxar":"Pescar",uiSmall);}
      DrawPauseEntry();
-    }else UiLabel(new Rect(panel.x-50,panel.yMax+6,panel.width+100,30),"WASD • Navegar / E • Desembarcar / Espaço • Pescar",uiSmall);
+    }else UiLabel(new Rect(panel.x-50,panel.yMax+6,panel.width+100,30),CanCanoeFish?"WASD • Navegar / E • Desembarcar / Espaço • Pescar":"WASD • Navegar / E • Desembarcar",uiSmall);
     if(gatherNoticeTimer>0)UiLabel(new Rect(panel.x-70,panel.yMax+38,panel.width+140,30),gatherNotice,uiRun);
    }
    if(canoeFade>0)UiBox(new Rect(0,0,Screen.width/k,Screen.height/k),new Color(0,0,0,canoeFade),0);
   }
   void ResetCanoe(){
-   canoeFishMode=false;canoeRecipe=false;canoeStage=0;canoeFade=0;canoeClock=0;
+   canoeFishMode=false;canoeFishingUnlocked=false;canoeRecipe=false;canoeStage=0;canoeFade=0;canoeClock=0;
    if(canoeRoot!=null)Destroy(canoeRoot.gameObject);if(canoeSplash!=null)Destroy(canoeSplash.gameObject);
    canoeRoot=canoePaddle=canoeSplash=null;canoeSpray=null;canoeVelocity=Vector3.zero;ClearCanoeWake();
   }
