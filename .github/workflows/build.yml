@@ -172,6 +172,19 @@ jobs:
           fi
           test -s Assets/Resources/CoastalArt/abandoned_lighthouse.fbx
           test -s Assets/Resources/CoastalArt/abandoned_lighthouse_lod.fbx
+      - name: Ensure Blender cottage variations
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          for name in cream_round blue_scallop golden_scallop red_gable; do
+            if [[ ! -s "Assets/Resources/HousingArt/cottage_$name.bytes" ]]; then missing=true; fi
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_cottage_variants.py
+          fi
+          for name in cream_round blue_scallop golden_scallop red_gable; do test -s "Assets/Resources/HousingArt/cottage_$name.bytes"; done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
