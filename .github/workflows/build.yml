@@ -127,6 +127,15 @@ jobs:
             blender -b -t 2 --python-exit-code 1 --python tools/blender_request_board.py
           fi
           test -s Assets/Resources/VillageArt/request_board.fbx
+      - name: Ensure Blender carved fountain model
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -s Assets/Resources/VillageArt/decor_fountain_v2.fbx ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_fountain.py
+          fi
+          test -s Assets/Resources/VillageArt/decor_fountain_v2.fbx
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
