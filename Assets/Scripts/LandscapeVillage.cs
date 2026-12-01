@@ -9,12 +9,12 @@ namespace Evergrove {
   int fishingShopTab;
   string fishingShopMessage="";
   float villageCheckClock;
-  readonly int[] fishPrices={25,40,65,130,30,180};
+  readonly int[] fishPrices={25,40,65,130,30,180,45,210,95,240,230,380,620};
   readonly string[] travelerGreeting={"Olá! Sou o Viajante. Que ilha bonita!","Há muito para explorar por aqui. Espero que encontre um lugar para chamar de lar."};
   readonly string[] travelerAdvice={"Fiquei sabendo que aqui perto existe um pescador famoso.","Talvez, se a gente tivesse bastante peixe, ele passaria aqui...","Pesque 20 peixes e prepare uma casa. Assim ele poderá morar aqui!"};
   readonly string[] travelerSuccess={"O pescador chegou! Parece que suas pescarias chamaram a atenção dele.","Passe lá para vender peixes e conhecer novos equipamentos."};
   int TotalFishCaught(){
-   long total=0;for(int i=0;i<6;i++)total+=Mathf.Max(0,discoveries[i]);return (int)Math.Min(int.MaxValue,total);
+   long total=0;for(int i=0;i<FishSpeciesCount;i++)total+=Mathf.Max(0,FishCaughtCount(i));return (int)Math.Min(int.MaxValue,total);
   }
   void TickVillageProgress(){
    villageCheckClock-=Time.unscaledDeltaTime;if(villageCheckClock>0)return;villageCheckClock=2f;
@@ -58,7 +58,7 @@ namespace Evergrove {
   }
   float RodReach=>rodTier==2?14f:rodTier==1?10f:6f;
   float RodAttractRadius=>rodTier==2?6f:rodTier==1?4.8f:3.2f;
-  float RodReactionTime=>rodTier==2?4.2f:rodTier==1?3.4f:2.6f;
+  float RodReactionTime=>FishReactionWindow(fishKind);
   float RodMarkerSpeed=>rodTier==2?1.05f:rodTier==1?1.3f:1.6f;
   float RodTipLength=>rodTier==2?1.62f:rodTier==1?1.34f:1.05f;
   string RodIcon(int tier)=>tier==2?"rod_pro":tier==1?"rod_long":"rod";
@@ -71,7 +71,7 @@ namespace Evergrove {
    if(fishingBait<=0||targetFish<0||targetFish>=swimmingFish.Length||swimmingFish[targetFish]==null)return;
    fishingBait--;
    // One bait per valid cast: extra 35% chance to attract a rare fish in its habitat.
-   if(UnityEngine.Random.value<.35f){
+   if(UnityEngine.Random.value<.35f&&!RareFishKind(fishKind)){
     bool sea=Coast(castPoint.x,castPoint.z)<Inland(castPoint.x,castPoint.z);
     fishKind=sea?5:3;swimmingFish[targetFish].kind=fishKind;
    }
@@ -98,7 +98,7 @@ namespace Evergrove {
   }
   void OpenFishingShop(){
    CancelFishing();CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
-   pirateShop=false;gardenShop=false;fishingShopOpen=true;fishingShopTab=0;fishingShopMessage="";
+   pirateShop=false;gardenShop=false;fishingShopOpen=true;fishingShopTab=0;fishShopPage=0;fishingShopMessage="";
   }
   void CloseFishingShop(){
    pirateShop=false;gardenShop=false;fishingShopOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;
@@ -112,10 +112,10 @@ namespace Evergrove {
   Rect FishingShopAction(Rect row)=>new Rect(row.xMax-146,row.y+5,134,38);
   Rect FishingShopClose(Rect p)=>new Rect(p.xMax-50,p.y+8,40,40);
   void SellFish(int kind){
-   if(kind<0||kind>=6||ItemCount(12+kind)<=0){fishingShopMessage="Você não possui esse peixe.";return;}
-   if(leaves>int.MaxValue-fishPrices[kind]){fishingShopMessage="Carteira cheia.";return;}
-   SetCount(12+kind,ItemCount(12+kind)-1);leaves+=fishPrices[kind];RecordFishingTrade(kind);SyncBag();SaveRoots();PlayGather(pickupClip);
-   fishingShopMessage="Vendido: "+itemNames[12+kind]+"  •  +"+fishPrices[kind]+" folhas";
+   if(kind<0||kind>=FishSpeciesCount||ItemCount(FishItemId(kind))<=0){fishingShopMessage="Você não possui esse peixe.";return;}
+   int sale=FishSellPrice(kind);if(leaves>int.MaxValue-sale){fishingShopMessage="Carteira cheia.";return;}
+   int id=FishItemId(kind);SetCount(id,ItemCount(id)-1);leaves+=sale;RecordFishingTrade(kind);SyncBag();SaveRoots();PlayGather(pickupClip);
+   fishingShopMessage="Vendido: "+FishName(kind)+"  •  +"+sale+" folhas";
   }
   void BuyFishingItem(int index){
    int price=index==0?300:index==1?750:100;
@@ -134,9 +134,10 @@ namespace Evergrove {
    if(gardenShop){GardenShopPointer(screen);return;}
    var q=GatherGuiPoint(screen);var p=FishingShopPanel();
    if(FishingShopClose(p).Contains(q)||!p.Contains(q)){CloseFishingShop();return;}
-   for(int i=0;i<2;i++)if(FishingShopTab(p,i).Contains(q)){fishingShopTab=i;fishingShopMessage="";return;}
-   for(int i=0;i<(fishingShopTab==0?6:3);i++)if(FishingShopAction(FishingShopRow(p,i)).Contains(q)){
-    if(fishingShopTab==0)SellFish(i);else BuyFishingItem(i);return;
+   for(int i=0;i<2;i++)if(FishingShopTab(p,i).Contains(q)){fishingShopTab=i;fishShopPage=0;fishingShopMessage="";return;}
+   if(fishingShopTab==0&&q.y>=p.yMax-70){if(q.x<p.center.x)fishShopPage=Mathf.Max(0,fishShopPage-1);else fishShopPage=Mathf.Min((FishSpeciesCount-1)/5,fishShopPage+1);return;}
+   for(int i=0;i<(fishingShopTab==0?Mathf.Min(5,FishSpeciesCount-fishShopPage*5):3);i++)if(FishingShopAction(FishingShopRow(p,i)).Contains(q)){
+    if(fishingShopTab==0)SellFish(fishShopPage*5+i);else BuyFishingItem(i);return;
    }
   }
   void UpdateFishingShop(){
@@ -151,13 +152,13 @@ namespace Evergrove {
    UiLabel(new Rect(p.x+20,p.y+12,p.width-270,42),"Pescador",uiHeading);
    UiLabel(new Rect(p.xMax-218,p.y+12,165,42),leaves+" folhas",uiLabel);UiClose(new Vector2(p.xMax-30,p.y+28));
    for(int i=0;i<2;i++){var tab=FishingShopTab(p,i);UiTile(tab,fishingShopTab==i);UiLabel(tab,i==0?"Vender peixes":"Comprar",uiRun);}
-   for(int i=0;i<(fishingShopTab==0?6:3);i++){
+   for(int i=0;i<(fishingShopTab==0?Mathf.Min(5,FishSpeciesCount-fishShopPage*5):3);i++){
     var row=FishingShopRow(p,i);UiTile(row);
     string name,detail;int price;bool enabled;
-    if(fishingShopTab==0){name=itemNames[12+i];detail="Na mochila: "+ItemCount(12+i);price=fishPrices[i];enabled=ItemCount(12+i)>0;GatherIcon(itemIcons[12+i],new Vector2(row.x+25,row.center.y),34);}
+    if(fishingShopTab==0){int kind=fishShopPage*5+i,id=FishItemId(kind);name=FishName(kind);detail="Na mochila: "+ItemCount(id);price=FishSellPrice(kind);enabled=ItemCount(id)>0;GatherIcon(FishIcon(kind),new Vector2(row.x+25,row.center.y),34);}
     else{
      name=i==0?"Vara longa":i==1?"Vara profissional":"Isca especial ×5";
-     detail=i==0?"10 m • 45 usos • 3,4 s para reagir":i==1?"14 m • 60 usos • 4,2 s para reagir":"Maior chance de peixe raro • Você tem "+fishingBait;
+     detail=i==0?"10 m • 45 usos • reação +0,26 s":i==1?"14 m • 60 usos • reação +0,52 s":"Maior chance de peixe raro • Você tem "+fishingBait;
      price=i==0?300:i==1?750:100;
      enabled=leaves>=price&&(i==2?fishingBait<=994:wildTools[0]&&rodTier<i+1&&(i==0||rodTier>=1));
      GatherIcon(i==2?"fish":RodIcon(i+1),new Vector2(row.x+25,row.center.y),34);
@@ -169,6 +170,7 @@ namespace Evergrove {
     var action=FishingShopAction(row);UiBox(action,enabled?UiAccentColor:UiSelectedColor,9);
     UiLabel(action,fishingShopTab==0?"Vender":i<2&&rodTier>=i+1?"Adquirida":"Comprar",enabled?uiDarkCenter:uiSmall);
    }
+   if(fishingShopTab==0){UiLabel(new Rect(p.x+20,p.yMax-78,p.width/2-20,32),"‹  "+(fishShopPage+1)+"/"+((FishSpeciesCount+4)/5),uiSmall);UiLabel(new Rect(p.center.x,p.yMax-78,p.width/2-20,32),"›",uiSmall);}
    if(fishingShopTab==1)UiLabel(new Rect(p.x+20,p.y+290,p.width-40,30),"Iscas são usadas automaticamente ao lançar a linha.",uiSecondary);
    UiLabel(new Rect(p.x+20,p.yMax-42,p.width-40,30),fishingShopMessage!=""?fishingShopMessage:fishingShopTab==0?"Negocie um peixe por vez.":"As melhorias da vara são permanentes.",uiSecondary);
   }
