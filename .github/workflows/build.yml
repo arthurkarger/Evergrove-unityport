@@ -136,6 +136,19 @@ jobs:
             blender -b -t 2 --python-exit-code 1 --python tools/blender_fountain.py
           fi
           test -s Assets/Resources/VillageArt/decor_fountain_v2.fbx
+      - name: Ensure Blender fishing species
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          for fish in tilapia dourado piranha koi salmon moon ghost; do
+            if [[ ! -s "Assets/Resources/Wildlife040/fish_$fish.fbx" ]]; then missing=true; fi
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_fishing_species.py
+          fi
+          for fish in tilapia dourado piranha koi salmon moon ghost; do test -s "Assets/Resources/Wildlife040/fish_$fish.fbx"; done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
