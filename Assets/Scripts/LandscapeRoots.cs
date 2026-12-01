@@ -103,7 +103,8 @@ namespace Evergrove {
    }
    for(int i=0;i<3;i++){
     var t=Pivot("Equipped "+recipeIcons[i],rightArm,new Vector3(0,-.32f,.055f));rootToolModels[i]=t;
-    if(FarmModel(i==0?"hoe":i==1?"water":"shovel",t))continue;
+    string id=i==0?"hoe":i==1?"water":"shovel";
+    if(DetailedToolModel(id,t)||FarmModel(id,t))continue;
     if(i==1){
      GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,-.06f,.16f),new Vector3(.27f,.18f,.27f),Quaternion.identity,"91afb2");
      GatherPrimitive(PrimitiveType.Cylinder,t,new Vector3(0,-.01f,.34f),new Vector3(.085f,.20f,.085f),Quaternion.Euler(75,0,0),"91afb2");
