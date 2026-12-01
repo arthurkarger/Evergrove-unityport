@@ -37,6 +37,14 @@ namespace Evergrove {
      int keep=Mathf.Min(left,Mathf.Min(max,bagAmounts[i]));left-=keep;bagAmounts[i]=keep;
      if(keep==0)bagIds[i]=-1;
     }
+   }
+   // Release every consumed stack before allocating outputs, irrespective of item ID.
+   // Otherwise a lower-ID crafting result could remain invisible in a full bag
+   // when a higher-ID ingredient frees a slot later in the same synchronization.
+   for(int id=0;id<=MaxBagId;id++){
+    if(id==24)continue;
+    int left=syncDesired[id],max=IsStackItem(id)?99:1;
+    for(int i=0;i<TotalSlots;i++)if(bagIds[i]==id)left-=bagAmounts[i];
     for(int i=0;i<TotalSlots&&left>0;i++)if(bagIds[i]==id){int add=Mathf.Min(left,max-bagAmounts[i]);bagAmounts[i]+=add;left-=add;}
     for(int i=0;i<TotalSlots&&left>0;i++)if(bagIds[i]<0){int n=Mathf.Min(max,left);bagIds[i]=id;bagAmounts[i]=n;left-=n;}
    }
