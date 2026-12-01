@@ -214,6 +214,7 @@ namespace Evergrove {
   void FishingPose(float pitch,float lean,float wrist){
    rightArm.localRotation=Quaternion.Euler(pitch,0,-11);
    leftArm.localRotation=Quaternion.Euler(pitch*.55f-10,12,13);
+   if(!CanoeActive){headRig.localRotation=Quaternion.Euler(Mathf.Clamp(-pitch*.10f,-2,10),0,-1);leftLeg.localRotation=Quaternion.Euler(-lean*.38f,0,-3);rightLeg.localRotation=Quaternion.Euler(lean*.42f,0,3);}
    avatar.localRotation=Quaternion.Euler(lean,0,-2);
    rodModel.localRotation=Quaternion.Euler(wrist,0,0);
   }
