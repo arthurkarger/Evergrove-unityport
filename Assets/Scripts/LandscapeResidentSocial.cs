@@ -30,6 +30,7 @@ namespace Evergrove {
   readonly string[] rainyResidentChat={"A chuva deixa a ilha tão tranquila.","Sim, e as plantas agradecem.","Espero que as trilhas não fiquem muito molhadas.","Vamos caminhar com cuidado!"};
   readonly string[] gardenResidentChat={"As flores estão crescendo muito bem.","Você tem cuidado delas?","Um pouco de água faz toda a diferença.","Vou prestar mais atenção nas minhas plantas."};
   bool ResidentChatAvailable(NpcActor a){
+   if(cinematicActive&&a!=null&&cinemaStaged.Contains(a.data.id))return false;
    if(!ResidentOutdoor(a)||a==npcDialogue||TravelerSleeping(a)||TravelerWaking(a)||a.returningHome||ResidentWantsHouse(a))return false;
    if(!IsLivingResident(a.data.id)&&a.data.id!=PirateId)return false;
    if(a.socialCooldown>0||a.moving)return false;
