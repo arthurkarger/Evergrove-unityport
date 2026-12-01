@@ -241,16 +241,16 @@ namespace Evergrove {
    npcActors.Add(data.id,a);RestoreResidentHome(a);if(TravelerSleeping(a))PoseSleepingTraveler(a,0);return true;
   }
   void UpdateNpcs(float dt){
-   TickResidentSocial(dt);
+   if(requestBoardIntroPhase==0)TickResidentSocial(dt);
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
-     bool detailed=!a.data.atHome&&(NeedsFullSimulation(a.root.position,7f)||npcDialogue==a);
+     bool detailed=!a.data.atHome&&(NeedsFullSimulation(a.root.position,7f)||npcDialogue==a||RequestIntroActor(a));
      a.simulationDebt+=dt;
      float interval=a.data.atHome?.5f:.12f;
      if(!detailed&&a.simulationDebt<interval)continue;
      float stepTime=a.simulationDebt;a.simulationDebt=0;
       if(TravelerSleeping(a)){PoseSleepingTraveler(a,stepTime);continue;}
-     if(npcDialogue!=a&&!ResidentChatMember(a)){if(TickResidentHouse(a,stepTime))continue;if(!a.returningHome&&(IsLivingResident(a.data.id)||a.data.id==PirateId))TickResidentRoutine(a,stepTime);}
+     if(npcDialogue!=a&&!ResidentChatMember(a)&&!RequestIntroActor(a)){if(TickResidentHouse(a,stepTime))continue;if(!a.returningHome&&(IsLivingResident(a.data.id)||a.data.id==PirateId))TickResidentRoutine(a,stepTime);}
     var p=a.root.position;var delta=a.destination-p;delta.y=0;bool walking=false;
     if(a.moving&&npcDialogue!=a){
      if(delta.sqrMagnitude<.0025f){if(a.route!=null&&++a.routeIndex<a.route.Count)a.destination=a.route[a.routeIndex];else{a.route=null;a.moving=false;}}
@@ -268,7 +268,7 @@ namespace Evergrove {
      }
     }
     float moved=GatherDistance(p,a.root.position);
-    a.gait=Mathf.Repeat(a.gait+moved*5.6f,Mathf.PI*2);
+    a.gait=Mathf.Repeat(a.gait+moved*(RequestIntroActor(a)?7.5f:5.6f),Mathf.PI*2);
     if(!walking)a.actualSpeed=Mathf.MoveTowards(a.actualSpeed,0,stepTime*4.2f);
     a.motionBlend=Mathf.MoveTowards(a.motionBlend,walking?1:0,stepTime*5);
     a.idleTime+=stepTime;
@@ -701,11 +701,11 @@ namespace Evergrove {
    return BeginNpcDialogue(a);
   }
   bool TryTalkToNpc(){var a=NearbyNpc();return a!=null&&BeginNpcDialogue(a);}
-  bool BeginNpcDialogue(NpcActor a){
+  bool BeginNpcDialogue(NpcActor a,string[] forcedLines=null){
    if(!NpcCanTalk(a))return false;
    if(residentChat!=null)ClearResidentChat(false);
    bool waking=TravelerSleeping(a);
-    string[] lines=waking?GuideResidents(a,true):a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue;
+    string[] lines=forcedLines??(waking?GuideResidents(a,true):a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue);
    npcDialogueLines.Clear();
    foreach(var original in lines){
     string raw=Localize(original);
@@ -725,10 +725,11 @@ namespace Evergrove {
    if(npcDialogueLines.Count==0)return false;
    npcDialogue=a;npcDialogueIndex=0;dialogueVoiceIndex=0;ResetDialogueReveal();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;CancelBagDrag();
    if(waking){StartTravelerWake(a);MarkResidentConversation(a);}else{var direction=player.position-a.root.position;direction.y=0;if(direction.sqrMagnitude>.001f)a.root.rotation=Quaternion.LookRotation(direction);}
+   if(forcedLines!=null&&IsLivingResident(a.data.id))MarkResidentConversation(a);
    if(IsLivingResident(a.data.id))SaveRoots();
    return true;
   }
-  void CloseNpcDialogue(){if(dialogueVoice!=null)dialogueVoice.Stop();dialogueVisible=dialoguePageLength=0;if(npcDialogue!=null&&IsLivingResident(npcDialogue.data.id))npcDialogue.routineTimer=0;npcDialogue=null;npcDialogueLines.Clear();npcDialogueIndex=0;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;}
+  void CloseNpcDialogue(){if(requestBoardIntroDialogue){requestBoardIntroDialogue=false;requestBoardIntroRetry=4f;}if(dialogueVoice!=null)dialogueVoice.Stop();dialogueVisible=dialoguePageLength=0;if(npcDialogue!=null&&IsLivingResident(npcDialogue.data.id))npcDialogue.routineTimer=0;npcDialogue=null;npcDialogueLines.Clear();npcDialogueIndex=0;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;}
   Rect NpcDialogueRect(){
    var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(680,safe.width/k-32);return new Rect(safe.center.x/k-w/2,(Screen.height-safe.yMin)/k-180,w,156);
   }
@@ -737,29 +738,29 @@ namespace Evergrove {
   void NextNpcDialogue(){
    if(dialogueVisible<dialoguePageLength){dialogueVisible=dialoguePageLength;if(dialogueVoice!=null)dialogueVoice.Stop();return;}
    npcDialogueIndex+=3;
-   if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";CloseNpcDialogue();if(id==FisherId)OpenFishingShop();else if(id==PirateId)OpenPirateShop();else if(id==GardenerId)OpenGardenShop();else if(Specialist(id))OpenSpecialist(id);}
+   if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";CompleteRequestIntro();CloseNpcDialogue();if(id==FisherId)OpenFishingShop();else if(id==PirateId)OpenPirateShop();else if(id==GardenerId)OpenGardenShop();else if(Specialist(id))OpenSpecialist(id);}
    else ResetDialogueReveal();
   }
   void UpdateNpcDialogue(){
    if(npcDialogue.root==null){CloseNpcDialogue();return;}
    float dt=Mathf.Min(Time.unscaledDeltaTime,.1f);
    if(AdvanceTravelerWake(npcDialogue,dt))return;
-    if(Input.GetKeyDown(KeyCode.Escape)){CloseNpcDialogue();return;}
+    if(Input.GetKeyDown(KeyCode.Escape)){if(!requestBoardIntroDialogue)CloseNpcDialogue();return;}
     TickDialogueReveal(dt);
    npcDialogue.motionBlend=Mathf.MoveTowards(npcDialogue.motionBlend,0,dt*5f);npcDialogue.idleTime+=dt;
    AnimateResidentActivity(npcDialogue,false,dt);
    if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.Space)){NextNpcDialogue();return;}
    var r=NpcDialogueRect();
    if(!TouchControls&&Input.GetMouseButtonDown(0)){
-    var p=GatherGuiPoint(Input.mousePosition);if(NpcDialogueClose(r).Contains(p))CloseNpcDialogue();else if(r.Contains(p))NextNpcDialogue();return;
+    var p=GatherGuiPoint(Input.mousePosition);if(!requestBoardIntroDialogue&&NpcDialogueClose(r).Contains(p))CloseNpcDialogue();else if(r.Contains(p))NextNpcDialogue();return;
    }
-   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase!=TouchPhase.Began)continue;var p=GatherGuiPoint(t.position);if(NpcDialogueClose(r).Contains(p)){CloseNpcDialogue();return;}if(r.Contains(p)){NextNpcDialogue();return;}}
+   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase!=TouchPhase.Began)continue;var p=GatherGuiPoint(t.position);if(!requestBoardIntroDialogue&&NpcDialogueClose(r).Contains(p)){CloseNpcDialogue();return;}if(r.Contains(p)){NextNpcDialogue();return;}}
   }
   void DrawNpcDialogue(){
     if(TravelerWaking(npcDialogue))return;
    var r=NpcDialogueRect();UiPanel(r);
    UiLabel(new Rect(r.x+18,r.y+6,r.width-76,32),npcDialogue.data.displayName,uiHeading);
-   UiClose(new Vector2(r.xMax-30,r.y+26));
+   if(!requestBoardIntroDialogue)UiClose(new Vector2(r.xMax-30,r.y+26));
    int remaining=dialogueVisible;
    for(int i=0;i<3&&npcDialogueIndex+i<npcDialogueLines.Count;i++){
     string line=npcDialogueLines[npcDialogueIndex+i];int count=Mathf.Clamp(remaining,0,line.Length);
