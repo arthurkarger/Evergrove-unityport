@@ -29,7 +29,7 @@ namespace Evergrove {
    if(!soundMuted&&gatherAudio!=null)gatherAudio.PlayOneShot(canoeSplashSound,Mathf.Lerp(.18f,.85f,strength));
   }
   float FishReactionWindow(int kind){
-   float baseTime=kind==3||kind==5||kind>=7?.88f:1.32f;
+   float baseTime=kind==12?.72f:RareFishKind(kind)?.88f:1.32f;
    return baseTime+rodTier*.26f;
   }
   void TickFishingEncounter(float dt){
