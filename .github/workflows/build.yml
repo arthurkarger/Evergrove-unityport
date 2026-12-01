@@ -145,7 +145,7 @@ jobs:
             if [[ ! -s "Assets/Resources/Wildlife040/fish_$fish.fbx" ]]; then missing=true; fi
           done
           if [[ "$missing" == true ]]; then
-            sudo apt-get update -q && sudo apt-get install -y blender
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
             blender -b -t 2 --python-exit-code 1 --python tools/blender_fishing_species.py
           fi
           for fish in tilapia dourado piranha koi salmon moon ghost; do test -s "Assets/Resources/Wildlife040/fish_$fish.fbx"; done
