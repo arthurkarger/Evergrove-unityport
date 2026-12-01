@@ -193,3 +193,43 @@ Obrigado pelo lote! Estou ansioso para ver a casa pronta.|Thanks for the plot! I
 MORADIA DO VIAJANTE|TRAVELER'S HOME|CASA DEL VIAJERO|旅人の家|旅行者的家
 A casa do Viajante está em preparação.|The Traveler's home is being prepared.|La casa del Viajero está en preparación.|旅人の家を準備中。|旅行者的房屋正在准备中。
 Prepare um lote de casa para o Viajante.|Prepare a house plot for the Traveler.|Prepara un solar para el Viajero.|旅人の住宅用地を準備しよう。|为旅行者准备住宅地块。
+A ilha está ficando tão bonita!|The island is looking so lovely!|¡La isla está quedando preciosa!|島がどんどんきれいになってるね！|小岛越来越漂亮了！
+Sim! Gosto de passear por aqui.|Yes! I love walking around here.|¡Sí! Me encanta pasear por aquí.|うん！この辺を散歩するのが好きだよ。|是呀！我喜欢在这里散步。
+Cada dia encontro algo novo.|I find something new every day.|Cada día encuentro algo nuevo.|毎日新しい発見があるよ。|每天都有新发现。
+Ainda temos muito para descobrir!|There's still so much to discover!|¡Aún queda mucho por descubrir!|まだまだ発見がありそうだね！|还有好多东西等着我们发现！
+Já viu as flores perto do rio?|Have you seen the flowers by the river?|¿Has visto las flores cerca del río?|川のそばの花は見た？|你见过河边的花吗？
+Vi! É um ótimo lugar para descansar.|Yes! It's a wonderful place to rest.|¡Sí! Es un lugar ideal para descansar.|見たよ！休むのにぴったりだね。|见过！那里很适合休息。
+Vamos passar por lá outro dia?|Shall we go there another day?|¿Vamos por allí otro día?|今度一緒に行かない？|改天一起去吧？
+Combinado!|It's a deal!|¡Trato hecho!|約束だよ！|一言为定！
+Gosto do som das árvores ao vento.|I love the sound of trees in the wind.|Me gusta el sonido de los árboles con el viento.|風に揺れる木の音が好きだな。|我喜欢风吹过树木的声音。
+Também! Dá uma sensação de paz.|Me too! It's so peaceful.|¡A mí también! Da mucha paz.|ぼくも！心が落ち着くね。|我也是！感觉很宁静。
+Podíamos sentar perto da fonte depois.|We could sit by the fountain later.|Podríamos sentarnos junto a la fuente luego.|あとで噴水のそばに座ろうか。|待会儿可以去喷泉边坐坐。
+Seria muito bom!|That would be lovely!|¡Sería estupendo!|いいね！|那太好了！
+Como foi sua manhã?|How was your morning?|¿Qué tal tu mañana?|今朝はどうだった？|今天早上过得怎样？
+Foi tranquila, e a sua?|Peaceful, how about yours?|Tranquila, ¿y la tuya?|のんびりしてたよ。そっちは？|很悠闲，你呢？
+Passeei um pouco pela ilha.|I took a walk around the island.|Di un paseo por la isla.|島を少し散歩したよ。|我在岛上散了会儿步。
+Que bom encontrar você por aqui!|It's nice to see you here!|¡Qué alegría verte por aquí!|ここで会えてうれしいよ！|真高兴在这里遇到你！
+O que acha de morar nesta ilha?|How do you like living on this island?|¿Qué te parece vivir en esta isla?|この島で暮らすのはどう？|你觉得住在这座岛上怎么样？
+Estou gostando cada vez mais.|I'm enjoying it more every day.|Cada vez me gusta más.|日に日に好きになってるよ。|我越来越喜欢这里了。
+É bom ter companhia.|It's nice to have company.|Es bueno tener compañía.|仲間がいるっていいね。|有人陪伴真好。
+Concordo! Até mais!|Agreed! See you later!|¡De acuerdo! ¡Hasta luego!|そうだね！またね！|同意！回头见！
+Ouvi os pássaros logo cedo.|I heard birds early this morning.|Oí los pájaros temprano.|朝早く鳥の声が聞こえたよ。|一早就听见鸟叫了。
+Eu também! Estavam animados.|Me too! They sounded cheerful.|¡Yo también! Estaban animados.|ぼくも！元気だったね。|我也是！它们可活泼了。
+A natureza nunca fica parada.|Nature never stands still.|La naturaleza nunca se detiene.|自然はいつも動いているね。|大自然从不停歇。
+É verdade!|That's true!|¡Es verdad!|本当だね！|确实如此！
+Hoje a água está cheia de vida.|The water is full of life today.|Hoy el agua está llena de vida.|今日は水辺がにぎやかだね。|今天水里生机勃勃。
+Encontrou algum peixe interessante?|Have you found any interesting fish?|¿Encontraste algún pez interesante?|面白い魚は見つけた？|发现什么有趣的鱼了吗？
+Sempre tem uma surpresa perto do rio.|There's always a surprise by the river.|Siempre hay una sorpresa junto al río.|川のそばにはいつも発見があるよ。|河边总有惊喜。
+Boa sorte na próxima pescaria!|Good luck on your next fishing trip!|¡Suerte en tu próxima pesca!|次の釣りも頑張ってね！|祝你下次钓鱼好运！
+Acho que vou pescar mais tarde.|I think I'll go fishing later.|Creo que iré a pescar más tarde.|あとで釣りに行こうかな。|我想晚点去钓鱼。
+Qual é o seu lugar preferido?|What's your favorite spot?|¿Cuál es tu lugar favorito?|お気に入りの場所はどこ？|你最喜欢哪个地方？
+Gosto de ficar perto da margem tranquila.|I like the quiet riverbank.|Me gusta la orilla tranquila.|静かな岸辺が好きだよ。|我喜欢安静的河岸。
+Depois me conte o que encontrou!|Tell me what you find later!|¡Luego cuéntame qué encontraste!|何が見つかったか教えてね！|回头告诉我你发现了什么！
+A chuva deixa a ilha tão tranquila.|Rain makes the island so peaceful.|La lluvia deja la isla tan tranquila.|雨の日は島が静かになるね。|下雨让小岛变得很宁静。
+Sim, e as plantas agradecem.|Yes, and the plants are grateful.|Sí, y las plantas lo agradecen.|うん、植物も喜んでるね。|是啊，植物也很开心。
+Espero que as trilhas não fiquem muito molhadas.|I hope the paths don't get too wet.|Espero que los caminos no se mojen demasiado.|道がぬかるまないといいね。|希望小路不会太湿。
+Vamos caminhar com cuidado!|Let's walk carefully!|¡Caminemos con cuidado!|気をつけて歩こう！|走路小心点！
+As flores estão crescendo muito bem.|The flowers are growing beautifully.|Las flores están creciendo muy bien.|花が元気に育ってるね。|花儿长得真好。
+Você tem cuidado delas?|Have you been taking care of them?|¿Has estado cuidándolas?|お世話してるの？|是你在照顾它们吗？
+Um pouco de água faz toda a diferença.|A little water makes all the difference.|Un poco de agua marca la diferencia.|少しの水でずいぶん違うよ。|一点水就能带来很大变化。
+Vou prestar mais atenção nas minhas plantas.|I'll pay more attention to my plants.|Prestaré más atención a mis plantas.|自分の植物ももっと大事にしよう。|我会更用心照顾我的植物。
