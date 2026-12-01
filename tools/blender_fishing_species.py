@@ -1,8 +1,38 @@
 """Blender-authored seven new Evergrove fish, with distinct profiles and palette."""
 from pathlib import Path
+import bpy
 import math
-source=Path("tools/blender_wildlife_040.py").read_text()
-exec(source.split("# Blender coordinates:")[0])
+OUT=Path(__file__).resolve().parents[1]/"Assets/Resources/Wildlife040"
+OUT.mkdir(parents=True,exist_ok=True)
+
+def reset():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+
+def export(name):
+    # Blender 4.x and 5.x expose different FBX operator properties.
+    # The scene is cleared for every fish, so selection filtering is optional.
+    bpy.ops.object.select_all(action="SELECT")
+    operator=bpy.ops.export_scene.fbx
+    supported={p.identifier for p in operator.get_rna_type().properties}
+    requested=dict(filepath=str(OUT/(name+".fbx")),use_selection=True,
+                   object_types={"MESH"},axis_forward="-Z",axis_up="Y",
+                   apply_unit_scale=True,add_leaf_bones=False,bake_anim=False,
+                   mesh_smooth_type="FACE")
+    options={k:v for k,v in requested.items() if k in supported}
+    if "filepath" not in options:
+        raise RuntimeError("FBX exporter has no filepath property")
+    result=operator(**options)
+    if "FINISHED" not in result:
+        raise RuntimeError("FBX export failed: "+name+" "+str(result))
+    output=OUT/(name+".fbx")
+    if not output.is_file() or output.stat().st_size<=1024:
+        raise RuntimeError("Missing or incomplete FBX: "+name)
+    with output.open("rb") as handle:
+        if not handle.read(23).startswith(b"Kaydara FBX Binary"):
+            raise RuntimeError("Invalid binary FBX: "+name)
+    print("Exported",name,output.stat().st_size,"bytes",flush=True)
+
 def color(code):
     m=bpy.data.materials.get("C"+code) or bpy.data.materials.new("C"+code)
     m.diffuse_color=tuple(int(code[i:i+2],16)/255 for i in (0,2,4))+(1,)
