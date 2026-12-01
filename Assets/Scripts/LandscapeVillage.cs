@@ -117,7 +117,17 @@ namespace Evergrove {
    int id=FishItemId(kind);SetCount(id,ItemCount(id)-1);leaves+=sale;RecordFishingTrade(kind);SyncBag();SaveRoots();PlayGather(pickupClip);
    fishingShopMessage="Vendido: "+FishName(kind)+"  •  +"+sale+" folhas";
   }
+  int FishingShopBuyCount=>canoeRecipe&&!WebDemo?4:3;
   void BuyFishingItem(int index){
+   if(index<0||index>=FishingShopBuyCount)return;
+   if(index==3){
+    if(!canoeRecipe||WebDemo)return;
+    if(canoeFishingUnlocked){fishingShopMessage="Você já aprendeu a pescar na canoa.";return;}
+    if(leaves<CanoeFishingPrice){fishingShopMessage="Folhas insuficientes.";return;}
+    leaves-=CanoeFishingPrice;canoeFishingUnlocked=true;
+    fishingShopMessage="Pesca na canoa desbloqueada!";
+    RecordFishingTrade(-1);SaveRoots();PlayGather(pickupClip);return;
+   }
    int price=index==0?300:index==1?750:100;
    if(index<2&&rodTier>=index+1){fishingShopMessage="Você já possui uma vara desse nível ou superior.";return;}
    if(index<2&&!wildTools[0]){fishingShopMessage="Fabrique a vara básica primeiro.";return;}
@@ -136,7 +146,7 @@ namespace Evergrove {
    if(FishingShopClose(p).Contains(q)||!p.Contains(q)){CloseFishingShop();return;}
    for(int i=0;i<2;i++)if(FishingShopTab(p,i).Contains(q)){fishingShopTab=i;fishShopPage=0;fishingShopMessage="";return;}
    if(fishingShopTab==0&&q.y>=p.yMax-70){if(q.x<p.center.x)fishShopPage=Mathf.Max(0,fishShopPage-1);else fishShopPage=Mathf.Min((FishSpeciesCount-1)/5,fishShopPage+1);return;}
-   for(int i=0;i<(fishingShopTab==0?Mathf.Min(5,FishSpeciesCount-fishShopPage*5):3);i++)if(FishingShopAction(FishingShopRow(p,i)).Contains(q)){
+   for(int i=0;i<(fishingShopTab==0?Mathf.Min(5,FishSpeciesCount-fishShopPage*5):FishingShopBuyCount);i++)if(FishingShopAction(FishingShopRow(p,i)).Contains(q)){
     if(fishingShopTab==0)SellFish(fishShopPage*5+i);else BuyFishingItem(i);return;
    }
   }
@@ -152,10 +162,11 @@ namespace Evergrove {
    UiLabel(new Rect(p.x+20,p.y+12,p.width-270,42),"Pescador",uiHeading);
    UiLabel(new Rect(p.xMax-218,p.y+12,165,42),leaves+" folhas",uiLabel);UiClose(new Vector2(p.xMax-30,p.y+28));
    for(int i=0;i<2;i++){var tab=FishingShopTab(p,i);UiTile(tab,fishingShopTab==i);UiLabel(tab,i==0?"Vender peixes":"Comprar",uiRun);}
-   for(int i=0;i<(fishingShopTab==0?Mathf.Min(5,FishSpeciesCount-fishShopPage*5):3);i++){
+   for(int i=0;i<(fishingShopTab==0?Mathf.Min(5,FishSpeciesCount-fishShopPage*5):FishingShopBuyCount);i++){
     var row=FishingShopRow(p,i);UiTile(row);
     string name,detail;int price;bool enabled;
     if(fishingShopTab==0){int kind=fishShopPage*5+i,id=FishItemId(kind);name=FishName(kind);detail="Na mochila: "+ItemCount(id);price=FishSellPrice(kind);enabled=ItemCount(id)>0;GatherIcon(FishIcon(kind),new Vector2(row.x+25,row.center.y),34);}
+    else if(i==3){name="Pesca na canoa";detail="Aprendizado permanente";price=CanoeFishingPrice;enabled=!canoeFishingUnlocked&&leaves>=price;GatherIcon("canoe",new Vector2(row.x+25,row.center.y),34);}
     else{
      name=i==0?"Vara longa":i==1?"Vara profissional":"Isca especial ×5";
      detail=i==0?"10 m • 45 usos • reação +0,26 s":i==1?"14 m • 60 usos • reação +0,52 s":"Maior chance de peixe raro • Você tem "+fishingBait;
@@ -168,10 +179,10 @@ namespace Evergrove {
     UiLabel(new Rect(row.x+48,row.y+25,labelWidth,20),detail,uiSecondary);
     UiLabel(new Rect(row.xMax-280,row.y+5,128,38),price+" folhas",uiSecondary);
     var action=FishingShopAction(row);UiBox(action,enabled?UiAccentColor:UiSelectedColor,9);
-    UiLabel(action,fishingShopTab==0?"Vender":i<2&&rodTier>=i+1?"Adquirida":"Comprar",enabled?uiDarkCenter:uiSmall);
+    UiLabel(action,fishingShopTab==0?"Vender":(i<2&&rodTier>=i+1||i==3&&canoeFishingUnlocked)?"Adquirida":"Comprar",enabled?uiDarkCenter:uiSmall);
    }
    if(fishingShopTab==0){UiLabel(new Rect(p.x+20,p.yMax-78,p.width/2-20,32),"‹  "+(fishShopPage+1)+"/"+((FishSpeciesCount+4)/5),uiSmall);UiLabel(new Rect(p.center.x,p.yMax-78,p.width/2-20,32),"›",uiSmall);}
-   if(fishingShopTab==1)UiLabel(new Rect(p.x+20,p.y+290,p.width-40,30),"Iscas são usadas automaticamente ao lançar a linha.",uiSecondary);
+   if(fishingShopTab==1)UiLabel(new Rect(p.x+20,p.y+(FishingShopBuyCount==4?326:290),p.width-40,30),"Iscas são usadas automaticamente ao lançar a linha.",uiSecondary);
    UiLabel(new Rect(p.x+20,p.yMax-42,p.width-40,30),fishingShopMessage!=""?fishingShopMessage:fishingShopTab==0?"Negocie um peixe por vez.":"As melhorias da vara são permanentes.",uiSecondary);
   }
  }
