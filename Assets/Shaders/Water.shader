@@ -28,6 +28,8 @@ Shader "Evergrove/Water" {
  half4 _Deep; half4 _Shallow; float _MapExtent;
  CBUFFER_END
  float4 _EvergroveWeather,_EvergroveFishingRipple,_EverWaterImpact;
+ float4 _EverCanoeHull,_EverCanoeMotion;
+ float4 _EverCanoeWake[8],_EverCanoeWakeDir[8];
  float4 _EvergroveFish[6],_EverWaterSpectrum[3],_EverWaterShape;
  float _EverWaterClock,_EverWaterProbe,_EvergroveNight;
  float4 _EvergroveMoon,_EvergroveSeason,_EvergroveSeasonClimate;
@@ -95,6 +97,57 @@ Shader "Evergrove/Water" {
   float ring=1-smoothstep(.025,.07,abs(r-(.06+a*.85)));
   return ring*impact.w*saturate(1-a/1.4);
  }
+ // Boat displacement is represented by a local bow wave and advecting wake
+ // packets, shared by foam and the optical normal (reflection/refraction).
+ void CanoeInteraction(float2 p,float sea,float t,out float2 slope,out float foam){
+  slope=0;foam=0;
+  float strength=_EverCanoeMotion.x;
+  UNITY_BRANCH if(_EverCanoeMotion.y>.5){
+   float2 d=p-_EverCanoeHull.xy;
+   UNITY_BRANCH if(dot(d,d)<49){
+    float2 f=_EverCanoeHull.zw,side=float2(-f.y,f.x);
+    float x=dot(d,side),z=dot(d,f);
+    float bowShape=abs(x)-(.18+.36*saturate((1.40-z)/1.15));
+    float bowEnvelope=smoothstep(.25,.85,z)*(1-smoothstep(1.55,2.15,z));
+    float wave=(1-smoothstep(.03,.30,abs(bowShape)))*bowEnvelope;
+    float contact=(1-smoothstep(.02,.14,abs(abs(x)-.48)))*(1-smoothstep(.80,1.55,abs(z)));
+    slope+=side*sign(x)*wave*.27*strength;
+    foam=max(foam,(wave*.58+contact*.22)*strength);
+   }
+  }
+  [unroll] for(int k=0;k<8;k++){
+   float4 w=_EverCanoeWake[k];
+   UNITY_BRANCH if(w.w>.001&&w.z<2){
+    float2 d=p-w.xy;float age=w.z;
+    UNITY_BRANCH if(dot(d,d)<36){
+     float fade=w.w*saturate(1-age/2);
+     float2 f=_EverCanoeWakeDir[k].xy;
+     if(dot(f,f)<.1){
+      // Circular pressure waves at hull touchdown and paddle entry.
+      float r=length(d);
+      float phase=r-(.10+age*1.05);
+      float envelope=1-smoothstep(.06,.27,abs(phase));
+      slope+=d/max(.03,r)*sin(phase*18)*envelope*.17*fade;
+      foam=max(foam,(1-smoothstep(.025,.10,abs(phase)))*fade*.60);
+     }else{
+      // Persistent V-shaped wake samples remain in world space on turns.
+      float2 side=float2(-f.y,f.x);
+      float x=dot(d,side),z=-dot(d,f);
+      float spread=.19+z*.42+age*.28;
+      float arm=abs(x)-spread;
+      float window=smoothstep(-.28,.12,z)*(1-smoothstep(.65+age*.42,1.45+age*.55,z));
+      float edge=1-smoothstep(.035,.19+age*.09,abs(arm));
+      float band=sin(arm*18+age*4);
+      slope+=side*sign(x)*band*edge*window*fade*.22;
+      float broken=.70+.30*sin(x*12+z*7-t*2);
+      float churn=(1-smoothstep(.04,.28,abs(x)))*window*(1-smoothstep(.1,.95,age));
+      foam=max(foam,(edge*.62*broken+churn*.28)*window*fade*lerp(.75,1,sea));
+     }
+    }
+   }
+  }
+  slope=clamp(slope,-.35,.35);foam=saturate(foam);
+ }
  half4 frag(V i):SV_Target {
   float2 p=i.world.xz,bank=BankData(p);
   clip(.035-bank.x);
@@ -116,6 +169,9 @@ Shader "Evergrove/Water" {
   float night=saturate(_EvergroveNight);
   // Keep daytime ripples unchanged; at night reduce repetitive micro-normal highlights.
   float2 slope=RippleSlope(p,t,rain)*lerp(.62,1,sea)*lerp(1,.30,night);
+  float2 canoeSlope;float canoeFoam;
+  CanoeInteraction(p,sea,t,canoeSlope,canoeFoam);
+  slope+=canoeSlope;
   float ripple=0;
   if(rain>.02){
    float2 cell=floor(p*2.3),local=frac(p*2.3);
@@ -216,6 +272,7 @@ Shader "Evergrove/Water" {
   // Dim offshore foam at night without removing shorelines or interaction rings.
   float foam=saturate(max(edge,intersection*.50)*lace+breaker*lace*(.26+.34*wind)*lerp(1,.65,night)+crest*lace*lerp(1,.18,night));
   foam=max(foam,max(Ring(p,_EvergroveFishingRipple),Ring(p,_EverWaterImpact))*.8);
+  foam=max(foam,canoeFoam);
   c=lerp(c,lerp(float3(.78,.88,.85),float3(.075,.15,.24),night)*lerp(1,.83,rain),foam);
   c+=ripple*lerp(float3(.05,.075,.08),float3(.045,.08,.13),night)+_EvergroveWeather.w*.14;
   alpha=max(alpha,foam);alpha=lerp(alpha,1,offshore);
