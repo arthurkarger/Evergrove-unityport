@@ -66,7 +66,7 @@ namespace Evergrove {
    if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
    Lighting();ResetSeasons();Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));shorelineMap=BankMap();Terrain();Water();
-   originalPopulation=true;try{Populate();ScatterGatherables();}finally{originalPopulation=false;}
+   originalPopulation=true;try{Populate();ScatterGatherables();ScatterCopperRocks();}finally{originalPopulation=false;}
    PopulateBiomes();PrepareRenewableResources();Grass();
    SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
@@ -126,18 +126,18 @@ namespace Evergrove {
    var upgraded=Resources.Load<GameObject>("TreeArt/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("BeyondArt/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("VisualRocks/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual012/"+id);if(upgraded==null)upgraded=Resources.Load<GameObject>("Visual011/"+id);
    var prefab=upgraded!=null?upgraded:Resources.Load<GameObject>("Generated/"+id+"/"+id);if(prefab==null&&id.StartsWith("isle_"))prefab=Resources.Load<GameObject>("BiomeArt/"+id);artPrefabCache[id]=prefab;return prefab;
   }
-  Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";if(raw.StartsWith("FLeaf_")||raw.StartsWith("FWood_")||raw.StartsWith("FFruit_"))return TreeSurfaceMaterial(raw);if(id.StartsWith("isle_")&&raw.Length>=7&&raw[0]=='C')return AvatarMaterial(raw.Substring(1,6));string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","StoneIron","StoneDark","StoneLight","StoneCap","StoneMoss","StoneCrack","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
+  Material ModelMaterial(string id,Material original,int index){string raw=original!=null?original.name:"";if(raw.StartsWith("FLeaf_")||raw.StartsWith("FWood_")||raw.StartsWith("FFruit_"))return TreeSurfaceMaterial(raw);if(id.StartsWith("isle_")&&raw.Length>=7&&raw[0]=='C')return AvatarMaterial(raw.Substring(1,6));string[] names={"LeafLight","LeafDark","Leaf","Needles0","Needles1","Needles2","Roof","Plaster","Glass","StoneCopperLight","StoneCopper","StoneIron","StoneDark","StoneLight","StoneCap","StoneMoss","StoneCrack","Stone","Apple","PetalPink","PetalCream","FlowerCenter","Wood","Support","Neutral"};string key="";foreach(var n in names)if(raw.IndexOf(n,StringComparison.OrdinalIgnoreCase)>=0){key=n;break;}string cache=id+"/"+key+"/"+raw;if(materials.TryGetValue(cache,out var found))return found;
    bool plant=key.StartsWith("Leaf")||key.StartsWith("Needles");
    var mat=Copy(plant?"LandscapeFoliage":"LandscapeLit");Texture texture=null;bool rockArt=id.StartsWith("rock_");bool art012=rockArt||Resources.Load<GameObject>("Visual012/"+id)!=null;bool newArt=art012||Resources.Load<GameObject>("Visual011/"+id)!=null;
    if(!newArt&&key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");
    if(!newArt&&texture==null&&original!=null&&original.HasProperty("_MainTex"))texture=original.GetTexture("_MainTex");
    if(texture==Texture2D.whiteTexture)texture=null;
-   Color tint=key=="LeafLight"?C("8fb65b"):key=="LeafDark"?C("46773d"):key=="Leaf"?C("679d4a"):key=="Needles0"?C("426e45"):key=="Needles1"?C("608a4e"):key=="Needles2"?C("84a85b"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?(id=="house_628693"?C("54889c"):id=="house_b76349"?C("a46449"):C("608564")):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="StoneCap"?C("a3a49b"):key=="StoneMoss"?C("647c43"):key=="StoneCrack"?C("565b56"):key=="StoneIron"?C("9daab8"):key=="StoneDark"?C("858980"):key=="StoneLight"?C("b4b5ab"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
-   if(rockArt&&key.StartsWith("Stone"))texture=SurfaceTexture("Stone");
+   Color tint=key=="LeafLight"?C("8fb65b"):key=="LeafDark"?C("46773d"):key=="Leaf"?C("679d4a"):key=="Needles0"?C("426e45"):key=="Needles1"?C("608a4e"):key=="Needles2"?C("84a85b"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?(id=="house_628693"?C("54889c"):id=="house_b76349"?C("a46449"):C("608564")):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="StoneCap"?C("a3a49b"):key=="StoneMoss"?C("647c43"):key=="StoneCrack"?C("565b56"):key=="StoneCopperLight"?C("efb17a"):key=="StoneCopper"?C("bd754d"):key=="StoneIron"?C("9daab8"):key=="StoneDark"?C("858980"):key=="StoneLight"?C("b4b5ab"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
+   if(rockArt&&key.StartsWith("Stone")&&!key.StartsWith("StoneCopper"))texture=SurfaceTexture("Stone");
    else if(art012&&!plant&&(key=="Wood"||key=="Roof"||key=="Plaster"||key=="Stone"||key=="Support"))texture=SurfaceTexture(key);
    mat.SetColor("_BaseColor",texture!=null&&!art012?Color.white:tint);if(texture!=null)mat.SetTexture("_BaseMap",texture);
    if(plant){mat.SetFloat("_Wind",(id=="wildflowers"||id=="shrub") ? .035f : .055f);mat.SetFloat("_GrassMode",0);}
-   else{mat.SetFloat("_Smoothness",key=="Glass" ? .55f : key=="Apple" ? .35f : key=="StoneIron" ? .40f : .22f);mat.SetFloat("_Metallic",key=="StoneIron"?.25f:0);}
+   else{mat.SetFloat("_Smoothness",key=="Glass" ? .55f : key=="Apple" ? .35f : key.StartsWith("StoneCopper") ? .44f : key=="StoneIron" ? .40f : .22f);mat.SetFloat("_Metallic",key.StartsWith("StoneCopper")?.48f:key=="StoneIron"?.25f:0);}
    mat.enableInstancing=true;materials[cache]=mat;if(key=="Roof"||key.StartsWith("Stone")) RegisterSeasonSurface(mat,key=="Roof"?.68f:rockArt?(key=="StoneCap"?.92f:key=="StoneMoss"?.56f:.14f):.48f);return mat;
   }
   readonly Dictionary<string,Texture2D> surfaceTextures=new Dictionary<string,Texture2D>();
@@ -158,12 +158,15 @@ namespace Evergrove {
    }
    tex.SetPixels32(px);tex.Apply(true,true);surfaceTextures[key]=tex;owned.Add(tex);return tex;
   }
-  bool Model(string id,Vector2 p,float height,float angle,bool? forcedIron=null){string artId=id=="mineable_rock"?"river_stones":id;bool bakedOre=false;
-    if(id=="mineable_rock"||id=="river_stones"){
+  bool Model(string id,Vector2 p,float height,float angle,bool? forcedIron=null){
+    if(id=="river_stones"&&ResourceHash(new Vector3(p.x,0,p.y))%100u<50u)return true;
+    string artId=id=="mineable_rock"||id=="copper_rock"?"river_stones":id;bool bakedOre=false;
+    if(id=="mineable_rock"||id=="river_stones"||id=="copper_rock"){
      int variant=Mathf.Abs(Mathf.RoundToInt(p.x*37+p.y*61))%3;
      bool iron=false;if(id=="mineable_rock"){int index=0;foreach(var node in gatherNodes)if(!node.tree)index++;iron=forcedIron??(index%2==0);}
-     string candidate=id=="river_stones"?"rock_pebbles_"+variant:iron?"rock_iron_"+variant:"rock_boulder_"+variant;
-     if(ArtPrefab(candidate)!=null){artId=candidate;bakedOre=iron;}
+     string candidate=id=="river_stones"?"rock_pebbles_"+variant:id=="copper_rock"?"rock_copper_"+variant:iron?"rock_iron_"+variant:"rock_boulder_"+variant;
+     if(ArtPrefab(candidate)!=null){artId=candidate;bakedOre=iron||id=="copper_rock";}
+     else if(id=="copper_rock"&&ArtPrefab("rock_boulder_"+variant)!=null)artId="rock_boulder_"+variant;
     }
     if(ProceduralIsland&&(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree")){string variant=TreeArt(p,id);if(ArtPrefab(variant)!=null)artId=variant;}
     var prefab=ArtPrefab(artId);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
@@ -181,7 +184,7 @@ namespace Evergrove {
     blockers.Add(world);
    }else if(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree"){
     var obstacle=new Bounds(anchor.transform.position+Vector3.up,new Vector3(.65f,2,.65f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,true,false,id,height,angle);if(id!="fruit_tree")RegisterTreeLod(artId,prefab,renderers,anchor.transform.position);
-   }else if(id=="mineable_rock"){
+   }else if(id=="mineable_rock"||id=="copper_rock"){
     var obstacle=new Bounds(anchor.transform.position+Vector3.up*.4f,new Vector3(.90f,.80f,.90f));blockers.Add(obstacle);RegisterGatherNode(anchor.transform,obstacle,false,bakedOre,id,height,angle,forcedIron);
    }else if(id=="river_stones"){
     blockers.Add(new Bounds(anchor.transform.position, new Vector3(.55f,.4f,.55f)));
