@@ -189,3 +189,9 @@ Canoa • Pesca|Canoe • Fishing|Canoa • Pesca|カヌー • 釣り|独木舟
 Pescar|Fish|Pescar|釣る|钓鱼
 Puxar|Reel in|Recoger|引き上げる|收线
 Fabrique uma vara de pesca primeiro.|Craft a fishing rod first.|Fabrica una caña de pescar primero.|先に釣り竿を作ろう。|请先制作鱼竿。
+Pesca na canoa|Canoe fishing|Pesca en canoa|カヌー釣り|独木舟钓鱼
+Aprendizado permanente|Permanent skill|Habilidad permanente|永続スキル|永久技能
+Você já aprendeu a pescar na canoa.|You already learned canoe fishing.|Ya aprendiste a pescar en canoa.|カヌー釣りはもう習得済みだよ。|你已经学会独木舟钓鱼了。
+Pesca na canoa desbloqueada!|Canoe fishing unlocked!|¡Pesca en canoa desbloqueada!|カヌー釣りが解放された！|独木舟钓鱼已解锁！
+Aprenda a pescar na canoa com o Pescador.|Learn canoe fishing from the Fisher.|Aprende a pescar en canoa con el Pescador.|釣り人からカヌー釣りを教わろう。|向渔夫学习独木舟钓鱼。
+WASD • Navegar / E • Desembarcar|WASD • Navigate / E • Disembark|WASD • Navegar / E • Desembarcar|WASD • 操船 / E • 下船|WASD • 划船 / E • 下船
