@@ -226,6 +226,23 @@ jobs:
             blender -b -t 4 --python-exit-code 1 --python tools/blender_resident_offscreen_lod.py
           fi
           for role in traveler fisher gardener carpenter cook entomologist pirate merchant; do test -s "Assets/Resources/ResidentOffscreenLOD/$role.bytes"; done
+      - name: Ensure detailed Blender mangrove trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          for tree in isle_swamp_willow isle_swamp_twisted isle_swamp_mangrove; do
+            for dir in TreeArt TreeLOD/medium TreeLOD/far; do
+              if [[ ! -s "Assets/Resources/$dir/$tree.fbx" ]]; then missing=true; fi
+            done
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_mangrove_v2.py
+          fi
+          for tree in isle_swamp_willow isle_swamp_twisted isle_swamp_mangrove; do
+            for dir in TreeArt TreeLOD/medium TreeLOD/far; do test -s "Assets/Resources/$dir/$tree.fbx"; done
+          done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
