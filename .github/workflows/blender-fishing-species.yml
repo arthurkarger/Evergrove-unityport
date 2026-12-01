@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y blender
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
       - name: Export new fish
         run: |
           blender -b -t 2 --python-exit-code 1 --python tools/blender_fishing_species.py
