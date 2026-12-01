@@ -1,0 +1,40 @@
+name: Generate Blender cottage variations
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_cottage_variants.py
+      - .github/workflows/blender-cottage-variants.yml
+permissions:
+  contents: write
+concurrency:
+  group: blender-cottage-variants
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Model and export cottages
+        run: |
+          python3 -m py_compile tools/blender_cottage_variants.py
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_cottage_variants.py
+          for name in cream_round blue_scallop golden_scallop red_gable; do test -s "Assets/Resources/HousingArt/cottage_$name.bytes"; done
+      - name: Publish new cottage models
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Assets/Resources/HousingArt/cottage_{cream_round,blue_scallop,golden_scallop,red_gable}.bytes
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish four Blender cottage variations"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-cottage-variants
+          path: Assets/Resources/HousingArt/cottage_*.bytes
+          if-no-files-found: error
