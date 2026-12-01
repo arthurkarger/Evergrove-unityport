@@ -41,10 +41,10 @@ namespace Evergrove {
   Vector3 ripplePoint;
   readonly Vector4[] fishShaderData=new Vector4[6];
   readonly SwimmingFish[] swimmingFish=new SwimmingFish[6];
-  sealed class SwimmingFish { public Vector3 position,home;public float angle,phase;public int kind; }
+  sealed class SwimmingFish { public Vector3 position,home;public float angle,phase,fleeTime;public Vector3 fleeDirection;public int kind; }
   bool wildPage,journalOpen,journalBugs;
   int fishingState,fishKind;
-  float fishTimer,fishMarker,fishZone,fishWidth,spawnTimer=5f;
+  float fishTimer,spawnTimer=5f; int nibbleRemaining,nibblePhase;float nibbleClock,biteSplashClock;Vector3 fishApproachDir;
   bool ToolUnlocked(int i)=>i==0||(i>0&&i<toolDurability.Length&&toolDurability[i]>0&&(i<3||i>=8||(i<6?rootTools[i-3]:wildTools[i-6])));
   int SlotTool(int i)=>wildPage&&i>=4?i+2:i;
   void RefreshWildTools(){if(rodModel!=null)rodModel.gameObject.SetActive(gatherTool==GatherTool.Rod);if(netModel!=null)netModel.gameObject.SetActive(gatherTool==GatherTool.Net);}
@@ -75,7 +75,7 @@ namespace Evergrove {
    RefreshWildTools();CancelFishing();
   }
   void CancelFishing(){
-   fishingState=0;targetFish=-1;reelSuccess=false;castReleased=false;
+   fishingState=0;targetFish=-1;reelSuccess=false;castReleased=false;nibblePhase=0;nibbleClock=0;biteSplashClock=0;
    if(bobber!=null)bobber.gameObject.SetActive(false);
    if(fishLine!=null)fishLine.enabled=false;
   }
@@ -138,7 +138,7 @@ namespace Evergrove {
   bool SelectSwimmingFish(){
    targetFish=-1;float best=RodAttractRadius;
    for(int i=0;i<swimmingFish.Length;i++){
-    var f=swimmingFish[i];if(f==null)continue;float d=GatherDistance(f.position,castPoint);
+    var f=swimmingFish[i];if(f==null||f.fleeTime>0)continue;float d=GatherDistance(f.position,castPoint);
     if(d>=best)continue;
     // Reject fish separated from the bobber by land.
     bool connected=true;
@@ -147,7 +147,7 @@ namespace Evergrove {
     if(connected){best=d;targetFish=i;}
    }
    if(targetFish<0)return false;
-   fishKind=swimmingFish[targetFish].kind;return true;
+   fishKind=swimmingFish[targetFish].kind;var approach=swimmingFish[targetFish].position-castPoint;approach.y=0;fishApproachDir=approach.sqrMagnitude>.01f?approach.normalized:-player.forward;fishApproachDir.y=0;fishApproachDir.Normalize();return true;
   }
   void UpdateSwimmingFish(float dt){
    fishSpawnClock-=dt;
@@ -171,12 +171,18 @@ namespace Evergrove {
     bool active=i==targetFish;
     Vector3 dest=f.home+new Vector3(Mathf.Sin(Time.time*.38f+f.phase)*1.2f,0,Mathf.Cos(Time.time*.31f+f.phase)*1.2f);
     float speed=.46f;
+    if(!active&&fleeTimeForFish(f,dt,out var fleeDest)){dest=fleeDest;speed=2.8f;}
+    else if(!active&&f.kind!=5&&running&&!CanoeActive&&GatherDistance(f.position,player.position)<3f){
+     ScareSwimmingFish(f);dest=f.position+f.fleeDirection*2;speed=2.8f;
+    }
     if(active&&(fishingState==1||fishingState==2)){
-     dest=new Vector3(castPoint.x,WaterY,castPoint.z);
-     if(fishingState==1){
-      float remain=Mathf.Max(.12f,fishTimer);
-      speed=Mathf.Clamp(GatherDistance(f.position,dest)/remain*1.4f,.55f,2.5f);
-     }else speed=1.9f;
+     if(fishingState==2){
+      var side=new Vector3(-fishApproachDir.z,0,fishApproachDir.x);
+      dest=castPoint+fishApproachDir*.22f+side*Mathf.Sin(Time.time*19f)*.16f;speed=2.7f;
+     }else if(nibblePhase==1||nibblePhase==2){dest=castPoint+fishApproachDir*(nibblePhase==1?.12f:.85f);speed=nibblePhase==1?1.65f:1.35f;}
+     else{dest=castPoint+fishApproachDir*.18f;speed=1.65f+rodTier*.25f;}
+     dest.y=WaterY;
+     if(!FishWater(dest))dest=new Vector3(castPoint.x,WaterY,castPoint.z);
     }
     if(active&&fishingState==4&&reelSuccess){fishShaderData[i]=Vector4.zero;continue;}
     Vector3 delta=dest-f.position;delta.y=0;
@@ -186,7 +192,7 @@ namespace Evergrove {
      Vector3 p=Vector3.MoveTowards(f.position,dest,speed*dt);
      if(FishWater(p))f.position=p;else if(!active)f.home=f.position;
     }
-    float angle=(f.angle+Mathf.Sin(Time.time*3+f.phase)*6)*Mathf.Deg2Rad;
+    float angle=(f.angle+Mathf.Sin(Time.time*(active&&fishingState==2?19f:3f)+f.phase)*(active&&fishingState==2?25f:6f))*Mathf.Deg2Rad;
     float inv=1/FishLength(f.kind);
     fishShaderData[i]=new Vector4(f.position.x,f.position.z,Mathf.Cos(angle)*inv,Mathf.Sin(angle)*inv);
    }
@@ -213,6 +219,7 @@ namespace Evergrove {
    }
   }
   void BeginReel(bool success){
+   if(!success&&targetFish>=0&&swimmingFish[targetFish]!=null)ScareSwimmingFish(swimmingFish[targetFish]);
    reelSuccess=success;reelElapsed=0;reelStart=bobber.position;fishingState=4;FishingRipple(castPoint);
    gatherCooldown=ReelDuration+.08f;
   }
@@ -229,12 +236,12 @@ namespace Evergrove {
      if(!castReleased){castReleased=true;castStart=RodTip();}
      bobber.position=Vector3.Lerp(castStart,castPoint,v)+Vector3.up*(Mathf.Sin(v*Mathf.PI)*.95f);
      DrawFishingLine(.08f*Mathf.Sin(v*Mathf.PI));
-     if(u>=1){fishingState=1;fishTimer=waitDuration;FishingRipple(castPoint);NotifyGather("Aguarde a boia afundar");}
+     if(u>=1){fishingState=1;fishTimer=waitDuration;nibblePhase=0;FishingRipple(castPoint);FishingSplash(castPoint,.32f);NotifyGather("Observe a boia e espere a mordida verdadeira.");}
     }
    }else if(fishingState==1||fishingState==2){
-    bool bite=fishingState==2;float idle=Mathf.Sin(Time.time*2.6f);
+    bool bite=fishingState==2;bool nibble=!bite&&nibblePhase==1;float idle=Mathf.Sin(Time.time*2.6f);
     FishingPose(-12+idle*2+(bite?Mathf.Sin(Time.time*20)*4:0),2+idle*.5f,bite?9:0);
-    bobber.position=new Vector3(castPoint.x,WaterSurfaceHeight(castPoint.x,castPoint.z)+.10f+(bite?-.15f+.025f*Mathf.Sin(Time.time*25):.012f*idle),castPoint.z);
+    bobber.position=new Vector3(castPoint.x,WaterSurfaceHeight(castPoint.x,castPoint.z)+.10f+(bite?-.19f+.028f*Mathf.Sin(Time.time*25):nibble?-.045f*Mathf.Sin(Mathf.Clamp01(nibbleClock/.28f)*Mathf.PI):.012f*idle),castPoint.z);
     DrawFishingLine(bite?.015f:.17f);
    }else if(fishingState==4){
     reelElapsed+=dt;float u=Mathf.Clamp01(reelElapsed/ReelDuration);
@@ -245,24 +252,24 @@ namespace Evergrove {
     DrawFishingLine(.02f);
     if(u>=1){
      bool success=reelSuccess;int caught=fishKind,slot=targetFish;
-     CancelFishing();if(success){if(CatchWild(caught)&&slot>=0&&slot<swimmingFish.Length)swimmingFish[slot]=null;}
+     CancelFishing();if(success){if(CatchFish(caught)&&slot>=0&&slot<swimmingFish.Length)swimmingFish[slot]=null;}
      WearTool(6);SaveRoots();
     }
    }
   }
   bool CastLocation(out Vector3 point){
    point=Vector3.zero;float reach=RodReach;
-   if(Bank(player.position.x,player.position.z)>reach-.2f)return false;
+   if(!CanoeActive&&Bank(player.position.x,player.position.z)>reach-.2f)return false;
    // Aim directly at a reachable shadow in front of the player rather than
    // always stopping at the first water cell beside the bank.
    float bestScore=float.MinValue;bool found=false;
    foreach(var fish in swimmingFish){
     if(fish==null||!FishWater(fish.position))continue;
     Vector3 delta=fish.position-player.position;delta.y=0;float distance=delta.magnitude;
-    if(distance<1.2f||distance>reach||Vector3.Dot(delta.normalized,player.forward)<.35f)continue;
+    if(distance<(CanoeActive?1.8f:1.2f)||distance>reach||Vector3.Dot(delta.normalized,player.forward)<.35f||fish.fleeTime>0)continue;
     float score=Vector3.Dot(delta.normalized,player.forward)*8f-distance*.15f;
     if(score<=bestScore)continue;
-    bestScore=score;point=new Vector3(fish.position.x,WaterY+.10f,fish.position.z);found=true;
+    bestScore=score;var ahead=fish.position+new Vector3(Mathf.Cos(fish.angle*Mathf.Deg2Rad),0,Mathf.Sin(fish.angle*Mathf.Deg2Rad))*.85f;var aim=FishWater(ahead)&&GatherDistance(ahead,player.position)<=reach?ahead:fish.position;point=new Vector3(aim.x,WaterY+.10f,aim.z);found=true;
    }
    if(found)return true;
    // No shadow in casting range: search the water for the deepest reachable
@@ -310,17 +317,15 @@ namespace Evergrove {
    }
    if(fishingState==0){
     if(!CastLocation(out castPoint)){NotifyGather("Vire-se para a água e aproxime-se da margem");return;}
-    if(!SelectSwimmingFish()){NotifyGather("Não há peixes perto da linha. Procure uma sombra na água.");gatherCooldown=.35f;return;}ApplyBaitToCast();fishingState=3;castElapsed=0;castReleased=false;
-    waitDuration=UnityEngine.Random.Range(2.8f,5.8f)*(Stormy?.72f:Rainy?.88f:1f)*(rodTier==2?.70f:rodTier==1?.85f:1f);
+    SelectSwimmingFish();if(targetFish>=0)ApplyBaitToCast();fishingState=3;castElapsed=0;castReleased=false;nibbleRemaining=UnityEngine.Random.Range(0,4);
+    waitDuration=UnityEngine.Random.Range(.65f,1.25f)*(rodTier==2?.75f:rodTier==1?.88f:1f);
     Vector3 face=castPoint-player.position;face.y=0;if(face.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(face);
     bobber.position=RodTip();bobber.gameObject.SetActive(true);fishLine.enabled=true;
     NotifyGather("Lançando a linha");gatherCooldown=.2f;return;
    }
    if(fishingState==3||fishingState==4)return;
    if(fishingState==1){NotifyGather("Você puxou cedo demais");BeginReel(false);return;}
-   bool hit=Mathf.Abs(fishMarker-fishZone)<=fishWidth*.5f;
-   if(!hit)NotifyGather("O peixe escapou!");
-   BeginReel(hit);
+   BeginReel(targetFish>=0&&swimmingFish[targetFish]!=null);
   }
   bool CatchWild(int id){
    if(!AddItem(12+id,1)){NotifyGather("Mochila cheia");return false;}
@@ -363,11 +368,7 @@ namespace Evergrove {
   void UpdateWildlife(float dt){
    if(catchDisplay!=null){catchTime-=dt;if(catchTime<=0){Destroy(catchDisplay.gameObject);catchDisplay=null;}else{catchDisplay.position=player.position+Vector3.up*(1.65f+.08f*Mathf.Sin(Time.time*5));catchDisplay.Rotate(Vector3.up,dt*95,Space.World);}}
    if(inventoryOpen||craftOpen||journalOpen){CancelFishing();}
-   if(fishingState==1||fishingState==2){
-    fishTimer-=dt;
-    if(fishingState==1&&fishTimer<=0){fishingState=2;fishTimer=RodReactionTime;fishWidth=(fishKind==3||fishKind==5?.19f:.32f)+rodTier*.09f;fishZone=UnityEngine.Random.Range(Mathf.Max(.30f,fishWidth*.5f),Mathf.Min(.70f,1-fishWidth*.5f));fishMarker=0;FishingRipple(castPoint);NotifyGather("Mordeu! Puxe na faixa verde");}
-    else if(fishingState==2){fishMarker=Mathf.PingPong((RodReactionTime-fishTimer)*RodMarkerSpeed,1f);if(fishTimer<=0){NotifyGather("O peixe escapou");BeginReel(false);}}
-   }
+   TickFishingEncounter(dt);
    AnimateFishing(dt);UpdateSwimmingFish(dt);
    // Keep the view uncluttered, including during wind events.
    if(insects.Count>BugLimit){
@@ -391,8 +392,6 @@ namespace Evergrove {
   Vector2 JournalCenter()=>TouchCenter(5);
   Vector2 PageCenter()=>GatherSlotCenter(5)+new Vector2(68*UiScale,0);
   void ToggleJournal(){journalOpen=!journalOpen;inventoryOpen=false;craftOpen=false;CancelFishing();}
-  Rect FishPanel(){var safe=Screen.safeArea;float k=UiScale;return new Rect(safe.center.x/k-220,(Screen.height-safe.yMax)/k+130,440,135);}
-  Rect FishButton(Rect p)=>new Rect(p.x+22,p.y+83,p.width-44,42);
   bool WildPointer(Vector2 screen){
    var p=GatherGuiPoint(screen);var panel=RootsPanel();
    if(TouchControls&&Vector2.Distance(screen,JournalCenter())<41*UiScale){ToggleJournal();return true;}
@@ -402,15 +401,12 @@ namespace Evergrove {
     return true;
    }
    
-   if(fishingState==2&&FishButton(FishPanel()).Contains(p)){actionQueued=true;return true;}
+
    return false;
   }
   void WildHUD(){
 
    
-   if(fishingState==2){var f=FishPanel();UiPanel(f);UiLabel(new Rect(f.x,f.y+5,f.width,30),"Puxe na faixa verde",uiRun);
-    var bar=new Rect(f.x+24,f.y+42,f.width-48,25);FillRect(bar,C("395747"));FillRect(new Rect(bar.x+(fishZone-fishWidth*.5f)*bar.width,bar.y,fishWidth*bar.width,bar.height),C("92be76"));FillRect(new Rect(bar.x+fishMarker*bar.width-3,bar.y,6,bar.height),C("f3dc9f"));UiBox(FishButton(f),UiAccentColor,10);UiLabel(FishButton(f),TouchControls?"Puxar a linha":"Espaço / clique • Puxar a linha",uiDarkCenter);
-   }
    if(!journalOpen)return;
    var q=RootsPanel();UiScrim();UiPanel(q);int found=0;foreach(int n in discoveries)if(n>0)found++;
    UiLabel(new Rect(q.x+18,q.y+8,q.width-85,38),"Enciclopédia  •  "+found+"/12",uiHeading);UiClose(new Vector2(q.xMax-34,q.y+29));
