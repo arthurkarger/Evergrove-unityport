@@ -68,6 +68,14 @@ namespace Evergrove {
    FishingSplash(castPoint,1f);
    NotifyGather("Mordeu! Puxe a linha!");
   }
-  bool CatchFish(int kind)=>CatchWild(kind);
+  bool CatchFish(int kind){
+   if(kind<0||kind>=FishSpeciesCount)return false;
+   int item=FishItemId(kind),previous=ItemCount(item);
+   if(!AddItem(item,1)){NotifyGather("Mochila cheia");return false;}
+   if(kind<6){if(discoveries[kind]<int.MaxValue)discoveries[kind]++;ShowWildCatch(kind);}
+   else{if(extraFishCounts[kind-6]<int.MaxValue)extraFishCounts[kind-6]++;ShowExtendedFish(kind);}
+   if(MigrationActive)leaves=(int)System.Math.Min(int.MaxValue,(long)leaves+(RareFishKind(kind)?40:15));
+   RecordFishSize(kind,previous);PlayGather(pickupClip);villageCheckClock=0;SaveRoots();return true;
+  }
  }
 }
