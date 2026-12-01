@@ -269,6 +269,7 @@ namespace Evergrove {
    if(SleepPointer(p))return true;
     if(NpcPointer(p))return true;
     if(RequestBoardPointer(p))return true;
+    if(GoldenRuinPointer(p))return true;
     if(EventPointer(p))return true;
    if(TouchControls&&Vector2.Distance(p,GatherBagCenter())<43*k){inventoryOpen=!inventoryOpen;CancelFishing();return true;}
    for(int i=0;i<6;i++)if(Vector2.Distance(p,GatherSlotCenter(i))<34*k){EquipQuick(i);return true;}
@@ -287,7 +288,7 @@ namespace Evergrove {
    SyncBag();if(!inventoryOpen&&dragFinger!=-999)CancelBagDrag();
    if(!TouchControls){if(Input.GetMouseButtonDown(0)){if(!BagTouch(-10,Input.mousePosition,TouchPhase.Began)&&!GatherPointer(Input.mousePosition)&&!inventoryOpen&&!craftOpen&&!journalOpen)actionQueued=true;}else if(Input.GetMouseButtonUp(0))BagTouch(-10,Input.mousePosition,TouchPhase.Ended);else if(Input.GetMouseButton(0))BagTouch(-10,Input.mousePosition,TouchPhase.Moved);}
    if(Input.GetKeyDown(KeyCode.E)&&SelectedCanoe){actionQueued=true;}
-   else if(Input.GetKeyDown(KeyCode.E)&&!TryEnterHome()&&!PickupNearby()&&!InteractBench()&&!TryOpenSleep()&&!TryTalkToNpc()&&!OpenRequestBoard()&&!TryEventAction()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
+   else if(Input.GetKeyDown(KeyCode.E)&&!TryEnterHome()&&!PickupNearby()&&!InteractBench()&&!TryOpenSleep()&&!TryTalkToNpc()&&!OpenRequestBoard()&&!OpenGoldenRuinChest()&&!TryEventAction()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
    if(homeTransition!=0||npcDialogue!=null||fishingShopOpen||eventShopOpen||requestBoardOpen||sleepStage!=0){actionQueued=false;return;}
    if(actionQueued){actionQueued=false;GatherAction();}
    if(swingClock>0){
