@@ -123,7 +123,7 @@ namespace Evergrove {
    // Keep uncollected resources and cap replenishment. Old saves load without a day marker.
    var rng=new System.Random(unchecked(6113+worldMap*1949+day*7919));
    for(int b=0;b<5;b++){
-    int kind=4+b,existing=0;foreach(var d in gatherDrops)if(d.kind==kind)existing++;
+    int kind=4+b;if(kind==8)continue;int existing=0;foreach(var d in gatherDrops)if(d.kind==kind)existing++;
     int cap=LargeIsland?9:5;
     if(existing>=cap||Resources.Load<GameObject>("FarmArt/"+resourceIcons[kind])==null)continue;
     for(int i=0;i<(LargeIsland?4600:2800)&&existing<cap;i++){
