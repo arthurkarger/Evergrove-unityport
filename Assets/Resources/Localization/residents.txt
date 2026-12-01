@@ -250,3 +250,4 @@ Um vendedor ambulante visita ilhas de vez em quando.|A wandering merchant visits
 Ele aparece em dias aleatórios, das 07h às 19h, sem precisar de casa.|He visits on random days, from 7 AM to 7 PM, without needing a house.|Aparece en días aleatorios, de 7 a 19 h, sin necesitar casa.|不定期に7時から19時まで訪れるよ。家は必要ないんだ。|他会在随机日期的7点到19点来访，不需要房子。
 A casa dele já está pronta!|His house is already ready!|¡Su casa ya está lista!|彼の家はもう完成しているよ！|他的房子已经准备好了！
 A casa dele já está em preparação.|His house is already being prepared.|Su casa ya está en preparación.|彼の家はもう準備中だよ。|他的房子已经在筹备中了。
+Amanhã posso contar mais sobre outros visitantes.|Tomorrow I can tell you more about other visitors.|Mañana puedo contarte más sobre otros visitantes.|明日はほかの訪問者についてもっと話せるよ。|明天我可以再告诉你其他访客的消息。
