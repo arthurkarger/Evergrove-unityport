@@ -1,0 +1,39 @@
+name: Generate Blender offscreen resident LODs
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_resident_offscreen_lod.py
+      - .github/workflows/blender-resident-offscreen-lod.yml
+      - Assets/Resources/ResidentArtV2/*.bytes
+permissions:
+  contents: write
+concurrency:
+  group: blender-resident-offscreen-lod
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Generate and validate offscreen models
+        run: |
+          blender -b -t 4 --python-exit-code 1 --python tools/blender_resident_offscreen_lod.py
+          for role in traveler fisher gardener carpenter cook entomologist pirate merchant; do test -s "Assets/Resources/ResidentOffscreenLOD/$role.bytes"; done
+      - name: Publish offscreen meshes
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Assets/Resources/ResidentOffscreenLOD/*.bytes
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish Blender offscreen resident LODs"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
