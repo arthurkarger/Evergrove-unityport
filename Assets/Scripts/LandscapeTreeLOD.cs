@@ -83,7 +83,7 @@ namespace Evergrove {
    if(tree.shadowRenderer==null||tree.shadowFilter==null)return;
    // The Ultra preset keeps original shadows; Low has no sun shadows.
    // Far visible LODs already use the cheap mesh and need no second renderer.
-   bool useProxy=tree.renderer.enabled&&titleQuality>0&&titleQuality<3&&tree.level<2;
+   bool useProxy=tree.renderer.enabled&&titleQuality>0&&(titleQuality<3||(cinematicActive&&tree.level==1))&&tree.level<2;
    if(useProxy){
     Mesh mesh=tree.level==0?tree.asset.medium:tree.asset.far;
     if(tree.shadowFilter.sharedMesh!=mesh){tree.shadowFilter.sharedMesh=mesh;tree.shadowRenderer.sharedMaterials=tree.level==0?tree.mediumMaterials:tree.farMaterials;}
@@ -98,8 +98,9 @@ namespace Evergrove {
    for(int i=treeLodActors.Count-1;i>=0;i--){
     var tree=treeLodActors[i];if(tree.filter==null||tree.renderer==null){treeLodActors.RemoveAt(i);continue;}
     // Hysteresis prevents rapid mesh toggling while crossing a boundary.
-    Vector3 delta=tree.position-center;delta.y=0;float d=delta.sqrMagnitude;
-    float near=cinematicActive?20f:titleQuality==3?9f:6.5f,far=cinematicActive?42f:titleQuality==3?17f:13f;
+    Vector3 delta=tree.position-center;if(!cinematicActive)delta.y=0;float d=delta.sqrMagnitude;
+    float near=cinematicActive?(LightweightRendering?13f:20f):titleQuality==3?9f:6.5f,far=cinematicActive?(LightweightRendering?29f:42f):titleQuality==3?17f:13f;
+    if(cinematicActive){var v=cam.WorldToViewportPoint(tree.position+Vector3.up*2f);bool framed=v.z>0&&v.x>-.2f&&v.x<1.2f&&v.y>-.25f&&v.y<1.25f;if(!framed&&d>81f){near*=.60f;far*=.75f;}else if(framed&&Mathf.Abs(v.z-cinemaFocus)<5f){near+=3f;far+=5f;}}
     int level=tree.level;
     if(level==0){if(d>(near+1)*(near+1))level=d>(far+1)*(far+1)?2:1;}
     else if(level==1){if(d<(near-1)*(near-1))level=0;else if(d>(far+1)*(far+1))level=2;}
