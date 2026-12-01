@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // Cinematic tools are available only on the disposable developer island.
@@ -26,11 +28,11 @@ namespace Evergrove {
    cinemaFov=55;cinemaSpeed=4;cinematicFreeze=false;cinematicHidden=false;cinematicNpcPage=false;cinemaNotice="";
    ResetCinemaTouch();CancelFishing();actionQueued=false;running=false;stick=Vector2.zero;cinematicActive=true;
    cam.orthographic=false;cam.nearClipPlane=.05f;cam.farClipPlane=Mathf.Max(160,cinemaSavedFar);cam.fieldOfView=cinemaFov;
-   ResumePause();ApplyCinemaPose(true);
+   ResumePause();ApplyCinemaPose(true);BeginCinemaGraphics();
   }
   void EndCinematic(bool menu){
    if(!cinematicActive)return;
-   cinematicActive=false;cinematicHidden=false;cinematicNpcPage=false;ResetCinemaTouch();cinemaStaged.Clear();
+   cinematicActive=false;EndCinemaGraphics();cinematicHidden=false;cinematicNpcPage=false;ResetCinemaTouch();cinemaStaged.Clear();
    cam.orthographic=cinemaSavedOrtho;cam.orthographicSize=cinemaSavedSize;cam.nearClipPlane=cinemaSavedNear;cam.farClipPlane=cinemaSavedFar;cam.fieldOfView=cinemaSavedFov;
    CameraPose(true);nextTreeLod=0;
    if(menu){OpenPause();pausePage=5;}
@@ -138,8 +140,101 @@ namespace Evergrove {
    }else cinemaVelocity=Vector3.zero;
    ApplyCinemaPose();
    // The in-game clock remains fixed for continuity while recording; only living animations run.
-   if(!cinematicFreeze&&!cinematicNpcPage){AnimateLivingPlayer(0,dt);UpdateWeather(dt);UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);UpdateLivingWorld(dt);}
+   if(!cinematicFreeze&&!cinematicNpcPage){AnimateLivingPlayer(0,dt);UpdateWeather(dt);ApplyCinemaLighting();UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);UpdateLivingWorld(dt);}
+   UpdateCinemaSky(cinematicFreeze||cinematicNpcPage?0:dt);
   }
+
+  // Runtime-only cinematic preset; never writes the player's graphics preference.
+  int cinemaQualityBefore;
+  Material cinemaSky,cinemaPreviousSky;
+  CameraClearFlags cinemaPreviousClear;
+  bool cinemaPreviousHdr,cinemaPreviousPost,cinemaPreviousMsaa;
+  LayerMask cinemaPreviousVolumeMask;
+  CameraOverrideOption cinemaPreviousColor,cinemaPreviousDepth;
+  UniversalAdditionalCameraData cinemaCameraData;
+  UniversalRenderPipelineAsset cinemaPipeline;
+  float cinemaPreviousScale,cinemaPreviousShadowDistance;
+  int cinemaPreviousSamples;
+  bool cinemaPreviousOpaque,cinemaPreviousDepthTexture;
+  Volume cinemaVolume;
+  VolumeProfile cinemaProfile;
+  float cinemaCloudTime;
+  Light cinemaSun;
+  LightShadows cinemaPreviousSunShadows;
+  UnityEngine.Rendering.LightShadowResolution cinemaPreviousSunResolution;
+  float cinemaPreviousSunIntensity,cinemaPreviousSunStrength;
+  Color cinemaPreviousAmbientSky,cinemaPreviousAmbientEquator,cinemaPreviousAmbientGround;
+  void BeginCinemaGraphics(){
+   cinemaQualityBefore=titleQuality;
+   cinemaPreviousSky=RenderSettings.skybox;cinemaPreviousClear=cam.clearFlags;
+   cinemaPreviousHdr=cam.allowHDR;cinemaPreviousMsaa=cam.allowMSAA;
+   cinemaCameraData=cam.GetUniversalAdditionalCameraData();
+   cinemaPreviousPost=cinemaCameraData.renderPostProcessing;cinemaPreviousVolumeMask=cinemaCameraData.volumeLayerMask;
+   cinemaPreviousColor=cinemaCameraData.requiresColorOption;cinemaPreviousDepth=cinemaCameraData.requiresDepthOption;
+   cinemaPipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+   if(cinemaPipeline!=null){
+    cinemaPreviousScale=cinemaPipeline.renderScale;cinemaPreviousShadowDistance=cinemaPipeline.shadowDistance;cinemaPreviousSamples=cinemaPipeline.msaaSampleCount;
+    cinemaPreviousOpaque=cinemaPipeline.supportsCameraOpaqueTexture;cinemaPreviousDepthTexture=cinemaPipeline.supportsCameraDepthTexture;
+   }
+   cinemaSun=RenderSettings.sun;
+   cinemaPreviousAmbientSky=RenderSettings.ambientSkyColor;cinemaPreviousAmbientEquator=RenderSettings.ambientEquatorColor;cinemaPreviousAmbientGround=RenderSettings.ambientGroundColor;
+   if(cinemaSun!=null){cinemaPreviousSunShadows=cinemaSun.shadows;cinemaPreviousSunResolution=cinemaSun.shadowResolution;cinemaPreviousSunIntensity=cinemaSun.intensity;cinemaPreviousSunStrength=cinemaSun.shadowStrength;}
+   titleQuality=3;ApplyTitleSettings();
+   if(cinemaPipeline!=null){cinemaPipeline.renderScale=LightweightRendering?1.2f:1.45f;cinemaPipeline.shadowDistance=95;cinemaPipeline.msaaSampleCount=4;cinemaPipeline.supportsCameraOpaqueTexture=true;cinemaPipeline.supportsCameraDepthTexture=true;}
+   cam.allowHDR=true;cam.allowMSAA=true;cinemaCameraData.renderPostProcessing=true;
+   cinemaCameraData.requiresColorOption=CameraOverrideOption.On;cinemaCameraData.requiresDepthOption=CameraOverrideOption.On;
+   var shader=Resources.Load<Shader>("CinematicSky");
+   if(shader!=null&&shader.isSupported){cinemaSky=new Material(shader);RenderSettings.skybox=cinemaSky;cam.clearFlags=CameraClearFlags.Skybox;}
+   var volumeObject=new GameObject("Cinema color and lens");volumeObject.hideFlags=HideFlags.DontSave;
+   volumeObject.transform.SetParent(cam.transform,false);
+   cinemaVolume=volumeObject.AddComponent<Volume>();cinemaVolume.isGlobal=true;cinemaVolume.priority=1000;
+   cinemaCameraData.volumeLayerMask=cinemaPreviousVolumeMask.value|1;
+   cinemaProfile=ScriptableObject.CreateInstance<VolumeProfile>();cinemaVolume.sharedProfile=cinemaProfile;
+   var tone=cinemaProfile.Add<Tonemapping>(true);tone.mode.Override(TonemappingMode.Neutral);
+   var bloom=cinemaProfile.Add<Bloom>(true);bloom.threshold.Override(1.05f);bloom.intensity.Override(.22f);bloom.scatter.Override(.62f);
+   var grade=cinemaProfile.Add<ColorAdjustments>(true);grade.postExposure.Override(.08f);grade.contrast.Override(12);grade.saturation.Override(7);
+   var vignette=cinemaProfile.Add<Vignette>(true);vignette.intensity.Override(.12f);vignette.smoothness.Override(.45f);
+   cinemaCloudTime=0;nextTreeLod=0;nextWaterProbe=0;
+   ApplyCinemaLighting();UpdateCinemaSky(0);
+  }
+  void ApplyCinemaLighting(){
+   if(cinemaSun!=null){cinemaSun.shadows=LightShadows.Soft;cinemaSun.shadowResolution=UnityEngine.Rendering.LightShadowResolution.VeryHigh;cinemaSun.intensity*=Mathf.Lerp(1.12f,1.38f,weatherDaylight);cinemaSun.shadowStrength=Mathf.Clamp01(cinemaSun.shadowStrength*1.15f);}
+   RenderSettings.ambientSkyColor*=1.06f;RenderSettings.ambientEquatorColor*=.93f;RenderSettings.ambientGroundColor*=.83f;
+  }
+  void UpdateCinemaSky(float dt){
+   if(cinemaSky==null)return;
+   cinemaCloudTime+=dt*Mathf.Lerp(.35f,1.8f,weatherWind);
+   float dayLight=Mathf.InverseLerp(.10f,1,weatherDaylight);
+   float h=(6+Mathf.Clamp01(dayClock/DaySeconds)*24)%24;
+   float dusk=Mathf.Clamp01(1-Mathf.Abs(h-18.2f)/2.5f);
+   float dawn=Mathf.Clamp01(1-Mathf.Abs(h-6.3f)/2.1f);
+   float twilight=Mathf.Max(dusk,dawn)*(1-weatherCloud*.65f);
+   Color zenith=Color.Lerp(C("101b45"),C("387fce"),dayLight);
+   zenith=Color.Lerp(zenith,C("6574a8"),twilight*.5f);
+   Color horizon=Color.Lerp(C("293653"),C("c2e5f7"),dayLight);
+   horizon=Color.Lerp(horizon,Color.Lerp(C("ffb4c1"),C("ffae76"),dusk),twilight);
+   Color cloud=Color.Lerp(C("283650"),C("fff8ec"),dayLight);
+   cloud=Color.Lerp(cloud,C("ffc1a8"),twilight*.55f);
+   zenith=Color.Lerp(zenith,Color.Lerp(C("111b32"),C("65798e"),dayLight),weatherCloud*.65f);
+   cloud=Color.Lerp(cloud,Color.Lerp(C("202b40"),C("8b9caf"),dayLight),weatherCloud*.72f);
+   cinemaSky.SetColor("_Zenith",zenith);cinemaSky.SetColor("_Horizon",horizon);cinemaSky.SetColor("_CloudColor",cloud);
+   cinemaSky.SetColor("_SunColor",cinemaSun!=null?cinemaSun.color:Color.white);
+   Vector3 dir=cinemaSun!=null?-cinemaSun.transform.forward:Vector3.up;
+   cinemaSky.SetVector("_SunDir",new Vector4(dir.x,dir.y,dir.z,0));
+   cinemaSky.SetFloat("_CloudCover",Mathf.Lerp(.32f,.94f,weatherCloud));cinemaSky.SetFloat("_Night",1-dayLight);cinemaSky.SetFloat("_CloudTime",cinemaCloudTime);
+  }
+  void EndCinemaGraphics(){
+   titleQuality=cinemaQualityBefore;ApplyTitleSettings();
+   if(cinemaPipeline!=null){cinemaPipeline.renderScale=cinemaPreviousScale;cinemaPipeline.shadowDistance=cinemaPreviousShadowDistance;cinemaPipeline.msaaSampleCount=cinemaPreviousSamples;cinemaPipeline.supportsCameraOpaqueTexture=cinemaPreviousOpaque;cinemaPipeline.supportsCameraDepthTexture=cinemaPreviousDepthTexture;}
+   if(cam!=null){cam.clearFlags=cinemaPreviousClear;cam.allowHDR=cinemaPreviousHdr;cam.allowMSAA=cinemaPreviousMsaa;}
+   if(cinemaCameraData!=null){cinemaCameraData.renderPostProcessing=cinemaPreviousPost;cinemaCameraData.volumeLayerMask=cinemaPreviousVolumeMask;cinemaCameraData.requiresColorOption=cinemaPreviousColor;cinemaCameraData.requiresDepthOption=cinemaPreviousDepth;}
+   RenderSettings.skybox=cinemaPreviousSky;
+   RenderSettings.ambientSkyColor=cinemaPreviousAmbientSky;RenderSettings.ambientEquatorColor=cinemaPreviousAmbientEquator;RenderSettings.ambientGroundColor=cinemaPreviousAmbientGround;
+   if(cinemaSun!=null){cinemaSun.shadows=cinemaPreviousSunShadows;cinemaSun.shadowResolution=cinemaPreviousSunResolution;cinemaSun.intensity=cinemaPreviousSunIntensity;cinemaSun.shadowStrength=cinemaPreviousSunStrength;}
+   if(cinemaVolume!=null){cinemaVolume.enabled=false;Destroy(cinemaVolume.gameObject);}if(cinemaProfile!=null)Destroy(cinemaProfile);if(cinemaSky!=null)Destroy(cinemaSky);
+   cinemaVolume=null;cinemaProfile=null;cinemaSky=null;nextWaterProbe=0;
+  }
+
   Vector3 CinemaSpawnCenter(){
    var ray=cam.ViewportPointToRay(new Vector3(.5f,.5f,0));
    for(float d=.5f;d<=cam.farClipPlane;d+=.5f){

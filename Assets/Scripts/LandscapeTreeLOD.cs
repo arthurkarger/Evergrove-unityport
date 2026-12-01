@@ -99,7 +99,7 @@ namespace Evergrove {
     var tree=treeLodActors[i];if(tree.filter==null||tree.renderer==null){treeLodActors.RemoveAt(i);continue;}
     // Hysteresis prevents rapid mesh toggling while crossing a boundary.
     Vector3 delta=tree.position-center;delta.y=0;float d=delta.sqrMagnitude;
-    float near=titleQuality==3?9f:6.5f,far=titleQuality==3?17f:13f;
+    float near=cinematicActive?20f:titleQuality==3?9f:6.5f,far=cinematicActive?42f:titleQuality==3?17f:13f;
     int level=tree.level;
     if(level==0){if(d>(near+1)*(near+1))level=d>(far+1)*(far+1)?2:1;}
     else if(level==1){if(d<(near-1)*(near-1))level=0;else if(d>(far+1)*(far+1))level=2;}

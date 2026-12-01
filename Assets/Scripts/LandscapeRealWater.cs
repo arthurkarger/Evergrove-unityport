@@ -133,7 +133,7 @@ namespace Evergrove {
    if(waterImpact.z>1.4f)waterImpact.w=0;
    Shader.SetGlobalVector("_EverWaterImpact",waterImpact);
    if(CanoeActive)UpdateCanoeWaterShader();
-   bool capture=!LightweightRendering&&titleQuality==3&&!titleOpen;
+   bool capture=(cinematicActive||(!LightweightRendering&&titleQuality==3))&&!titleOpen;
    if(!capture){if(waterProbe!=null)waterProbe.enabled=false;Shader.SetGlobalFloat("_EverWaterProbe",0);return;}
    if(waterProbe==null){
     var go=new GameObject("Water environment probe");go.transform.SetParent(landscape,false);
@@ -143,13 +143,14 @@ namespace Evergrove {
     waterProbe.cullingMask=~(1<<4);waterProbe.clearFlags=ReflectionProbeClearFlags.SolidColor;
     waterProbe.nearClipPlane=.15f;waterProbe.farClipPlane=85f;waterProbe.intensity=1;
    }
+   waterProbe.clearFlags=cinematicActive&&cinemaSky!=null?ReflectionProbeClearFlags.Skybox:ReflectionProbeClearFlags.SolidColor;
    waterProbe.enabled=true;
    bool ready=waterProbeJob>=0&&waterProbe.IsFinishedRendering(waterProbeJob);
    Shader.SetGlobalFloat("_EverWaterProbe",ready?1:0);
    if(Time.unscaledTime>=nextWaterProbe&&(waterProbeJob<0||ready)&&CameraSeesWater(6f)){
-    waterProbe.transform.position=player.position+Vector3.up*2;
+    waterProbe.transform.position=(cinematicActive?cam.transform.position:player.position)+Vector3.up*2;
     waterProbe.backgroundColor=RenderSettings.ambientSkyColor;
-    waterProbeJob=waterProbe.RenderProbe();nextWaterProbe=Time.unscaledTime+18;
+    waterProbeJob=waterProbe.RenderProbe();nextWaterProbe=Time.unscaledTime+(cinematicActive?8:18);
    }
   }
   void WaterDisplacement(Vector2 p,out Vector2 horizontal,out float height){
