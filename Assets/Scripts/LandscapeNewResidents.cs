@@ -40,6 +40,9 @@ namespace Evergrove {
   }
   void MarkResidentConversation(NpcActor a){var s=a.data;if(s.lastTalkDay!=day)s.friendship=Mathf.Min(10,s.friendship+1);s.lastTalkDay=day;s.met=true;if(s.talkCount<int.MaxValue)s.talkCount++;}
   string[] GuideResidents(NpcActor a,bool waking=false){
+   // Migrate an existing advice history without allowing another hint on the same day.
+   if(a.data.travelerAdviceDay<=0&&a.data.travelerAdviceMask!=0)
+    a.data.travelerAdviceDay=Mathf.Clamp(a.data.lastTalkDay,0,day);
    if(!waking)MarkResidentConversation(a);
    travelerHint=true;
    var lines=new System.Collections.Generic.List<string>();
@@ -54,7 +57,13 @@ namespace Evergrove {
    }
    if(eligible==0){lines.Add("Todos os moradores disponíveis já chegaram!");return lines.ToArray();}
    int chosen=-1;
-   if(!a.data.travelerFisherHintGiven){
+   bool repeated=a.data.travelerAdviceDay==day;
+   if(repeated){
+    chosen=Array.IndexOf(roles,a.data.travelerLastAdvice);
+    // If today's resident already arrived, wait until tomorrow rather than reveal a second NPC.
+    if(chosen<0||(eligible&(1<<chosen))==0){lines.Add("Amanhã posso contar mais sobre outros visitantes.");return lines.ToArray();}
+   }
+   if(!repeated&&!a.data.travelerFisherHintGiven){
     a.data.travelerFisherHintGiven=true;
     if(!HasNpc(FisherId))chosen=0;
    }
@@ -66,7 +75,8 @@ namespace Evergrove {
     if(choices.Count>1)choices.RemoveAll(i=>roles[i]==a.data.travelerLastAdvice);
     chosen=choices[UnityEngine.Random.Range(0,choices.Count)];
    }
-   string id=roles[chosen];a.data.travelerAdviceMask|=1<<chosen;a.data.travelerLastAdvice=id;
+   string id=roles[chosen];
+   if(!repeated){a.data.travelerAdviceMask|=1<<chosen;a.data.travelerLastAdvice=id;a.data.travelerAdviceDay=day;}
    switch(chosen){
     case 0:
      lines.Add("Conheço um pescador que adora lugares cheios de peixes.");
@@ -91,6 +101,7 @@ namespace Evergrove {
      lines.Add("Ele aparece em dias aleatórios, das 07h às 19h, sem precisar de casa.");break;
    }
    if(chosen<5&&ReservedHouse(id))lines.Add(ReadyHouse(id)!=null?"A casa dele já está pronta!":"A casa dele já está em preparação.");
+   if(repeated)lines.Add("Amanhã posso contar mais sobre outros visitantes.");
    return lines.ToArray();
   }
   string[] SpecialistDialogue(NpcActor a){
