@@ -42,11 +42,9 @@ namespace Evergrove {
    return false;
   }
   void CheckVillageProgress(){
-   if(!rootsReady||titleOpen||day<2)return;
-   if(!HasNpc(TravelerId)&&VillageArrivalPoint(out var travelerPoint)){
-    if(SpawnNpc(TravelerId,"Viajante",travelerPoint,day==2?travelerGreeting:travelerAdvice,"e2ad86","795b3d","b28d51","51675d"))NotifyGather("O Viajante chegou à ilha!");
-   }
-   if(day>=3&&HasNpc(TravelerId)){
+   if(!rootsReady||titleOpen)return;
+   EnsureFirstTraveler();
+   if(day>=3&&HasNpc(TravelerId)&&!TravelerSleeping(npcActors[TravelerId])){
     string[] expected=HasNpc(FisherId)?travelerSuccess:travelerAdvice;
     var current=npcActors[TravelerId].data.dialogue;
     if(current==null||current.Length==0||current[0]!=expected[0])SetNpcDialogue(TravelerId,expected);
@@ -83,6 +81,12 @@ namespace Evergrove {
    UiLabel(new Rect(x+14,y+49,176,23),"Folhas  •  "+leaves,uiLabel);
   }
   bool DrawVillageProgress(){
+   if(npcActors.TryGetValue(TravelerId,out var traveler)&&traveler.data.met&&ReadyHouse(TravelerId)==null){
+    Rect safeHouse=Screen.safeArea;float ks=UiScale,ws=Mathf.Min(500,safeHouse.width/ks-30),topHouse=(Screen.height-safeHouse.yMax)/ks;
+    var objective=new Rect(safeHouse.center.x/ks-ws/2,topHouse+140,ws,52);UiBox(objective,UiPanelColor,12);
+    UiLabel(new Rect(objective.x+12,objective.y+2,ws-24,20),"MORADIA DO VIAJANTE",uiSmall);
+    UiLabel(new Rect(objective.x+12,objective.y+22,ws-24,26),ReservedHouse(TravelerId)?"A casa do Viajante está em preparação.":"Prepare um lote de casa para o Viajante.",uiSecondary);return true;
+   }
    if(harvested>0&&!HasNpc(GardenerId)&&(HasNpc(FisherId)||!travelerHint||harvested>=15)){DrawGardenProgress();return true;}
    if(day<3||!travelerHint||HasNpc(FisherId))return false;
    Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(500,safe.width/k-30),top=(Screen.height-safe.yMax)/k;
