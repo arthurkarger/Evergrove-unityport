@@ -182,3 +182,14 @@ Escolha um solo livre para escavar.|Choose clear ground to dig.|Elige un terreno
 Aguarde os buracos desaparecerem.|Wait for the holes to disappear.|Espera a que desaparezcan los agujeros.|穴が消えるまで待とう。|等洞消失后再挖。
 Tesouro encontrado!|Treasure found!|¡Tesoro encontrado!|宝を発見！|找到宝藏了！
 Buraco escavado|Hole dug|Agujero cavado|穴を掘った|已挖出洞
+Acordar|Wake up|Despertar|起こす|叫醒
+E • Acordar|E • Wake up|E • Despertar|E • 起こす|E • 叫醒
+Hã...? Ah! Desculpe, eu acabei pegando no sono.|Huh...? Oh! Sorry, I must have fallen asleep.|¿Eh...? ¡Ah! Perdona, me quedé dormido.|ん…？ あっ！ごめん、眠っちゃったみたい。|嗯……？啊！抱歉，我不小心睡着了。
+Sou o Viajante. Andei tanto que nem percebi quando cheguei aqui!|I'm the Traveler. I walked so far I didn't even notice when I arrived!|Soy el Viajero. ¡Caminé tanto que ni noté cuándo llegué aquí!|旅人だよ。たくさん歩いて、ここに着いたことにも気づかなかった！|我是旅行者。走了太远，连什么时候来到这里都没注意到！
+Você acha que conseguiria construir uma moradia para mim?|Do you think you could build me a home?|¿Crees que podrías construirme una casa?|ぼくのために家を建ててもらえないかな？|你能帮我建一间房子吗？
+Faça um lote de casa na bancada e escolha um cantinho da ilha. Ficarei muito agradecido!|Craft a house plot at the workbench and choose a spot on the island. I'd be very grateful!|Crea un solar en el banco de trabajo y elige un rincón de la isla. ¡Te lo agradeceré mucho!|作業台で住宅用地を作って、島の好きな場所に置いてくれるとうれしいな！|在工作台制作住宅地块，再选个岛上的角落。我会非常感激！
+Muito obrigado pela minha nova casa! Em breve conversaremos sobre a vila.|Thank you so much for my new home! We'll talk about the village soon.|¡Muchas gracias por mi nueva casa! Pronto hablaremos de la aldea.|新しい家を本当にありがとう！近いうちに村について話そうね。|太感谢你帮我建的新家了！我们很快再聊聊村庄。
+Obrigado pelo lote! Estou ansioso para ver a casa pronta.|Thanks for the plot! I can't wait to see the finished house.|¡Gracias por el solar! Tengo ganas de ver la casa terminada.|住宅用地をありがとう！家が完成するのが楽しみだよ。|谢谢你准备地块！我迫不及待想看到新家完工。
+MORADIA DO VIAJANTE|TRAVELER'S HOME|CASA DEL VIAJERO|旅人の家|旅行者的家
+A casa do Viajante está em preparação.|The Traveler's home is being prepared.|La casa del Viajero está en preparación.|旅人の家を準備中。|旅行者的房屋正在准备中。
+Prepare um lote de casa para o Viajante.|Prepare a house plot for the Traveler.|Prepara un solar para el Viajero.|旅人の住宅用地を準備しよう。|为旅行者准备住宅地块。
