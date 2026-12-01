@@ -167,7 +167,7 @@ namespace Evergrove {
    Shader.SetGlobalFloat("_EvergroveNight",night);
    Shader.SetGlobalVector("_EvergroveMoon",new Vector4(moonDirection.x,moonDirection.y,moonDirection.z,night*(1-weatherCloud*.87f)));
    if(ActiveWeatherEmitter(rainParticles,weatherRain*410f)){
-    Vector3 rainFocus=buildOpen?buildFocus:player.position;
+    Vector3 rainFocus=cinematicActive?cam.transform.position:buildOpen?buildFocus:player.position;
     rainParticles.transform.position=rainFocus+Vector3.up*9.5f;
     // Constant downward velocity, with a coherent wind-driven slant.
     rainParticles.transform.rotation=Quaternion.Euler(90,0,0);
@@ -175,7 +175,7 @@ namespace Evergrove {
     drift.x=new ParticleSystem.MinMaxCurve(.30f+weatherWind*3.2f);
     drift.z=new ParticleSystem.MinMaxCurve(.12f+weatherWind*.9f);
    }
-   if(ActiveWeatherEmitter(leafParticles,Mathf.Max(0,weatherWind-.35f)*12f*(1-weatherRain*.65f)*(1-seasonBlend.z)*(1-seasonBlend.w)))leafParticles.transform.position=player.position+Vector3.up*2.8f;
+   if(ActiveWeatherEmitter(leafParticles,Mathf.Max(0,weatherWind-.35f)*12f*(1-weatherRain*.65f)*(1-seasonBlend.z)*(1-seasonBlend.w)))leafParticles.transform.position=(cinematicActive?cam.transform.position:player.position)+Vector3.up*2.8f;
    if(rainAudio!=null){rainAudio.mute=soundMuted;rainAudio.volume=weatherRain*.55f;}
    if(thunderAudio!=null)thunderAudio.mute=soundMuted;
   }
