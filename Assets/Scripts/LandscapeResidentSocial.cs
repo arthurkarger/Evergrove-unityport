@@ -142,7 +142,7 @@ namespace Evergrove {
    Vector3 p=cam.WorldToScreenPoint(a.root.position+Vector3.up*2.0f);
    if(p.z<=0||!Screen.safeArea.Contains(new Vector2(p.x,p.y)))return;
    var g=GatherGuiPoint(new Vector2(p.x,p.y));var safe=Screen.safeArea;float k=UiScale;
-   float w=Mathf.Min(290f,Mathf.Max(145f,c.localized.Length*6.4f+28));
+   float w=Mathf.Min(345f,Mathf.Max(145f,c.localized.Length*7.5f+28));
    w=Mathf.Min(w,safe.width/k-16);
    float x=Mathf.Clamp(g.x-w*.5f,safe.xMin/k+8,safe.xMax/k-w-8);
    float y=Mathf.Max((Screen.height-safe.yMax)/k+8,g.y-48);
