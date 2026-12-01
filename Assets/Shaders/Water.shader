@@ -101,6 +101,9 @@ Shader "Evergrove/Water" {
  // packets, shared by foam and the optical normal (reflection/refraction).
  void CanoeInteraction(float2 p,float sea,float t,out float2 slope,out float foam){
   slope=0;foam=0;
+  UNITY_BRANCH if(_EverCanoeMotion.y<.5)return;
+  float2 hullDistance=p-_EverCanoeHull.xy;
+  UNITY_BRANCH if(dot(hullDistance,hullDistance)>196)return;
   float strength=_EverCanoeMotion.x;
   UNITY_BRANCH if(_EverCanoeMotion.y>.5){
    float2 d=p-_EverCanoeHull.xy;
