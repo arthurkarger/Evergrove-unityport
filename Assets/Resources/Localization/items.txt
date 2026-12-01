@@ -164,3 +164,12 @@ Toque na praia • gire para o mar|Tap the beach • rotate toward the sea|Toca 
 Previsão do tempo|Weather forecast|Pronóstico del tiempo|天気予報|天气预报
 Amanhã:|Tomorrow:|Mañana:|明日：|明天：
 Rocha de cobre|Copper rock|Roca de cobre|銅鉱石の岩|铜矿岩
+Mural de pedidos|Request board|Tablón de pedidos|依頼掲示板|委托公告栏
+Ver pedidos|View requests|Ver pedidos|依頼を見る|查看委托
+E • Ver pedidos|E • View requests|E • Ver pedidos|E • 依頼を見る|E • 查看委托
+Novos pedidos a cada dia|New requests every day|Nuevos pedidos cada día|毎日新しい依頼|每天都有新委托
+Nenhum morador publicou pedidos ainda.|No residents have posted requests yet.|Ningún vecino ha publicado pedidos todavía.|まだ住民からの依頼はないよ。|暂时没有居民发布委托。
+Pedido concluído!|Request completed!|¡Pedido completado!|依頼完了！|委托完成！
+Entregar|Deliver|Entregar|届ける|交付
+Concluído|Completed|Completado|完了|已完成
+folhas|leaves|hojas|リーフ|叶币
