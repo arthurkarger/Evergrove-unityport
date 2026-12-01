@@ -213,6 +213,19 @@ jobs:
           fi
           test -s Assets/Resources/CharacterApproved/villager_v2.bytes
           for item in axe pick hoe iron_axe iron_pick iron_hoe shovel water rod_0 rod_1 rod_2 net; do test -s "Assets/Resources/ToolArtV2/$item.bytes"; done
+      - name: Ensure offscreen Blender resident meshes
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=false
+          for role in traveler fisher gardener carpenter cook entomologist pirate merchant; do
+            if [[ ! -s "Assets/Resources/ResidentOffscreenLOD/$role.bytes" ]]; then missing=true; fi
+          done
+          if [[ "$missing" == true ]]; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+            blender -b -t 4 --python-exit-code 1 --python tools/blender_resident_offscreen_lod.py
+          fi
+          for role in traveler fisher gardener carpenter cook entomologist pirate merchant; do test -s "Assets/Resources/ResidentOffscreenLOD/$role.bytes"; done
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
