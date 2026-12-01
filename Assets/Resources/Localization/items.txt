@@ -195,3 +195,28 @@ Você já aprendeu a pescar na canoa.|You already learned canoe fishing.|Ya apre
 Pesca na canoa desbloqueada!|Canoe fishing unlocked!|¡Pesca en canoa desbloqueada!|カヌー釣りが解放された！|独木舟钓鱼已解锁！
 Aprenda a pescar na canoa com o Pescador.|Learn canoe fishing from the Fisher.|Aprende a pescar en canoa con el Pescador.|釣り人からカヌー釣りを教わろう。|向渔夫学习独木舟钓鱼。
 WASD • Navegar / E • Desembarcar|WASD • Navigate / E • Disembark|WASD • Navegar / E • Desembarcar|WASD • 操船 / E • 下船|WASD • 划船 / E • 下船
+Enciclopédia|Encyclopedia|Enciclopedia|図鑑|图鉴
+GUIA DA NATUREZA|NATURE GUIDE|GUÍA DE NATURALEZA|自然ガイド|自然指南
+espécies|species|especies|種類|种
+Todas as espécies|All species|Todas las especies|すべての種類|全部物种
+Só descobertos|Discovered only|Solo descubiertas|発見済みのみ|仅已发现
+Nenhuma espécie descoberta.|No species discovered yet.|Aún no has descubierto especies.|まだ発見していないよ。|尚未发现物种。
+ESPÉCIE NÃO DESCOBERTA|UNDISCOVERED SPECIES|ESPECIE NO DESCUBIERTA|未発見の種類|未发现物种
+Capture para revelar a ficha.|Catch it to reveal its entry.|Captúrala para revelar su ficha.|捕まえて図鑑に登録しよう。|捕获后解锁图鉴。
+INSETO|INSECT|INSECTO|昆虫|昆虫
+PEIXE|FISH|PEZ|魚|鱼
+Habitat|Habitat|Hábitat|生息地|栖息地
+Disponibilidade|Availability|Disponibilidad|出現時期|出现时间
+Capturas|Catches|Capturas|捕獲数|捕获数量
+Maior comprimento|Longest catch|Mayor longitud|最大体長|最大体长
+Maior peso|Heaviest catch|Mayor peso|最大重量|最大重量
+Valor de venda|Sale value|Precio de venta|売値|售价
+Água doce|Freshwater|Agua dulce|淡水|淡水
+Mar|Sea|Mar|海|海洋
+Pântano|Swamp|Pantano|沼地|沼泽
+Ao longo do ano|Year-round|Todo el año|一年中|全年
+À noite|At night|Por la noche|夜|夜晚
+Margens e regiões úmidas|Banks and wetlands|Orillas y humedales|水辺・湿地|河岸和湿地
+Solo e vegetação|Ground and plants|Suelo y vegetación|地面・植物|地面和植物
+Vegetação e flores|Plants and flowers|Vegetación y flores|植物・花|植物和花卉
+Observe a vegetação da ilha.|Look around the island's vegetation.|Observa la vegetación de la isla.|島の植物を観察しよう。|观察岛上的植物。
