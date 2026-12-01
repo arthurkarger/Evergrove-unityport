@@ -66,9 +66,11 @@ namespace Evergrove {
   sealed class CachedHouseArt {public Mesh mesh;public Material[] materials;}
   readonly Dictionary<string,CachedHouseArt> cachedHouseArt=new Dictionary<string,CachedHouseArt>();
   void AttachHouseArt(Transform root,string name,CachedHouseArt art){var visual=new GameObject("Blender "+name);visual.transform.SetParent(root,false);visual.AddComponent<MeshFilter>().sharedMesh=art.mesh;visual.AddComponent<MeshRenderer>().sharedMaterials=art.materials;}
-  bool LoadHouseMesh(Transform root,string name){
-   if(cachedHouseArt.TryGetValue(name,out var cached)){AttachHouseArt(root,name,cached);return true;}
-   var asset=Resources.Load<TextAsset>("HousingArt/"+name);if(asset==null)return false;
+  bool DetailedToolModel(string id,Transform root)=>LoadHouseMesh(root,id,"ToolArtV2/");
+  bool LoadHouseMesh(Transform root,string name,string folder="HousingArt/"){
+   string cacheKey=folder+name;
+   if(cachedHouseArt.TryGetValue(cacheKey,out var cached)){AttachHouseArt(root,name,cached);return true;}
+   var asset=Resources.Load<TextAsset>(cacheKey);if(asset==null)return false;
    Mesh mesh=null;
    try{using(var reader=new BinaryReader(new MemoryStream(asset.bytes))){
     if(reader.ReadUInt32()!=0x45564831)throw new InvalidDataException("House magic");
@@ -77,9 +79,9 @@ namespace Evergrove {
     int size=reader.ReadInt32();if(size<3||size>150000)throw new InvalidDataException("Vertices");
     var vertices=new Vector3[size];var normals=new Vector3[size];for(int k=0;k<size;k++){vertices[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());normals[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());}
     mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=vertices;mesh.normals=normals;mesh.subMeshCount=count;
-    for(int k=0;k<count;k++){int len=reader.ReadInt32();if(len<0||len>900000||len%3!=0)throw new InvalidDataException("Triangles");var tri=new int[len];for(int j=0;j<len;j++){tri[j]=reader.ReadInt32();if(tri[j]<0||tri[j]>=size)throw new InvalidDataException("Index");}mesh.SetTriangles(tri,k,false);}
+    for(int k=0;k<count;k++){int len=reader.ReadInt32();if(len<0||len>900000||len%3!=0)throw new InvalidDataException("Triangles");var tri=new int[len];for(int j=0;j<len;j++){tri[j]=reader.ReadInt32();if(tri[j]<0||tri[j]>=size)throw new InvalidDataException("Index");}if(folder=="ToolArtV2/")for(int j=0;j<tri.Length;j+=3){int temp=tri[j+1];tri[j+1]=tri[j+2];tri[j+2]=temp;}mesh.SetTriangles(tri,k,false);}
     mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);}
-    var art=new CachedHouseArt{mesh=mesh,materials=materials};cachedHouseArt.Add(name,art);AttachHouseArt(root,name,art);owned.Add(mesh);return true;
+    var art=new CachedHouseArt{mesh=mesh,materials=materials};cachedHouseArt.Add(cacheKey,art);AttachHouseArt(root,name,art);owned.Add(mesh);return true;
    }}catch(Exception e){if(mesh!=null)Destroy(mesh);Debug.LogWarning("House model unavailable: "+e.Message);return false;}
   }
   void RefreshHouseLots(){foreach(var lot in houseLots)RenderHouseLot(lot);}
