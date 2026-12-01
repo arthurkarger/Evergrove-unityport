@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   const int BoatSailId=96,GoldenRuinLeaves=750;
-  bool goldenRuinPlaced,goldenRuinClaimed;
+  bool goldenRuinPlaced,goldenRuinClaimed,goldenRuinPreReserved;
   Vector3 goldenRuinPoint;
   float goldenRuinScale=1f;
   int goldenRuinTurn;
@@ -50,16 +50,23 @@ namespace Evergrove {
   void PrepareGoldenRuin(int slot){
    if(!BeyondIsland||WebDemo||slot<0)return;
    bool fresh=!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot));
-   if(fresh){FindGoldenRuin(true);return;}
+   if(fresh){goldenRuinPreReserved=FindGoldenRuin(true);return;}
    try{
     var s=ReadAlphaSave(slot);
-    if(s!=null&&s.goldenRuinPlaced&&ValidSavedPoint(s.goldenRuinPoint)){
+    if(s!=null&&s.goldenRuinPreReserved&&s.goldenRuinPlaced&&ValidSavedPoint(s.goldenRuinPoint)){
      goldenRuinScale=Mathf.Clamp(s.goldenRuinScale,.70f,1.2f);
      if(GoldenRuinTerrain(s.goldenRuinPoint,goldenRuinScale)){
-      goldenRuinPlaced=true;goldenRuinPoint=s.goldenRuinPoint;goldenRuinTurn=((s.goldenRuinTurn%4)+4)%4;
+      goldenRuinPreReserved=true;goldenRuinPlaced=true;goldenRuinPoint=s.goldenRuinPoint;goldenRuinTurn=((s.goldenRuinTurn%4)+4)%4;
      }
     }
    }catch(System.Exception ex){Debug.LogWarning("Ruin reservation: "+ex.Message);}
+  }
+  void RestoreGoldenRuin(RootsSave s){
+   goldenRuinClaimed=s.goldenRuinClaimed;
+   if(goldenRuinPlaced||!s.goldenRuinPlaced||!BeyondIsland||!ValidSavedPoint(s.goldenRuinPoint))return;
+   float scale=FiniteSaveValue(s.goldenRuinScale)?Mathf.Clamp(s.goldenRuinScale,.70f,1.2f):1f;
+   if(!GoldenRuinTerrain(s.goldenRuinPoint,scale))return;
+   goldenRuinPlaced=true;goldenRuinPoint=s.goldenRuinPoint;goldenRuinScale=scale;goldenRuinTurn=((s.goldenRuinTurn%4)+4)%4;
   }
   Transform GoldenRuinModel(string id,Transform parent,Vector3 local,float yaw,float scale=1){
    var asset=Resources.Load<GameObject>("RuinArt/"+id);
@@ -117,6 +124,9 @@ namespace Evergrove {
    openRuinChest=GoldenRuinModel("ruin_chest_open",goldenRuinChest,Vector3.zero,180);
    RuinBlock(new Vector3(-.32f,.32f,.05f),new Vector3(.95f,.64f,.60f));
    UpdateGoldenRuinChest();
+   if(player!=null&&GoldenRuinReserved(player.position)&&!Walkable(player.position)){
+    for(int i=0;i<16;i++){float a=i*Mathf.PI/8;var p=goldenRuinPoint+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*3.75f*goldenRuinScale;if(!Walkable(p))continue;p.y=WalkingGround(p)+.025f;player.position=p;break;}
+   }
   }
   void UpdateGoldenRuinChest(){
    if(closedRuinChest!=null)closedRuinChest.gameObject.SetActive(!goldenRuinClaimed);
