@@ -185,14 +185,17 @@ namespace Evergrove {
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);
   }
   void WeatherHUD(){
-   if(inventoryOpen||craftOpen||journalOpen||fishingState==2)return;
+   if(ItemCount(WeatherRadioId)<=0||inventoryOpen||craftOpen||journalOpen||fishingState==2)return;
    var safe=Screen.safeArea;float k=UiScale,top=(Screen.height-safe.yMax)/k;
    float center=safe.center.x/k;
    int hour=(6+Mathf.FloorToInt(dayClock/DaySeconds*24))%24;
    int minute=Mathf.FloorToInt(dayClock/DaySeconds*1440)%60;
-   var r=new Rect(center-170,top+102,340,30);
+   var r=new Rect(center-190,top+97,380,41);
    UiBox(r,new Color(.13f,.23f,.19f,.84f),10);
-   UiLabel(r,SeasonNames[SeasonIndex(day)]+" • "+SeasonWeatherName(day,weatherKind)+" • "+hour.ToString("00")+":"+minute.ToString("00"),uiSmall);
+   GatherIcon("weather_radio",new Vector2(r.x+22,r.center.y),32);
+   UiLabel(new Rect(r.x+39,r.y+1,r.width-43,20),Localize(SeasonNames[SeasonIndex(day)])+" • "+Localize(SeasonWeatherName(day,weatherKind))+" • "+hour.ToString("00")+":"+minute.ToString("00"),uiSmall);
+   int tomorrow=day==int.MaxValue?day:day+1;
+   UiLabel(new Rect(r.x+39,r.y+20,r.width-43,20),Localize("Amanhã:")+" "+Localize(SeasonWeatherName(tomorrow,WeatherForDay(tomorrow))),uiSmall);
   }
  }
 }
