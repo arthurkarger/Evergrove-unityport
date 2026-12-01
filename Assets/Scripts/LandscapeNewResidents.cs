@@ -40,21 +40,25 @@ namespace Evergrove {
    }
   }
   void MarkResidentConversation(NpcActor a){var s=a.data;if(s.lastTalkDay!=day)s.friendship=Mathf.Min(10,s.friendship+1);s.lastTalkDay=day;s.met=true;if(s.talkCount<int.MaxValue)s.talkCount++;}
-  string[] GuideResidents(NpcActor a,bool waking=false){
+  bool TravelerHasRecruitmentTopic(NpcSave s){
+   if(!HasNpc(FisherId))return true;
+   if(WebDemo)return false;
+   return !HasNpc(GardenerId)||!HasNpc(CarpenterId)||!HasNpc(CookId)||!HasNpc(EntomologistId)||!HasNpc(PirateId)||(s.travelerAdviceMask&(1<<6))==0;
+  }
+  string[] GuideResidents(NpcActor a){
    // Migrate an existing advice history without allowing another hint on the same day.
    if(a.data.travelerAdviceDay<=0&&a.data.travelerAdviceMask!=0)
     a.data.travelerAdviceDay=Mathf.Clamp(a.data.lastTalkDay,0,day);
-   if(!waking)MarkResidentConversation(a);
+   MarkResidentConversation(a);
    travelerHint=true;
    var lines=new System.Collections.Generic.List<string>();
-   if(waking)lines.AddRange(travelerWakeGreeting);
-   else if(ReadyHouse(TravelerId)==null)lines.Add(ReservedHouse(TravelerId)?"Obrigado pelo lote! Estou ansioso para ver a casa pronta.":"Você acha que conseguiria construir uma moradia para mim?");
+
    // The first recruitment hint is always the Fisher, then a saved shuffle bag.
    string[] roles={FisherId,GardenerId,CarpenterId,CookId,EntomologistId,PirateId,"event.merchant"};
    int eligible=0;
    for(int i=0;i<roles.Length;i++){
     if(WebDemo&&i!=0)continue;
-    if(i==6||!HasNpc(roles[i]))eligible|=1<<i;
+    if(i==6?(a.data.travelerAdviceMask&(1<<6))==0:!HasNpc(roles[i]))eligible|=1<<i;
    }
    if(eligible==0){lines.Add("Todos os moradores disponíveis já chegaram!");return lines.ToArray();}
    int chosen=-1;
@@ -70,7 +74,7 @@ namespace Evergrove {
    }
    if(chosen<0){
     int remaining=eligible&~a.data.travelerAdviceMask;
-    if(remaining==0){a.data.travelerAdviceMask=0;remaining=eligible;}
+    if(remaining==0){a.data.travelerAdviceMask&=1<<6;remaining=eligible;}
     var choices=new System.Collections.Generic.List<int>();
     for(int i=0;i<roles.Length;i++)if((remaining&(1<<i))!=0)choices.Add(i);
     if(choices.Count>1)choices.RemoveAll(i=>roles[i]==a.data.travelerLastAdvice);
