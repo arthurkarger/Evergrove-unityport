@@ -25,8 +25,26 @@ namespace Evergrove.Editor {
   static bool ValidPose(PoseFrame[] frames){
    if(frames==null||frames.Length<2||frames[0]==null||Mathf.Abs(frames[0].time)>.0001f)return false;
    float previous=-1;
-   foreach(var frame in frames){if(frame==null||float.IsNaN(frame.time)||float.IsInfinity(frame.time)||frame.time<=previous||float.IsNaN(frame.eyes)||frame.eyes<0||frame.eyes>1.001f)return false;previous=frame.time;}
+   foreach(var frame in frames){if(frame==null||float.IsNaN(frame.time)||float.IsInfinity(frame.time)||frame.time<=previous||float.IsNaN(frame.eyes)||frame.eyes<0||frame.eyes>1.001f||!FiniteVector(frame.position)||!FiniteVector(frame.body)||!FiniteVector(frame.head)||!FiniteVector(frame.leftArm)||!FiniteVector(frame.rightArm)||!FiniteVector(frame.leftLeg)||!FiniteVector(frame.rightLeg))return false;previous=frame.time;}
    return previous>0;
+  }
+  static bool FiniteVector(Vector3 p)=>!float.IsNaN(p.x)&&!float.IsInfinity(p.x)&&!float.IsNaN(p.y)&&!float.IsInfinity(p.y)&&!float.IsNaN(p.z)&&!float.IsInfinity(p.z);
+  // Audit all imported resource models, not just the recent required FBXs.
+  // Warnings preserve builds that intentionally use special-purpose meshes.
+  static void AuditResourceModels(){
+   int models=0,issues=0;
+   foreach(string guid in AssetDatabase.FindAssets("t:Model",new[]{"Assets/Resources"})){
+    string path=AssetDatabase.GUIDToAssetPath(guid);
+    var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+    if(root==null){issues++;Debug.LogWarning("Evergrove model could not be loaded: "+path);continue;}
+    models++;
+    var filters=root.GetComponentsInChildren<MeshFilter>(true);
+    var skins=root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+    if(filters.Length==0&&skins.Length==0){issues++;Debug.LogWarning("Evergrove model has no renderer mesh: "+path);continue;}
+    foreach(var f in filters){var mesh=f.sharedMesh;if(mesh==null||mesh.vertexCount<3||!FiniteVector(mesh.bounds.size)){issues++;Debug.LogWarning("Evergrove invalid mesh: "+path+"/"+f.name);}}
+    foreach(var skin in skins){var mesh=skin.sharedMesh;if(mesh==null||mesh.vertexCount<3||!FiniteVector(mesh.bounds.size)){issues++;Debug.LogWarning("Evergrove invalid skinned mesh: "+path+"/"+skin.name);}}
+   }
+   Debug.Log("Evergrove imported resource models audited: "+models+"; warnings: "+issues);
   }
   [MenuItem("Evergrove/Audit required assets")]
   public static void Run(){
@@ -43,6 +61,7 @@ namespace Evergrove.Editor {
    var motion=Resources.Load<TextAsset>("HousingArt/traveler_sleep_motion");
    try{var poses=motion!=null?JsonUtility.FromJson<PoseData>(motion.text):null;if(poses==null||!ValidPose(poses.sleep)||!ValidPose(poses.wake))errors.Add("Traveler sleep/wake animation is missing or invalid");}
    catch(Exception ex){errors.Add("Traveler pose data: "+ex.Message);}
+   AuditResourceModels();
    if(errors.Count>0)throw new Exception("Evergrove required asset audit failed:\n"+string.Join("\n",errors));
    Debug.Log("Evergrove asset audit: required boat, rock, tree LOD and traveler motion assets passed.");
   }
