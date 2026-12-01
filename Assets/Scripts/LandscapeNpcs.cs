@@ -692,7 +692,7 @@ namespace Evergrove {
    if(!NpcCanTalk(a))return false;
    if(residentChat!=null)ClearResidentChat(false);
    bool waking=TravelerSleeping(a);
-    string[] lines=waking?travelerWakeGreeting:a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue;
+    string[] lines=waking?GuideResidents(a,true):a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue;
    npcDialogueLines.Clear();
    foreach(var original in lines){
     string raw=Localize(original);
