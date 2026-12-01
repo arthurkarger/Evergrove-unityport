@@ -49,10 +49,13 @@ namespace Evergrove {
     if(inventoryOpen||craftOpen||journalOpen||buildOpen||fishingState>0||CanoeActive||HomeInside||homeTransition!=0)return false;
     if(!npcActors.TryGetValue(TravelerId,out var a)||!ResidentOutdoor(a)||TravelerSleeping(a)||TravelerWaking(a))return false;
     float distance=GatherDistance(player.position,a.root.position);
-    if(distance>7.5f||!RouteRequestIntro(a))return false;
-    ClearResidentChat(false);
+    if(distance>7.5f)return false;
+    // Do not interrupt the approach with competing resident schedules.
+    if(ResidentChatMember(a))ClearResidentChat(false);
     // Route is checked before locking the player. Keep the route reserved while reacting.
-    if(!RouteRequestIntro(a))return false;
+    if(!RouteRequestIntro(a)){a.moving=false;a.route=null;a.scheduleGoalSet=false;a.scheduleRetry=.8f;return false;}
+    a.returningHome=false;a.actualSpeed=0;a.blockedTime=0;
+    if(residentChat!=null)ClearResidentChat(false);
     requestBoardIntroActor=a;requestBoardIntroPhase=1;requestBoardIntroClock=0;
     HomeResetInput();CancelFishing();actionQueued=false;AnimateLivingPlayer(0,dt);return true;
    }
