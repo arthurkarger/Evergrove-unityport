@@ -31,7 +31,7 @@ namespace Evergrove {
    }
    for(int i=gatherDrops.Count-1;i>=0;i--){
     var d=gatherDrops[i];if(d.kind!=1)continue;
-    if(ResourceHash(d.point)%100u<8u){d.root.gameObject.SetActive(false);Destroy(d.root.gameObject);gatherDrops.RemoveAt(i);}
+    if(ResourceHash(d.point)%100u<38u){d.root.gameObject.SetActive(false);Destroy(d.root.gameObject);gatherDrops.RemoveAt(i);}
     else naturalBranches.Add(d.point);
    }
   }
@@ -61,7 +61,7 @@ namespace Evergrove {
    foreach(var r in naturalResources){
     if(!removedNodes.Contains(r.key))continue;
     var p=new Vector3(r.point.x,Ground(r.point.x,r.point.y),r.point.y);
-    if(!TreeGroundFree(p,r.id=="mineable_rock"?.65f:.55f,false,true))continue;
+    if(!TreeGroundFree(p,(r.id=="mineable_rock"||r.id=="copper_rock")?.65f:.55f,false,true))continue;
     if(Model(r.id,r.point,r.height,r.angle,r.iron)){removedNodes.Remove(r.key);}
    }
   }
