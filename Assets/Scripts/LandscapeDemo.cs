@@ -391,6 +391,7 @@ namespace Evergrove {
    if(fishingShopOpen){UpdateFishingShop();return;}
    if(npcDialogue!=null){UpdateNpcDialogue();return;}
    TickVillageProgress();
+   if(TickRequestIntro(Mathf.Min(Time.unscaledDeltaTime,.05f)))return;
    UpdateAlphaGuide();
    if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);if(demoFinished)return;UpdateEvents(step);UpdateLivingWorld(step);UpdateNpcs(step);return;}
    ReadTouch();
@@ -433,6 +434,7 @@ namespace Evergrove {
    if(fishingShopOpen){DrawFishingShop();return;}
     if(eventShopOpen){DrawEventShop();return;}
    if(npcDialogue!=null){DrawNpcDialogue();return;}
+   if(requestBoardIntroPhase!=0){DrawRequestIntro();return;}
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
    var status=new Rect(x,y,204,76);
    UiBox(status,new Color(.13f,.23f,.19f,.88f),14);
