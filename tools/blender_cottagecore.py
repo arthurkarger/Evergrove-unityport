@@ -1,5 +1,5 @@
 """Generate original cottagecore geometry from independently authored model recipes."""
-import bpy, json, math, random, struct, zlib, os
+import bpy, json, math, random, struct, zlib, os, hashlib
 from pathlib import Path
 from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[1]
@@ -10,6 +10,10 @@ all_catalog=catalog
 batch=os.environ.get("COTTAGE_BATCH","all")
 assert batch in ("all","1","2"),batch
 if batch!="all":catalog=catalog[:26] if batch=="1" else catalog[26:]
+item_id=os.environ.get("COTTAGE_ITEM")
+if item_id:
+    catalog=[item for item in catalog if item["id"]==item_id]
+    assert len(catalog)==1,item_id
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def mat(hex,kind):
     name="C"+hex+"_"+kind
@@ -61,7 +65,7 @@ def png(path,kind):
     def chunk(t,d):return struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
     path.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,0,0,0,0))+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b""))
 for kind in sorted({s[8] if s[0] in ("e","b") else s[10] for a in all_catalog for s in a["parts"]}):
-    if kind!="plain":png(TEX/(kind+".png"),kind)
+    if kind!="plain" and not (TEX/(kind+".png")).is_file():png(TEX/(kind+".png"),kind)
 audit={}
 for item in catalog:
     bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
@@ -75,6 +79,18 @@ for item in catalog:
     o.name="cottage_"+item["id"];o.data.calc_loop_triangles()
     count=len(o.data.loop_triangles);assert count<=6500,(o.name,count)
     audit[item["id"]]={"triangles":count,"materials":len(o.data.materials)}
-    bpy.ops.export_scene.fbx(filepath=str(OUT/(o.name+".fbx")),use_selection=True,object_types={"MESH"},axis_forward="-Z",axis_up="Y",add_leaf_bones=False,bake_anim=False)
-    print(o.name,count)
-(OUT/("audit.json" if batch=="all" else "audit_batch_"+batch+".json")).write_text(json.dumps(audit,indent=2)+"\n")
+    final=OUT/(o.name+".fbx")
+    tmp=OUT/(o.name+".tmp.fbx")
+    try:
+        bpy.ops.export_scene.fbx(filepath=str(tmp),use_selection=True,object_types={"MESH"},axis_forward="-Z",axis_up="Y",add_leaf_bones=False,bake_anim=False)
+        assert tmp.stat().st_size>100 and tmp.read_bytes().startswith(b"Kaydara FBX Binary"),o.name
+        tmp.replace(final)
+    finally:
+        if tmp.exists():tmp.unlink()
+    audit[item["id"]]["model_sha256"]=hashlib.sha256(final.read_bytes()).hexdigest()
+    print(o.name,count,flush=True)
+if item_id:
+    records=OUT/"Audit";records.mkdir(exist_ok=True)
+    (records/(item_id+".json")).write_text(json.dumps(audit[item_id],indent=2)+"\n")
+else:
+    (OUT/("audit.json" if batch=="all" else "audit_batch_"+batch+".json")).write_text(json.dumps(audit,indent=2)+"\n")

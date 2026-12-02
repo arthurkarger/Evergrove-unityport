@@ -8,6 +8,8 @@ on:
       - tools/cottagecore_catalog.json
       - tools/export_cottage_icons.py
       - tools/check_cottagecore.py
+      - tools/run_cottagecore_batch.py
+      - tools/install_cottagecore_deps.sh
       - tools/cottage_icons/**
       - .github/workflows/blender-cottagecore-batch-2.yml
 permissions:
@@ -23,47 +25,27 @@ jobs:
       COTTAGE_BATCH: "2"
     steps:
       - uses: actions/checkout@v4
-      - name: Install only required tools
+      - name: Install and verify Blender FBX dependencies
+        run: bash tools/install_cottagecore_deps.sh
+      - name: Generate and checkpoint each item
         shell: bash
         run: |
           set -euo pipefail
-          packages=()
-          if ! command -v blender >/dev/null; then packages+=(blender); fi
-          if ! python3 -c 'import cairosvg' >/dev/null 2>&1; then packages+=(python3-cairosvg); fi
-          if [ "${#packages[@]}" -gt 0 ]; then
-            sudo apt-get -o Acquire::Retries=3 update -q
-            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends "${packages[@]}"
+          /usr/bin/python3 -m py_compile tools/blender_cottagecore.py tools/export_cottage_icons.py tools/check_cottagecore.py tools/run_cottagecore_batch.py
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+            git config user.name "evergrove-art-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git pull --rebase origin main
+            /usr/bin/python3 tools/run_cottagecore_batch.py --publish
+          else
+            /usr/bin/python3 tools/run_cottagecore_batch.py
           fi
-          blender --version
-          python3 -c 'import cairosvg'
-      - name: Generate batch 2 and verify
-        run: |
-          set -euo pipefail
-          python3 -m py_compile tools/blender_cottagecore.py tools/export_cottage_icons.py tools/check_cottagecore.py
-          blender -b -t 4 --python-exit-code 1 --python tools/blender_cottagecore.py
-          python3 tools/export_cottage_icons.py
-          python3 tools/check_cottagecore.py
+          /usr/bin/python3 tools/check_cottagecore.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: cottagecore-assets-batch-2
           path: |
             Assets/Resources/CottageArt/
             Assets/Resources/CottageIcons/
-          if-no-files-found: error
-      - name: Publish batch 2
-        if: github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "evergrove-art-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f Assets/Resources/CottageArt Assets/Resources/CottageIcons
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publish cottagecore batch 2"
-          for attempt in 1 2 3 4 5; do
-            git pull --rebase origin main
-            python3 tools/check_cottagecore.py
-            if git push origin HEAD:main; then exit 0; fi
-            sleep 3
-          done
-          exit 1
+          if-no-files-found: warn
