@@ -255,14 +255,26 @@ jobs:
             for dir in TreeArt TreeLOD/medium TreeLOD/far; do test -s "Assets/Resources/$dir/$tree.fbx"; done
           done
       - name: Ensure cottagecore models and icons
+        shell: bash
         run: |
-          if [ "$(find Assets/Resources/CottageArt -maxdepth 1 -name 'cottage_*.fbx' 2>/dev/null | wc -l)" -ne 51 ] || [ "$(find Assets/Resources/CottageIcons -name 'cottage_*.bytes' 2>/dev/null | wc -l)" -ne 51 ]; then
-            sudo apt-get update -q
-            sudo apt-get install -y blender python3-cairosvg
-            blender -b -t 2 --python-exit-code 1 --python tools/blender_cottagecore.py
-            python3 tools/export_cottage_icons.py
+          set -euo pipefail
+          if ! python3 tools/check_cottagecore.py; then
+            packages=()
+            if ! command -v blender >/dev/null; then packages+=(blender); fi
+            if ! python3 -c 'import cairosvg' >/dev/null 2>&1; then packages+=(python3-cairosvg); fi
+            if [ "${#packages[@]}" -gt 0 ]; then
+              sudo apt-get -o Acquire::Retries=3 update -q
+              sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends "${packages[@]}"
+            fi
+            for batch in 1 2; do
+              if ! COTTAGE_BATCH=$batch python3 tools/check_cottagecore.py; then
+                COTTAGE_BATCH=$batch blender -b -t 4 --python-exit-code 1 --python tools/blender_cottagecore.py
+                COTTAGE_BATCH=$batch python3 tools/export_cottage_icons.py
+                COTTAGE_BATCH=$batch python3 tools/check_cottagecore.py
+              fi
+            done
           fi
-          python3 -c 'import json,pathlib; a=json.load(open("tools/cottagecore_catalog.json")); assert all((pathlib.Path("Assets/Resources/CottageArt")/("cottage_"+i["id"]+".fbx")).is_file() and (pathlib.Path("Assets/Resources/CottageIcons")/("cottage_"+i["id"]+".bytes")).is_file() for i in a)'
+          python3 tools/check_cottagecore.py
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash

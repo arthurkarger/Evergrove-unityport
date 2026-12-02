@@ -1,4 +1,4 @@
-name: Generate cottagecore assets
+name: Generate cottagecore assets - batch 1
 on:
   workflow_dispatch:
   push:
@@ -7,35 +7,63 @@ on:
       - tools/blender_cottagecore.py
       - tools/cottagecore_catalog.json
       - tools/export_cottage_icons.py
+      - tools/check_cottagecore.py
       - tools/cottage_icons/**
       - .github/workflows/blender-cottagecore.yml
 permissions:
   contents: write
 concurrency:
-  group: cottagecore-art
+  group: cottagecore-art-batch-1
   cancel-in-progress: false
 jobs:
   generate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      COTTAGE_BATCH: "1"
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-cairosvg
-      - run: |
-          blender -b -t 2 --python-exit-code 1 --python tools/blender_cottagecore.py
+      - name: Install only required tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages=()
+          if ! command -v blender >/dev/null; then packages+=(blender); fi
+          if ! python3 -c 'import cairosvg' >/dev/null 2>&1; then packages+=(python3-cairosvg); fi
+          if [ "${#packages[@]}" -gt 0 ]; then
+            sudo apt-get -o Acquire::Retries=3 update -q
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends "${packages[@]}"
+          fi
+          blender --version
+          python3 -c 'import cairosvg'
+      - name: Generate batch 1 and verify
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/blender_cottagecore.py tools/export_cottage_icons.py tools/check_cottagecore.py
+          blender -b -t 4 --python-exit-code 1 --python tools/blender_cottagecore.py
           python3 tools/export_cottage_icons.py
-          python3 -c 'import json,pathlib; a=json.load(open("tools/cottagecore_catalog.json")); assert len(a)==51; assert all((pathlib.Path("Assets/Resources/CottageArt")/("cottage_"+i["id"]+".fbx")).stat().st_size>0 and (pathlib.Path("Assets/Resources/CottageIcons")/("cottage_"+i["id"]+".bytes")).stat().st_size>0 for i in a)'
+          python3 tools/check_cottagecore.py
       - uses: actions/upload-artifact@v4
         with:
-          name: cottagecore-assets
+          name: cottagecore-assets-batch-1
           path: |
             Assets/Resources/CottageArt/
             Assets/Resources/CottageIcons/
-      - run: |
+          if-no-files-found: error
+      - name: Publish batch 1
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
           git config user.name "evergrove-art-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/Resources/CottageArt Assets/Resources/CottageIcons
+          git add -f Assets/Resources/CottageArt Assets/Resources/CottageIcons
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publish cottagecore Blender models and inventory icons"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git commit -m "Publish cottagecore batch 1"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            python3 tools/check_cottagecore.py
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
