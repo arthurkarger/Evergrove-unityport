@@ -11,7 +11,6 @@ on:
       - tools/run_cottagecore_batch.py
       - tools/install_cottagecore_deps.sh
       - tools/cottage_icons/**
-      - .github/workflows/blender-cottagecore.yml
 permissions:
   contents: write
 concurrency:
@@ -25,9 +24,25 @@ jobs:
       COTTAGE_BATCH: "1"
     steps:
       - uses: actions/checkout@v4
+      - name: Check existing verified items before installing Blender
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+            git pull --ff-only origin main
+          fi
+          if /usr/bin/python3 tools/check_cottagecore.py; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            echo "All items already verified; skipping Blender installation and regeneration."
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install and verify Blender FBX dependencies
+        if: steps.preflight.outputs.needed == 'true'
         run: bash tools/install_cottagecore_deps.sh
       - name: Generate and checkpoint each item
+        if: steps.preflight.outputs.needed == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -42,7 +57,7 @@ jobs:
           fi
           /usr/bin/python3 tools/check_cottagecore.py
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.preflight.outputs.needed == 'true'
         with:
           name: cottagecore-assets-batch-1
           path: |
