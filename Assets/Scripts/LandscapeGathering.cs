@@ -177,7 +177,8 @@ namespace Evergrove {
   }
   bool TryRockDrop(Transform root,bool iron){
    string id=iron?"rock_ore_drop":"rock_stone_drop";var prefab=ArtPrefab(id);if(prefab==null)return false;
-   var obj=Instantiate(prefab,root,false);obj.transform.localPosition=Vector3.zero;obj.transform.localRotation=Quaternion.identity;
+   // Keep the imported FBX rotation, as for copper drops.
+   var obj=Instantiate(prefab,root,false);obj.transform.localPosition=Vector3.zero;
    foreach(var col in obj.GetComponentsInChildren<Collider>(true))col.enabled=false;
    foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>(true)){var ms=rr.sharedMaterials;for(int i=0;i<ms.Length;i++)ms[i]=ModelMaterial(id,ms[i],i);rr.sharedMaterials=ms;}
    return true;
