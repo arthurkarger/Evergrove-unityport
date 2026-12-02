@@ -51,7 +51,8 @@ namespace Evergrove {
   void RefreshWildTools(){if(rodModel!=null)rodModel.gameObject.SetActive(gatherTool==GatherTool.Rod);if(netModel!=null)netModel.gameObject.SetActive(gatherTool==GatherTool.Net);}
   bool ImportedWild(string id,Transform parent){
    var p=Resources.Load<GameObject>("Wildlife040/"+id);if(p==null)return false;
-   var o=Instantiate(p,parent,false);o.transform.localPosition=Vector3.zero;o.transform.localRotation=Quaternion.identity;
+   // Preserve the FBX import rotation; the parent controls gameplay orientation.
+   var o=Instantiate(p,parent,false);o.transform.localPosition=Vector3.zero;
    foreach(var col in o.GetComponentsInChildren<Collider>())col.enabled=false;
    foreach(var rr in o.GetComponentsInChildren<Renderer>()){
     var mats=rr.sharedMaterials;for(int i=0;i<mats.Length;i++){
