@@ -15,7 +15,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: cottagecore-art-batch-1
+  group: cottagecore-art-publish-main
   cancel-in-progress: false
 jobs:
   generate:
