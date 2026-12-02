@@ -21,6 +21,7 @@ def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def fingerprint(item):
     h=hashlib.sha256(json.dumps(item,sort_keys=True).encode())
     for p in (ROOT/"tools/blender_cottagecore.py",ROOT/"tools/export_cottage_icons.py",ROOT/"tools/cottage_icons"/("cottage_"+item["id"]+".svg")):h.update(p.read_bytes())
+    if item["id"] in ("hedge","cherry_bonsai"):h.update((ROOT/"tools/blender_reference_decor.py").read_bytes())
     return h.hexdigest()
 def valid(item):
     model,icon,record=paths(item)

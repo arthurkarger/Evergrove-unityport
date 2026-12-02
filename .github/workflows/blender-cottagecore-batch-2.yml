@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - tools/blender_cottagecore.py
+      - tools/blender_reference_decor.py
       - tools/cottagecore_catalog.json
       - tools/export_cottage_icons.py
       - tools/check_cottagecore.py

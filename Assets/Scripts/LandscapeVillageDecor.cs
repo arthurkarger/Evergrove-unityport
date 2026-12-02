@@ -148,9 +148,20 @@ namespace Evergrove {
    if(id==RequestBoardId){RenderRequestBoard(t);return;}
    var prefab=Resources.Load<GameObject>("VillageArt/"+(id==PirateFlagId?"pirate_flag":id==FakeChestId?"fake_chest":id==62?"decor_fountain_v2":decorIcons[id-60]));
    if(prefab!=null){
-    var obj=Instantiate(prefab,t,false);obj.transform.localPosition=Vector3.zero;obj.transform.localRotation=Quaternion.identity;
+    var obj=Instantiate(prefab,t,false);obj.transform.localPosition=Vector3.zero;
+    bool referenceDecor=id==61||id==64;
+    if(!referenceDecor)obj.transform.localRotation=Quaternion.identity;
+    if(referenceDecor){
+     float bottom=float.PositiveInfinity;
+     foreach(var mf in obj.GetComponentsInChildren<MeshFilter>(true)){
+      if(mf.sharedMesh==null)continue;
+      var b=mf.sharedMesh.bounds;var matrix=t.worldToLocalMatrix*mf.transform.localToWorldMatrix;
+      for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++)bottom=Mathf.Min(bottom,matrix.MultiplyPoint3x4(new Vector3(x==0?b.min.x:b.max.x,y==0?b.min.y:b.max.y,z==0?b.min.z:b.max.z)).y);
+     }
+     if(!float.IsInfinity(bottom)&&!float.IsNaN(bottom))obj.transform.localPosition=Vector3.up*(-bottom);
+    }
     foreach(var col in obj.GetComponentsInChildren<Collider>())col.enabled=false;
-    foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>()){var ms=rr.sharedMaterials;for(int j=0;j<ms.Length;j++){string n=ms[j]!=null?ms[j].name:"";ms[j]=AvatarMaterial(n.Length>=7&&n[0]=='C'?n.Substring(1,6):"ab8c67");}rr.sharedMaterials=ms;}
+    foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>()){var ms=rr.sharedMaterials;for(int j=0;j<ms.Length;j++){string n=ms[j]!=null?ms[j].name:"";ms[j]=referenceDecor?CottageMaterial(n):AvatarMaterial(n.Length>=7&&n[0]=='C'?n.Substring(1,6):"ab8c67");}rr.sharedMaterials=ms;}
     return;
    }
    if(id==PirateFlagId||id==FakeChestId){Debug.LogError("Missing Blender pirate decoration "+id);return;}

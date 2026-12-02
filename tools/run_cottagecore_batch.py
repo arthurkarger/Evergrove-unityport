@@ -26,7 +26,7 @@ for item in items:
         continue
     env=dict(os.environ,COTTAGE_ITEM=key)
     try:
-        run("blender","-b","-t","4","--python-exit-code","1","--python","tools/blender_cottagecore.py",env=env)
+        run("blender","-b","-t","4","--python-exit-code","1","--python","tools/blender_reference_decor.py" if key in ("hedge","cherry_bonsai") else "tools/blender_cottagecore.py",env=env)
         run(sys.executable,"tools/export_cottage_icons.py",env=env)
         model,icon,record=paths(item)
         audit=json.loads(record.read_text())
