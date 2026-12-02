@@ -107,7 +107,8 @@ namespace Evergrove {
   }
   bool FarmModel(string id,Transform parent){
    var prefab=Resources.Load<GameObject>((id=="iron_axe"||id=="iron_pick"||id=="iron_hoe"?"IronArt/":"FarmArt/")+id);if(prefab==null)return false;
-   var o=Instantiate(prefab,parent,false);o.transform.localPosition=Vector3.zero;o.transform.localRotation=Quaternion.identity;
+   // FBX roots may carry the Blender Z-up to Unity Y-up conversion. Keep it.
+   var o=Instantiate(prefab,parent,false);o.transform.localPosition=Vector3.zero;
    foreach(var col in o.GetComponentsInChildren<Collider>())col.enabled=false;
    foreach(var r in o.GetComponentsInChildren<MeshRenderer>()){
     var ms=r.sharedMaterials;for(int i=0;i<ms.Length;i++){string n=ms[i]!=null?ms[i].name:"";string hex=n.Length>=7&&n[0]=='C'?n.Substring(1,6):"739b50";ms[i]=AvatarMaterial(hex);}r.sharedMaterials=ms;
