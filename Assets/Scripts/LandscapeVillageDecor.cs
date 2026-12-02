@@ -149,7 +149,7 @@ namespace Evergrove {
    var prefab=Resources.Load<GameObject>("VillageArt/"+(id==PirateFlagId?"pirate_flag":id==FakeChestId?"fake_chest":id==62?"decor_fountain_v2":decorIcons[id-60]));
    if(prefab!=null){
     var obj=Instantiate(prefab,t,false);obj.transform.localPosition=Vector3.zero;
-    bool referenceDecor=id==61||id==64;
+    bool referenceDecor=id==60||id==61||id==63||id==64;
     if(!referenceDecor)obj.transform.localRotation=Quaternion.identity;
     if(referenceDecor){
      float bottom=float.PositiveInfinity;
