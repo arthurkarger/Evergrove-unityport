@@ -69,15 +69,15 @@ Shader "Evergrove/Terrain" {
   float irregular=(noise2(p*13)-.5)*.10+(noise2(p*39)-.5)*.025;
   half coverage=0;
   if(style<1.5){
-   coverage=smoothstep(.025,.20,edge+irregular);
+   coverage=smoothstep(.018,.13,edge+irregular*.38);
    float2 bladeCell=floor(p*14),local=frac(p*14)-.5;
    float seed=hash21(bladeCell);
    float blades=(1-smoothstep(.055,.16,abs(local.x+local.y*.45)))*(1-smoothstep(.11,.39,abs(local.y)));
-   float weeds=blades*step(.56,seed)*(1-smoothstep(.12,.35,edge+irregular));
+   float weeds=blades*step(.88,seed)*(1-smoothstep(.045,.12,edge+irregular*.38));
    surface=lerp(surface,ground*half3(1.04,1.12,.91),weeds*.83);
-   float flower=(1-smoothstep(.11,.24,length(local)))*step(.966,seed)*(1-smoothstep(.12,.34,edge));
+   float flower=(1-smoothstep(.11,.24,length(local)))*step(.992,seed)*(1-smoothstep(.035,.13,edge));
    surface=lerp(surface,half3(.84,.81,.65),flower*.92);
-   surface=lerp(surface,half3(.73,.48,.12),(1-smoothstep(.04,.085,length(local)))*step(.966,seed)*(1-smoothstep(.12,.34,edge)));
+   surface=lerp(surface,half3(.73,.48,.12),(1-smoothstep(.04,.085,length(local)))*step(.992,seed)*(1-smoothstep(.035,.13,edge)));
   }else{
    coverage=smoothstep(.015,.048,edge+irregular*.20);
    // Continuous stone curb only along exposed edges; no visible seam between identical tiles.
@@ -93,7 +93,7 @@ Shader "Evergrove/Terrain" {
    surface=lerp(surface,curbColor,curb*.87);
   }
   color=lerp(color,surface,coverage);
-  float2 delta=(bump.xy*2-1)*coverage*(style<1.5?.62:1);
+  float2 delta=(bump.xy*2-1)*coverage*(style<1.5?.30:1);
   float3 tangentX=normalize(float3(1,0,0)-normal*normal.x);
   float3 tangentZ=normalize(cross(tangentX,normal));
   normal=normalize(normal+tangentX*delta.x+tangentZ*delta.y);
@@ -115,8 +115,8 @@ Shader "Evergrove/Terrain" {
   UNITY_BRANCH if(path>0){
    float2 pebbleCell=floor(p*7.5),pebbleLocal=frac(p*7.5)-.5;
    float pebble=(1-smoothstep(.09,.22,length(pebbleLocal)))*step(.86,hash21(pebbleCell));
-   half3 dirt=half3(.49,.33,.17)*(.86+fine*.24+grain*.14);
-   dirt+=half3(.12,.10,.06)*pebble;
+   half3 dirt=half3(.53,.40,.27)*(.96+macro*.06+fine*.025+grain*.01);
+   dirt+=half3(.035,.028,.018)*pebble;
    baseColor=lerp(baseColor,dirt,path);
   }
   UNITY_BRANCH if(EverPathsActive()&&normal.y>.45){

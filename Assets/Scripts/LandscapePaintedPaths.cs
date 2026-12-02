@@ -81,9 +81,11 @@ namespace Evergrove {
   static Color PaintSurfacePixel(int style,float u,float v,out float height){
    float broad=PaintNoise(u,v,5,29),fine=PaintNoise(u,v,28,47),grain=PaintNoise(u,v,112,91);
    if(style==1){
-    float dust=.88f+broad*.17f+fine*.10f+(grain-.5f)*.06f;
-    height=.45f+broad*.10f+fine*.065f+grain*.035f;
-    return PaintTint(Color.Lerp(new Color(.71f,.51f,.30f),new Color(.88f,.72f,.48f),broad),dust);
+    // Clean, compacted sandy soil: warm muted tones and very subtle fine grain.
+    float soft=PaintNoise(u,v,3,118);
+    float dust=.985f+(fine-.5f)*.032f+(grain-.5f)*.012f;
+    height=.50f+(soft-.5f)*.025f+(fine-.5f)*.008f;
+    return PaintTint(Color.Lerp(new Color(.76f,.64f,.49f),new Color(.84f,.73f,.57f),soft),dust);
    }
    // Staggered masonry in world-space: repeatable horizontal joints and alternating rows.
    float row=v*4;int iy=Mathf.FloorToInt(row);float fy=row-iy;
@@ -131,7 +133,7 @@ namespace Evergrove {
      float dx=heights[y*n+((x+1)%n)]-heights[y*n+((x+n-1)%n)];
      float dz=heights[((y+1)%n)*n+x]-heights[((y+n-1)%n)*n+x];
      // Encoded world-aligned tangent perturbation, with periodic finite differences.
-     Vector3 normal=new Vector3(-dx*(style==1?2.5f:3.8f),-dz*(style==1?2.5f:3.8f),1).normalized;
+     Vector3 normal=new Vector3(-dx*(style==1?.85f:3.8f),-dz*(style==1?.85f:3.8f),1).normalized;
      normals[y*n+x]=new Color(normal.x*.5f+.5f,normal.y*.5f+.5f,normal.z*.5f+.5f,1);
     }
     var a=new Texture2D(n,n,TextureFormat.RGBA32,true,false){name=PaintPathKeys[style-1]+" albedo",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Repeat,anisoLevel=2};

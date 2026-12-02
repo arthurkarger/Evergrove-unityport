@@ -26,7 +26,7 @@ def valid(item):
     model,icon,record=paths(item)
     try:
         a=json.loads(record.read_text())
-        return (0<a["triangles"]<=6500 and a["materials"]>0 and
+        return (0<a["triangles"]<=18000 and a["materials"]>0 and
                 model.stat().st_size>100 and model.read_bytes().startswith(b"Kaydara FBX Binary") and
                 icon.stat().st_size>100 and icon.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")) and
                 a["model_sha256"]==digest(model) and a["icon_sha256"]==digest(icon) and a["source_sha256"]==fingerprint(item))

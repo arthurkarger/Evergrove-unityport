@@ -14,11 +14,14 @@ namespace Evergrove {
    if(cottageMaterials.TryGetValue(name,out var cached))return cached;
    var m=Copy("LandscapeLit");string hex=name.Length>=7&&name[0]=='C'?name.Substring(1,6):"bb9568";
    Color color;if(!ColorUtility.TryParseHtmlString("#"+hex,out color))color=Color.white;
-   m.SetColor("_BaseColor",color);m.SetFloat("_Smoothness",.18f);
+   m.SetColor("_BaseColor",color);m.SetFloat("_Smoothness",.24f);
    string kind=name.Length>8?name.Substring(8):"plain";
-   var texture=Resources.Load<Texture2D>("CottageArt/Textures/"+kind);
+   var texture=Resources.Load<Texture2D>("CottageArt/Textures/"+kind+"_v2");
+   if(texture==null)texture=Resources.Load<Texture2D>("CottageArt/Textures/"+kind);
    if(texture!=null&&m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",texture);
-   if(kind=="metal"){m.SetFloat("_Metallic",.45f);m.SetFloat("_Smoothness",.42f);}
+   if(kind=="metal"){m.SetFloat("_Metallic",.45f);m.SetFloat("_Smoothness",.55f);}
+   else if(kind=="ceramic")m.SetFloat("_Smoothness",.48f);
+   else if(kind=="linen"||kind=="bread"||kind=="soil")m.SetFloat("_Smoothness",.08f);
    cottageMaterials[name]=m;return m;
   }
   void RenderCottage(int id,Transform root){
