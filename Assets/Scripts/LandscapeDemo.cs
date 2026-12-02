@@ -62,19 +62,34 @@ namespace Evergrove {
   static Color TerrainColor(float x,float z){float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=BiomeTerrainColor(x,z,noise);float mix=BeachGrass(x,z);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
   void Start(){
    int resumeSlot=pendingMapSlot;devCityActive=!WebDemo&&resumeSlot==DeveloperSlot&&pendingDevCity;pendingDevCity=false;worldMap=WebDemo?WebDemoMap:resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
+   string stage="configuração";
+   try{
+   Debug.Log("Evergrove: scene startup, requested slot "+resumeSlot+", map "+worldMap+", dev city "+devCityActive);
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
-   Lighting();ResetSeasons();Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));shorelineMap=BankMap();InitPaintPathMap();Terrain();Water();
-   PrepareGoldenRuin(resumeSlot);
+   stage="terreno";Lighting();ResetSeasons();Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));shorelineMap=BankMap();InitPaintPathMap();Terrain();Water();
+   stage="população";PrepareGoldenRuin(resumeSlot);
    originalPopulation=true;try{Populate();ScatterGatherables();ScatterCopperRocks();}finally{originalPopulation=false;}
    PopulateBiomes();PrepareRenewableResources();Grass();
-   SpawnPlayer();
+   stage="personagem";SpawnPlayer();
    cam=new GameObject("Player follow camera").AddComponent<Camera>();cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=6.15f;cam.nearClipPlane=.15f;cam.farClipPlane=120;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("b0d3dc");cam.gameObject.AddComponent<AudioListener>();
    focus=player.position+Vector3.up*.75f;CameraPose(true);
-   InitLivingWorld();InitGathering();InitWildlife();FitApprovedTools();InitTitle();LoadPauseSettings();InitWebDemoLimit();
-   if(resumeSlot>=0&&!demoFinished)EnterWorld(resumeSlot);
+   stage="áudio e ambiente";InitLivingWorld();
+   stage="inventário e ferramentas";InitGathering();
+   stage="pesca e personagem";InitWildlife();FitApprovedTools();
+   stage="configurações";InitTitle(resumeSlot<0);LoadPauseSettings();InitWebDemoLimit();
+   stage="entrada no mundo";if(resumeSlot>=0&&!demoFinished)EnterWorld(resumeSlot);
    Debug.Log("Evergrove: island template "+worldMap);
+   }catch(Exception ex){
+    rootsReady=false;titleOpen=true;worldEntryInProgress=false;loadingMap=false;
+    Debug.LogError("Evergrove startup failed at "+stage+": "+ex);
+    titleError="Falha ao iniciar ("+stage+"): "+ex.Message;
+    if(resumeSlot>=0){pendingTitleError=titleError;pendingMapSlot=-1;pendingMapId=0;pendingDevCity=false;
+     var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+     try{if(scene.buildIndex>=0&&UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex)!=null)loadingMap=true;}catch(Exception reloadError){Debug.LogException(reloadError);}
+    }
+   }
   }
   void Lighting(){
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
