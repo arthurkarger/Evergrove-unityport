@@ -117,7 +117,8 @@ namespace Evergrove {
      c.a=Smooth(.015f,.055f,edge);pixels[y*n+x]=c;
     }
     var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){name=PaintPathKeys[style-1],filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
-    tex.SetPixels32(pixels);tex.Apply(false,true);gatherIcons[PaintPathKeys[style-1]]=tex;owned.Add(tex);
+    // Keep CPU pixels until InitRootsArt measures the alpha bounds and releases them.
+    tex.SetPixels32(pixels);tex.Apply(false,false);gatherIcons[PaintPathKeys[style-1]]=tex;owned.Add(tex);
    }
   }
   void EnsurePaintPathArt(){

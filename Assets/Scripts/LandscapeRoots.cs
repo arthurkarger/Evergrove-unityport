@@ -96,7 +96,12 @@ namespace Evergrove {
    ItemArt("iron_hoe",p=>{p.Line(25,86,67,18,12,"79543a");p.Poly("7d939e",61,16,85,28,74,49,48,36);p.Poly("e2edf0",48,36,74,49,68,55,43,41);});
    foreach(var entry in PirateItemArt.Png){var t=new Texture2D(2,2,TextureFormat.RGBA32,false);if(t.LoadImage(Convert.FromBase64String(entry.Value),false)){t.filterMode=FilterMode.Bilinear;t.wrapMode=TextureWrapMode.Clamp;gatherIcons[entry.Key]=t;owned.Add(t);}else Destroy(t);}
    foreach(var entry in gatherIcons){
-    var t=entry.Value;var px=t.GetPixels32();int left=t.width,bottom=t.height,right=-1,top=-1;
+    var t=entry.Value;if(t==null)continue;
+    // Optional icon cropping must never abort world startup. Unreadable textures can still render.
+    if(!t.isReadable){if(!iconUV.ContainsKey(entry.Key))iconUV[entry.Key]=new Rect(0,0,1,1);continue;}
+    Color32[] px;
+    try{px=t.GetPixels32();}catch(UnityException ex){Debug.LogWarning("Cannot trim inventory icon "+entry.Key+": "+ex.Message);iconUV[entry.Key]=new Rect(0,0,1,1);continue;}
+    int left=t.width,bottom=t.height,right=-1,top=-1;
     for(int y=0;y<t.height;y++)for(int x=0;x<t.width;x++)if(px[y*t.width+x].a>18){left=Mathf.Min(left,x);right=Mathf.Max(right,x);bottom=Mathf.Min(bottom,y);top=Mathf.Max(top,y);}
     if(right>=left)iconUV[entry.Key]=new Rect((float)left/t.width,(float)bottom/t.height,(float)(right-left+1)/t.width,(float)(top-bottom+1)/t.height);
     t.Apply(false,true); // Release CPU copy after measuring alpha; pixels and UVs are unchanged.
