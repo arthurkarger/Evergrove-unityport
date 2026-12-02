@@ -32,6 +32,13 @@ Shader "Evergrove/Terrain" {
  V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.color=a.color;return o;}
  float hash21(float2 p){p=frac(p*float2(.1031,.11369));p+=dot(p,p.yx+19.19);return frac((p.x+p.y)*p.x);}
  float noise2(float2 p){float2 f=frac(p),c=floor(p);f=f*f*(3-2*f);return lerp(lerp(hash21(c),hash21(c+float2(1,0)),f.x),lerp(hash21(c+float2(0,1)),hash21(c+1),f.x),f.y);}
+ // Single world-space soil treatment for generated trails and player-painted dirt.
+ half3 EverNaturalDirt(float2 p,float macro,float fine,float grain){
+  float2 pebbleCell=floor(p*7.5),pebbleLocal=frac(p*7.5)-.5;
+  float pebble=(1-smoothstep(.09,.22,length(pebbleLocal)))*step(.86,hash21(pebbleCell));
+  half3 dirt=half3(.53,.40,.27)*(.96+macro*.06+fine*.025+grain*.01);
+  return dirt+half3(.035,.028,.018)*pebble;
+ }
  float pathDist(float2 p){
   float z=clamp(p.y,-19,16),x=clamp(p.x,-22,7);
   float a=length(p-float2(-3+.75*sin((z+1)*.17),z));
@@ -55,29 +62,29 @@ Shader "Evergrove/Terrain" {
  void EverPaintPath(float2 p,float style,float edge,half3 ground,inout half3 color,inout half3 normal,inout half path){
   float2 uv=p+.5;half3 surface=0;half3 bump=half3(.5,.5,1);
   UNITY_BRANCH if(style<1.5){
-   surface=SAMPLE_TEXTURE2D(_EvergrovePathAlbedo1,sampler_EvergrovePathAlbedo1,uv).rgb;
+   // Match the existing natural trail, with no repeating per-cell albedo.
+   surface=EverNaturalDirt(p,noise2(p*.34),noise2(p*8.7),noise2(p*34));
   }else if(style<2.5){
    surface=SAMPLE_TEXTURE2D(_EvergrovePathAlbedo2,sampler_EvergrovePathAlbedo2,uv).rgb;
   }else{
    surface=SAMPLE_TEXTURE2D(_EvergrovePathAlbedo3,sampler_EvergrovePathAlbedo3,uv).rgb;
   }
   #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
-   UNITY_BRANCH if(style<1.5)bump=SAMPLE_TEXTURE2D(_EvergrovePathNormal1,sampler_EvergrovePathNormal1,uv).rgb;
+   UNITY_BRANCH if(style<1.5)bump=half3(.5,.5,1);
    else if(style<2.5)bump=SAMPLE_TEXTURE2D(_EvergrovePathNormal2,sampler_EvergrovePathNormal2,uv).rgb;
    else bump=SAMPLE_TEXTURE2D(_EvergrovePathNormal3,sampler_EvergrovePathNormal3,uv).rgb;
   #endif
   float irregular=(noise2(p*13)-.5)*.10+(noise2(p*39)-.5)*.025;
   half coverage=0;
   if(style<1.5){
-   coverage=smoothstep(.018,.13,edge+irregular*.38);
-   float2 bladeCell=floor(p*14),local=frac(p*14)-.5;
-   float seed=hash21(bladeCell);
-   float blades=(1-smoothstep(.055,.16,abs(local.x+local.y*.45)))*(1-smoothstep(.11,.39,abs(local.y)));
-   float weeds=blades*step(.88,seed)*(1-smoothstep(.045,.12,edge+irregular*.38));
-   surface=lerp(surface,ground*half3(1.04,1.12,.91),weeds*.83);
-   float flower=(1-smoothstep(.11,.24,length(local)))*step(.992,seed)*(1-smoothstep(.035,.13,edge));
-   surface=lerp(surface,half3(.84,.81,.65),flower*.92);
-   surface=lerp(surface,half3(.73,.48,.12),(1-smoothstep(.04,.085,length(local)))*step(.992,seed)*(1-smoothstep(.035,.13,edge)));
+   // Organic grass transition, even on long straight roads. Fade to zero
+   // at exposed cell boundaries to avoid hard cuts and seams at intersections.
+   float borderWidth=.30+(noise2(p*2.6)-.5)*.22+(noise2(p*7.4)-.5)*.08;
+   float naturalEdge=edge+irregular*.50;
+   coverage=smoothstep(.015,borderWidth,naturalEdge)*smoothstep(0,.055,edge);
+   // A little grass at the margins, not the conspicuous tiled flower pattern.
+   float edgeGrass=(1-smoothstep(.08,.25,edge))*noise2(p*19)*.12;
+   surface=lerp(surface,ground,edgeGrass);
   }else{
    coverage=smoothstep(.015,.048,edge+irregular*.20);
    // Continuous stone curb only along exposed edges; no visible seam between identical tiles.
@@ -113,11 +120,7 @@ Shader "Evergrove/Terrain" {
   float slope=1-saturate(normal.y);
   baseColor=lerp(baseColor,half3(.41,.28,.15)*(.85+fine*.22),smoothstep(.16,.42,slope)*grass*.52);
   UNITY_BRANCH if(path>0){
-   float2 pebbleCell=floor(p*7.5),pebbleLocal=frac(p*7.5)-.5;
-   float pebble=(1-smoothstep(.09,.22,length(pebbleLocal)))*step(.86,hash21(pebbleCell));
-   half3 dirt=half3(.53,.40,.27)*(.96+macro*.06+fine*.025+grain*.01);
-   dirt+=half3(.035,.028,.018)*pebble;
-   baseColor=lerp(baseColor,dirt,path);
+   baseColor=lerp(baseColor,EverNaturalDirt(p,macro,fine,grain),path);
   }
   UNITY_BRANCH if(EverPathsActive()&&normal.y>.45){
    float2 cell=floor(p+.5);float style=EverPathStyle(cell);
