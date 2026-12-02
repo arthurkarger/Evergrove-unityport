@@ -350,7 +350,7 @@ namespace Evergrove {
     }
     ProduceHoney(wasRainy);AdvancePlantedTrees();RenewNaturalResources();RefreshBiomeResources();RefreshCotton();RenewNaturalBranches();SaveRoots();
    }
-   void SaveRoots(){if(DeveloperWorld||!rootsReady||player==null)return;
+   void SaveRoots(){if(worldEntryInProgress||DeveloperWorld||!rootsReady||player==null)return;
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<GatherNodeMaxHp)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
    SyncBag();var s=new RootsSave{lighthousePlaced=lighthousePlaced,lighthousePoint=lighthousePoint,lighthouseYaw=lighthouseYaw,goldenRuinPlaced=goldenRuinPlaced,goldenRuinPreReserved=goldenRuinPreReserved,goldenRuinClaimed=goldenRuinClaimed,goldenRuinPoint=goldenRuinPoint,goldenRuinScale=goldenRuinScale,goldenRuinTurn=goldenRuinTurn,extraFishCounts=extraFishCounts,fishRecordLength=fishRecordLength,fishRecordWeight=fishRecordWeight,fishMeanSize=fishMeanSize,requestBoardIntroDone=requestBoardIntroDone,requestBoardDay=requestBoardDay,requestBoardDone=requestBoardDone,canoeRecipe=canoeRecipe,canoeFishingUnlocked=canoeFishingUnlocked,cottonResourceDay=cottonResourceDay,pirateRecipeFlags=pirateRecipeFlags,pirateMapSaleDay=pirateMapSaleDay,treasureActive=treasureActive,treasureTarget=treasureTarget,treasureHoles=treasureHoles.ToArray(),plantedTrees=plantedTrees.ToArray(),lifetimeLogs=lifetimeLogs,lifetimeFurniture=lifetimeFurniture,netTier=netTier,apiaryHoney=apiaryHoney,bugCommissionDay=bugCommissionDay,durabilityVersion=2,toolWear=(int[])toolDurability.Clone(),biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,meteorStateVersion=meteorStateVersion,meteorLandedClock=meteorLandedClock,mapId=worldMap,timeVersion=2,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=HomeInside?homeReturn:CanoeActive?canoeSafeShore:player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),paintedPaths=CapturePaintedPaths(),drops=drops.ToArray(),damaged=damaged.ToArray()};
@@ -360,8 +360,8 @@ namespace Evergrove {
    PlayerPrefs.SetString(RootsSaveKey,next);PlayerPrefs.Save();
   }
   bool LoadRoots(){rootsReady=false;try{
-   ResetTreasure();
    if(!PlayerPrefs.HasKey(RootsSaveKey)&&!PlayerPrefs.HasKey(AlphaBackupKey(currentWorldSlot))){rootsReady=true;return true;}
+   ResetTreasure();
    var s=ReadAlphaSave(currentWorldSlot);if(s==null||s.mapId!=worldMap)throw new InvalidOperationException("Invalid world save or island identifier");
    if(s.resources!=null)Array.Copy(s.resources,gathered,Math.Min(s.resources.Length,gathered.Length));
    lifetimeLogs=Mathf.Max(s.lifetimeLogs,Mathf.Max(0,gathered[0]));lifetimeFurniture=Mathf.Clamp(s.lifetimeFurniture,0,1000000);netTier=Mathf.Clamp(s.netTier,0,2);apiaryHoney=Mathf.Clamp(s.apiaryHoney,0,999);bugCommissionDay=Mathf.Max(0,s.bugCommissionDay);
@@ -416,7 +416,7 @@ namespace Evergrove {
    leaves=Mathf.Max(0,s.leaves);rodTier=Mathf.Clamp(s.rodTier,0,2);fishingBait=Mathf.Clamp(s.bait,0,999);travelerHint=s.travelerHint;
    ApplyRodUpgrade();RestoreNpcState(s.npcs);AssignResidentHouses();
    rootsReady=true;return true;
-  }catch(Exception ex){Debug.LogWarning("Could not load Roots save: "+ex.Message);rootsReady=false;return false;}}
+  }catch(Exception ex){worldLoadError=ex.GetType().Name+": "+ex.Message;Debug.LogError("Could not load Roots save: "+ex);rootsReady=false;return false;}}
   Vector2 CraftCenter()=>TouchCenter(4);
   Rect RootsPanel(){var s=Screen.safeArea;float k=UiScale,w=Mathf.Min(790,s.width/k-28),h=Mathf.Min(500,s.height/k-30);return new Rect(s.center.x/k-w/2,(Screen.height-s.center.y)/k-h/2,w,h);}
   Rect CraftTab(Rect p,int i){float w=(p.width-32)/craftCategories.Length;return new Rect(p.x+16+i*w,p.y+51,w-4,60);}
