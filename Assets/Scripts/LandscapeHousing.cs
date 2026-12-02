@@ -66,6 +66,21 @@ namespace Evergrove {
   sealed class CachedHouseArt {public Mesh mesh;public Material[] materials;}
   readonly Dictionary<string,CachedHouseArt> cachedHouseArt=new Dictionary<string,CachedHouseArt>();
   void AttachHouseArt(Transform root,string name,CachedHouseArt art){var visual=new GameObject("Blender "+name);visual.transform.SetParent(root,false);visual.AddComponent<MeshFilter>().sharedMesh=art.mesh;visual.AddComponent<MeshRenderer>().sharedMaterials=art.materials;}
+  static bool IsHouseExterior(string name)=>name.StartsWith("cottage_",StringComparison.Ordinal)||name.EndsWith("_house",StringComparison.Ordinal)||name=="lot"||name=="construction";
+  static bool HouseWindingInverted(Vector3[] vertices,Vector3[] normals,int[] triangles){
+   // Compare face direction to the exported vertex normals. Ignore degenerate faces
+   // and use a majority vote so bevels and small geometry do not dominate.
+   int aligned=0,inverted=0;
+   for(int i=0;i<triangles.Length;i+=3){
+    int a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+    Vector3 face=Vector3.Cross(vertices[b]-vertices[a],vertices[c]-vertices[a]);
+    Vector3 expected=normals[a]+normals[b]+normals[c];
+    if(face.sqrMagnitude<1e-16f||expected.sqrMagnitude<1e-8f)continue;
+    float dot=Vector3.Dot(face.normalized,expected.normalized);
+    if(dot>.1f)aligned++;else if(dot<-.1f)inverted++;
+   }
+   return inverted>aligned;
+  }
   bool DetailedToolModel(string id,Transform root)=>LoadHouseMesh(root,id,"ToolArtV2/");
   bool LoadHouseMesh(Transform root,string name,string folder="HousingArt/"){
    string cacheKey=folder+name;
@@ -79,8 +94,11 @@ namespace Evergrove {
     int size=reader.ReadInt32();if(size<3||size>150000)throw new InvalidDataException("Vertices");
     var vertices=new Vector3[size];var normals=new Vector3[size];for(int k=0;k<size;k++){vertices[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());normals[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());}
     mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=vertices;mesh.normals=normals;mesh.subMeshCount=count;
-    for(int k=0;k<count;k++){int len=reader.ReadInt32();if(len<0||len>900000||len%3!=0)throw new InvalidDataException("Triangles");var tri=new int[len];for(int j=0;j<len;j++){tri[j]=reader.ReadInt32();if(tri[j]<0||tri[j]>=size)throw new InvalidDataException("Index");}if(folder=="ToolArtV2/")for(int j=0;j<tri.Length;j+=3){int temp=tri[j+1];tri[j+1]=tri[j+2];tri[j+2]=temp;}mesh.SetTriangles(tri,k,false);}
-    mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);}
+    for(int k=0;k<count;k++){int len=reader.ReadInt32();if(len<0||len>900000||len%3!=0)throw new InvalidDataException("Triangles");var tri=new int[len];for(int j=0;j<len;j++){tri[j]=reader.ReadInt32();if(tri[j]<0||tri[j]>=size)throw new InvalidDataException("Index");}// EVH1 housing exporters rotate (x,y,z) to (x,z,-y), then reverse triangle order.
+     // Restore outward-facing triangles for buildings, using their exported normals to
+     // detect the winding; already-correct assets remain unchanged.
+     if(folder=="ToolArtV2/"||(folder=="HousingArt/"&&IsHouseExterior(name)&&HouseWindingInverted(vertices,normals,tri)))for(int j=0;j<tri.Length;j+=3){int temp=tri[j+1];tri[j+1]=tri[j+2];tri[j+2]=temp;}mesh.SetTriangles(tri,k,false);}
+    mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);if(folder=="HousingArt/"&&IsHouseExterior(name)){var m=materials[k];if(m.HasProperty("_Surface"))m.SetFloat("_Surface",0);if(m.HasProperty("_AlphaClip"))m.SetFloat("_AlphaClip",0);if(m.HasProperty("_SrcBlend"))m.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.One);if(m.HasProperty("_DstBlend"))m.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.Zero);if(m.HasProperty("_ZWrite"))m.SetFloat("_ZWrite",1);if(m.HasProperty("_Cull"))m.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Back);m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");m.DisableKeyword("_ALPHATEST_ON");m.DisableKeyword("_ALPHAPREMULTIPLY_ON");m.SetOverrideTag("RenderType","Opaque");m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Geometry;}}
     var art=new CachedHouseArt{mesh=mesh,materials=materials};cachedHouseArt.Add(cacheKey,art);AttachHouseArt(root,name,art);owned.Add(mesh);return true;
    }}catch(Exception e){if(mesh!=null)Destroy(mesh);Debug.LogWarning("House model unavailable: "+e.Message);return false;}
   }
