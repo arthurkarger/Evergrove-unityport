@@ -150,8 +150,9 @@ namespace Evergrove {
    if(prefab!=null){
     var obj=Instantiate(prefab,t,false);obj.transform.localPosition=Vector3.zero;
     bool referenceDecor=id==60||id==61||id==63||id==64;
-    if(!referenceDecor)obj.transform.localRotation=Quaternion.identity;
-    if(referenceDecor){
+    // Preserve the imported FBX axis conversion; the parent supplies placement yaw.
+    // All village models, including the fountain, must sit on the terrain.
+    {
      float bottom=float.PositiveInfinity;
      foreach(var mf in obj.GetComponentsInChildren<MeshFilter>(true)){
       if(mf.sharedMesh==null)continue;
