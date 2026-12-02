@@ -28,6 +28,9 @@ namespace Evergrove {
    }
    Add(66,-2.55f,1.65f);Add(71,-2.85f,-1.95f);
    foreach(int n in extra){
+    // Until surface/wall placement is implemented, don't scatter tabletop and
+    // hanging decorations on the floor of the showcase houses.
+    if(n==2||n==7||n==8||n==9||n==11||n==12||n==14||n==21||n==27||n==28||n==32||n==34||n==35||n==36||n==37||n==41||n==49)continue;
     int id=CottageFirst+n,before=lot.furniture.Count;
     for(int i=0;i<48&&lot.furniture.Count==before;i++){
      float x=(i%2==0?1:-1)*(2.65f-(i/24)*.55f),z=2.45f-(i/2%12)*.43f;
@@ -78,7 +81,7 @@ namespace Evergrove {
    DevCityDecor(CottageFirst+48,-8.6f,3.2f);DevCityDecor(CottageFirst+13,-8.6f,-3.2f);
    DevCityDecor(CottageFirst+40,-8.6f,-4.4f);DevCityDecor(CottageFirst+22,-11.8f,3.6f);
    DevCityDecor(CottageFirst+16,-11.8f,-3.6f);DevCityDecor(CottageFirst+29,-13.9f,4.4f);
-   DevCityDecor(CottageFirst+38,-13.9f,-4.4f);DevCityDecor(CottageFirst+49,-6.5f,4.5f);
+   DevCityDecor(CottageFirst+38,-13.9f,-4.4f);DevCityDecor(CottageFirst+15,-6.5f,4.5f);
    DevCityDecor(CottageFirst+25,-15,4.5f,1);DevCityDecor(CottageFirst+25,-15,-4.5f,1);
    for(int x=12;x<=15;x++)for(int z=-4;z<=-2;z++){
     var p=DevCityPoint(x,z);var cell=new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z));
