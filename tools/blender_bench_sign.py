@@ -41,7 +41,7 @@ def pin(a,b,r,color="93856b",kind="metal"):
     o=bpy.context.object;o.rotation_mode="QUATERNION";o.rotation_quaternion=(b-a).to_track_quat("Z","Y")
     return finish(o,color,kind,min(.003,r*.2))
 def curve(points,r,color="343c36",kind="metal"):
-    cu=bpy.data.curves.new("Forged curve","CURVE");cu.dimensions="3D";cu.resolution_u=12;cu.bevel_depth=r;cu.bevel_resolution=3;cu.use_fill_caps=True
+    cu=bpy.data.curves.new("Forged curve","CURVE");cu.dimensions="3D";cu.resolution_u=8;cu.bevel_depth=r;cu.bevel_resolution=2;cu.use_fill_caps=True
     sp=cu.splines.new("BEZIER");sp.bezier_points.add(len(points)-1)
     for p,co in zip(sp.bezier_points,points):
         p.co=co;p.handle_left_type="AUTO";p.handle_right_type="AUTO"
@@ -127,6 +127,10 @@ bottom=min(v.co.z for v in o.data.vertices)
 for v in o.data.vertices:v.co.z-=bottom
 o.data.update();o.name=KEY
 o.data.calc_loop_triangles();count=len(o.data.loop_triangles)
+if count>18000:
+    mod=o.modifiers.new('Mobile triangle budget','DECIMATE');mod.ratio=17000/count
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    o.data.calc_loop_triangles();count=len(o.data.loop_triangles)
 assert 0<count<=18000,(KEY,count)
 assert abs(min(v.co.z for v in o.data.vertices))<.0001
 dst=OUT/(KEY+".fbx");tmp=OUT/(KEY+".tmp.fbx")
