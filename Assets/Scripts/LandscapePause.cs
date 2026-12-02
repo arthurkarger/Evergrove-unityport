@@ -4,7 +4,8 @@ namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // Figma: Evergrove — Pausa e opções.
   int pausePage,settingsFinger=-999,layoutDrag=-1;
-  bool dynamicStick,pausedClock,leavingWorld,previousAudioPause;
+  bool dynamicStick,pausedClock,leavingWorld,previousAudioPause,gameHudHidden;
+  void SetGameHudHidden(bool hidden){gameHudHidden=hidden;PlayerPrefs.SetInt("evergrove.hud.hidden",hidden?1:0);PlayerPrefs.Save();}
   float previousTimeScale=1;
   Vector2 dynamicOrigin,layoutOffset;
   string pauseNotice="";
@@ -13,6 +14,7 @@ namespace Evergrove {
   readonly float[] controlRadius={74,52,46,40,40,40,38,42,42};
   void LoadPauseSettings(){
    dynamicStick=PlayerPrefs.GetInt("evergrove.touch.dynamic",0)==1;
+   gameHudHidden=PlayerPrefs.GetInt("evergrove.hud.hidden",0)==1;
    for(int i=0;i<9;i++)controlLayout[i]=new Vector2(PlayerPrefs.GetFloat("evergrove.touch.x"+i,-1),PlayerPrefs.GetFloat("evergrove.touch.y"+i,-1));
   }
   void SaveTouchSettings(){
@@ -53,9 +55,10 @@ namespace Evergrove {
   Rect PauseMain(Rect p,int i)=>new Rect(p.x+40,p.y+171+i*72,p.width-80,58);
   Rect PauseBack(Rect p)=>new Rect(p.center.x-165,p.yMax-74,330,50);
   Rect QualityChoice(Rect p,int i){float w=(p.width-110)/4;return new Rect(p.x+40+i*(w+10),p.y+140,w,52);}
-  Rect EditLayoutButton(Rect p)=>new Rect(p.x+40,p.y+256,p.width-80,52);
+  Rect HudVisibilityButton(Rect p)=>new Rect(p.x+40,p.y+202,p.width-80,43);
+  Rect EditLayoutButton(Rect p)=>new Rect(p.x+40,p.y+280,p.width-80,39);
   Rect StickChoice(Rect p,int i){float w=(p.width-90)/2;return new Rect(p.x+40+i*(w+10),p.y+369,w,48);}
-  Rect GameVolume(Rect p)=>new Rect(p.x+40,p.y+(TouchControls?467:276),p.width-80,32);
+  Rect GameVolume(Rect p)=>new Rect(p.x+40,p.y+(TouchControls?467:302),p.width-80,32);
   Rect PauseSettingsFooter(Rect p,int i){float w=(p.width-100)/3;return new Rect(p.x+40+i*(w+10),p.yMax-74,w,50);}
   Rect LayoutFooter(int i){var a=TitleArea();float w=Mathf.Min(220,(a.width-48)/3);return new Rect(a.center.x+(i-1)*(w+12)-w/2,a.yMax-58,w,48);}
   void BeginLayout(){System.Array.Copy(controlLayout,layoutBackup,9);pausePage=3;settingsFinger=-999;layoutDrag=-1;}
@@ -94,6 +97,7 @@ namespace Evergrove {
     var r=PausePanel(760,590);
     if(LanguageEntry(r,false).Contains(p)){pausePage=7;return;}
     for(int i=0;i<(WebDemo?2:4);i++)if(QualityChoice(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
+    if(HudVisibilityButton(r).Contains(p)){SetGameHudHidden(!gameHudHidden);return;}
     if(TouchControls){
      if(EditLayoutButton(r).Contains(p)){BeginLayout();return;}
      for(int i=0;i<2;i++)if(StickChoice(r,i).Contains(p)){dynamicStick=i==1;SaveTouchSettings();return;}
@@ -136,15 +140,16 @@ namespace Evergrove {
     UiLabel(new Rect(r.x+40,r.y+25,r.width-265,45),"Opções",new UiTextStyle(uiHeading){fontSize=34});PauseButton(LanguageEntry(r,false),LanguageEntryLabel());
     UiLabel(new Rect(r.x+40,r.y+94,r.width-80,34),"Gráficos",uiHeading);
     for(int i=0;i<(WebDemo?2:4);i++)PauseButton(QualityChoice(r,i),qualityNames[i],i==titleQuality);
+    PauseButton(HudVisibilityButton(r),gameHudHidden?"HUD: oculto • Mostrar":"HUD: visível • Ocultar",gameHudHidden);
     if(TouchControls){
-     UiLabel(new Rect(r.x+40,r.y+211,r.width-80,32),"Personalizar botões",uiHeading);PauseButton(EditLayoutButton(r),"Editar posição dos controles  ›");
+     UiLabel(new Rect(r.x+40,r.y+249,r.width-80,28),"Personalizar botões",uiHeading);PauseButton(EditLayoutButton(r),"Editar posição dos controles  ›");
      UiLabel(new Rect(r.x+40,r.y+327,r.width-80,32),"Analógico",uiHeading);PauseButton(StickChoice(r,0),"Fixo",!dynamicStick);PauseButton(StickChoice(r,1),"Dinâmico",dynamicStick);
     }else{
-     UiLabel(new Rect(r.x+40,r.y+332,r.width-80,32),"Teclado e mouse",uiHeading);
-     UiLabel(new Rect(r.x+40,r.y+370,r.width-80,28),"WASD • Shift • E • Espaço / clique esquerdo • 1–6",uiSecondary);
-     UiLabel(new Rect(r.x+40,r.y+402,r.width-80,28),"I: mochila   C: criar   J: diário   B: construir   Esc: pausa",uiSecondary);
+     UiLabel(new Rect(r.x+40,r.y+348,r.width-80,32),"Teclado e mouse",uiHeading);
+     UiLabel(new Rect(r.x+40,r.y+382,r.width-80,28),"WASD • Shift • E • Espaço / clique esquerdo • 1–6",uiSecondary);
+     UiLabel(new Rect(r.x+40,r.y+414,r.width-80,28),"I mochila • C criar • J diário • B construir • H HUD • Esc pausa",uiSecondary);
     }
-    UiLabel(new Rect(r.x+40,r.y+(TouchControls?434:243),r.width-80,30),"Volume do jogo   "+Mathf.RoundToInt(masterVolume*100)+"%",uiLabel);
+    UiLabel(new Rect(r.x+40,r.y+(TouchControls?434:269),r.width-80,30),"Volume do jogo   "+Mathf.RoundToInt(masterVolume*100)+"%",uiLabel);
     var v=GameVolume(r);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(masterVolume>0)UiBox(new Rect(v.x,v.center.y-6,v.width*masterVolume,12),UiAccentColor,6);Circle(new Vector2(v.x+masterVolume*v.width,v.center.y),10,UiAccentColor);PauseButton(PauseSettingsFooter(r,0),"Modo dev");PauseButton(PauseSettingsFooter(r,1),devPerformance?"Monitor: ON":"Monitor: OFF",devPerformance);PauseButton(PauseSettingsFooter(r,2),"Voltar");
    }else if(pausePage==7){DrawLanguagePanel();}
    else if(pausePage==5&&DeveloperWorld){DrawDeveloperPanel();}

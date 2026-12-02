@@ -382,6 +382,7 @@ namespace Evergrove {
    if(demoFinished){UpdateDemoEnd();return;}
    UpdateAlphaMetrics();UpdateDevPerformance();
    if(titleOpen){UpdateTitle();return;}
+   if(Input.GetKeyDown(KeyCode.H))SetGameHudHidden(!gameHudHidden);
    if(treasureReceiptOpen){UpdateTreasureReceipt();return;}
    if(CanoeActive){if(!UpdatePauseInput())UpdateCanoe();return;}
    if(HomeInside||homeTransition!=0){HomeTick();return;}
@@ -438,6 +439,14 @@ namespace Evergrove {
     if(eventShopOpen){DrawEventShop();return;}
    if(npcDialogue!=null){DrawNpcDialogue();return;}
    if(requestBoardIntroPhase!=0){DrawRequestIntro();return;}
+   // Hide only passive HUD rendering; input uses the original hit areas.
+   // Keep opened panels readable.
+   if(gameHudHidden){
+    if(inventoryOpen)BagHUD();
+    else if(craftOpen)RootsHUD();
+    else if(journalOpen)WildHUD();
+    return;
+   }
    Rect safe=Screen.safeArea;float x=safe.xMin/k+18,y=(Screen.height-safe.yMax)/k+12;
    var status=new Rect(x,y,204,76);
    UiBox(status,new Color(.13f,.23f,.19f,.88f),14);
@@ -456,7 +465,7 @@ namespace Evergrove {
    }else if(!inventoryOpen&&!craftOpen&&!journalOpen){
     float w=Mathf.Min(750,safe.width/k-32),cx=safe.center.x/k;
     UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-115,w,22),"WASD • Shift correr • E interagir • Espaço usar • 1–6 equipar",uiSmall);
-    UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-95,w,22),"I mochila • C criar • J diário • B construir • Esc pausa • M som",uiSmall);
+    UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-95,w,22),"I mochila • C criar • J diário • B construir • Esc pausa • M som • H HUD",uiSmall);
    }
    WeatherHUD();DrawBiomeHUD();GatherHUD();if(TouchControls)DrawPauseEntry();DrawEventHUD();
    if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(TouchControls)DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawResidentSocial();DrawRequestPrompt();DrawGoldenRuinPrompt();DrawNpcPrompt();DrawSleepPrompt();HomeDoorHUD();}

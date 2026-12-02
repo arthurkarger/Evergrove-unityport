@@ -1,0 +1,2 @@
+# HUD visibility
+Pause > Opções > HUD: visível/oculto. Preference persists via PlayerPrefs across sessions and slots; H toggles on PC outside cinema. The original touch targets and keyboard/mouse commands are unchanged. In hidden mode, the original pause target remains usable (also inside houses and on canoe); explicitly opened menus, construction tools, interior editing, dialogue and transition fades stay visible. Cinema keeps its own H toggle. No input code is disabled. Verify on Android and desktop builds.

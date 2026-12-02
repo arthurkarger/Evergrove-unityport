@@ -299,7 +299,7 @@ namespace Evergrove {
    gatherNoticeTimer=Mathf.Max(0,gatherNoticeTimer-dt);UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateLivingWorld(dt);UpdateNpcs(dt);UpdateEvents(dt);TickVillageProgress();
   }
   void DrawCanoeHUD(){
-   float k=UiScale;var safe=Screen.safeArea;
+   float k=UiScale;if(gameHudHidden){if(canoeFade>0)UiBox(new Rect(0,0,Screen.width/k,Screen.height/k),new Color(0,0,0,canoeFade),0);return;}var safe=Screen.safeArea;
    var panel=new Rect(safe.center.x/k-172,(Screen.height-safe.yMax)/k+15,344,44);UiBox(panel,UiPanelColor,10);
    UiLabel(panel,canoeFishMode?"Canoa • Pesca":"Canoa • Navegação",uiHeading);
    if(canoeStage==2){

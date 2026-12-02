@@ -114,7 +114,7 @@ namespace Evergrove {
   void RenderToolkit(){
    InitToolkit();if(gameSurface==null)return;
    if(!Mathf.Approximately(lastUiScale,UiScale)){lastUiScale=UiScale;gamePanel.scale=lastUiScale;}
-   visualCursor=0;DrawGameUI();if(!demoFinished&&!cinematicActive){DrawDevPerformance();DrawHomeFade();}
+   visualCursor=0;DrawGameUI();if(!demoFinished&&!cinematicActive){if(!gameHudHidden)DrawDevPerformance();DrawHomeFade();}
    for(int i=visualCursor;i<visualPool.Count;i++)if(visualCache[i].visible){visualPool[i].style.display=DisplayStyle.None;visualCache[i].visible=false;}
   }
   void UiBox(Rect r,Color color,float radius){

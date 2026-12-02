@@ -224,6 +224,7 @@ namespace Evergrove {
    AnimateLivingPlayer(Vector3.Distance(start,p),dt);
   }
   void HomeDraw(){
+   if(gameHudHidden&&!homeEdit)return;
    var s=Screen.safeArea;float k=UiScale,x=s.xMin/k+18,y=(Screen.height-s.yMax)/k+18;
    UiBox(new Rect(x,y,230,70),UiPanelColor,14);UiLabel(new Rect(x+10,y+4,210,30),OwnHome?"Minha casa":"Casa de morador",uiHeading);
    int minute=(360+Mathf.FloorToInt(dayClock/DaySeconds*1440))%1440;
