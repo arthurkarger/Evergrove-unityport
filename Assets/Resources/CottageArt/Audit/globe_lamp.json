@@ -1,7 +1,7 @@
 {
-  "triangles": 208,
-  "materials": 2,
-  "model_sha256": "a19960b22394144bfa90981c8815f66c4e5edb897a991e94f254f2f7edcab600",
+  "triangles": 2172,
+  "materials": 4,
+  "model_sha256": "d627e819d4d78a630b3c53f5e3b47b6f2898b4b048715c5ae24a06134b8bbdc5",
   "icon_sha256": "20d6ad229831103af9e0eb3a46b3286c0f0f27bdb4ae28e5a0f6b3de8bdb470d",
-  "source_sha256": "12555f16db2cb4dc209bc80fd784c92c6584a244eb2ec32e4c98237c2d438ee5"
+  "source_sha256": "93bf1b23065a9f9896134905aa162440b64a039ce215691f929afad36b7315c6"
 }
