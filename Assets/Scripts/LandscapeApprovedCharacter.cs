@@ -9,7 +9,7 @@ namespace Evergrove {
    return Pivot(name,parent,new Vector3(x,y,z)*ApprovedScale);
   }
   bool TryApprovedCharacter(){
-   return LoadApprovedBody(avatar,"CharacterApproved/villager_v2",null)||LoadApprovedBody(avatar,"CharacterApproved/villager",null);
+   return LoadApprovedBody(avatar,"CharacterApproved/villager_v2_optimized",null)||LoadApprovedBody(avatar,"CharacterApproved/villager_v2",null)||LoadApprovedBody(avatar,"CharacterApproved/villager",null);
   }
   bool TryResidentModel(NpcActor actor){
    string id=actor.data.id;

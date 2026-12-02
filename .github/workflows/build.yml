@@ -213,6 +213,17 @@ jobs:
           fi
           test -s Assets/Resources/CharacterApproved/villager_v2.bytes
           for item in axe pick hoe iron_axe iron_pick iron_hoe shovel water rod_0 rod_1 rod_2 net; do test -s "Assets/Resources/ToolArtV2/$item.bytes"; done
+      - name: Ensure optimized main character
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! python3 tools/blender_player_optimize.py --check; then
+            if ! command -v blender >/dev/null; then
+              sudo apt-get update -q && sudo apt-get install -y blender
+            fi
+            blender -b -t 4 --python-exit-code 1 --python tools/blender_player_optimize.py
+          fi
+          python3 tools/blender_player_optimize.py --check
       - name: Ensure offscreen Blender resident meshes
         shell: bash
         run: |

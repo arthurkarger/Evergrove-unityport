@@ -1,0 +1,47 @@
+name: Optimize main character geometry
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_player_optimize.py
+      - Assets/Resources/CharacterApproved/villager_v2.bytes
+      - .github/workflows/blender-player-optimize.yml
+permissions:
+  contents: write
+concurrency:
+  group: main-character-optimization
+  cancel-in-progress: false
+jobs:
+  optimize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender
+      - name: Optimize and verify exact player model
+        run: |
+          python3 -m py_compile tools/blender_player_optimize.py
+          blender -b -t 4 --python-exit-code 1 --python tools/blender_player_optimize.py
+          python3 tools/blender_player_optimize.py --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: optimized-player-and-mesh-audit
+          path: |
+            Assets/Resources/CharacterApproved/villager_v2_optimized.bytes
+            docs/player_mesh_optimization.json
+      - name: Publish verified geometry
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name evergrove-art-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f Assets/Resources/CharacterApproved/villager_v2_optimized.bytes docs/player_mesh_optimization.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish optimized main character and polygon audit"
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            python3 tools/blender_player_optimize.py --check
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
