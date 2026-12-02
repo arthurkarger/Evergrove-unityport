@@ -45,7 +45,7 @@ namespace Evergrove {
    float rolls=(Mathf.PerlinNoise(x*.095f+40,z*.095f+70)-.45f)*.70f;
    float detail=.17f*Mathf.PerlinNoise(x*.31f+50,z*.31f+50);
    float hill=Hill(x,z)+OuterHill(x,z);float village=Smooth(7,17,Vector2.Distance(new Vector2(x,z),new Vector2(-6,3)));
-   return .10f+Smooth(0,3.2f,d)*(.70f+hill*Mathf.Lerp(.40f,1,village)+(rolls+detail)*trail*Mathf.Lerp(.20f,1,village));}
+   float natural=.10f+Smooth(0,3.2f,d)*(.70f+hill*Mathf.Lerp(.40f,1,village)+(rolls+detail)*trail*Mathf.Lerp(.20f,1,village));return devCityActive?Mathf.Lerp(natural,1.0f,DevCityFlatten(x,z)*Smooth(2,4,d)):natural;}
   static float PathDistance(float x,float z){if(worldMap>0)return 100f;
    float zz=Mathf.Clamp(z,-19,16),xx=Mathf.Clamp(x,-22,7);
    return Mathf.Min(Vector2.Distance(new Vector2(x,z),new Vector2(-3+.75f*Mathf.Sin((zz+1)*.17f),zz)),Vector2.Distance(new Vector2(x,z),new Vector2(xx,2+.65f*Mathf.Sin((xx+3)*.23f))));
@@ -61,7 +61,7 @@ namespace Evergrove {
   }
   static Color TerrainColor(float x,float z){float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=BiomeTerrainColor(x,z,noise);float mix=BeachGrass(x,z);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
   void Start(){
-   int resumeSlot=pendingMapSlot;worldMap=WebDemo?WebDemoMap:resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
+   int resumeSlot=pendingMapSlot;devCityActive=!WebDemo&&resumeSlot==DeveloperSlot&&pendingDevCity;pendingDevCity=false;worldMap=WebDemo?WebDemoMap:resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
    Application.targetFrameRate=60;Screen.sleepTimeout=SleepTimeout.NeverSleep;
    if(Application.isMobilePlatform){Screen.autorotateToPortrait=false;Screen.autorotateToPortraitUpsideDown=false;Screen.autorotateToLandscapeLeft=true;Screen.autorotateToLandscapeRight=true;Screen.orientation=ScreenOrientation.LandscapeLeft;}
    landscape=new GameObject("New Beginning landscape").transform;landscape.SetParent(transform,false);
@@ -160,6 +160,7 @@ namespace Evergrove {
    tex.SetPixels32(px);tex.Apply(true,true);surfaceTextures[key]=tex;owned.Add(tex);return tex;
   }
   bool Model(string id,Vector2 p,float height,float angle,bool? forcedIron=null){
+    if(!rootsReady&&DevCityReserved(p.x,p.y,2f))return false;
     if(id=="river_stones"&&ResourceHash(new Vector3(p.x,0,p.y))%100u<50u)return true;
     string artId=id=="mineable_rock"||id=="copper_rock"?"river_stones":id;bool bakedOre=false;
     if(id=="mineable_rock"||id=="river_stones"||id=="copper_rock"){
@@ -192,7 +193,7 @@ namespace Evergrove {
    }
    return true;
   }
-  bool Free(Vector2 p,float radius){if(GoldenRuinReserved(new Vector3(p.x,0,p.y),radius*.45f))return false;if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
+  bool Free(Vector2 p,float radius){if(DevCityReserved(p.x,p.y,radius*.5f))return false;if(GoldenRuinReserved(new Vector3(p.x,0,p.y),radius*.45f))return false;if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
   void Populate(){
    if(ProceduralIsland){PopulateProceduralIsland();return;}
    var rng=new System.Random(731+worldMap*173);
@@ -242,7 +243,7 @@ namespace Evergrove {
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
-     if(GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
+     if(DevCityReserved(x,z)||GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
      var p=new Vector2(x,z);bool near=false;foreach(var q in occupied){if((q-p).sqrMagnitude<.8f){near=true;break;}}if(near)continue;
      for(int blade=0;blade<3;blade++){
       float a=(float)rng.NextDouble()*Mathf.PI*2,w=.028f+(float)rng.NextDouble()*.025f,h=.11f+(float)rng.NextDouble()*.20f;

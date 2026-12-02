@@ -47,7 +47,7 @@ namespace Evergrove {
    lot.root=Pivot("House lot "+lot.resident,landscape,lot.position);lot.root.rotation=Quaternion.Euler(0,90*lot.rotation,0);lot.renderedStage=stage;
    string art=stage==0?"lot":stage==1?"construction":lot.resident==FisherId?"fisher_house":lot.resident==GardenerId?"gardener_house":"traveler_house";
    if(stage==2){
-    string variant=lot.resident==TravelerId?newCottageArt[0]:lot.resident==FisherId?newCottageArt[1]:lot.resident==GardenerId?newCottageArt[2]:lot.resident==CarpenterId?newCottageArt[3]:null;
+    string variant=lot.resident==TravelerId?newCottageArt[0]:lot.resident==FisherId?newCottageArt[1]:lot.resident==GardenerId?newCottageArt[2]:lot.resident==CarpenterId?newCottageArt[3]:devCityActive&&lot.resident==PirateId?newCottageArt[1]:devCityActive&&lot.resident==DevMerchantId?newCottageArt[2]:null;
     if(variant!=null&&LoadHouseMesh(lot.root,variant))return;
     string newArt=lot.resident==HomeOwner?PlayerHouseArt(lot.exteriorStyle):lot.resident==FisherId?"new_fisher_house":lot.resident==GardenerId?"new_gardener_house":lot.resident==CarpenterId?"new_carpenter_house":lot.resident==CookId?"new_cook_house":lot.resident==EntomologistId?"new_entomologist_house":"new_traveler_house";if(LoadHouseMesh(lot.root,newArt))return;}
    if(LoadHouseMesh(lot.root,art))return;

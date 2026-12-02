@@ -22,7 +22,7 @@ namespace Evergrove {
    return true;
   }
   bool LighthouseClear(Vector3 p){
-   if(!LighthouseTerrain(p)||GoldenRuinReserved(p,3f)||blockers.IntersectsCircle(p,LighthouseRadius)||BridgeReserved(p,LighthouseRadius))return false;
+   if(DevCityReserved(p.x,p.z,LighthouseRadius)||!LighthouseTerrain(p)||GoldenRuinReserved(p,3f)||blockers.IntersectsCircle(p,LighthouseRadius)||BridgeReserved(p,LighthouseRadius))return false;
    foreach(var f in farm.Values)if(GatherDistance(p,new Vector3(f.x,0,f.z))<LighthouseRadius+.8f)return false;
    foreach(var c in placedCrafts)if(GatherDistance(p,c.position)<LighthouseRadius+1.4f)return false;
    foreach(var b in benchPoints)if(GatherDistance(p,b)<LighthouseRadius+.8f)return false;

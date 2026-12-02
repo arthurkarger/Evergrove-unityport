@@ -17,7 +17,7 @@ namespace Evergrove {
   Rect DevTitleBack(Rect p){var r=TitleBack(p);return new Rect(r.center.x+5,r.y,(r.width-10)*.5f,r.height);}
   Rect DevOptionsButton(Rect p)=>new Rect(p.x+40,p.yMax-74,(p.width-92)*.5f,50);
   Rect DevOptionsBack(Rect p)=>new Rect(p.center.x+6,p.yMax-74,(p.width-92)*.5f,50);
-  void StartDeveloperWorld(int map){
+  void StartDeveloperWorld(int map,bool city=false){
    if(WebDemo)return;
    if(loadingMap||leavingWorld)return;
    bool fromGame=!titleOpen;
@@ -30,13 +30,13 @@ namespace Evergrove {
     PlayerPrefs.DeleteKey(AlphaBackupKey(DeveloperSlot));
     PlayerPrefs.DeleteKey(AlphaGuideKey(DeveloperSlot));
     PlayerPrefs.Save();
-    pendingMapSlot=DeveloperSlot;pendingMapId=Mathf.Clamp(map,1,4);
+    pendingDevCity=city;pendingMapSlot=DeveloperSlot;pendingMapId=city?3:Mathf.Clamp(map,1,4);
     loadingMap=true;
     if(fromGame){RestorePauseClock();leavingWorld=true;}
     if(SceneManager.LoadSceneAsync(scene.buildIndex)==null)throw new InvalidOperationException("Falha ao carregar ilha de testes");
     if(fromGame)rootsReady=false;
    }catch(Exception e){
-    pendingMapSlot=-1;pendingMapId=0;loadingMap=false;leavingWorld=false;
+    pendingDevCity=false;pendingMapSlot=-1;pendingMapId=0;loadingMap=false;leavingWorld=false;
     if(fromGame){if(!pausedClock){previousTimeScale=Time.timeScale;previousAudioPause=AudioListener.pause;pausedClock=true;Time.timeScale=0;AudioListener.pause=true;}pauseNotice=e.Message;}
     else titleError=e.Message;
    }
@@ -47,7 +47,8 @@ namespace Evergrove {
   }
   Rect DevFooter(Rect p,int i){float w=(p.width-68)/3;return new Rect(p.x+24+i*(w+10),p.yMax-63,w,43);}
   readonly string[] devActions={"06:00 • Amanhecer","12:00 • Meio-dia","18:00 • Entardecer","00:00 • Noite","Sol","Chuva","Ventania","Tempestade","Avançar um dia","Recursos e ferramentas"};
-  Rect DevCinemaButton(Rect p)=>new Rect(p.x+24,p.y+479,p.width-48,31);
+  Rect DevCinemaButton(Rect p)=>new Rect(p.x+24,p.y+479,(p.width-58)*.5f,31);
+  Rect DevCityButton(Rect p)=>new Rect(p.center.x+5,p.y+479,(p.width-58)*.5f,31);
   void DrawDeveloperPanel(){
    if(developerSeasonPage){DrawDeveloperSeasonPanel();return;}
    var p=DeveloperPanel();UiPanel(p);
@@ -64,7 +65,8 @@ namespace Evergrove {
    PauseButton(DevCell(p,1,5),devActions[8]);
    PauseButton(DevCell(p,1,6),devActions[9]);
    PauseButton(DevHalf(p,0,7),"Ir até evento");PauseButton(DevHalf(p,1,7),devPerformance?"Monitor: ON":"Monitor: OFF",devPerformance);
-   PauseButton(DevCinemaButton(p),"Câmera cinematográfica • Elenco NPCs",true);
+   PauseButton(DevCinemaButton(p),"Câmera cinema • NPCs",true);
+   PauseButton(DevCityButton(p),devCityActive?"Recriar cidade":"Cidade completa");
    UiLabel(new Rect(p.x+24,p.yMax-106,p.width-48,34),developerNotice==""?"Escolha uma ação; o mundo continua pausado.":developerNotice,uiSmall);
    PauseButton(DevFooter(p,0),"Opções");PauseButton(DevFooter(p,1),"Sair do teste");PauseButton(DevFooter(p,2),"Voltar ao jogo",true);
   }
@@ -74,6 +76,7 @@ namespace Evergrove {
    if(developerSeasonPage){DeveloperSeasonPointer(q);return;}
    var p=DeveloperPanel();
    if(DevCinemaButton(p).Contains(q)){BeginCinematic();return;}
+   if(DevCityButton(p).Contains(q)){StartDeveloperWorld(3,true);return;}
    if(DevFooter(p,0).Contains(q)){pausePage=2;return;}
    if(DevFooter(p,1).Contains(q)){pausePage=4;return;}
    if(DevFooter(p,2).Contains(q)){ResumePause();return;}

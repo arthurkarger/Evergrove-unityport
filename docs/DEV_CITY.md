@@ -1,0 +1,3 @@
+# Cidade completa — modo dev
+
+Opções > Modo dev > Cidade completa (Dia 45), ou botão Cidade completa no painel dev. Preset determinístico da ilha 3, não um quarto save de campanha: cada visita recria o cenário inicial e alterações de teste são descartadas. Os três saves normais permanecem isolados. Ruas pintadas, nove casas planejadas (seis residentes, jogador, dois alojamentos), praça, feira, parque, cultivos, bancada e apiário. Oito NPCs do elenco cinematográfico, com sistemas existentes; pirata e vendedor não ganham nova rotina residencial. Interiores cottagecore e corredor central. Build e validação visual necessárias.

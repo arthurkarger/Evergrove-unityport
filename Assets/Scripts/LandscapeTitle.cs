@@ -96,8 +96,10 @@ namespace Evergrove {
     return;
    }
    if(WebDemo&&day>WebDemoDays){FinishWebDemo();return;}
-   SpawnGoldenRuin();SpawnAbandonedLighthouse();InitWeather();RefreshBiomeResources();RefreshCotton();InitAlphaGuide(fresh);if(DeveloperWorld){alphaGuideStage=alphaGuideTips.Length;leaves=1000;}SaveRoots();
-   titleOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;
+   titleOpen=false;
+   if(DeveloperWorld&&devCityActive)BuildDeveloperCity();
+   SpawnGoldenRuin();SpawnAbandonedLighthouse();InitWeather();RefreshBiomeResources();RefreshCotton();InitAlphaGuide(fresh);if(DeveloperWorld){alphaGuideStage=alphaGuideTips.Length;if(!devCityActive)leaves=1000;}SaveRoots();
+   moveFinger=runFinger=-1;stick=Vector2.zero;
    CheckVillageProgress();
    if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);SeedSwimmingFish();
   }
@@ -143,7 +145,8 @@ namespace Evergrove {
     if(DevTitleBack(r).Contains(p))titlePage=0;
    }else if(titlePage==5){
     if(TitleMainButton(r,0).Contains(p)){StartDeveloperWorld(1);return;}
-    if(TitleMainButton(r,1).Contains(p))titlePage=2;
+     if(TitleMainButton(r,1).Contains(p)){StartDeveloperWorld(3,true);return;}
+     if(TitleMainButton(r,2).Contains(p))titlePage=2;
    }else if(titlePage==4){
     if(loadingMap)return;
     for(int i=0;i<4;i++)if(MapCard(i).Contains(p)){selectedMap=i+1;return;}
@@ -247,7 +250,7 @@ namespace Evergrove {
     UiLabel(new Rect(p.x,p.y+25,p.width,60),"Modo Desenvolvedor",titleHeading);
     UiLabel(new Rect(p.x,p.y+100,p.width,40),"Ilha temporária para testes.",titleText);
     UiLabel(new Rect(p.x,p.y+143,p.width,40),"Seus três saves ficam intactos.",titleText);
-    TitleBtn(TitleMainButton(p,0),"Iniciar teste",true);TitleBtn(TitleMainButton(p,1),"Cancelar");
+    TitleBtn(TitleMainButton(p,0),"Ilha vazia");TitleBtn(TitleMainButton(p,1),"Cidade completa • Dia 45",true);TitleBtn(TitleMainButton(p,2),"Voltar");
    }else if(titlePage==4){DrawMapSelection();}
    else{
     UiLabel(new Rect(p.x,p.y+30,p.width,60),"Apagar mundo "+(deleteSlot+1)+"?",titleHeading);

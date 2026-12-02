@@ -107,7 +107,7 @@ namespace Evergrove {
     if(PauseSettingsFooter(r,1).Contains(p)){SetDevPerformance(!devPerformance);return;}
     if(PauseSettingsFooter(r,2).Contains(p)){SaveTitleSettings();pausePage=1;}
    }else if(pausePage==5&&DeveloperWorld){DeveloperPointer(p);}
-   else if(pausePage==6){var r=PausePanel(530,470);if(PauseMain(r,0).Contains(p))StartDeveloperWorld(worldMap==0?1:worldMap);else if(PauseMain(r,1).Contains(p))pausePage=2;}
+   else if(pausePage==6){var r=PausePanel(530,470);if(PauseMain(r,0).Contains(p))StartDeveloperWorld(worldMap==0?1:worldMap);else if(PauseMain(r,1).Contains(p))StartDeveloperWorld(3,true);else if(PauseMain(r,2).Contains(p))pausePage=2;}
    else if(pausePage==3){
     if(LayoutFooter(0).Contains(p)){CancelLayout();return;}
     if(LayoutFooter(1).Contains(p)){for(int i=0;i<9;i++)controlLayout[i]=new Vector2(-1,-1);return;}
@@ -153,7 +153,7 @@ namespace Evergrove {
     var v=GameVolume(r);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(masterVolume>0)UiBox(new Rect(v.x,v.center.y-6,v.width*masterVolume,12),UiAccentColor,6);Circle(new Vector2(v.x+masterVolume*v.width,v.center.y),10,UiAccentColor);PauseButton(PauseSettingsFooter(r,0),"Modo dev");PauseButton(PauseSettingsFooter(r,1),devPerformance?"Monitor: ON":"Monitor: OFF",devPerformance);PauseButton(PauseSettingsFooter(r,2),"Voltar");
    }else if(pausePage==7){DrawLanguagePanel();}
    else if(pausePage==5&&DeveloperWorld){DrawDeveloperPanel();}
-   else if(pausePage==6){var r=PausePanel(530,470);UiPanel(r);UiLabel(new Rect(r.x+20,r.y+28,r.width-40,48),"Ilha de testes",uiHeading);UiLabel(new Rect(r.x+20,r.y+86,r.width-40,30),"Seu mundo atual será salvo.",uiSecondary);UiLabel(new Rect(r.x+20,r.y+122,r.width-40,30),"Os testes não alteram seus saves.",uiSecondary);PauseButton(PauseMain(r,0),"Entrar na ilha de testes",true);PauseButton(PauseMain(r,1),"Cancelar");UiLabel(new Rect(r.x+20,r.yMax-65,r.width-40,35),pauseNotice,uiSmall);}
+   else if(pausePage==6){var r=PausePanel(530,470);UiPanel(r);UiLabel(new Rect(r.x+20,r.y+28,r.width-40,48),"Ilha de testes",uiHeading);UiLabel(new Rect(r.x+20,r.y+86,r.width-40,30),"Seu mundo atual será salvo.",uiSecondary);UiLabel(new Rect(r.x+20,r.y+122,r.width-40,30),"Os testes não alteram seus saves.",uiSecondary);PauseButton(PauseMain(r,0),"Ilha de testes vazia");PauseButton(PauseMain(r,1),"Cidade completa • Dia 45",true);PauseButton(PauseMain(r,2),"Cancelar");UiLabel(new Rect(r.x+20,r.yMax-65,r.width-40,35),pauseNotice,uiSmall);}
    else if(pausePage==3){
     var a=TitleArea();float w=Mathf.Min(660,a.width-24);var h=new Rect(a.center.x-w/2,a.y+18,w,94);UiPanel(h);
     UiLabel(new Rect(h.x+20,h.y+10,h.width-40,35),"Personalizar botões",uiHeading);UiLabel(new Rect(h.x+20,h.y+47,h.width-40,30),"Arraste os controles para ajustar a posição.",uiSecondary);

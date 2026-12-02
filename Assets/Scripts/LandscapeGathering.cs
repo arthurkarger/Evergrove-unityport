@@ -125,6 +125,7 @@ namespace Evergrove {
   }
   int DropItemId(int kind)=>kind==CottonDrop?CottonId:kind==SaplingDrop?SaplingId:kind<3?kind:kind==3?IronId:52+kind-4;
   void SpawnGatherDrop(int kind,Vector3 p){
+   if(DevCityReserved(p.x,p.z)&&(!rootsReady||kind==1||kind>=4))return;
    p.y=Ground(p.x,p.z)+.035f;
    var root=Pivot(resourceNames[kind],landscape,p);
    root.localRotation=Quaternion.Euler(0,UnityEngine.Random.Range(0,360),0);
