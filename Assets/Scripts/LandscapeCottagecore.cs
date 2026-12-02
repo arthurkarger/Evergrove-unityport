@@ -24,7 +24,20 @@ namespace Evergrove {
   void RenderCottage(int id,Transform root){
    string key=CottageKeys[id-CottageFirst];var prefab=Resources.Load<GameObject>("CottageArt/"+key);
    if(prefab==null){Debug.LogError("Missing cottage asset "+key);return;}
-   var obj=Instantiate(prefab,root,false);obj.transform.localPosition=Vector3.zero;obj.transform.localRotation=Quaternion.identity;
+   // FBX imports can carry the Blender-to-Unity axis conversion on their root.
+   // Keep that rotation/scale; the placement parent already supplies the player's yaw.
+   var obj=Instantiate(prefab,root,false);obj.transform.localPosition=Vector3.zero;
+   float bottom=float.PositiveInfinity;
+   foreach(var mf in obj.GetComponentsInChildren<MeshFilter>(true)){
+    if(mf.sharedMesh==null)continue;
+    var bounds=mf.sharedMesh.bounds;
+    var toRoot=root.worldToLocalMatrix*mf.transform.localToWorldMatrix;
+    for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){
+     var corner=new Vector3(x==0?bounds.min.x:bounds.max.x,y==0?bounds.min.y:bounds.max.y,z==0?bounds.min.z:bounds.max.z);
+     bottom=Mathf.Min(bottom,toRoot.MultiplyPoint3x4(corner).y);
+    }
+   }
+   if(!float.IsInfinity(bottom)&&!float.IsNaN(bottom))obj.transform.localPosition=Vector3.up*(-bottom);
    foreach(var col in obj.GetComponentsInChildren<Collider>())col.enabled=false;
    foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>()){var ms=rr.sharedMaterials;for(int i=0;i<ms.Length;i++)ms[i]=CottageMaterial(ms[i]!=null?ms[i].name:"Cbb9568_plain");rr.sharedMaterials=ms;}
   }
