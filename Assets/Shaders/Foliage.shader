@@ -20,6 +20,7 @@ Shader "Evergrove/Foliage" {
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+ #include "PaintedPaths.hlsl"
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  CBUFFER_START(UnityPerMaterial)
  half4 _BaseColor;float _Wind;float _GrassMode;
@@ -37,6 +38,7 @@ Shader "Evergrove/Foliage" {
   o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normal);o.uv=a.uv;o.color=lerp(half4(1,1,1,1),a.color,_GrassMode);return o;
  }
  half4 frag(V i):SV_Target{
+  UNITY_BRANCH if(_GrassMode>.5&&EverPathsActive()){float2 cell=floor(i.world.xz+.5);if(EverPathStyle(cell)>.5)clip(-1);}
   half3 n=normalize(i.normal);Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half ndl=dot(n,l.direction);
   half diff=lerp(saturate(ndl),.72,_GrassMode);

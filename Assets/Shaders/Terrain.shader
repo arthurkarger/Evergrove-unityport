@@ -15,8 +15,15 @@ Shader "Evergrove/Terrain" {
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "WaterCommon.hlsl"
+ #include "PaintedPaths.hlsl"
  TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
  TEXTURE2D(_BankTex); SAMPLER(sampler_BankTex);
+ TEXTURE2D(_EvergrovePathAlbedo1); SAMPLER(sampler_EvergrovePathAlbedo1);
+ TEXTURE2D(_EvergrovePathAlbedo2); SAMPLER(sampler_EvergrovePathAlbedo2);
+ TEXTURE2D(_EvergrovePathAlbedo3); SAMPLER(sampler_EvergrovePathAlbedo3);
+ TEXTURE2D(_EvergrovePathNormal1); SAMPLER(sampler_EvergrovePathNormal1);
+ TEXTURE2D(_EvergrovePathNormal2); SAMPLER(sampler_EvergrovePathNormal2);
+ TEXTURE2D(_EvergrovePathNormal3); SAMPLER(sampler_EvergrovePathNormal3);
  float _MapExtent; float _ShowPath;
  float4 _EvergroveWeather; float _EvergroveNight;
  float4 _EvergroveSeason; float4 _EvergroveSeasonClimate; TEXTURE2D(_SeasonGround); SAMPLER(sampler_SeasonGround);
@@ -30,6 +37,67 @@ Shader "Evergrove/Terrain" {
   float a=length(p-float2(-3+.75*sin((z+1)*.17),z));
   float b=length(p-float2(x,2+.65*sin((x+3)*.23)));
   return min(a,b);
+ }
+ float EverPathEdge(float2 cell,float2 f,float style){
+  float left=step(.5,abs(EverPathStyle(cell+float2(-1,0))-style));
+  float right=step(.5,abs(EverPathStyle(cell+float2(1,0))-style));
+  float down=step(.5,abs(EverPathStyle(cell+float2(0,-1))-style));
+  float up=step(.5,abs(EverPathStyle(cell+float2(0,1))-style));
+  float ex=min(lerp(2,f.x,left),lerp(2,1-f.x,right));
+  float ey=min(lerp(2,f.y,down),lerp(2,1-f.y,up));
+  // Round exposed convex corners, and cut small concave corners if the diagonal is absent.
+  float d=min(ex,ey)-.08*(1-smoothstep(0,.24,max(ex,ey)));
+  float2 q=step(.5,f)*2-1;
+  float mx=q.x<0?left:right,my=q.y<0?down:up;
+  UNITY_BRANCH if(mx+my<.5&&EverPathStyle(cell+q)!=style)d=min(d,length(.5-abs(f-.5))-.045);
+  return d;
+ }
+ void EverPaintPath(float2 p,float style,float edge,half3 ground,inout half3 color,inout half3 normal,inout half path){
+  float2 uv=p+.5;half3 surface=0;half3 bump=half3(.5,.5,1);
+  UNITY_BRANCH if(style<1.5){
+   surface=SAMPLE_TEXTURE2D(_EvergrovePathAlbedo1,sampler_EvergrovePathAlbedo1,uv).rgb;
+  }else if(style<2.5){
+   surface=SAMPLE_TEXTURE2D(_EvergrovePathAlbedo2,sampler_EvergrovePathAlbedo2,uv).rgb;
+  }else{
+   surface=SAMPLE_TEXTURE2D(_EvergrovePathAlbedo3,sampler_EvergrovePathAlbedo3,uv).rgb;
+  }
+  #if defined(EVERGROVE_WATER_MEDIUM) || defined(EVERGROVE_WATER_HIGH) || defined(EVERGROVE_WATER_ULTRA)
+   UNITY_BRANCH if(style<1.5)bump=SAMPLE_TEXTURE2D(_EvergrovePathNormal1,sampler_EvergrovePathNormal1,uv).rgb;
+   else if(style<2.5)bump=SAMPLE_TEXTURE2D(_EvergrovePathNormal2,sampler_EvergrovePathNormal2,uv).rgb;
+   else bump=SAMPLE_TEXTURE2D(_EvergrovePathNormal3,sampler_EvergrovePathNormal3,uv).rgb;
+  #endif
+  float irregular=(noise2(p*13)-.5)*.10+(noise2(p*39)-.5)*.025;
+  half coverage=0;
+  if(style<1.5){
+   coverage=smoothstep(.025,.20,edge+irregular);
+   float2 bladeCell=floor(p*14),local=frac(p*14)-.5;
+   float seed=hash21(bladeCell);
+   float blades=(1-smoothstep(.055,.16,abs(local.x+local.y*.45)))*(1-smoothstep(.11,.39,abs(local.y)));
+   float weeds=blades*step(.56,seed)*(1-smoothstep(.12,.35,edge+irregular));
+   surface=lerp(surface,ground*half3(1.04,1.12,.91),weeds*.83);
+   float flower=(1-smoothstep(.11,.24,length(local)))*step(.966,seed)*(1-smoothstep(.12,.34,edge));
+   surface=lerp(surface,half3(.84,.81,.65),flower*.92);
+   surface=lerp(surface,half3(.73,.48,.12),(1-smoothstep(.04,.085,length(local)))*step(.966,seed)*(1-smoothstep(.12,.34,edge)));
+  }else{
+   coverage=smoothstep(.015,.048,edge+irregular*.20);
+   // Continuous stone curb only along exposed edges; no visible seam between identical tiles.
+   float curb=1-smoothstep(.105,.135,edge);
+   float2 grid=frac((p+.5)*4);
+   float joint=1-smoothstep(.012,.055,min(min(grid.x,1-grid.x),min(grid.y,1-grid.y)));
+   half3 curbColor=lerp(half3(.47,.40,.30),half3(.66,.58,.44),noise2(p*9));
+   curbColor=lerp(curbColor,half3(.66,.60,.49),joint*.48);
+   if(style<2.5){
+    float mossBand=smoothstep(.055,.10,edge)*(1-smoothstep(.13,.21,edge+irregular));
+    surface=lerp(surface,lerp(half3(.13,.21,.055),half3(.32,.38,.13),noise2(p*29)),mossBand*.88);
+   }
+   surface=lerp(surface,curbColor,curb*.87);
+  }
+  color=lerp(color,surface,coverage);
+  float2 delta=(bump.xy*2-1)*coverage*(style<1.5?.62:1);
+  float3 tangentX=normalize(float3(1,0,0)-normal*normal.x);
+  float3 tangentZ=normalize(cross(tangentX,normal));
+  normal=normalize(normal+tangentX*delta.x+tangentZ*delta.y);
+  path=max(path,coverage);
  }
  half4 frag(V i):SV_Target{
   float2 p=i.world.xz;
@@ -50,6 +118,14 @@ Shader "Evergrove/Terrain" {
    half3 dirt=half3(.49,.33,.17)*(.86+fine*.24+grain*.14);
    dirt+=half3(.12,.10,.06)*pebble;
    baseColor=lerp(baseColor,dirt,path);
+  }
+  UNITY_BRANCH if(EverPathsActive()&&normal.y>.45){
+   float2 cell=floor(p+.5);float style=EverPathStyle(cell);
+   UNITY_BRANCH if(style>.5){
+    float edge=EverPathEdge(cell,frac(p+.5),style);
+    half3 ground=baseColor;
+    EverPaintPath(p,style,edge,ground,baseColor,n,path);
+   }
   }
   UNITY_BRANCH if(grass>0&&path<1){
   float2 cell=floor(p*5.4),f=frac(p*5.4)-.5;
