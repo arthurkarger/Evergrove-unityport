@@ -243,6 +243,15 @@ jobs:
           for tree in isle_swamp_willow isle_swamp_twisted isle_swamp_mangrove; do
             for dir in TreeArt TreeLOD/medium TreeLOD/far; do test -s "Assets/Resources/$dir/$tree.fbx"; done
           done
+      - name: Ensure cottagecore models and icons
+        run: |
+          if [ "$(find Assets/Resources/CottageArt -maxdepth 1 -name 'cottage_*.fbx' 2>/dev/null | wc -l)" -ne 51 ] || [ "$(find Assets/Resources/CottageIcons -name 'cottage_*.bytes' 2>/dev/null | wc -l)" -ne 51 ]; then
+            sudo apt-get update -q
+            sudo apt-get install -y blender python3-cairosvg
+            blender -b -t 2 --python-exit-code 1 --python tools/blender_cottagecore.py
+            python3 tools/export_cottage_icons.py
+          fi
+          python3 -c 'import json,pathlib; a=json.load(open("tools/cottagecore_catalog.json")); assert all((pathlib.Path("Assets/Resources/CottageArt")/("cottage_"+i["id"]+".fbx")).is_file() and (pathlib.Path("Assets/Resources/CottageIcons")/("cottage_"+i["id"]+".bytes")).is_file() for i in a)'
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash

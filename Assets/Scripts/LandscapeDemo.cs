@@ -476,7 +476,7 @@ namespace Evergrove {
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades"};
   readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench"};
-  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId,PierId,PirateFlagId,FakeChestId,RequestBoardId};
+  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId,PierId,PirateFlagId,FakeChestId,RequestBoardId,CottageFirst+0,CottageFirst+1,CottageFirst+2,CottageFirst+3,CottageFirst+4,CottageFirst+5,CottageFirst+6,CottageFirst+7,CottageFirst+8,CottageFirst+9,CottageFirst+10,CottageFirst+11,CottageFirst+12,CottageFirst+13,CottageFirst+14,CottageFirst+15,CottageFirst+16,CottageFirst+17,CottageFirst+18,CottageFirst+19,CottageFirst+20,CottageFirst+21,CottageFirst+22,CottageFirst+23,CottageFirst+24,CottageFirst+25,CottageFirst+26,CottageFirst+27,CottageFirst+28,CottageFirst+29,CottageFirst+30,CottageFirst+31,CottageFirst+32,CottageFirst+33,CottageFirst+34,CottageFirst+35,CottageFirst+36,CottageFirst+37,CottageFirst+38,CottageFirst+39,CottageFirst+40,CottageFirst+41,CottageFirst+42,CottageFirst+43,CottageFirst+44,CottageFirst+45,CottageFirst+46,CottageFirst+47,CottageFirst+48,CottageFirst+49,CottageFirst+50};
   bool BuildItem(int id)=>id==11||id>=34&&id<=36||id==HouseLotId||id==HomeLotId||id==SleepingBagId||DeckItem(id)||id==ApiaryId||VillageDecor(id);
   int BuildItemCategory(int id)=>id==34||id==SleepingBagId||id==60?1:id==35||id==ApiaryId||VillageDecor(id)?2:id==36||id==HouseLotId||id==HomeLotId||DeckItem(id)?3:4;
   Vector2 BuildEntryCenter()=>TouchCenter(6);

@@ -5,7 +5,7 @@ namespace Evergrove {
  public sealed partial class LandscapeDemo {
   const int HomeLotId=72, FirstHomeFurniture=66, LastHomeFurniture=71;
   const string HomeOwner="player";
-  static bool HomeFurniture(int id)=>id>=FirstHomeFurniture&&id<=LastHomeFurniture;
+  static bool HomeFurniture(int id)=>CottageItem(id)||id>=FirstHomeFurniture&&id<=LastHomeFurniture;
   readonly string[] homeNames={"Cama de madeira","Cadeira","Mesa","Sofá","Estante","Luminária"};
   readonly string[] homeArt={"home_bed","home_chair","home_table","home_sofa","home_shelf","home_lamp"};
   readonly Vector2[] homeHalf={new Vector2(.72f,1.05f),new Vector2(.39f,.42f),new Vector2(.78f,.53f),new Vector2(1.02f,.52f),new Vector2(.77f,.36f),new Vector2(.30f,.30f)};
@@ -100,13 +100,14 @@ namespace Evergrove {
    HomeRefreshLights();HomeShowGrid();if(homeEdit&&homeTargetSet)HomeRefreshGhost();
   }
   Transform HomeRenderItem(HomeFurnitureSave item,Transform parent){
-   var t=Pivot(homeNames[item.id-66],parent,new Vector3(item.x,0,item.z));t.localRotation=Quaternion.Euler(0,90*item.rotation,0);
+   var t=Pivot(StackName(item.id),parent,new Vector3(item.x,0,item.z));t.localRotation=Quaternion.Euler(0,90*item.rotation,0);
+    if(CottageItem(item.id)){RenderCottage(item.id,t);return t;}
    if(!LoadHouseMesh(t,homeArt[item.id-66])){
     Vector2 h=homeHalf[item.id-66];GatherPrimitive(PrimitiveType.Cube,t,new Vector3(0,.45f,0),new Vector3(h.x*2,.9f,h.y*2),Quaternion.identity,"bb9568");
    }
    return t;
   }
-  Vector2 HomeHalf(int id,int rotation){var h=homeHalf[id-66];return rotation%2==0?h:new Vector2(h.y,h.x);}
+  Vector2 HomeHalf(int id,int rotation){var h=CottageItem(id)?CottageHalf[id-CottageFirst]:homeHalf[id-66];return rotation%2==0?h:new Vector2(h.y,h.x);}
   bool HomeValid(int id,Vector2 p,int rotation,int ignore=-1){
    if(!HomeFurniture(id))return false;
    var h=HomeHalf(id,rotation);
@@ -122,7 +123,7 @@ namespace Evergrove {
   }
   bool HomeWalkable(Vector3 p){
    if(Mathf.Abs(p.x)>3.55f*HomeWidthScale||Mathf.Abs(p.z)>2.85f)return false;
-   foreach(var o in insideHouse.furniture){if(!HomeFurniture(o.id))continue;var h=HomeHalf(o.id,o.rotation);if(Mathf.Abs(p.x-o.x)<h.x+.26f&&Mathf.Abs(p.z-o.z)<h.y+.26f)return false;}
+   foreach(var o in insideHouse.furniture){if(!HomeFurniture(o.id)||CottageWalkable(o.id))continue;var h=HomeHalf(o.id,o.rotation);if(Mathf.Abs(p.x-o.x)<h.x+.26f&&Mathf.Abs(p.z-o.z)<h.y+.26f)return false;}
    return true;
   }
   void HomeClearGhost(){if(homeGhost!=null){homeGhost.gameObject.SetActive(false);Destroy(homeGhost.gameObject);}homeGhost=null;homeGhostId=-1;homeGhostRenderers=null;HomeRestoreOriginal();}
@@ -168,7 +169,10 @@ namespace Evergrove {
   }
   Rect HomeTop(int i){var s=Screen.safeArea;float k=UiScale;return new Rect(s.xMax/k-150-i*140,(Screen.height-s.yMax)/k+16,130,48);}
   Rect HomeDock(){var s=Screen.safeArea;float k=UiScale;float w=Mathf.Min(680,s.width/k-24);return new Rect(s.center.x/k-w/2,(Screen.height-s.yMin)/k-146,w,132);}
-  Rect HomeSlot(int i){var d=HomeDock();float w=(d.width-20)/6;return new Rect(d.x+10+i*w,d.y+8,w-4,62);}
+  int homePage;
+   int HomePageCount=>(6+CottageCount+3)/4;
+   int HomePageItem(int i){int n=homePage*4+i;return n<6?66+n:n<6+CottageCount?CottageFirst+n-6:-1;}
+   Rect HomeSlot(int i){var d=HomeDock();float w=(d.width-20)/6;return new Rect(d.x+10+i*w,d.y+8,w-4,62);}
   Rect HomeAction(int i){var d=HomeDock();float w=(d.width-20)/4;return new Rect(d.x+10+i*w,d.y+79,w-4,42);}
   bool HomePress(Vector2 screen){
    var p=GatherGuiPoint(screen);
@@ -179,7 +183,7 @@ namespace Evergrove {
    if(!homeEdit&&NpcPointer(screen))return true;
    if(!homeEdit&&HomeInteractionButton().Contains(p)&&HomeInteract())return true;
    if(!homeEdit)return false;
-   for(int i=0;i<6;i++)if(HomeSlot(i).Contains(p)){HomeClearGhost();homeSelected=66+i;homeMove=-1;homeTargetSet=false;return true;}
+   for(int i=0;i<6;i++)if(HomeSlot(i).Contains(p)){if(i==0||i==5){homePage=(homePage+(i==0?HomePageCount-1:1))%HomePageCount;return true;}int id=HomePageItem(i-1);if(id<0)return true;HomeClearGhost();homeSelected=id;homeMove=-1;homeTargetSet=false;return true;}
    if(HomeAction(0).Contains(p)){homeRotation=(homeRotation+1)%4;HomeRefreshGhost();return true;}
    if(HomeAction(1).Contains(p)){HomeCommit();return true;}
    if(HomeAction(2).Contains(p)){HomeStore();return true;}
@@ -228,7 +232,7 @@ namespace Evergrove {
    if(OwnHome){UiTile(HomeTop(1),homeEdit);UiLabel(HomeTop(1),homeEdit?"Concluir":"Decorar",homeEdit?uiDarkCenter:uiRun);}
    if(homeEdit){
     UiTile(HomeTop(2));UiLabel(HomeTop(2),"Estilo",uiRun);
-    UiPanel(HomeDock());for(int i=0;i<6;i++){var r=HomeSlot(i);UiTile(r,homeSelected==66+i);GatherIcon(homeArt[i],new Vector2(r.center.x,r.y+22),35);UiLabel(new Rect(r.x,r.y+39,r.width,20),homeNames[i]+" ×"+ItemCount(66+i),uiSmall);}
+    UiPanel(HomeDock());for(int i=0;i<6;i++){var r=HomeSlot(i);if(i==0||i==5){UiTile(r);UiLabel(r,i==0?"‹":"›",uiSmall);continue;}int id=HomePageItem(i-1);if(id<0)continue;UiTile(r,homeSelected==id);GatherIcon(StackIcon(id),new Vector2(r.center.x,r.y+22),35);UiLabel(new Rect(r.x,r.y+39,r.width,20),StackName(id)+" ×"+ItemCount(id),uiSmall);}
     for(int i=0;i<4;i++){UiTile(HomeAction(i),i==1);UiLabel(HomeAction(i),i==0?"Girar":i==1?"Colocar":i==2?"Guardar":"Cancelar",i==1?uiDarkCenter:uiSmall);}
     UiLabel(new Rect(x,y+78,360,26),homeMessage!=""?homeMessage:"Toque no piso ou em um móvel",uiSecondary);
    }else{

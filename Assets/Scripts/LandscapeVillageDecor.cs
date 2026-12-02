@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
-  static bool VillageDecor(int id)=>id>=60&&id<=64||id==PirateFlagId||id==FakeChestId||id==RequestBoardId;
+  static bool VillageDecor(int id)=>CottageItem(id)||id>=60&&id<=64||id==PirateFlagId||id==FakeChestId||id==RequestBoardId;
   readonly string[] decorNames={"Banco de praça","Poste de luz","Fonte de pedra","Placa de madeira","Vaso de flores"};
   readonly string[] decorIcons={"decor_bench","decor_lamp","decor_fountain","decor_sign","decor_pot"};
   readonly List<Light> villageLamps=new List<Light>();
@@ -108,7 +108,7 @@ namespace Evergrove {
   }
 
   static Vector2 DecorHalf(int id,int rotation){
-   Vector2 h=id==RequestBoardId?new Vector2(.96f,.38f):id==PirateFlagId?new Vector2(.55f,.40f):id==FakeChestId?new Vector2(.72f,.52f):id==60?new Vector2(.95f,.48f):id==62?new Vector2(1.05f,1.05f):new Vector2(.5f,.5f);
+   Vector2 h=CottageItem(id)?CottageHalf[id-CottageFirst]:id==RequestBoardId?new Vector2(.96f,.38f):id==PirateFlagId?new Vector2(.55f,.40f):id==FakeChestId?new Vector2(.72f,.52f):id==60?new Vector2(.95f,.48f):id==62?new Vector2(1.05f,1.05f):new Vector2(.5f,.5f);
    return rotation%2==0?h:new Vector2(h.y,h.x);
   }
   bool VillageDecorValid(int id,Vector3 p,int rotation){
@@ -124,7 +124,7 @@ namespace Evergrove {
    p.y=Ground(p.x,p.z);placedCrafts.Add(new PlacedCraft{id=id,position=p,rotation=rotation});
    var t=Pivot(StackName(id),landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
    RenderVillageDecor(id,t);
-   var h=DecorHalf(id,rotation);blockers.Add(new Bounds(p+Vector3.up*.4f,new Vector3(h.x*1.75f,.8f,h.y*1.75f)));
+   var h=DecorHalf(id,rotation);if(!CottageWalkable(id))blockers.Add(new Bounds(p+Vector3.up*.4f,new Vector3(h.x*1.75f,.8f,h.y*1.75f)));
    if(id==62)CreateVillageFountain(t);
    if(id==61){
     var bulb=Pivot("Warm village lamp",t,new Vector3(0,1.68f,0));
@@ -144,6 +144,7 @@ namespace Evergrove {
    }
   }
   void RenderVillageDecor(int id,Transform t){
+    if(CottageItem(id)){RenderCottage(id,t);return;}
    if(id==RequestBoardId){RenderRequestBoard(t);return;}
    var prefab=Resources.Load<GameObject>("VillageArt/"+(id==PirateFlagId?"pirate_flag":id==FakeChestId?"fake_chest":id==62?"decor_fountain_v2":decorIcons[id-60]));
    if(prefab!=null){

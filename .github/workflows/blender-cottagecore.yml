@@ -1,0 +1,41 @@
+name: Generate cottagecore assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_cottagecore.py
+      - tools/cottagecore_catalog.json
+      - tools/export_cottage_icons.py
+      - tools/cottage_icons/**
+      - .github/workflows/blender-cottagecore.yml
+permissions:
+  contents: write
+concurrency:
+  group: cottagecore-art
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y blender python3-cairosvg
+      - run: |
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_cottagecore.py
+          python3 tools/export_cottage_icons.py
+          python3 -c 'import json,pathlib; a=json.load(open("tools/cottagecore_catalog.json")); assert len(a)==51; assert all((pathlib.Path("Assets/Resources/CottageArt")/("cottage_"+i["id"]+".fbx")).stat().st_size>0 and (pathlib.Path("Assets/Resources/CottageIcons")/("cottage_"+i["id"]+".bytes")).stat().st_size>0 for i in a)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cottagecore-assets
+          path: |
+            Assets/Resources/CottageArt/
+            Assets/Resources/CottageIcons/
+      - run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Resources/CottageArt Assets/Resources/CottageIcons
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish cottagecore Blender models and inventory icons"
+          git pull --rebase origin main
+          git push origin HEAD:main
