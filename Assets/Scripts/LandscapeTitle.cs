@@ -8,7 +8,8 @@ namespace Evergrove {
   bool titleOpen=true;
   static int pendingMapSlot=-1,pendingMapId;
   int newMapSlot=-1,selectedMap=1;
-  bool loadingMap;
+  bool loadingMap,worldEntryInProgress;
+  string worldLoadError="";
   static string pendingTitleError="";
   string titleError="";
   readonly Texture2D[] mapPreviews=new Texture2D[4];
@@ -23,7 +24,7 @@ namespace Evergrove {
   AudioSource titleMusic;
   readonly string[] qualityNames={"Leve","Médio","Alto","Ultra"};
   static string SlotKey(int slot)=>WebDemo?"evergrove.webdemo.world.v1":slot==DeveloperSlot?"evergrove.alpha.sandbox": "evergrove.unity.roots.v1"+(slot==0?"":".slot"+(slot+1));
-  void InitTitle(){
+  void InitTitle(bool playMenuMusic=true){
    titleError=pendingTitleError;pendingTitleError="";
    titleQuality=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.quality",WebDemo?1:2),0,WebDemo?1:3);
    alphaFrameMode=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.alpha.fps",0),0,2);
@@ -31,8 +32,8 @@ namespace Evergrove {
    titleVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("evergrove.titlemusic",.45f));
    titleWash=new Texture2D(128,1,TextureFormat.RGBA32,false);titleWash.wrapMode=TextureWrapMode.Clamp;titleWash.filterMode=FilterMode.Bilinear;
    var px=new Color[128];for(int i=0;i<128;i++){float u=i/127f;px[i]=new Color(.08f,.18f,.14f,.94f*(1-Mathf.SmoothStep(0,1,u)));}titleWash.SetPixels(px);titleWash.Apply(false,true);owned.Add(titleWash);
-   titleMusic=SoundSource("Original title melody",true,1);titleMusic.clip=MakeTitleMusic();titleMusic.Play();
-   ApplyTitleSettings();TitleCamera();
+   ApplyTitleSettings();
+   if(playMenuMusic){titleMusic=SoundSource("Original title melody",true,1);titleMusic.clip=MakeTitleMusic();titleMusic.volume=titleVolume*.65f;titleMusic.Play();TitleCamera();}
   }
   AudioClip MakeTitleMusic(){
    const float beat=.64f;var samples=new float[Mathf.RoundToInt(AudioRate*beat*16)];
@@ -70,38 +71,52 @@ namespace Evergrove {
    cam.orthographicSize=11.5f;cam.transform.position=target+new Vector3(11+Mathf.Sin(titleTime*.10f)*1.8f,15,19);cam.transform.LookAt(target);
   }
   void StartWorld(int slot){
+   if(loadingMap||worldEntryInProgress)return;
    titleError="";
    if(WebDemo){EnterWorld(0);return;}
    if(!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot))){newMapSlot=slot;selectedMap=1;titlePage=4;RerollIslands();return;}
    int map=0;
    try{var data=ReadAlphaSave(slot);if(data==null)throw new InvalidOperationException("Invalid save");map=data.mapId;}catch(Exception ex){Debug.LogWarning(ex.Message);titleError="Não foi possível ler este save. Ele foi preservado.";return;}
-   if(map==worldMap){EnterWorld(slot);return;}
+   // Always use a clean scene for campaign restoration, including the legacy map.
    LoadSelectedMap(slot,map);
   }
   void LoadSelectedMap(int slot,int map){
    if(loadingMap)return;
-   loadingMap=true;pendingMapSlot=slot;pendingMapId=ValidIslandId(map)?map:0;
+   if(!ValidIslandId(map)){titleError="Ilha inválida. O save foi preservado.";return;}
+   loadingMap=true;pendingMapSlot=slot;pendingMapId=map;pendingDevCity=false;
    var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
    try{if(scene.buildIndex<0||UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex)==null)throw new InvalidOperationException("Scene not in build settings");}catch(Exception ex){Debug.LogWarning(ex.Message);loadingMap=false;pendingMapSlot=-1;pendingMapId=0;titleError="Não foi possível carregar a ilha. Tente novamente.";}
   }
   void EnterWorld(int slot){
-   if(demoFinished)return;
-   currentWorldSlot=slot;
-   bool fresh=!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot));
-   if(!LoadRoots()){
-    pendingTitleError="Não foi possível carregar o save. Ele foi preservado.";
+   if(demoFinished||worldEntryInProgress)return;
+   worldEntryInProgress=true;loadingMap=true;currentWorldSlot=slot;worldLoadError="";
+   bool fresh=slot==DeveloperSlot||(!PlayerPrefs.HasKey(SlotKey(slot))&&!PlayerPrefs.HasKey(AlphaBackupKey(slot)));
+   string stage="save";
+   try{
+    // The dedicated developer scene is freshly generated, not restored from a campaign save.
+    if(slot==DeveloperSlot){rootsReady=true;}
+    else if(!LoadRoots())throw new InvalidOperationException(string.IsNullOrEmpty(worldLoadError)?"Save inválido ou ilha incompatível":worldLoadError);
+    if(WebDemo&&day>WebDemoDays){worldEntryInProgress=false;loadingMap=false;FinishWebDemo();return;}
+    titleOpen=false;
+    stage="cidade dev";if(DeveloperWorld&&devCityActive)BuildDeveloperCity();
+    stage="mundo";SpawnGoldenRuin();SpawnAbandonedLighthouse();
+    stage="clima e recursos";InitWeather();RefreshBiomeResources();RefreshCotton();
+    stage="guia";InitAlphaGuide(fresh);if(DeveloperWorld){alphaGuideStage=alphaGuideTips.Length;if(!devCityActive)leaves=1000;}
+    moveFinger=runFinger=-1;stick=Vector2.zero;
+    stage="moradores";CheckVillageProgress();
+    stage="câmera";if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);SeedSwimmingFish();
+    worldEntryInProgress=false;loadingMap=false;
+    SaveRoots();
+    Debug.Log("Evergrove: world ready, slot "+slot+", map "+worldMap);
+   }catch(Exception ex){
+    worldEntryInProgress=false;loadingMap=false;rootsReady=false;titleOpen=true;
+    Debug.LogError("Evergrove world entry failed at "+stage+": "+ex);
+    pendingTitleError="Falha ao carregar ("+stage+"): "+ex.Message+". Save preservado.";
+    pendingMapSlot=-1;pendingMapId=0;pendingDevCity=false;
     var scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-    if(scene.buildIndex>=0)UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex);
-    else titleError=pendingTitleError;
-    return;
+    try{if(scene.buildIndex>=0&&UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex)!=null){loadingMap=true;return;}}catch(Exception reloadError){Debug.LogException(reloadError);}
+    titleError=pendingTitleError;pendingTitleError="";
    }
-   if(WebDemo&&day>WebDemoDays){FinishWebDemo();return;}
-   titleOpen=false;
-   if(DeveloperWorld&&devCityActive)BuildDeveloperCity();
-   SpawnGoldenRuin();SpawnAbandonedLighthouse();InitWeather();RefreshBiomeResources();RefreshCotton();InitAlphaGuide(fresh);if(DeveloperWorld){alphaGuideStage=alphaGuideTips.Length;if(!devCityActive)leaves=1000;}SaveRoots();
-   moveFinger=runFinger=-1;stick=Vector2.zero;
-   CheckVillageProgress();
-   if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);SeedSwimmingFish();
   }
   Rect TitleArea(){
    Rect s=Screen.safeArea;float k=UiScale;
