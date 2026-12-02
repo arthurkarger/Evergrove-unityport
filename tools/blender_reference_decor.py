@@ -146,7 +146,10 @@ name=KEY if base else "cottage_"+KEY
 o=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(o);o.select_set(True);bpy.context.view_layer.objects.active=o
 mesh.calc_loop_triangles();count=len(mesh.loop_triangles)
 assert 0<count<=18000,(KEY,count)
-assert min(v.co.z for v in mesh.vertices)>=-.001,KEY
+bottom=min(v.co.z for v in mesh.vertices)
+for v in mesh.vertices:v.co.z-=bottom
+mesh.update()
+assert abs(min(v.co.z for v in mesh.vertices))<.001,KEY
 OUT=ROOT/("Assets/Resources/VillageArt" if base else "Assets/Resources/CottageArt")
 OUT.mkdir(parents=True,exist_ok=True)
 dst=OUT/(name+".fbx");tmp=OUT/(name+".tmp.fbx")
