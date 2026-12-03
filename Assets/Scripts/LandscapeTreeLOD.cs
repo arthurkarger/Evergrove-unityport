@@ -18,6 +18,7 @@ namespace Evergrove {
   readonly Dictionary<string,TreeLodAsset> treeLodAssets=new Dictionary<string,TreeLodAsset>();
   readonly List<TreeLodActor> treeLodActors=new List<TreeLodActor>();
   float nextTreeLod;
+  int treeLodBatch;
   static int[] TreeMaterialOrder(MeshRenderer original,MeshRenderer lod){
    var src=original.sharedMaterials;var dst=lod.sharedMaterials;
    if(src.Length!=dst.Length)return null;
@@ -93,9 +94,12 @@ namespace Evergrove {
   }
   void UpdateTreeLods(){
    if(cam==null||player==null||HomeInside||Time.unscaledTime<nextTreeLod)return;
-   nextTreeLod=Time.unscaledTime+.12f;
+   // Spread a dense forest's visibility and shadow work over successive frames.
+   int batches=cinematicActive||treeLodActors.Count<64?1:3;
+   treeLodBatch%=batches;
+   nextTreeLod=Time.unscaledTime+.12f/batches;
    Vector3 center=cinematicActive?cam.transform.position:titleOpen?focus:buildOpen?buildFocus:player.position;
-   for(int i=treeLodActors.Count-1;i>=0;i--){
+   for(int i=treeLodActors.Count-1-treeLodBatch;i>=0;i-=batches){
     var tree=treeLodActors[i];if(tree.filter==null||tree.renderer==null){treeLodActors.RemoveAt(i);continue;}
     // Hysteresis prevents rapid mesh toggling while crossing a boundary.
     Vector3 delta=tree.position-center;if(!cinematicActive)delta.y=0;float d=delta.sqrMagnitude;
@@ -112,7 +116,8 @@ namespace Evergrove {
     }
     UpdateTreeShadow(tree);
    }
-   UpdateFruitLods(center);
+   if(treeLodBatch==0)UpdateFruitLods(center);
+   treeLodBatch=(treeLodBatch+1)%batches;
   }
  }
 }

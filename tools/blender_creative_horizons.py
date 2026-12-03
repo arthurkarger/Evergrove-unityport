@@ -179,13 +179,22 @@ def porch_detail(key):
  else:
   box("Cedar trough",(0,0,.15),(.72,.28,.30),wood,.04)
   for j in range(4):leaf((j-1.5)*.16,0,.33,.135);flower((j-1.5)*.16,-.07,.41)
+def refine_bevels():
+ # Retain round corners on large masonry and mailbox details, reduce tiny chamfers.
+ for obj in bpy.context.scene.objects:
+  for mod in obj.modifiers:
+   if mod.type=="BEVEL":
+    mod.segments=min(mod.segments,1 if mod.width<=.016 else 2 if mod.width<=.05 else 3)
+
 selection=os.getenv("EVERGROVE_DECOR_ITEM","")
 for accessory in ("ch_porchtop","ch_steps","ch_windowbox"):
  if selection and selection!=accessory:continue
- reset();porch_detail(accessory);bpy.context.view_layer.update();preview(accessory);export(accessory)
+ reset();porch_detail(accessory)
+ if accessory!="ch_windowbox":refine_bevels()
+ bpy.context.view_layer.update();preview(accessory);export(accessory)
 for key in keys:
  if selection and key!=selection:continue
- reset();random.seed(key);build(key);bpy.context.view_layer.update()
+ reset();random.seed(key);build(key);refine_bevels();bpy.context.view_layer.update()
  # Small bevels occupy less than a pixel on the gameplay camera.
  for obj in bpy.context.scene.objects:
   for mod in obj.modifiers:

@@ -13,6 +13,10 @@ namespace Evergrove {
    public float phase;public bool lotus;
   }
   readonly List<VillageFountainFx> villageFountains=new List<VillageFountainFx>();
+  // Reused sequentially for every active fountain. SetPositions copies the buffer.
+  readonly Vector3[] jetPoints=new Vector3[19],fallPoints=new Vector3[16],ringPoints=new Vector3[32];
+  readonly Vector2[] rippleCircle=new Vector2[32];
+  float nextFountainUpdate,nextLampUpdate;
   Material villageWaterFxMaterial;
   Material VillageWaterFxMaterial(){
    if(villageWaterFxMaterial!=null)return villageWaterFxMaterial;
@@ -35,6 +39,7 @@ namespace Evergrove {
     f.jets[i].startColor=new Color(.75f,.95f,1,.88f);f.jets[i].endColor=new Color(.54f,.84f,.94f,.55f);
     f.jets[i].endWidth=.018f;
    }
+   for(int i=0;i<rippleCircle.Length;i++){float angle=i*Mathf.PI*2/rippleCircle.Length;rippleCircle[i]=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));}
    for(int i=0;i<f.ripples.Length;i++)f.ripples[i]=FountainLine(fx,"Basin ripple",32,.016f,true);
    for(int i=0;i<f.falls.Length;i++){
     bool highlight=i%2==1;
@@ -65,8 +70,9 @@ namespace Evergrove {
      float rise=.52f*4*u*(1-u);
      float wobble=.012f*Mathf.Sin(u*20-t*8+j)*Mathf.Sin(Mathf.PI*u);
      float r=.49f*u+wobble;
-     f.jets[j].SetPosition(i,new Vector3(Mathf.Cos(a)*r,Mathf.Lerp(f.lotus?1.19f:1.82f,f.lotus?.83f:1.53f,u)+rise*(f.lotus?.44f:1),Mathf.Sin(a)*r));
+     jetPoints[i]=new Vector3(Mathf.Cos(a)*r,Mathf.Lerp(f.lotus?1.19f:1.82f,f.lotus?.83f:1.53f,u)+rise*(f.lotus?.44f:1),Mathf.Sin(a)*r);
     }
+    f.jets[j].SetPositions(jetPoints);
     f.jets[j].startWidth=.064f*(1+.10f*Mathf.Sin(t*6+j));
     f.jets[j].endWidth=.038f;
    }
@@ -81,8 +87,9 @@ namespace Evergrove {
      float r=.685f+.105f*Mathf.Sin(u*Mathf.PI*.5f);
      float y=Mathf.Lerp(1.557f,.726f,Mathf.Pow(u,1.30f));
      float wobble=.008f*Mathf.Sin(u*23-t*9+j)*Mathf.Sin(u*Mathf.PI);
-     line.SetPosition(i,radial*(r+wobble)+Vector3.up*y+side*(highlight?.035f+wobble:0));
+     fallPoints[i]=radial*(r+wobble)+Vector3.up*y+side*(highlight?.035f+wobble:0);
     }
+    line.SetPositions(fallPoints);
     line.startWidth=highlight?.024f:.23f;
     line.endWidth=highlight?.014f:.16f;
    }
@@ -90,11 +97,13 @@ namespace Evergrove {
     bool upper=j<2;
     float u=Mathf.Repeat(t*.72f+(j%2)*.5f,1f),radius=upper?Mathf.Lerp(.15f,.60f,u):Mathf.Lerp(.34f,.85f,u);
     var c=new Color(.78f,.95f,1,.55f*Mathf.Sin(u*Mathf.PI));f.ripples[j].startColor=c;f.ripples[j].endColor=c;
-    for(int i=0;i<32;i++){float a=i*Mathf.PI*2/32;f.ripples[j].SetPosition(i,new Vector3(Mathf.Cos(a)*radius,f.lotus?.827f:upper?1.535f:.725f,Mathf.Sin(a)*radius));}
+    for(int i=0;i<ringPoints.Length;i++){var xy=rippleCircle[i]*radius;ringPoints[i]=new Vector3(xy.x,f.lotus?.827f:upper?1.535f:.725f,xy.y);}
+    f.ripples[j].SetPositions(ringPoints);
    }
   }
   void UpdateVillageFountains(){
-   if(player==null)return;
+   if(player==null||Time.unscaledTime<nextFountainUpdate)return;
+   nextFountainUpdate=Time.unscaledTime+(cinematicActive?0:titleQuality<=1?1f/24:1f/40);
    Vector3 p=cinematicActive?VillageFocus:buildOpen?buildFocus:player.position;
    for(int i=villageFountains.Count-1;i>=0;i--){
     var f=villageFountains[i];if(f.root==null){villageFountains.RemoveAt(i);continue;}
@@ -179,7 +188,8 @@ namespace Evergrove {
    UpdateVillageLampLighting();
   }
   void UpdateVillageLampLighting(){
-   if(player==null)return;
+   if(player==null||Time.unscaledTime<nextLampUpdate)return;
+   nextLampUpdate=Time.unscaledTime+(cinematicActive?.05f:.12f);
    float night=VillageLampNight;
    foreach(var pane in villageWindowGlass)pane.SetColor("_EmissionColor",VillageLampColor*(night*2.4f));
    UpdateVillageAtmosphere(night);
