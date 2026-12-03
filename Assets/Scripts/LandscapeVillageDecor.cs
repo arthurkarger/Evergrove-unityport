@@ -126,21 +126,77 @@ namespace Evergrove {
    RenderVillageDecor(id,t);
    var h=DecorHalf(id,rotation);if(!CottageWalkable(id))blockers.Add(new Bounds(p+Vector3.up*.4f,new Vector3(h.x*1.75f,.8f,h.y*1.75f)));
    if(id==62)CreateVillageFountain(t);
-   if(id==61){
-    var bulb=Pivot("Warm village lamp",t,new Vector3(0,1.68f,0));
-    var light=bulb.gameObject.AddComponent<Light>();light.type=LightType.Point;light.range=5.5f;light.color=new Color(1,.76f,.38f);light.intensity=2.2f;light.shadows=LightShadows.None;light.enabled=false;villageLamps.Add(light);
+   if(id==61||CottageItem(id)&&CottageKeys[id-CottageFirst]=="cottage_globe_lamp")CreateVillageLamp(t);
+  }
+  readonly Dictionary<Material,Material> villageLampGlass=new Dictionary<Material,Material>();
+  readonly List<Light> selectedVillageLamps=new List<Light>(8);
+  readonly List<float> selectedVillageLampDistances=new List<float>(8);
+  static readonly Color VillageLampColor=new Color(1f,.81f,.52f);
+  float VillageLampNight {
+   get {
+    float hour=EventHour;
+    return hour<12?1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(5f,6.25f,hour)):Mathf.SmoothStep(0,1,Mathf.InverseLerp(17.75f,19f,hour));
    }
+  }
+  void CreateVillageLamp(Transform root){
+   var bulb=Pivot("Warm village lamp",root,new Vector3(0,1.70f,0));
+   var light=bulb.gameObject.AddComponent<Light>();
+   light.type=LightType.Point;light.range=7.5f;light.color=VillageLampColor;
+   light.intensity=0;light.shadows=LightShadows.None;light.renderMode=LightRenderMode.ForcePixel;
+   light.enabled=false;villageLamps.Add(light);
+   // Clone only the lantern glass, not the shared ceramic/metal materials on other props.
+   foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>(true)){
+    var materials=renderer.sharedMaterials;bool changed=false;
+    for(int i=0;i<materials.Length;i++){
+     var source=materials[i];if(source==null||!source.HasProperty("_BaseColor")||!source.HasProperty("_EmissionColor"))continue;
+     var c=source.GetColor("_BaseColor");
+     if(!LampGlassColor(c,C("f5dfad"))&&!LampGlassColor(c,C("efe5d2"))&&!LampGlassColor(c,C("f5cf83")))continue;
+     if(!villageLampGlass.TryGetValue(source,out var glass)||glass==null){
+      glass=new Material(source);glass.name="Night lantern glass";glass.EnableKeyword("_EMISSION");
+      glass.SetColor("_EmissionColor",VillageLampColor*(VillageLampNight*1.65f));
+      villageLampGlass[source]=glass;owned.Add(glass);
+     }
+     materials[i]=glass;changed=true;
+    }
+    if(changed)renderer.sharedMaterials=materials;
+   }
+  }
+  static bool LampGlassColor(Color a,Color b){
+   return Mathf.Abs(a.r-b.r)+Mathf.Abs(a.g-b.g)+Mathf.Abs(a.b-b.b)<.075f;
   }
   void UpdateVillageDecorLights(){
    UpdateVillageFountains();
+   UpdateVillageLampLighting();
+  }
+  void UpdateVillageLampLighting(){
    if(player==null)return;
-   // Only the four closest lamps cast real light, preventing large decorated villages from overloading the renderer.
-   for(int i=0;i<villageLamps.Count;i++){
-    var l=villageLamps[i];if(l==null)continue;
-    float d=(l.transform.position-player.position).sqrMagnitude;
-    bool active=EventNight&&d<225f;
-    if(active){int nearer=0;for(int j=0;j<villageLamps.Count;j++)if(i!=j&&villageLamps[j]!=null){float q=(villageLamps[j].transform.position-player.position).sqrMagnitude;if(q<d||q==d&&j<i)nearer++;if(nearer>=4){active=false;break;}}}
-    l.enabled=active;
+   float night=VillageLampNight;
+   foreach(var glass in villageLampGlass.Values)if(glass!=null)glass.SetColor("_EmissionColor",VillageLampColor*(night*1.65f));
+   Vector3 focus=buildOpen?buildFocus:player.position;
+   if(cinematicActive&&cam!=null){
+    var ray=cam.ViewportPointToRay(new Vector3(.5f,.5f,0));
+    float distance;
+    var groundPlane=new Plane(Vector3.up,new Vector3(0,player.position.y,0));
+    focus=groundPlane.Raycast(ray,out distance)&&distance<100?ray.GetPoint(distance):cam.transform.position+cam.transform.forward*8f;
+   }
+   int budget=LightweightRendering&&!cinematicActive?4:8;
+   float radius=cinematicActive?40f:20f;
+   selectedVillageLamps.Clear();selectedVillageLampDistances.Clear();
+   for(int i=villageLamps.Count-1;i>=0;i--){
+    var lamp=villageLamps[i];if(lamp==null){villageLamps.RemoveAt(i);continue;}
+    if(night<=.001f||!lamp.gameObject.activeInHierarchy)continue;
+    var delta=lamp.transform.position-focus;delta.y=0;
+    float d=delta.sqrMagnitude;
+    if(d>radius*radius)continue;
+    int index=0;while(index<selectedVillageLampDistances.Count&&selectedVillageLampDistances[index]<=d)index++;
+    if(index>=budget)continue;
+    selectedVillageLamps.Insert(index,lamp);selectedVillageLampDistances.Insert(index,d);
+    if(selectedVillageLamps.Count>budget){selectedVillageLamps.RemoveAt(budget);selectedVillageLampDistances.RemoveAt(budget);}
+   }
+   foreach(var lamp in villageLamps){
+    bool active=selectedVillageLamps.Contains(lamp);
+    lamp.intensity=active?night*5.0f:0;
+    lamp.enabled=active;
    }
   }
   void RenderVillageDecor(int id,Transform t){
