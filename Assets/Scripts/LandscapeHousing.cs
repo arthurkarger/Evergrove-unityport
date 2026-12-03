@@ -63,7 +63,7 @@ namespace Evergrove {
    string art=stage==0?"lot":stage==1?"construction":lot.resident==FisherId?"fisher_house":lot.resident==GardenerId?"gardener_house":"traveler_house";
    if(stage==2){
     RenderDoorstepGarden(lot);
-    string variant=lot.resident==TravelerId?newCottageArt[0]:lot.resident==FisherId?newCottageArt[1]:lot.resident==GardenerId?newCottageArt[2]:lot.resident==CarpenterId?newCottageArt[3]:devCityActive&&lot.resident==PirateId?newCottageArt[1]:devCityActive&&lot.resident==DevMerchantId?newCottageArt[2]:null;
+    string variant=lot.resident==TravelerId?newCottageArt[0]:lot.resident==FisherId?newCottageArt[1]:lot.resident==GardenerId?newCottageArt[2]:lot.resident==CarpenterId?newCottageArt[3]:lot.resident==PirateId?newCottageArt[1]:lot.resident==DevMerchantId?newCottageArt[2]:null;
     if(variant!=null&&LoadHouseMesh(lot.root,variant))return;
     string newArt=lot.resident==HomeOwner?PlayerHouseArt(lot.exteriorStyle):lot.resident==FisherId?"new_fisher_house":lot.resident==GardenerId?"new_gardener_house":lot.resident==CarpenterId?"new_carpenter_house":lot.resident==CookId?"new_cook_house":lot.resident==EntomologistId?"new_entomologist_house":"new_traveler_house";if(LoadHouseMesh(lot.root,newArt))return;}
    if(LoadHouseMesh(lot.root,art))return;
@@ -101,20 +101,49 @@ namespace Evergrove {
   bool LoadHouseMesh(Transform root,string name,string folder="HousingArt/"){
    string cacheKey=folder+name;
    if(cachedHouseArt.TryGetValue(cacheKey,out var cached)){AttachHouseArt(root,name,cached);return true;}
-   var asset=Resources.Load<TextAsset>(cacheKey);if(asset==null)return false;
+   string model=name,roof=null,accent=null;
+   if(folder=="HousingArt/"){
+    // Use the reviewed shells while retaining a distinct finish for each saved style.
+    switch(name){
+     case "new_player_house": model=newCottageArt[3];roof="a95c49";accent="bb7055";break;
+     case "new_fisher_house": model=newCottageArt[1];roof="4d8491";accent="659ca4";break;
+     case "new_gardener_house": case "new_entomologist_house": model=newCottageArt[2];roof="658254";accent="82996c";break;
+     case "new_traveler_house": case "new_carpenter_house": model=newCottageArt[3];roof="795743";accent="986e51";break;
+     case "new_cook_house": model=newCottageArt[1];roof="ae5e47";accent="c07754";break;
+    }
+   }
+   var asset=Resources.Load<TextAsset>(folder+model);if(asset==null)return false;
    Mesh mesh=null;
    try{using(var reader=new BinaryReader(new MemoryStream(asset.bytes))){
     if(reader.ReadUInt32()!=0x45564831)throw new InvalidDataException("House magic");
     int count=reader.ReadInt32();if(count<1||count>64)throw new InvalidDataException("Palette");
     var colors=new Color[count];for(int k=0;k<count;k++)colors[k]=new Color(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle(),1).gamma;
+    if(roof!=null){
+     Color primary=C(model==newCottageArt[1]?"397b91":model==newCottageArt[2]?"e7ad3c":"c95140");
+     Color highlight=C(model==newCottageArt[1]?"48859b":model==newCottageArt[2]?"f0c351":"db6851");
+     for(int k=0;k<count;k++){
+      if(((Vector4)(colors[k]-primary)).sqrMagnitude<.0006f)colors[k]=C(roof);
+      else if(((Vector4)(colors[k]-highlight)).sqrMagnitude<.0006f)colors[k]=C(accent);
+     }
+    }
     int size=reader.ReadInt32();if(size<3||size>150000)throw new InvalidDataException("Vertices");
     var vertices=new Vector3[size];var normals=new Vector3[size];for(int k=0;k<size;k++){vertices[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());normals[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());}
     mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=vertices;mesh.normals=normals;mesh.subMeshCount=count;
+    bool exterior=folder=="HousingArt/"&&IsHouseExterior(name);
+    if(exterior){
+     // EVH1 stores positions and normals. Project metre-scaled UVs for legacy and new meshes alike.
+     var uv=new Vector2[size];
+     for(int v=0;v<size;v++){
+      var p=vertices[v];var n=normals[v];
+      uv[v]=Mathf.Abs(n.y)>.70f?new Vector2(p.x,p.z):Mathf.Abs(n.x)>Mathf.Abs(n.z)?new Vector2(p.z,p.y):new Vector2(p.x,p.y);
+     }
+     mesh.uv=uv;
+    }
     for(int k=0;k<count;k++){int len=reader.ReadInt32();if(len<0||len>900000||len%3!=0)throw new InvalidDataException("Triangles");var tri=new int[len];for(int j=0;j<len;j++){tri[j]=reader.ReadInt32();if(tri[j]<0||tri[j]>=size)throw new InvalidDataException("Index");}// EVH1 housing exporters rotate (x,y,z) to (x,z,-y), then reverse triangle order.
      // Restore outward-facing triangles for buildings, using their exported normals to
      // detect the winding; already-correct assets remain unchanged.
      if(folder=="ToolArtV2/"||(folder=="HousingArt/"&&IsHouseExterior(name)&&HouseWindingInverted(vertices,normals,tri)))for(int j=0;j<tri.Length;j+=3){int temp=tri[j+1];tri[j+1]=tri[j+2];tri[j+2]=temp;}mesh.SetTriangles(tri,k,false);}
-    mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);if(folder=="HousingArt/"&&IsHouseExterior(name)){var m=materials[k];if(m.HasProperty("_Surface"))m.SetFloat("_Surface",0);if(m.HasProperty("_AlphaClip"))m.SetFloat("_AlphaClip",0);if(m.HasProperty("_SrcBlend"))m.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.One);if(m.HasProperty("_DstBlend"))m.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.Zero);if(m.HasProperty("_ZWrite"))m.SetFloat("_ZWrite",1);if(m.HasProperty("_Cull"))m.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Back);m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");m.DisableKeyword("_ALPHATEST_ON");m.DisableKeyword("_ALPHAPREMULTIPLY_ON");m.SetOverrideTag("RenderType","Opaque");m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Geometry;}}
+    mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);if(folder=="HousingArt/"&&IsHouseExterior(name)){var m=materials[k];m.SetTexture("_BaseMap",SurfaceTexture("Plaster"));if(m.HasProperty("_Surface"))m.SetFloat("_Surface",0);if(m.HasProperty("_AlphaClip"))m.SetFloat("_AlphaClip",0);if(m.HasProperty("_SrcBlend"))m.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.One);if(m.HasProperty("_DstBlend"))m.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.Zero);if(m.HasProperty("_ZWrite"))m.SetFloat("_ZWrite",1);if(m.HasProperty("_Cull"))m.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Back);m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");m.DisableKeyword("_ALPHATEST_ON");m.DisableKeyword("_ALPHAPREMULTIPLY_ON");m.SetOverrideTag("RenderType","Opaque");m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Geometry;}}
     var art=new CachedHouseArt{mesh=mesh,materials=materials};cachedHouseArt.Add(cacheKey,art);AttachHouseArt(root,name,art);owned.Add(mesh);return true;
    }}catch(Exception e){if(mesh!=null)Destroy(mesh);Debug.LogWarning("House model unavailable: "+e.Message);return false;}
   }

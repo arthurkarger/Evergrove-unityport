@@ -114,7 +114,7 @@ Shader "Evergrove/Terrain" {
   half path=0;
   UNITY_BRANCH if(_ShowPath>0&&grass>.7){float pd=pathDist(p)+(.15*(noise2(p*3.5)-.5));path=(1-smoothstep(.72,1.11,pd))*smoothstep(.7,.98,grass)*_ShowPath;}
   half3 baseColor=i.color.rgb;
-  baseColor*=lerp(.94+grain*.12,.84+macro*.23+fine*.12+(tex-.5)*.10,grass);
+  baseColor*=lerp(.94+grain*.12,.89+macro*.18+fine*.065+(tex-.5)*.075,grass);
   float3 normal=normalize(i.normal);
   half3 n=normal;
   float slope=1-saturate(normal.y);

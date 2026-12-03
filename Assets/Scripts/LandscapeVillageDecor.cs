@@ -218,7 +218,10 @@ namespace Evergrove {
      if(!float.IsInfinity(bottom)&&!float.IsNaN(bottom))obj.transform.localPosition=Vector3.up*(-bottom);
     }
     foreach(var col in obj.GetComponentsInChildren<Collider>())col.enabled=false;
-    foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>()){var ms=rr.sharedMaterials;for(int j=0;j<ms.Length;j++){string n=ms[j]!=null?ms[j].name:"";ms[j]=referenceDecor?CottageMaterial(n):AvatarMaterial(n.Length>=7&&n[0]=='C'?n.Substring(1,6):"ab8c67");}rr.sharedMaterials=ms;}
+    foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>()){var ms=rr.sharedMaterials;for(int j=0;j<ms.Length;j++){string n=ms[j]!=null?ms[j].name:"";if(id==62){
+      bool water=n.StartsWith("C4daebd")||n.StartsWith("C73cfda");
+      ms[j]=CottageMaterial((n.Length>=7?n.Substring(0,7):"Cc9c0ad")+(water?"_ceramic":"_stone"));
+     }else ms[j]=referenceDecor?CottageMaterial(n):AvatarMaterial(n.Length>=7&&n[0]=='C'?n.Substring(1,6):"ab8c67");}rr.sharedMaterials=ms;}
     return;
    }
    if(id==PirateFlagId||id==FakeChestId){Debug.LogError("Missing Blender pirate decoration "+id);return;}

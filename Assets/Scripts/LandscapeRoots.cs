@@ -292,9 +292,16 @@ namespace Evergrove {
    int used=(int)gatherTool;if(used>=3&&used<=5||used==10)WearTool(used);
    gatherCooldown=.38f;swingClock=.32f;SaveRoots();return true;
   }
+  void RenderLegacyGardenItem(Transform anchor,string key,float scale){
+   var visual=new GameObject(key).transform;
+   visual.SetParent(anchor,false);
+   var position=anchor.position;
+   visual.position=new Vector3(position.x,Ground(position.x,position.z),position.z);
+   visual.localScale=Vector3.one*scale;
+   RenderCottage(CottageFirst+System.Array.IndexOf(CottageKeys,"cottage_"+key),visual);
+  }
   void PlaceBench(Vector3 p,int rotation=0){benchPoints.Add(p);benchRotations.Add(rotation);var t=Pivot("Crafting workbench",landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
-   GatherPrimitive(PrimitiveType.Cube,t,new Vector3(0,.7f,0),new Vector3(1.05f,.15f,.6f),Quaternion.identity,"a67a4a");
-   for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)GatherPrimitive(PrimitiveType.Cube,t,new Vector3(x*.4f,.31f,z*.20f),new Vector3(.12f,.62f,.12f),Quaternion.identity,"81593a");
+   RenderLegacyGardenItem(t,"wood_table",.80f);
    blockers.Add(new Bounds(p+Vector3.up*.35f,rotation%2==0?new Vector3(1.05f,.7f,.6f):new Vector3(.6f,.7f,1.05f)));
   }
   void PlaceCraft(int id,Vector3 p,int rotation=0){
@@ -304,16 +311,8 @@ namespace Evergrove {
     if(id<34||id>36)return;
    placedCrafts.Add(new PlacedCraft{id=id,position=p,rotation=rotation});
    var t=Pivot(StackName(id),landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
-   if(id==34){
-    GatherPrimitive(PrimitiveType.Cube,t,new Vector3(0,.48f,0),new Vector3(.7f,.12f,.62f),Quaternion.identity,"c58d56");
-    for(int x=-1;x<=1;x+=2)for(int z=-1;z<=1;z+=2)GatherPrimitive(PrimitiveType.Cube,t,new Vector3(x*.25f,.23f,z*.22f),new Vector3(.1f,.46f,.1f),Quaternion.identity,"875938");
-   }else if(id==35){
-    GatherPrimitive(PrimitiveType.Cube,t,new Vector3(0,.17f,0),new Vector3(.72f,.34f,.54f),Quaternion.identity,"b97851");
-    for(int i=-1;i<=1;i++){GatherPrimitive(PrimitiveType.Capsule,t,new Vector3(i*.19f,.36f,0),new Vector3(.13f,.22f,.13f),Quaternion.identity,"66934a");GatherPrimitive(PrimitiveType.Sphere,t,new Vector3(i*.19f,.55f,0),new Vector3(.16f,.14f,.16f),Quaternion.identity,i==0?"e7b95b":"e68d83");}
-   }else{
-    for(int i=-1;i<=1;i+=2)GatherPrimitive(PrimitiveType.Cube,t,new Vector3(i*.38f,.43f,0),new Vector3(.13f,.86f,.15f),Quaternion.identity,"91603c");
-    for(int i=0;i<2;i++)GatherPrimitive(PrimitiveType.Cube,t,new Vector3(0,.28f+i*.34f,0),new Vector3(.9f,.12f,.11f),Quaternion.identity,"c39560");
-   }
+   string model=id==34?"chair_cushion":id==35?"planter":"log_fence";
+   RenderLegacyGardenItem(t,model,id==36?.78f:id==35?1.25f:1f);
    blockers.Add(new Bounds(p+Vector3.up*.35f,rotation%2==0?new Vector3(.9f,.7f,.65f):new Vector3(.65f,.7f,.9f)));
   }
   void CraftRecipe(int r){
