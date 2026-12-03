@@ -29,9 +29,9 @@ namespace Evergrove {
   }
   bool CanoeWaterValid(Vector3 p){
    if(Mathf.Abs(p.x)>OceanExtent-22||Mathf.Abs(p.z)>OceanExtent-22)return false;
-   if(Bank(p.x,p.z)>-.40f)return false;
+   if(HighlandFace(p.x,p.z)||Bank(p.x,p.z)>-.40f)return false;
    // A raised deck can be crossed underneath; low decks and piers block the boat.
-   if(BridgeReserved(p,.35f)&&(!BridgeDeckAt(p,out float deck)||deck<WaterY+.85f))return false;
+   if(BridgeReserved(p,.35f)&&(!BridgeDeckAt(p,out float deck)||deck<WaterDatum(p.x,p.z)+.85f))return false;
    return true;
   }
   bool FindCanoeWater(Vector3 shore,out Vector3 water){

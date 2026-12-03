@@ -8,7 +8,7 @@ namespace Evergrove {
   float motionBlend,runBlend,idleClock,blinkClock=3.6f,stepDistance;
   bool stepSide,soundMuted;
   readonly System.Random lifeRandom=new System.Random(8137);
-  AudioSource windSource,waterSource,stepSource,birdSource;
+  AudioSource windSource,waterSource,stepSource,birdSource,fallsSource;
   AudioClip[,] footsteps=new AudioClip[3,3];
   AudioClip[] birds=new AudioClip[3];
   float birdTimer=3.8f;
@@ -25,7 +25,7 @@ namespace Evergrove {
   Vector2 SoundCenter(){Rect safe=Screen.safeArea;return new Vector2(safe.xMax-55*UiScale,safe.yMax-52*UiScale);}
   void ToggleSound(){
    soundMuted=!soundMuted;
-   foreach(var source in new[]{windSource,waterSource,stepSource,birdSource})if(source!=null)source.mute=soundMuted;
+   foreach(var source in new[]{windSource,waterSource,stepSource,birdSource,fallsSource})if(source!=null)source.mute=soundMuted;
   }
   void InitLivingWorld(){
    InitLivingAudio();
@@ -134,6 +134,13 @@ namespace Evergrove {
   void InitLivingAudio(){
    windSource=SoundSource("Ambient breeze",true,.26f);windSource.clip=LoopNoise("Original breeze",false);windSource.Play();
    waterSource=SoundSource("Shore and river",true,.03f);waterSource.clip=LoopNoise("Original water ambience",true);waterSource.Play();
+   if(Highlands){
+    var s=Island;fallsSource=SoundSource("Falling stream",true,.54f);
+    fallsSource.transform.position=new Vector3(s.lipX+1.15f,WaterY+.55f,s.StreamZ(s.lipX+1.15f));
+    fallsSource.clip=waterSource.clip;fallsSource.spatialBlend=1;fallsSource.pitch=1.24f;
+    fallsSource.minDistance=5;fallsSource.maxDistance=28;fallsSource.dopplerLevel=0;
+    fallsSource.rolloffMode=AudioRolloffMode.Linear;fallsSource.Play();
+   }
    stepSource=SoundSource("Footsteps",false,.76f);birdSource=SoundSource("Distant birds",false,.44f);
    for(int s=0;s<3;s++)for(int i=0;i<3;i++)footsteps[s,i]=MakeStep(s,i);
    for(int i=0;i<birds.Length;i++)birds[i]=MakeBird(i);
@@ -145,7 +152,7 @@ namespace Evergrove {
    stepSource.PlayOneShot(footsteps[surface,lifeRandom.Next(3)],Mathf.Lerp(.65f,1,runBlend));
   }
   void StopLivingAudio(){
-   if(windSource!=null)windSource.Stop();if(waterSource!=null)waterSource.Stop();
+   if(fallsSource!=null)fallsSource.Stop();if(windSource!=null)windSource.Stop();if(waterSource!=null)waterSource.Stop();
    if(stepSource!=null)stepSource.Stop();if(birdSource!=null)birdSource.Stop();
   }
   Mesh Quad(string name,Vector3[] v,int[] indices){

@@ -89,7 +89,7 @@ namespace Evergrove {
    int stride=nx+1;var v=new Vector3[stride*(nz+1)];var c=new Color[v.Length];var indices=new int[nx*nz*6];
    for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
     float px=Mathf.Lerp(x0,x1,(float)x/nx),pz=Mathf.Lerp(z0,z1,(float)z/nz);
-    int j=z*stride+x;v[j]=new Vector3(px,WaterY,pz);
+    int j=z*stride+x;v[j]=new Vector3(px,WaterDatum(px,pz),pz);
     float inland=1-Smooth(.05f,1.4f,Inland(px,pz)-Coast(px,pz));
     c[j]=new Color(displaced?WaterLocalAmplitude(px,pz):0,displaced?inland:0,0,1);
    }
@@ -172,7 +172,7 @@ namespace Evergrove {
    // Undo horizontal Gerstner displacement before evaluating world-space height.
    Vector2 target=new Vector2(x,z),p=target;
    for(int i=0;i<3;i++){WaterDisplacement(p,out var h,out _);p=target-h;}
-   WaterDisplacement(p,out _,out float y);return WaterY+y;
+   WaterDisplacement(p,out _,out float y);return WaterDatum(x,z)+y;
   }
   public bool TryGetWaterSurface(Vector3 point,out float height){
    height=WaterSurfaceHeight(point.x,point.z);

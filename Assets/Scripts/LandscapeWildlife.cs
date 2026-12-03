@@ -81,10 +81,10 @@ namespace Evergrove {
    if(bobber!=null)bobber.gameObject.SetActive(false);
    if(fishLine!=null)fishLine.enabled=false;
   }
-  bool FishWater(Vector3 p)=>Mathf.Abs(p.x)<Extent-.5f&&Mathf.Abs(p.z)<Extent-.5f&&Bank(p.x,p.z)<-.55f;
+  bool FishWater(Vector3 p)=>Mathf.Abs(p.x)<Extent-.5f&&Mathf.Abs(p.z)<Extent-.5f&&!HighlandFace(p.x,p.z)&&Bank(p.x,p.z)<-.55f;
   float FishLength(int kind)=>kind>=6?extraFishShadow[kind-6]:kind==0?.62f:kind==1?.94f:kind==2?.78f:kind==3?1.10f:kind==4?.66f:1.22f;
   SwimmingFish NewSwimmingFish(Vector3 p){
-   p.y=WaterY;return new SwimmingFish{position=p,home=p,angle=UnityEngine.Random.Range(0f,360f),phase=UnityEngine.Random.Range(0f,6.28f),kind=ExtendedFishChoice(p,ChooseFish(p))};
+   p.y=WaterDatum(p.x,p.z);return new SwimmingFish{position=p,home=p,angle=UnityEngine.Random.Range(0f,360f),phase=UnityEngine.Random.Range(0f,6.28f),kind=ExtendedFishChoice(p,ChooseFish(p))};
   }
   int SwimmingFishLimit=>Mathf.Min(swimmingFish.Length,(Stormy?4:Rainy?3:2)+(MigrationActive?2:0));
   float SwimmingFishInterval=>(Stormy?2.8f:Rainy?4f:6f)*(worldMap==2?.8f:1f)*(MigrationActive?.70f:1f);
@@ -92,7 +92,7 @@ namespace Evergrove {
   // next-frame movement, not merely the projected center of the fish.
   bool FishOutsideView(Vector3 p){
    if(cam==null)return false;
-   p.y=WaterY;
+   p.y=WaterDatum(p.x,p.z);
    Vector3 v=cam.WorldToViewportPoint(p);
    float my=2f/Mathf.Max(.01f,2f*cam.orthographicSize);
    float mx=my/Mathf.Max(.01f,cam.aspect);
@@ -108,7 +108,7 @@ namespace Evergrove {
    for(int n=0;n<96;n++){
     float a=UnityEngine.Random.Range(0f,Mathf.PI*2f);
     float d=UnityEngine.Random.Range(initial?3f:7f,initial?14f:25f);
-    Vector3 p=player.position+new Vector3(Mathf.Cos(a)*d,0,Mathf.Sin(a)*d);p.y=WaterY;
+    Vector3 p=player.position+new Vector3(Mathf.Cos(a)*d,0,Mathf.Sin(a)*d);p.y=WaterDatum(p.x,p.z);
     if(!FishSpawnPoint(p)||(!initial&&!FishOutsideView(p)))continue;
     var f=NewSwimmingFish(p);
     if(!initial){
@@ -191,8 +191,8 @@ namespace Evergrove {
       dest=castPoint+fishApproachDir*.22f+side*Mathf.Sin(Time.time*19f)*.16f;speed=2.7f;
      }else if(nibblePhase==1||nibblePhase==2){dest=castPoint+fishApproachDir*(nibblePhase==1?.12f:.85f);speed=nibblePhase==1?1.65f:1.35f;}
      else{dest=castPoint+fishApproachDir*.18f;speed=1.65f+rodTier*.25f;}
-     dest.y=WaterY;
-     if(!FishWater(dest))dest=new Vector3(castPoint.x,WaterY,castPoint.z);
+     dest.y=WaterDatum(dest.x,dest.z);
+     if(!FishWater(dest))dest=new Vector3(castPoint.x,WaterDatum(castPoint.x,castPoint.z),castPoint.z);
     }
     if(active&&fishingState==4&&reelSuccess){fishShaderData[i]=Vector4.zero;continue;}
     Vector3 delta=dest-f.position;delta.y=0;
@@ -280,7 +280,7 @@ namespace Evergrove {
     if(distance<(CanoeActive?1.8f:1.2f)||distance>reach||Vector3.Dot(delta.normalized,player.forward)<.35f||fish.fleeTime>0)continue;
     float score=Vector3.Dot(delta.normalized,player.forward)*8f-distance*.15f;
     if(score<=bestScore)continue;
-    bestScore=score;var ahead=fish.position+new Vector3(Mathf.Cos(fish.angle*Mathf.Deg2Rad),0,Mathf.Sin(fish.angle*Mathf.Deg2Rad))*.85f;var aim=FishWater(ahead)&&GatherDistance(ahead,player.position)<=reach?ahead:fish.position;point=new Vector3(aim.x,WaterY+.10f,aim.z);found=true;
+    bestScore=score;var ahead=fish.position+new Vector3(Mathf.Cos(fish.angle*Mathf.Deg2Rad),0,Mathf.Sin(fish.angle*Mathf.Deg2Rad))*.85f;var aim=FishWater(ahead)&&GatherDistance(ahead,player.position)<=reach?ahead:fish.position;point=new Vector3(aim.x,WaterDatum(aim.x,aim.z)+.10f,aim.z);found=true;
    }
    if(found)return true;
    // No shadow in casting range: search the water for the deepest reachable
@@ -291,7 +291,7 @@ namespace Evergrove {
     for(float dist=reach;dist>=1.2f;dist-=.35f){
      Vector3 p=player.position+dir*dist;if(!FishWater(p))continue;
      float score=dist-Mathf.Abs(angle)*.08f;
-     if(score>bestScore){bestScore=score;point=new Vector3(p.x,WaterY+.10f,p.z);found=true;}
+     if(score>bestScore){bestScore=score;point=new Vector3(p.x,WaterDatum(p.x,p.z)+.10f,p.z);found=true;}
      break;
     }
    }return found;
