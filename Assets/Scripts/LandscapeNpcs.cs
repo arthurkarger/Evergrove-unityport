@@ -21,7 +21,7 @@ namespace Evergrove {
    public NpcSave data; public Transform root,visual,leftLeg,rightLeg,leftArm,rightArm;
    public bool travelerWaking;public float travelerWakeTime;public Quaternion travelerWakeYaw,travelerWakeTarget;
    public bool moving; public Vector3 destination; public float speed,gait;
-   public float routineTimer,simulationDebt;
+   public float routineTimer,simulationDebt;public VillageStop visit,previousStop;
    public string activity;
    public Transform fountainTarget;
    public Vector3 fountainSpot,fountainOrigin;
@@ -241,13 +241,14 @@ namespace Evergrove {
    npcActors.Add(data.id,a);RestoreResidentHome(a);if(TravelerSleeping(a))PoseSleepingTraveler(a,0);return true;
   }
   void UpdateNpcs(float dt){
+   UpdateCommunityFair(dt);UpdateMovingSeats(dt);
    if(requestBoardIntroPhase==0)TickResidentSocial(dt);
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
     if(cinematicActive&&cinemaStaged.Contains(a.data.id)){a.idleTime+=dt;AnimateResidentActivity(a,false,dt);continue;}
      bool detailed=!a.data.atHome&&(NeedsFullSimulation(a.root.position,7f)||npcDialogue==a||RequestIntroActor(a));
      a.simulationDebt+=dt;
-     float interval=a.data.atHome?.5f:.12f;
+     float interval=a.data.atHome?.5f:titleQuality<2?.24f:.16f;
      if(!detailed&&a.simulationDebt<interval)continue;
      float stepTime=a.simulationDebt;a.simulationDebt=0;
       if(TravelerSleeping(a)){PoseSleepingTraveler(a,stepTime);continue;}
@@ -349,7 +350,7 @@ namespace Evergrove {
    float hour=Mathf.Repeat(6f+dayClock/DaySeconds*24f,24f);
    bool fisher=a.data.id==FisherId,gardener=a.data.id==GardenerId,pirate=a.data.id==PirateId;
    if(Stormy||hour<6||hour>=21){task="rest";return 0;}
-   if(DetailVillageParty(hour)){task="party";return 8;}
+   if(fairRoot!=null&&festival&&hour>=16&&hour<20.6f||DetailVillageParty(hour)){task="party";return 8;}
    float shift=fisher?-.35f:a.data.id==EntomologistId?.4f:gardener?.15f:pirate?.55f:a.data.id==CookId?.65f:a.data.id==CarpenterId?-.15f:0;
    float t=hour-shift;
    if(t<7.5f){task="home";return 1;}
@@ -362,6 +363,7 @@ namespace Evergrove {
   }
   bool PickRoutineGoal(NpcActor a,string task,out Vector3 goal,out Vector3 look){
    Vector3 home=a.data.routineHome,here=a.root.position;goal=home;look=home;a.scheduleFallback=false;
+   a.visit=null;if(ChooseVillageStop(a,task,out goal,out look))return true;
    var candidates=new List<Vector3>();var faces=new List<Vector3>();var scores=new List<float>();
    void Offer(Vector3 p,Vector3 face,float score){
     if(!NpcValidPoint(p,a,true)||!ResidentPlotClear(p))return;
@@ -428,7 +430,8 @@ namespace Evergrove {
   }
   void TickResidentRoutine(NpcActor a,float dt){
    int slot=RoutineSlot(a,ResidentHour,out string task);
-   if(a.scheduleDay!=day||a.scheduleSlot!=slot){
+   if(a.scheduleDay!=day||a.scheduleSlot!=slot||a.visit!=null&&a.visit.root==null){
+    a.visit=null;
     a.scheduleDay=day;a.scheduleSlot=slot;a.scheduleActivity=task;a.scheduleGoalSet=false;
     a.moving=false;a.route=null;a.fountainTarget=null;a.socialPartner=null;
     a.activityStep=0;a.arrivedTime=0;a.failedRoutes=0;a.scheduleRetry=.3f+(a.data.id.Length%5)*.23f;
@@ -438,7 +441,7 @@ namespace Evergrove {
    if(!a.scheduleGoalSet){
     if(a.scheduleRetry>0)return;
     if(!PickRoutineGoal(a,task,out a.scheduleGoal,out a.scheduleLook)){a.scheduleRetry=6f+(a.data.id.Length%4);a.activity="rest";return;}
-    a.scheduleGoalSet=true;a.activity=a.scheduleFallback?"rest":task;a.arrivedTime=0;a.failedRoutes=0;
+    a.scheduleGoalSet=true;a.activity=a.visit!=null?a.visit.action:a.scheduleFallback?"rest":task;a.arrivedTime=0;a.failedRoutes=0;
     if(task=="fountain"&&!a.scheduleFallback)foreach(var f in villageFountains)if(f.root!=null&&GatherDistance(f.root.position,a.scheduleLook)<.1f){a.fountainTarget=f.root;a.fountainSpot=a.scheduleGoal;break;}
     return;
    }
@@ -450,9 +453,10 @@ namespace Evergrove {
     return;
    }
    a.arrivedTime+=dt;
-   a.activity=a.scheduleFallback?"rest":task;
+   a.activity=a.visit!=null?a.visit.action:a.scheduleFallback?"rest":task;
    // Work at several plots/scenic stops, with a real pause between each.
    float stay=task=="inspect"?22f:task=="carpentry"?35f:task=="garden"?17f:task=="explore"?24f:task=="social"?24f:task=="fish"?52f:task=="shore"?32f:9999f;
+   if(a.visit!=null)stay=14f+2*(a.data.id.Length%6);
    if(a.scheduleFallback)stay=16f;
    if(a.arrivedTime>=stay){
     a.activityStep++;a.scheduleGoalSet=false;a.socialPartner=null;a.fountainTarget=null;a.scheduleRetry=2f;a.arrivedTime=0;return;
@@ -488,7 +492,7 @@ namespace Evergrove {
   void AnimateResidentActivity(NpcActor a,bool walking,float dt){
    string kind=npcDialogue==a?"talk":ResidentChatSpeaking(a)?"chat_speak":ResidentChatListening(a)?"chat_listen":!a.moving&&a.scheduleGoalSet&&GatherDistance(a.root.position,a.scheduleGoal)<.35f?a.activity:"idle";
    bool fishing=kind=="fish"&&Bank(a.scheduleLook.x,a.scheduleLook.z)<0;
-   bool gardening=kind=="garden"&&farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(a.scheduleLook.x),Mathf.RoundToInt(a.scheduleLook.z)));
+   bool gardening=kind=="tend"||kind=="garden"&&farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(a.scheduleLook.x),Mathf.RoundToInt(a.scheduleLook.z)));
    if(a.lastPose!=kind){a.lastPose=kind;a.actionTime=0;}else a.actionTime+=dt;
    string prop=fishing?"rod":gardening?"water":"";
    if(a.workPropKind!=prop)SetNpcWorkProp(a,prop);
@@ -509,7 +513,15 @@ namespace Evergrove {
    }else if(gardening){
     float cycle=Mathf.Repeat(t,6.5f);float pour=Mathf.SmoothStep(0,1,Mathf.Clamp01(cycle/.9f))*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((cycle-3.5f)/.8f)));
     ra=-14-pour*43;la=-5-pour*12;rollR=-12;lean=8*pour;headPitch=12*pour;waterFlow=cycle>.9f&&cycle<3.5f;
-   }else if(kind=="carpentry"){ra=-35-Mathf.Max(0,Mathf.Sin(t*4))*40;la=-20;headPitch=12;lean=5;}
+    if(waterFlow&&kind=="garden"&&farm.TryGetValue(new Vector2Int(Mathf.RoundToInt(a.scheduleLook.x),Mathf.RoundToInt(a.scheduleLook.z)),out var plot)&&!plot.wet){plot.wet=true;RenderPlot(plot);}
+   }else if(kind=="sit"||kind=="picnic"||kind=="swing"||kind=="hammock"){
+    float wave=Mathf.Sin(t*2);
+    legL=legR=kind=="hammock"?-42:-78;la=ra=-18;lean=kind=="hammock"?-42:-5;
+    if(kind=="picnic"){ra=-35-35*Mathf.Max(0,Mathf.Sin(t*1.5f));headPitch=6;}
+    if(kind=="swing"){la=ra=-85;legL-=wave*14;legR-=wave*14;lean+=wave*6;}
+   }else if(kind=="shop"){lean=6;headYaw=Mathf.Sin(t*.9f)*12;ra=-22-18*Mathf.Max(0,Mathf.Sin(t*1.4f));}
+   else if(kind=="basin"||kind=="admire"){headPitch=kind=="basin"?14:-3;headYaw=18*Mathf.Sin(t*.67f);la=-7;}
+   else if(kind=="carpentry"){ra=-35-Mathf.Max(0,Mathf.Sin(t*4))*40;la=-20;headPitch=12;lean=5;}
    else if(kind=="inspect"){headPitch=18;headYaw=Mathf.Sin(t*1.1f)*16;lean=7;ra=-16;}
    else if(kind=="party"){
     // Residents wave, clap and sway independently while facing the shared gathering.
@@ -539,7 +551,7 @@ namespace Evergrove {
    a.leftArm.localRotation=Quaternion.Slerp(a.leftArm.localRotation,Quaternion.Euler(la,0,rollL),blend);
    a.rightArm.localRotation=Quaternion.Slerp(a.rightArm.localRotation,Quaternion.Euler(ra,0,rollR),blend);
    float bob=(1-Mathf.Cos(a.gait*2))*.5f*.035f*a.motionBlend+breath*.008f*(1-a.motionBlend);
-   a.visual.localPosition=Vector3.Lerp(a.visual.localPosition,new Vector3(Mathf.Sin(a.gait)*.013f*a.motionBlend,bob,0),blend);
+   a.visual.localPosition=Vector3.Lerp(a.visual.localPosition,new Vector3(Mathf.Sin(a.gait)*.013f*a.motionBlend,bob,0)+VisitOffset(a),blend);
    a.visual.localRotation=Quaternion.Slerp(a.visual.localRotation,Quaternion.Euler(lean,0,Mathf.Sin(a.gait)*2.4f*a.motionBlend),blend);
    if(a.head!=null)a.head.localRotation=Quaternion.Slerp(a.head.localRotation,Quaternion.Euler(headPitch,headYaw,0),blend);
    a.blinkTime-=dt;if(a.blinkTime<-.16f)a.blinkTime=2.4f+UnityEngine.Random.value*3.6f;
@@ -722,6 +734,7 @@ namespace Evergrove {
    if(residentChat!=null)ClearResidentChat(false);
    bool waking=TravelerSleeping(a);
     string[] lines=forcedLines??(waking?travelerWakeGreeting:a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue);
+   if(forcedLines==null&&!waking&&fairRoot!=null&&GatherDistance(a.root.position,fairRoot.position)<8)lines=new[]{FairGreeting};
    npcDialogueLines.Clear();
    foreach(var original in lines){
     string raw=Localize(original);

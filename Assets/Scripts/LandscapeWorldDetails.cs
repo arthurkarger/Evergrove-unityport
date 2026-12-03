@@ -13,7 +13,7 @@ namespace Evergrove {
   readonly List<Transform> detailMushrooms=new List<Transform>();
   readonly Dictionary<NpcActor,Transform> detailUmbrellas=new Dictionary<NpcActor,Transform>();
   readonly List<NpcActor> detailRetired=new List<NpcActor>();
-  sealed class DetailBird {public Transform root,left,right;public GatherNode tree;public Vector3 perch,from;public float clock,phase; }
+  sealed class DetailBird {public Transform root,left,right;public GatherNode tree;public Transform structure;public Vector3 perch,from;public float clock,phase; }
   readonly DetailBird[] detailBirds=new DetailBird[4];
   float detailScan,detailMushroomScan;
   int detailMushroomDay=-1;
@@ -219,6 +219,7 @@ namespace Evergrove {
    }
   }
   void DetailChoosePerch(DetailBird b,int index){
+   if(BuildingPerch(b,index))return;
    GatherNode best=null;float score=float.MaxValue;
    foreach(var n in gatherNodes){
     if(!n.tree||n.root==null||n.hp<=0||n==b.tree)continue;
@@ -231,16 +232,16 @@ namespace Evergrove {
    if(best==null)return;
    Bounds bounds=new Bounds(best.root.position,Vector3.zero);foreach(var r in best.root.GetComponentsInChildren<MeshRenderer>())bounds.Encapsulate(r.bounds);
    b.from=b.root.gameObject.activeSelf?b.root.position:bounds.center+Vector3.up*1.7f+Vector3.right*2;
-   b.tree=best;b.perch=new Vector3(bounds.center.x,bounds.min.y+bounds.size.y*.65f,bounds.center.z)+best.root.right*bounds.extents.x*.48f;
+   b.structure=null;b.tree=best;b.perch=new Vector3(bounds.center.x,bounds.min.y+bounds.size.y*.65f,bounds.center.z)+best.root.right*bounds.extents.x*.48f;
    b.clock=0;b.root.position=b.from;b.root.gameObject.SetActive(true);
   }
   void DetailUpdateBirds(float dt){
    bool good=weatherDaylight>.48f&&!Rainy&&weatherWind<.75f;
    for(int i=0;i<detailBirds.Length;i++){
     var b=detailBirds[i];b.clock+=dt;
-    if(!good){b.root.gameObject.SetActive(false);b.tree=null;continue;}
-    if(b.tree==null||b.tree.root==null||b.tree.hp<=0||GatherDistance(b.perch,player.position)>29f||b.clock>13+i*2){
-     if(b.tree==null||b.tree.root==null||b.tree.hp<=0)b.root.gameObject.SetActive(false);
+    if(!good){b.root.gameObject.SetActive(false);b.tree=null;b.structure=null;continue;}
+    if((b.structure==null&&(b.tree==null||b.tree.root==null||b.tree.hp<=0))||GatherDistance(b.perch,VillageFocus)>29f||b.clock>13+i*2){
+     if(b.structure==null&&(b.tree==null||b.tree.root==null||b.tree.hp<=0))b.root.gameObject.SetActive(false);
      if(detailScan<=0)DetailChoosePerch(b,i);continue;
     }
     if(!b.root.gameObject.activeSelf)continue;
@@ -256,6 +257,7 @@ namespace Evergrove {
   // A shared rendezvous rather than independent random wandering.
   bool DetailVillageParty(float hour)=>day>1&&(day%7==0||(day-1)%SeasonDays==0)&&hour>=16&&hour<19&&!Rainy&&npcActors.Count>=2;
   Vector3 DetailPartyCenter(){
+   if(fairRoot!=null)return fairRoot.position;
    foreach(var f in villageFountains)if(f.root!=null)return f.root.position;
    NpcActor host=null;foreach(var a in npcActors.Values)if(a.root!=null&&(host==null||string.CompareOrdinal(a.data.id,host.data.id)<0))host=a;
    return host!=null?host.data.routineHome:player.position;

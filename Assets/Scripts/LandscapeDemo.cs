@@ -529,6 +529,7 @@ namespace Evergrove {
    UiLabel(new Rect(p.x-65,p.y+40,130,22),"Construir",uiSmall);
   }
   void OpenBuild(int item=-1){
+   if(fairRoot!=null)CloseFair();
    if(buildOpen)return;
    CancelFishing();CancelBagDrag();inventoryOpen=craftOpen=journalOpen=false;
    moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;pendingBench=false;pendingCraft=-1;

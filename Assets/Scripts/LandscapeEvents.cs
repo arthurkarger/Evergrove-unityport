@@ -640,8 +640,9 @@ namespace Evergrove {
    var q=GatherGuiPoint(cam.WorldToScreenPoint(eventObjects[i].position+Vector3.up*height));
    return new Rect(q.x-72,q.y-24,144,42);
   }
-  bool EventPointer(Vector2 p){int i=NearbyEvent();return i>=0&&EventActionRect(i).Contains(GatherGuiPoint(p))&&TryEventAction();}
+  bool EventPointer(Vector2 p){if(FairNear&&FairButton().Contains(GatherGuiPoint(p)))return TryEventAction();int i=NearbyEvent();return i>=0&&EventActionRect(i).Contains(GatherGuiPoint(p))&&TryEventAction();}
   bool TryEventAction(){
+   if(FairNear){fairShopping=true;eventShopOpen=true;eventShopMessage=Localize(FairGreeting);CancelFishing();moveFinger=runFinger=-1;stick=Vector2.zero;actionQueued=false;return true;}
    int i=NearbyEvent();if(i<0)return false;
    string model=EventModel(i);
    if(model=="event_merchant"){eventShopOpen=true;eventShopMessage="";CancelFishing();moveFinger=runFinger=-1;stick=Vector2.zero;actionQueued=false;return true;}
@@ -704,18 +705,20 @@ namespace Evergrove {
     UiBox(r,UiPanelColor,8);UiLabel(new Rect(r.x+5,r.y,r.width-10,27),message,uiSmall);
     if(detail!="")UiLabel(new Rect(r.x+5,r.y+26,r.width-10,26),detail,uiSmall);
    }
+   if(FairNear){var button=FairButton();UiTile(button,true);UiLabel(button,festival?fairNames[fairSeason]:"Feira comunitária",uiDarkCenter);return;}
    int i=NearbyEvent();if(i<0)return;var a=EventActionRect(i);UiTile(a,true);
    string model=EventModel(i);string action=model=="event_merchant"?"Mercador":model=="event_wreck"||model=="event_treasure"?"Vasculhar":"Pegar";UiLabel(a,(TouchControls?"":"E • ")+action,uiDarkCenter);
   }
   Rect EventShopRow(Rect p,int i)=>new Rect(p.x+20,p.y+82+i*65,p.width-40,58);
   void DrawEventShop(){
-   var p=FishingShopPanel();UiScrim();UiPanel(p);UiLabel(new Rect(p.x+20,p.y+12,p.width-260,42),"Mercador ambulante",uiHeading);
+   var p=FishingShopPanel();UiScrim();UiPanel(p);UiLabel(new Rect(p.x+20,p.y+12,p.width-260,42),fairShopping?(festival?fairNames[fairSeason]:"Feira comunitária"):"Mercador ambulante",uiHeading);
    UiLabel(new Rect(p.xMax-218,p.y+12,165,42),leaves+" folhas",uiLabel);UiClose(new Vector2(p.xMax-30,p.y+28));
    string[] names={"Sementes de morango ×3 • 45 folhas","Iscas especiais ×5 • 50 folhas","Fertilizante ×3 • 60 folhas","Trocar fragmento estelar • +150 folhas"};
-   for(int i=0;i<4;i++){var r=EventShopRow(p,i);UiTile(r);UiLabel(new Rect(r.x+12,r.y,r.width-150,r.height),names[i],uiLabel);var b=FishingShopAction(r);UiTile(b,true);UiLabel(b,i==3?"Trocar":"Comprar",uiDarkCenter);}
+   if(fairShopping)for(int i=0;i<4;i++)names[i]=StackName(FairItem(i))+" • "+FairPrice(i)+" folhas";
+   for(int i=0;i<4;i++){var r=EventShopRow(p,i);UiTile(r);UiLabel(new Rect(r.x+12,r.y,r.width-150,r.height),names[i],uiLabel);var b=FishingShopAction(r);UiTile(b,true);UiLabel(b,!fairShopping&&i==3?"Trocar":"Comprar",uiDarkCenter);}
    UiLabel(new Rect(p.x+20,p.yMax-50,p.width-40,35),eventShopMessage,uiSmall);
   }
-  void CloseEventShop(){eventShopOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;actionQueued=false;}
+  void CloseEventShop(){fairShopping=false;eventShopOpen=false;moveFinger=runFinger=-1;stick=Vector2.zero;actionQueued=false;}
   void UpdateEventShop(){
    if(Input.GetKeyDown(KeyCode.Escape)){CloseEventShop();return;}
    Vector2 s=Vector2.zero;bool click=false;
@@ -724,7 +727,8 @@ namespace Evergrove {
    if(!click)return;var p=FishingShopPanel();var q=GatherGuiPoint(s);
    if(FishingShopClose(p).Contains(q)||!p.Contains(q)){CloseEventShop();return;}
    for(int i=0;i<4;i++)if(FishingShopAction(EventShopRow(p,i)).Contains(q)){
-    if(i==3){if(ItemCount(50)<1){eventShopMessage="Você precisa de um fragmento.";return;}if(leaves>int.MaxValue-150){eventShopMessage="Carteira cheia.";return;}SetCount(50,ItemCount(50)-1);leaves+=150;}
+    if(fairShopping){int price=FairPrice(i);if(leaves<price){eventShopMessage="Folhas insuficientes.";return;}if(!AddItem(FairItem(i),1)){eventShopMessage="Mochila cheia.";return;}leaves-=price;}
+    else if(i==3){if(ItemCount(50)<1){eventShopMessage="Você precisa de um fragmento.";return;}if(leaves>int.MaxValue-150){eventShopMessage="Carteira cheia.";return;}SetCount(50,ItemCount(50)-1);leaves+=150;}
     else{int cost=i==0?45:i==1?50:60;if(leaves<cost){eventShopMessage="Folhas insuficientes.";return;}
      if(i==1){if(fishingBait>994){eventShopMessage="Limite de iscas.";return;}fishingBait+=5;}
      else if(!AddItem(i==0?41:46,3)){eventShopMessage="Mochila cheia.";return;}leaves-=cost;}

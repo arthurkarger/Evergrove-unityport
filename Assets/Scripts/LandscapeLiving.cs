@@ -14,7 +14,7 @@ namespace Evergrove {
   float birdTimer=3.8f;
   const int AudioRate=22050;
   const int DustCount=20,ButterflyCount=7;
-  sealed class Dust {public Transform t;public MeshRenderer r;public Vector3 velocity;public float life,total,size;public Color tint;public MaterialPropertyBlock block;}
+  sealed class Dust {public Transform t;public MeshRenderer r;public Vector3 velocity;public float life,total,size;public Color tint;public bool drift;public MaterialPropertyBlock block;}
   sealed class Butterfly {public Transform root,left,right;public Vector2 home;public float phase,speed;}
   readonly Dust[] dust=new Dust[DustCount];
   readonly Butterfly[] butterflies=new Butterfly[ButterflyCount];
@@ -165,11 +165,11 @@ namespace Evergrove {
   }
   void EmitStep(Vector3 p,float run){
    if(dust[0]==null||weatherRain>.25f)return;
-   bool sand=Bank(p.x,p.z)<2.45f,trail=PathDistance(p.x,p.z)<1.08f;
+   bool sand=Bank(p.x,p.z)<2.45f,trail=PathDistance(p.x,p.z)<1.08f||PaintedPathAt(new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z)))==1;
    int count=run>.5f?3:1;
    for(int i=0;i<count;i++){
     var d=dust[dustCursor++%DustCount];d.t.position=p+new Vector3((Rand()-.5f)*.20f,.035f,(Rand()-.5f)*.20f);
-    d.velocity=-player.forward*(.25f+Rand()*.24f)+player.right*(Rand()-.5f)*.38f+Vector3.up*(.28f+Rand()*.27f);
+    d.drift=false;d.velocity=-player.forward*(.25f+Rand()*.24f)+player.right*(Rand()-.5f)*.38f+Vector3.up*(.28f+Rand()*.27f);
     d.total=d.life=.30f+Rand()*.25f;d.size=.085f+Rand()*.055f;d.tint=sand?C("e7ce98"):trail?C("c5a779"):C("97b465");d.r.enabled=true;
    }
   }
@@ -194,7 +194,7 @@ namespace Evergrove {
    }
   }
   void UpdateLivingWorld(float dt){
-   DetailUpdate(dt);
+   DetailUpdate(dt);VillageAir(dt);
    if(windSource!=null){
     float proximity=1-Smooth(.7f,11f,Bank(player.position.x,player.position.z));
     waterSource.volume=Mathf.Lerp(waterSource.volume,.025f+.40f*proximity,1-Mathf.Exp(-dt*2));
@@ -205,10 +205,10 @@ namespace Evergrove {
    foreach(var d in dust){
     if(d==null||d.life<=0)continue;d.life-=dt;
     if(d.life<=0){d.r.enabled=false;continue;}
-    d.t.position+=d.velocity*dt;d.velocity*=Mathf.Exp(-dt*3);
+    d.t.position+=d.velocity*dt;if(!d.drift)d.velocity*=Mathf.Exp(-dt*3);
     d.t.rotation=cam.transform.rotation;
     float remaining=d.life/d.total;d.t.localScale=Vector3.one*d.size*Mathf.Lerp(1.8f,.7f,remaining);
-    Color tint=d.tint;tint.a=remaining*.55f;d.block.SetColor("_MoteColor",tint);d.r.SetPropertyBlock(d.block);
+    Color tint=d.tint;tint.a*=remaining*.55f;d.block.SetColor("_MoteColor",tint);d.r.SetPropertyBlock(d.block);
    }
    foreach(var b in butterflies){
     if(b==null)continue;

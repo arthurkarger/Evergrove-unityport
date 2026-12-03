@@ -10,7 +10,7 @@ namespace Evergrove {
    public Transform root,fx;
    public LineRenderer[] jets,ripples,falls;
    public ParticleSystem spray;
-   public float phase;
+   public float phase;public bool lotus;
   }
   readonly List<VillageFountainFx> villageFountains=new List<VillageFountainFx>();
   Material villageWaterFxMaterial;
@@ -27,9 +27,9 @@ namespace Evergrove {
    line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;line.receiveShadows=false;
    return line;
   }
-  void CreateVillageFountain(Transform root){
+  void CreateVillageFountain(Transform root,bool lotus=false){
    var fx=Pivot("Animated fountain water",root,Vector3.zero);
-   var f=new VillageFountainFx{root=root,fx=fx,jets=new LineRenderer[4],ripples=new LineRenderer[4],falls=new LineRenderer[8],phase=Mathf.Repeat(root.position.x*.53f+root.position.z*.37f,6.28f)};
+   var f=new VillageFountainFx{root=root,fx=fx,lotus=lotus,jets=new LineRenderer[lotus?2:4],ripples=new LineRenderer[lotus?2:4],falls=new LineRenderer[lotus?0:8],phase=Mathf.Repeat(root.position.x*.53f+root.position.z*.37f,6.28f)};
    for(int i=0;i<f.jets.Length;i++){
     f.jets[i]=FountainLine(fx,"Flowing water jet",19,i==0?.055f:.035f,false);
     f.jets[i].startColor=new Color(.75f,.95f,1,.88f);f.jets[i].endColor=new Color(.54f,.84f,.94f,.55f);
@@ -44,12 +44,12 @@ namespace Evergrove {
     line.endWidth=highlight?.013f:.16f;
     f.falls[i]=line;
    }
-   var spray=Pivot("Fountain droplets",fx,new Vector3(0,1.82f,0));spray.localRotation=Quaternion.Euler(-90,0,0);
+   var spray=Pivot("Fountain droplets",fx,new Vector3(0,lotus?1.19f:1.82f,0));spray.localRotation=Quaternion.Euler(-90,0,0);
    var ps=spray.gameObject.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
    var main=ps.main;main.loop=true;main.playOnAwake=false;main.duration=2f;main.startLifetime=new ParticleSystem.MinMaxCurve(.48f,.72f);
    main.startSpeed=new ParticleSystem.MinMaxCurve(.75f,1.3f);main.startSize=new ParticleSystem.MinMaxCurve(.022f,.048f);
    main.startColor=new Color(.78f,.96f,1,.8f);main.gravityModifier=.85f;main.simulationSpace=ParticleSystemSimulationSpace.Local;main.maxParticles=64;
-   var emission=ps.emission;emission.rateOverTime=28f;
+   var emission=ps.emission;emission.rateOverTime=lotus?8f:28f;
    var shape=ps.shape;shape.enabled=true;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=24f;shape.radius=.035f;
    var renderer=ps.GetComponent<ParticleSystemRenderer>();renderer.renderMode=ParticleSystemRenderMode.Billboard;renderer.sharedMaterial=VillageWaterFxMaterial();renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;renderer.receiveShadows=false;
    var size=ps.sizeOverLifetime;size.enabled=true;size.size=new ParticleSystem.MinMaxCurve(1,new AnimationCurve(new Keyframe(0,.6f),new Keyframe(.25f,1),new Keyframe(1,0)));
@@ -65,7 +65,7 @@ namespace Evergrove {
      float rise=.52f*4*u*(1-u);
      float wobble=.012f*Mathf.Sin(u*20-t*8+j)*Mathf.Sin(Mathf.PI*u);
      float r=.49f*u+wobble;
-     f.jets[j].SetPosition(i,new Vector3(Mathf.Cos(a)*r,Mathf.Lerp(1.82f,1.53f,u)+rise,Mathf.Sin(a)*r));
+     f.jets[j].SetPosition(i,new Vector3(Mathf.Cos(a)*r,Mathf.Lerp(f.lotus?1.19f:1.82f,f.lotus?.83f:1.53f,u)+rise*(f.lotus?.44f:1),Mathf.Sin(a)*r));
     }
     f.jets[j].startWidth=.064f*(1+.10f*Mathf.Sin(t*6+j));
     f.jets[j].endWidth=.038f;
@@ -90,12 +90,12 @@ namespace Evergrove {
     bool upper=j<2;
     float u=Mathf.Repeat(t*.72f+(j%2)*.5f,1f),radius=upper?Mathf.Lerp(.15f,.60f,u):Mathf.Lerp(.34f,.85f,u);
     var c=new Color(.78f,.95f,1,.55f*Mathf.Sin(u*Mathf.PI));f.ripples[j].startColor=c;f.ripples[j].endColor=c;
-    for(int i=0;i<32;i++){float a=i*Mathf.PI*2/32;f.ripples[j].SetPosition(i,new Vector3(Mathf.Cos(a)*radius,upper?1.535f:.725f,Mathf.Sin(a)*radius));}
+    for(int i=0;i<32;i++){float a=i*Mathf.PI*2/32;f.ripples[j].SetPosition(i,new Vector3(Mathf.Cos(a)*radius,f.lotus?.827f:upper?1.535f:.725f,Mathf.Sin(a)*radius));}
    }
   }
   void UpdateVillageFountains(){
    if(player==null)return;
-   Vector3 p=buildOpen?buildFocus:player.position;
+   Vector3 p=cinematicActive?VillageFocus:buildOpen?buildFocus:player.position;
    for(int i=villageFountains.Count-1;i>=0;i--){
     var f=villageFountains[i];if(f.root==null){villageFountains.RemoveAt(i);continue;}
     bool active=(f.root.position-p).sqrMagnitude<256f;
@@ -123,7 +123,7 @@ namespace Evergrove {
   void PlaceVillageDecor(int id,Vector3 p,int rotation,string sign=null){
    p.y=Ground(p.x,p.z);var craft=new PlacedCraft{id=id,position=p,rotation=rotation,sign=sign};placedCrafts.Add(craft);
    var t=Pivot(StackName(id),landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
-   RenderVillageDecor(id,t);
+   RenderVillageDecor(id,t);IndexVillageStop(id,t);
    var h=DecorHalf(id,rotation);
    if(id==CreativeFirst+6||id==CreativeFirst||id==CreativeFirst+19||id==CreativeFirst+20){
     float span=id==CreativeFirst+6?.93f:id==CreativeFirst?1:1.24f;
@@ -135,7 +135,7 @@ namespace Evergrove {
    }else if(id!=CreativeFirst+22&&!CottageWalkable(id))blockers.Add(new Bounds(p+Vector3.up*.4f,new Vector3(h.x*1.75f,.8f,h.y*1.75f)));
    if(id==CreativeFirst+25)MountSign(craft,t);
    if(id>=CreativeFirst&&id<CreativeFirst+4)CreateVillageLamp(t,id==CreativeFirst?1.48f:id==CreativeFirst+1?.85f:id==CreativeFirst+2?1.35f:.4f);
-   if(id==62)CreateVillageFountain(t);
+   if(id==62||id==CreativeFirst+23)CreateVillageFountain(t,id==CreativeFirst+23);
    if(id==61||CottageItem(id)&&CottageKeys[id-CottageFirst]=="cottage_globe_lamp")CreateVillageLamp(t);
   }
   readonly Dictionary<Material,Material> villageLampGlass=new Dictionary<Material,Material>();

@@ -10,7 +10,7 @@ namespace Evergrove {
   readonly string[] wildlifeModels={"butterfly_yellow","butterfly_blue","dragonfly","beetle","ladybug","dragonfly_gold"};
   readonly string[] wildlifeColors={"e9c563","63b8e4","74c6b8","70513c","cf5540","e6b348"};
   readonly List<WildBug> insects=new List<WildBug>();
-  sealed class WildBug { public Transform root,left,right;public Vector3 home;public int kind;public float phase,simulationDebt; }
+  sealed class WildBug { public Transform root,left,right;public Vector3 home;public int kind;public float phase,simulationDebt,flowerScan;public bool hasFlower;public Vector3 flower; }
   Transform rodModel,netModel,bobber,catchDisplay;
   readonly Transform[] rodTierModels=new Transform[3];
   void BuildRodTier(int tier){
@@ -395,6 +395,10 @@ namespace Evergrove {
      b.simulationDebt=0;
      float t=Time.time+b.phase;bool ground=b.kind==3||b.kind==4;float radius=ground?.65f:1.1f;
     Vector3 p=b.home+new Vector3(Mathf.Sin(t*.8f)*radius,0,Mathf.Cos(t*.65f)*radius);p.y=Ground(p.x,p.z)+(ground?.15f:.85f+.25f*Mathf.Sin(t*2));
+    if(b.kind<=1&&detailed&&!Rainy){
+     if(t>=b.flowerScan){FindFlowerPerch(b);b.flowerScan=t+10;}
+     if(b.hasFlower){float cycle=Mathf.Repeat(t,12);float landing=Mathf.SmoothStep(0,1,Mathf.Clamp01((cycle-2)/3))*Mathf.SmoothStep(0,1,Mathf.Clamp01((12-cycle)/3));p=Vector3.Lerp(p,b.flower,landing);}
+    }
     if(Bank(p.x,p.z)<1.05f)p=b.home;
     Vector3 dir=p-b.root.position;dir.y=0;if(dir.sqrMagnitude>.00001f)b.root.rotation=Quaternion.LookRotation(dir);
     b.root.position=p;if(b.left!=null){float flap=Mathf.Sin(t*19)*48;b.left.localRotation=Quaternion.Euler(0,0,flap);b.right.localRotation=Quaternion.Euler(0,0,-flap);}

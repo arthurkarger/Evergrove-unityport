@@ -316,7 +316,7 @@ namespace Evergrove {
    placedCrafts.Add(new PlacedCraft{id=id,position=p,rotation=rotation});
    var t=Pivot(StackName(id),landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
    string model=id==34?"chair_cushion":id==35?"planter":"log_fence";
-   RenderLegacyGardenItem(t,model,id==36?.78f:id==35?1.25f:1f);
+   IndexVillageStop(id,t);RenderLegacyGardenItem(t,model,id==36?.78f:id==35?1.25f:1f);
    blockers.Add(new Bounds(p+Vector3.up*.35f,rotation%2==0?new Vector3(.9f,.7f,.65f):new Vector3(.65f,.7f,.9f)));
   }
   void CraftRecipe(int r){
