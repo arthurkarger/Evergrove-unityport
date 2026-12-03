@@ -1,0 +1,66 @@
+Cordão de luzes âmbar|Amber string lights|Guirnalda de luces ámbar|琥珀色の電飾|琥珀燈串
+Lanterna de alameda|Path lantern|Farol de sendero|小道のランタン|步道燈
+Lanterna de gancho|Hanging lantern|Farol colgante|吊りランタン|吊掛提燈
+Velas de cera de abelha|Beeswax candles|Velas de cera de abeja|蜜蝋キャンドル|蜂蠟燭組
+Treliça com trepadeira|Flowering trellis|Celosía florida|花のトレリス|藤花格架
+Sebe em curva|Curved hedge|Seto curvo|曲がった生垣|弧形綠籬
+Arco de flores silvestres|Wildflower arch|Arco de flores silvestres|野花のアーチ|野花拱門
+Árvore de jardim florida|Flowering garden tree|Árbol de jardín florido|花咲く庭木|開花庭園樹
+Arbusto de flores rosadas|Pink flowering shrub|Arbusto de flores rosadas|桃色の花木|粉花灌木
+Barraca de hortaliças|Produce stall|Puesto de verduras|野菜の屋台|蔬菜攤
+Vitrine de cerâmica|Pottery display|Expositor de cerámica|陶器の陳列棚|陶器展示櫃
+Toldo listrado|Striped shop awning|Toldo a rayas|しま模様の日よけ|條紋店篷
+Carrinho de flores|Flower cart|Carrito de flores|花のカート|花卉推車
+Barraca de café|Coffee kiosk|Puesto de café|コーヒー屋台|咖啡攤
+Balanço de corda|Rope swing|Columpio de cuerda|ロープブランコ|繩索鞦韆
+Rede de jardim|Garden hammock|Hamaca de jardín|庭のハンモック|庭園吊床
+Mesa de piquenique comprida|Long picnic table|Mesa larga de pícnic|長いピクニックテーブル|長野餐桌
+Cadeira de ripas verdes|Sage garden chair|Silla de jardín verde|セージ色の庭椅子|鼠尾草綠庭椅
+Bebedouro de pássaros|Birdbath|Bebedero para aves|小鳥の水浴び場|鳥浴盆
+Pérgola de cedro|Cedar pergola|Pérgola de cedro|杉のパーゴラ|雪松棚架
+Gazebo octogonal|Octagonal gazebo|Cenador octogonal|八角あずまや|八角涼亭
+Muro de pedra arredondada|Fieldstone wall|Muro de piedra redondeada|丸石の塀|圓石矮牆
+Ponte ornamental arqueada|Arched garden bridge|Puente ornamental arqueado|庭の太鼓橋|庭園拱橋
+Fonte de lótus|Lotus fountain|Fuente de loto|蓮の噴水|蓮花噴泉
+Caixa de correio verde|Green mailbox|Buzón verde|緑の郵便受け|綠色信箱
+Placa de jardim|Garden sign|Letrero de jardín|庭の看板|庭園告示牌
+Lixeira de praça|Village litter bin|Papelera de plaza|広場のごみ箱|廣場垃圾桶
+Relógio de praça|Village clock|Reloj de plaza|広場の時計|廣場立鐘
+Mural da comunidade|Community noticeboard|Tablón comunitario|地域の掲示板|社區公告欄
+Paisagismo|Landscaping|Paisajismo|造園|造景
+Elevar|Raise|Elevar|盛り土|升高
+Rebaixar|Lower|Rebajar|切り土|降低
+Nivelar|Restore grade|Restaurar nivel|元の高さ|復原高度
+Aplicar|Apply|Aplicar|適用|套用
+Escavar água|Dig waterway|Excavar cauce|水路を掘る|挖掘水道
+Aterrar água|Fill waterway|Rellenar cauce|水路を埋める|填平水道
+Fachada|Exterior studio|Fachada|外装工房|外觀工坊
+Arquitetura|Architecture|Arquitectura|建築様式|建築風格
+Cor da parede|Wall colour|Color de pared|壁の色|牆面顏色
+Cor do telhado|Roof colour|Color del techo|屋根の色|屋頂顏色
+Cor da porta|Door colour|Color de puerta|扉の色|門板顏色
+Vidraça|Window glass|Vidriera|窓ガラス|窗玻璃
+Material da parede|Wall finish|Material de pared|壁材|牆面材質
+Material do telhado|Roof finish|Material del techo|屋根材|屋頂材質
+Varanda e toldo|Porch and awning|Porche y toldo|玄関とひさし|門廊與遮篷
+Degraus|Steps|Escalones|段差|台階
+Floreiras|Window boxes|Jardineras|花箱|窗台花箱
+Componente|Component|Componente|部位|部件
+Alterar|Change|Cambiar|変更|更改
+Marfim|Ivory|Marfil|象牙色|象牙白
+Sálvia|Sage|Salvia|セージ色|鼠尾草綠
+Azul costeiro|Coastal blue|Azul costero|海辺の青|海岸藍
+Terracota|Terracotta|Terracota|テラコッタ|陶土紅
+Nogueira|Walnut|Nogal|クルミ色|胡桃木
+Reboco|Plaster|Enlucido|漆喰|灰泥
+Telha|Tile|Teja|瓦|屋瓦
+Clássico|Classic|Clásico|クラシック|古典
+Campestre|Country|Campestre|田園風|田園
+Costeiro|Coastal|Costero|海辺風|海岸
+Rústico|Rustic|Rústico|素朴|鄉村
+Texto da placa|Sign text|Texto del letrero|看板の文字|告示牌文字
+Largura|Width|Anchura|幅|寬度
+Rampa|Ramp|Rampa|坂道|坡道
+Inclinação do telhado|Roof pitch|Pendiente del techo|屋根勾配|屋頂坡度
+Baixa|Low|Baja|低め|較低
+Alta|High|Alta|高め|較高

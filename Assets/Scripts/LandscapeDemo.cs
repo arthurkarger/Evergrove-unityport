@@ -36,12 +36,14 @@ namespace Evergrove {
    if(worldMap==2){float pond=(Mathf.Sqrt(Mathf.Pow((x+19)/5.5f,2)+Mathf.Pow((z-14)/4.1f,2))-1)*4.1f;water=Mathf.Min(water,pond);}
    return water;
   }
-  static float Inland(float x,float z){if(ProceduralIsland)return Island.Inland(x,z);if(worldMap>0)return NewInland(x,z);float lake=(Mathf.Sqrt(Mathf.Pow((x-11)/6.8f,2)+Mathf.Pow((z-5)/6.2f,2))-1)*6;float rz=Mathf.Min(z,5);float river=Mathf.Sqrt(Mathf.Pow(x-RiverX(rz),2)+Mathf.Pow(Mathf.Max(0,z-5),2))-(1.55f+.25f*Mathf.Sin(z*.23f));float k=1.4f,h=Mathf.Max(k-Mathf.Abs(lake-river),0)/k;return Mathf.Min(lake,river)-h*h*k*.25f;}
+  static float Inland(float x,float z)=>waterways.Count==0?NaturalInland(x,z):Mathf.Min(NaturalInland(x,z),CanalDistance(x,z));
+  static float NaturalInland(float x,float z){if(ProceduralIsland)return Island.Inland(x,z);if(worldMap>0)return NewInland(x,z);float lake=(Mathf.Sqrt(Mathf.Pow((x-11)/6.8f,2)+Mathf.Pow((z-5)/6.2f,2))-1)*6;float rz=Mathf.Min(z,5);float river=Mathf.Sqrt(Mathf.Pow(x-RiverX(rz),2)+Mathf.Pow(Mathf.Max(0,z-5),2))-(1.55f+.25f*Mathf.Sin(z*.23f));float k=1.4f,h=Mathf.Max(k-Mathf.Abs(lake-river),0)/k;return Mathf.Min(lake,river)-h*h*k*.25f;}
   static float Bank(float x,float z)=>Mathf.Min(Coast(x,z),Inland(x,z));
   static float Hill(float x,float z){if(ProceduralIsland)return ProceduralRelief(x,z);float g=Mathf.Exp(-((x+22)*(x+22)+(z-10)*(z-10))/160)*3.1f;float h=Mathf.Exp(-((x-22)*(x-22)+(z-18)*(z-18))/130)*2.5f;float meadow=1.05f*Mathf.Exp(-((x+4)*(x+4)+(z+20)*(z+20))/95);
    float north=1.25f*Mathf.Exp(-((x+9)*(x+9)+(z-22)*(z-22))/85);
    float total=g+h+meadow+north;if(worldMap==3)return total*.16f;if(worldMap==4)return total*1.48f;if(worldMap==2)return total*.55f;if(worldMap==1)return total*.85f;return total;}
-  static float Ground(float x,float z){float d=Mathf.Min(OriginalCoast(x,z)+9f,Inland(x,z));if(d<0){float bed=Mathf.Max(-1.4f,d*.48f);return ProceduralIsland&&Island.fullRiver?Mathf.Lerp(bed,-.035f,Island.FordBlend(x,z)):bed;}float trail=Smooth(.7f,2.9f,PathDistance(x,z));
+  static float Ground(float x,float z)=>CanalGround(x,z);
+  static float NaturalGround(float x,float z){float d=Mathf.Min(OriginalCoast(x,z)+9f,NaturalInland(x,z));if(d<0){float bed=Mathf.Max(-1.4f,d*.48f);return ProceduralIsland&&Island.fullRiver?Mathf.Lerp(bed,-.035f,Island.FordBlend(x,z)):bed;}float trail=Smooth(.7f,2.9f,PathDistance(x,z));
    float rolls=(Mathf.PerlinNoise(x*.095f+40,z*.095f+70)-.45f)*.70f;
    float detail=.17f*Mathf.PerlinNoise(x*.31f+50,z*.31f+50);
    float hill=Hill(x,z)+OuterHill(x,z);float village=Smooth(7,17,Vector2.Distance(new Vector2(x,z),new Vector2(-6,3)));
@@ -61,7 +63,7 @@ namespace Evergrove {
   }
   static Color TerrainColor(float x,float z){float noise=Mathf.PerlinNoise(x*.18f+100,z*.18f+100);Color sand=Color.Lerp(C("cfb58b"),C("e8d4aa"),noise);Color green=BiomeTerrainColor(x,z,noise);float mix=BeachGrass(x,z);Color c=Color.Lerp(sand,green,mix);c=c.linear;c.a=mix;return c;}
   void Start(){
-   int resumeSlot=pendingMapSlot;devCityActive=!WebDemo&&resumeSlot==DeveloperSlot&&pendingDevCity;pendingDevCity=false;worldMap=WebDemo?WebDemoMap:resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
+   relief.Clear();waterways.Clear();int resumeSlot=pendingMapSlot;devCityActive=!WebDemo&&resumeSlot==DeveloperSlot&&pendingDevCity;pendingDevCity=false;worldMap=WebDemo?WebDemoMap:resumeSlot>=0?pendingMapId:0;pendingMapSlot=-1;pendingMapId=0;
    string stage="configuração";
    try{
    Debug.Log("Evergrove: scene startup, requested slot "+resumeSlot+", map "+worldMap+", dev city "+devCityActive);
@@ -116,7 +118,7 @@ namespace Evergrove {
     int n=0;for(int z=0;z<h;z++)for(int x=0;x<w;x++){int i=z*stride+x,j=i+stride;ci[n++]=i;ci[n++]=j;ci[n++]=i+1;ci[n++]=i+1;ci[n++]=j;ci[n++]=j+1;}
     var sector=new Mesh{name="Terrain render sector "+x0+","+z0};sector.vertices=cv;sector.normals=cn;sector.colors=cc;sector.triangles=ci;sector.RecalculateBounds();
     // Unity independently culls sectors in camera and shadow passes.
-    MeshObject("Island terrain sector",sector,m);
+    reliefTerrain.Add(sector);MeshObject("Island terrain sector",sector,m);
    }
   }
   Texture2D shorelineMap;
@@ -133,7 +135,7 @@ namespace Evergrove {
     pixels[z*size+x]=new Color32(v,sea,v,255);
    }
    waterBuildBankPixels=pixels;waterBuildBankSize=size;
-   tex.SetPixels32(pixels);tex.Apply(false,true);owned.Add(tex);return tex;
+   tex.SetPixels32(pixels);tex.Apply(false,false);owned.Add(tex);return tex;
   }
   void Water(){try{CreateRealWater();}finally{waterBuildBankPixels=null;}}
   readonly Dictionary<string,GameObject> artPrefabCache=new Dictionary<string,GameObject>();
@@ -283,7 +285,7 @@ namespace Evergrove {
     }
     if(v.Count==0)continue;var mesh=new Mesh{name="Grass chunk"};mesh.SetVertices(v);mesh.SetUVs(0,u);mesh.SetColors(c);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
     var bounds=mesh.bounds;bounds.Expand(.2f);mesh.bounds=bounds;
-    var o=MeshObject("Meadow detail",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+    reliefGrass.Add(mesh);var o=MeshObject("Meadow detail",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
    }
   }
   Material AvatarMaterial(string color){
@@ -395,8 +397,8 @@ namespace Evergrove {
    Vector3 target=buildOpen?buildFocus:player.position+Vector3.up*.75f;
    float blend=immediate?1:1-Mathf.Exp(-Time.deltaTime*12);
    focus=Vector3.Lerp(focus,target,blend);
-   cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,buildOpen?9f:6.15f,blend);
-   buildTilt=Mathf.Lerp(buildTilt,buildOpen?1f:0f,blend);
+   cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,studioLot!=null?3.65f:buildOpen?9f:6.15f,blend);
+   buildTilt=Mathf.Lerp(buildTilt,buildOpen&&studioLot==null?1f:0f,blend);
    cam.transform.position=focus+Vector3.Lerp(new Vector3(0,8.4f,-15.8f),new Vector3(0,17.5f,-2.7f),buildTilt);
    cam.transform.rotation=Quaternion.LookRotation(focus-cam.transform.position,Vector3.up);
   }
@@ -512,7 +514,7 @@ namespace Evergrove {
   Material buildGridMaterial,buildValidMaterial,buildInvalidMaterial;
   readonly string[] buildCategories={"Todos","Móveis","Decoração","Construção","Utilidades","Caminhos"};
   readonly string[] buildCategoryIcons={"craft","stool","planter","fence","bench","path_flower_dirt"};
-  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId,PierId,PirateFlagId,FakeChestId,RequestBoardId,CottageFirst+0,CottageFirst+1,CottageFirst+2,CottageFirst+3,CottageFirst+4,CottageFirst+5,CottageFirst+6,CottageFirst+7,CottageFirst+8,CottageFirst+9,CottageFirst+10,CottageFirst+11,CottageFirst+12,CottageFirst+13,CottageFirst+14,CottageFirst+15,CottageFirst+16,CottageFirst+17,CottageFirst+18,CottageFirst+19,CottageFirst+20,CottageFirst+21,CottageFirst+22,CottageFirst+23,CottageFirst+24,CottageFirst+25,CottageFirst+26,CottageFirst+27,CottageFirst+28,CottageFirst+29,CottageFirst+30,CottageFirst+31,CottageFirst+32,CottageFirst+33,CottageFirst+34,CottageFirst+35,CottageFirst+36,CottageFirst+37,CottageFirst+38,CottageFirst+39,CottageFirst+40,CottageFirst+41,CottageFirst+42,CottageFirst+43,CottageFirst+44,CottageFirst+45,CottageFirst+46,CottageFirst+47,CottageFirst+48,CottageFirst+49,CottageFirst+50,PaintPathFirst,PaintPathFirst+1,PaintPathLast};
+  readonly int[] buildItemIds={34,35,36,11,HouseLotId,SleepingBagId,60,61,62,63,64,BridgeId,HomeLotId,ApiaryId,PierId,PirateFlagId,FakeChestId,RequestBoardId,CottageFirst+0,CottageFirst+1,CottageFirst+2,CottageFirst+3,CottageFirst+4,CottageFirst+5,CottageFirst+6,CottageFirst+7,CottageFirst+8,CottageFirst+9,CottageFirst+10,CottageFirst+11,CottageFirst+12,CottageFirst+13,CottageFirst+14,CottageFirst+15,CottageFirst+16,CottageFirst+17,CottageFirst+18,CottageFirst+19,CottageFirst+20,CottageFirst+21,CottageFirst+22,CottageFirst+23,CottageFirst+24,CottageFirst+25,CottageFirst+26,CottageFirst+27,CottageFirst+28,CottageFirst+29,CottageFirst+30,CottageFirst+31,CottageFirst+32,CottageFirst+33,CottageFirst+34,CottageFirst+35,CottageFirst+36,CottageFirst+37,CottageFirst+38,CottageFirst+39,CottageFirst+40,CottageFirst+41,CottageFirst+42,CottageFirst+43,CottageFirst+44,CottageFirst+45,CottageFirst+46,CottageFirst+47,CottageFirst+48,CottageFirst+49,CottageFirst+50,PaintPathFirst,PaintPathFirst+1,PaintPathLast,CreativeFirst+0,CreativeFirst+1,CreativeFirst+2,CreativeFirst+3,CreativeFirst+4,CreativeFirst+5,CreativeFirst+6,CreativeFirst+7,CreativeFirst+8,CreativeFirst+9,CreativeFirst+10,CreativeFirst+11,CreativeFirst+12,CreativeFirst+13,CreativeFirst+14,CreativeFirst+15,CreativeFirst+16,CreativeFirst+17,CreativeFirst+18,CreativeFirst+19,CreativeFirst+20,CreativeFirst+21,CreativeFirst+22,CreativeFirst+23,CreativeFirst+24,CreativeFirst+25,CreativeFirst+26,CreativeFirst+27,CreativeFirst+28};
   bool BuildItem(int id)=>PaintPathItem(id)||id==11||id>=34&&id<=36||id==HouseLotId||id==HomeLotId||id==SleepingBagId||DeckItem(id)||id==ApiaryId||VillageDecor(id);
   int BuildItemCategory(int id)=>PaintPathItem(id)?5:id==34||id==SleepingBagId||id==60?1:id==35||id==ApiaryId||VillageDecor(id)?2:id==36||id==HouseLotId||id==HomeLotId||DeckItem(id)?3:4;
   Vector2 BuildEntryCenter()=>TouchCenter(6);
@@ -530,12 +532,12 @@ namespace Evergrove {
    if(buildOpen)return;
    CancelFishing();CancelBagDrag();inventoryOpen=craftOpen=journalOpen=false;
    moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;pendingBench=false;pendingCraft=-1;
-   buildOpen=true;buildCategory=PaintPathItem(item)?5:0;buildScroll=0;buildRotation=0;buildSelected=BuildItem(item)&&ItemCount(item)>0?item:-1;
+   landscapeTool=0;buildOpen=true;buildCategory=PaintPathItem(item)?5:0;buildScroll=0;buildRotation=0;buildSelected=BuildItem(item)&&ItemCount(item)>0?item:-1;
    buildFocus=player.position;buildCell=TargetCell();
    if(buildSelected<0)foreach(int id in buildItemIds)if(ItemCount(id)>0){buildSelected=id;break;}
    InitBuildVisuals();RefreshBuildVisuals();
   }
-  void CloseBuild(){ClearPaintPathPreview();HideBridgeGhost();buildOpen=false;buildFinger=-999;buildGesture=0;buildGrid.SetActive(false);buildPreview.SetActive(false);if(buildGhost!=null)buildGhost.SetActive(false);SaveRoots();}
+  void CloseBuild(){editingSign=null;EndStudio(false);ClearPaintPathPreview();HideBridgeGhost();buildOpen=false;buildFinger=-999;buildGesture=0;buildGrid.SetActive(false);buildPreview.SetActive(false);if(buildGhost!=null)buildGhost.SetActive(false);SaveRoots();}
   Material BuildMaterial(string hex){
    var m=Copy("LandscapeLit");m.name="Blueprint "+hex;var color=C(hex);
    if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",color);if(m.HasProperty("_Color"))m.SetColor("_Color",color);
@@ -563,6 +565,13 @@ namespace Evergrove {
     buildGridMesh.Clear();buildGridMesh.SetVertices(verts);var normals=new Vector3[verts.Count];for(int i=0;i<normals.Length;i++)normals[i]=Vector3.up;buildGridMesh.normals=normals;buildGridMesh.SetIndices(indices,MeshTopology.Lines,0);buildGridMesh.RecalculateBounds();
    }
    ClearPaintPathPreview();
+   if(landscapeTool!=0){
+    HideBridgeGhost();if(buildGhost!=null)buildGhost.SetActive(false);buildPreview.SetActive(true);
+    var n=new Vector2Int(Mathf.RoundToInt(buildCell.x*.5f),Mathf.RoundToInt(buildCell.y*.5f));int cx0=n.x*2,cz0=n.y*2;
+    buildPreviewMesh.Clear();buildPreviewMesh.vertices=new[]{GridPoint(cx0-1,cz0-1,.07f),GridPoint(cx0-1,cz0+1,.07f),GridPoint(cx0+1,cz0+1,.07f),GridPoint(cx0+1,cz0-1,.07f)};
+    buildPreviewMesh.SetIndices(new[]{0,1,1,2,2,3,3,0},MeshTopology.Lines,0);buildPreviewMesh.RecalculateBounds();
+    buildPreview.GetComponent<MeshRenderer>().sharedMaterial=ReliefAllowed(n)?buildValidMaterial:buildInvalidMaterial;return;
+   }
    bool painting=PaintPathItem(buildSelected);
    buildPreview.SetActive(buildSelected>=0&&(painting||ItemCount(buildSelected)>0));
    if(buildSelected<0||!painting&&ItemCount(buildSelected)<=0){HideBridgeGhost();if(buildGhost!=null)buildGhost.SetActive(false);return;}
@@ -611,7 +620,7 @@ namespace Evergrove {
    foreach(var r in buildGhost.GetComponentsInChildren<MeshRenderer>())r.sharedMaterial=mat;
   }
   bool BuildCanPlace(){
-   if(PaintPathItem(buildSelected))return CanPaintPath(buildSelected,buildCell);
+   if(PaintPathItem(buildSelected))return BrushCost(buildSelected,buildCell)>0;
    if(DeckItem(buildSelected))return BridgeCanPlace();
    if(!BuildItem(buildSelected)||ItemCount(buildSelected)<=0||farm.ContainsKey(buildCell)||!SoilValid(buildCell))return false;
    Vector3 p=CellPoint(buildCell);
@@ -650,11 +659,17 @@ namespace Evergrove {
   void BuildTouch(int finger,Vector2 screen,TouchPhase phase){
    var point=GatherGuiPoint(screen);var p=BuildDock();var strip=BuildStrip(p);
    if(phase==TouchPhase.Began){
+    if(ReliefButton(3).Contains(point)&&studioLot==null){var sign=SelectedSign();if(sign!=null){editingSign=sign;signDraft=sign.sign;return;}}
+    if(studioLot!=null){StudioTouch(point);return;}
+    if(StudioLaunch().Contains(point)&&ReadyHouse(HomeOwner)!=null){BeginStudio();return;}
     if(buildFinger!=-999)return;
+    if(landscapeTool==0&&PaintPathItem(buildSelected)&&ReliefButton(2).Contains(point)){pathRadius=(pathRadius+1)%3;RefreshBuildVisuals();return;}
+    if(ReliefButton(0).Contains(point)){landscapeTool=(landscapeTool+1)%reliefLabels.Length;RefreshBuildVisuals();return;}
+
     if(BuildExit().Contains(point)){CloseBuild();return;}
-    if(BuildRotate(p).Contains(point)){if(PaintPathItem(buildSelected))ErasePaintPath(buildCell);else buildRotation=(buildRotation+1)%4;RefreshBuildVisuals();return;}
-    if(BuildConfirm(p).Contains(point)){ConfirmBuild();return;}
-    for(int i=0;i<buildCategories.Length;i++)if(BuildTab(p,i).Contains(point)){buildCategory=i;buildScroll=0;var list=BuildList();if(!list.Contains(buildSelected))buildSelected=list.Count>0?list[0]:-1;RefreshBuildVisuals();return;}
+    if(BuildRotate(p).Contains(point)){if(landscapeTool==0&&PaintPathItem(buildSelected))ErasePaintPath(buildCell);else buildRotation=(buildRotation+1)%4;RefreshBuildVisuals();return;}
+    if(BuildConfirm(p).Contains(point)){if(landscapeTool!=0)Sculpt();else ConfirmBuild();return;}
+    for(int i=0;i<buildCategories.Length;i++)if(BuildTab(p,i).Contains(point)){landscapeTool=0;buildCategory=i;buildScroll=0;var list=BuildList();if(!list.Contains(buildSelected))buildSelected=list.Count>0?list[0]:-1;RefreshBuildVisuals();return;}
     buildFinger=finger;buildStart=buildLast=point;buildDragged=false;buildGesture=strip.Contains(point)?1:p.Contains(point)?0:2;return;
    }
    if(finger!=buildFinger)return;
@@ -677,9 +692,10 @@ namespace Evergrove {
    }
   }
   void UpdateBuildInput(){
+   if(editingSign!=null)return;
    if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.B)){CloseBuild();return;}
-   if(Input.GetKeyDown(KeyCode.R)){if(PaintPathItem(buildSelected))ErasePaintPath(buildCell);else buildRotation=(buildRotation+1)%4;RefreshBuildVisuals();}
-   if(Input.GetKeyDown(KeyCode.Return))ConfirmBuild();
+   if(studioLot==null&&Input.GetKeyDown(KeyCode.R)){if(landscapeTool==0&&PaintPathItem(buildSelected))ErasePaintPath(buildCell);else buildRotation=(buildRotation+1)%4;RefreshBuildVisuals();}
+   if(studioLot==null&&Input.GetKeyDown(KeyCode.Return)){if(landscapeTool!=0)Sculpt();else ConfirmBuild();}
    for(int i=0;i<Input.touchCount&&buildOpen;i++){var t=Input.GetTouch(i);BuildTouch(t.fingerId,t.position,t.phase);}
    if(!TouchControls&&buildOpen){
     if(Input.GetMouseButtonDown(0))BuildTouch(-10,Input.mousePosition,TouchPhase.Began);
@@ -689,10 +705,16 @@ namespace Evergrove {
    }
   }
   void DrawBuildHUD(){
+   if(studioLot!=null){DrawStudio();return;}
+   if(ReadyHouse(HomeOwner)!=null){var studio=StudioLaunch();UiTile(studio);UiLabel(studio,"Fachada",uiSmall); }
    var safe=Screen.safeArea;float k=UiScale,x=safe.xMin/k+24,y=(Screen.height-safe.yMax)/k+24;
    UiBox(new Rect(x,y,300,68),UiPanelColor,16);
    UiLabel(new Rect(x+18,y+5,264,30),"Modo construção",uiHeading);
    UiLabel(new Rect(x+18,y+37,264,24),PaintPathItem(buildSelected)?"Toque no solo • pinte ou apague":buildSelected==PierId?"Toque na praia • gire para o mar":buildSelected==BridgeId?"Toque no rio • gire a ponte":"Toque no terreno • arraste a câmera",uiSecondary);
+   if(SelectedSign()!=null){var button=ReliefButton(3);UiTile(button);UiLabel(button,"Texto da placa",uiSmall);}
+   if(landscapeTool==0&&PaintPathItem(buildSelected)){var width=ReliefButton(2);UiTile(width);UiLabel(width,"Largura ×"+(pathRadius*2+1),uiSmall);}
+   var tool=ReliefButton(0);UiTile(tool);UiLabel(tool,reliefLabels[landscapeTool],uiSmall);
+
    var exit=BuildExit();UiTile(exit);UiLabel(exit,"Sair  ×",uiRun);
    var p=BuildDock();UiPanel(p);
    for(int i=0;i<buildCategories.Length;i++){var t=BuildTab(p,i);bool selected=buildCategory==i;UiTile(t,selected);GatherIcon(buildCategoryIcons[i],new Vector2(t.x+18,t.center.y),24);UiLabel(new Rect(t.x+34,t.y,t.width-38,t.height),buildCategories[i],selected?uiDarkCenter:uiSmall);}
@@ -703,8 +725,8 @@ namespace Evergrove {
    // Snap paging is not required: full slots appear as the horizontal finger scroll advances.
    UiLabel(new Rect(p.x+14,p.yMax-25,p.width*.48f,21),buildSelected>=0?StackName(buildSelected):"Nenhum item selecionado",uiSecondary);
    UiLabel(new Rect(p.center.x,p.yMax-25,p.width*.48f,21),"← Arraste para ver mais →",uiSmall);
-   var rot=BuildRotate(p);UiTile(rot,!PaintPathItem(buildSelected)||PaintedPathAt(buildCell)!=0);UiLabel(rot,PaintPathItem(buildSelected)?"Apagar":"Girar",uiRun);
-   var ok=BuildConfirm(p);bool valid=BuildCanPlace();UiTile(ok,valid);UiLabel(ok,PaintPathItem(buildSelected)?"Pintar":"Colocar",valid?uiDarkCenter:uiSmall);
+   var rot=BuildRotate(p);UiTile(rot,landscapeTool!=0||!PaintPathItem(buildSelected)||PaintedPathAt(buildCell)!=0);UiLabel(rot,landscapeTool==0&&PaintPathItem(buildSelected)?"Apagar":"Girar",uiRun);
+   var ok=BuildConfirm(p);bool valid=landscapeTool!=0?ReliefAllowed(new Vector2Int(Mathf.RoundToInt(buildCell.x*.5f),Mathf.RoundToInt(buildCell.y*.5f))):BuildCanPlace();UiTile(ok,valid);UiLabel(ok,landscapeTool!=0?"Aplicar":PaintPathItem(buildSelected)?"Pintar":"Colocar",valid?uiDarkCenter:uiSmall);
    if(buildSelected>=0){var pt=cam.WorldToScreenPoint(CellPoint(buildCell)+Vector3.up*.9f);if(pt.z>0){var gp=GatherGuiPoint(pt);var rr=new Rect(gp.x-64,gp.y-35,128,25);UiBox(rr,UiPanelColor,8);UiLabel(rr,valid?"Local disponível":PaintPathItem(buildSelected)?"Sem material / bloqueado":"Local ocupado",uiSmall);}}
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}

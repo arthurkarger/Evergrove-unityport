@@ -101,6 +101,7 @@ namespace Evergrove {
    Garden("bee_box",8,-10);Garden("hedge",8.5f,-12,1);
    DevCityDecor(PirateFlagId,15.8f,-8);Garden("market_crate",16,-6);
    Garden("market_stall",-14,4.5f);Garden("market_crate",-12.5f,4.5f);
+   DevCityDecor(CreativeFirst+27,4.5f,3.6f);DevCityDecor(CreativeFirst+12,-9.4f,-4.5f);
    VillageTree(-15,12);VillageTree(-8,14);VillageTree(2,14);
    VillageTree(10,12);VillageTree(-15,-12);VillageTree(9,-14);
    for(int i=0;i<cinemaNpcIds.Length;i++){

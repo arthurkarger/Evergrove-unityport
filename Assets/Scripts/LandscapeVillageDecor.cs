@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
-  static bool VillageDecor(int id)=>CottageItem(id)||id>=60&&id<=64||id==PirateFlagId||id==FakeChestId||id==RequestBoardId;
+  static bool VillageDecor(int id)=>CreativeItem(id)||CottageItem(id)||id>=60&&id<=64||id==PirateFlagId||id==FakeChestId||id==RequestBoardId;
   readonly string[] decorNames={"Banco de praça","Poste de luz","Fonte de pedra","Placa de madeira","Vaso de flores"};
   readonly string[] decorIcons={"decor_bench","decor_lamp","decor_fountain","decor_sign","decor_pot"};
   readonly List<Light> villageLamps=new List<Light>();
@@ -108,7 +108,7 @@ namespace Evergrove {
   }
 
   static Vector2 DecorHalf(int id,int rotation){
-   Vector2 h=CottageItem(id)?CottageHalf[id-CottageFirst]:id==RequestBoardId?new Vector2(.96f,.38f):id==PirateFlagId?new Vector2(.55f,.40f):id==FakeChestId?new Vector2(.72f,.52f):id==60?new Vector2(.95f,.48f):id==62?new Vector2(1.05f,1.05f):new Vector2(.5f,.5f);
+   Vector2 h=CreativeItem(id)?creativeHalf[id-CreativeFirst]:CottageItem(id)?CottageHalf[id-CottageFirst]:id==RequestBoardId?new Vector2(.96f,.38f):id==PirateFlagId?new Vector2(.55f,.40f):id==FakeChestId?new Vector2(.72f,.52f):id==60?new Vector2(.95f,.48f):id==62?new Vector2(1.05f,1.05f):new Vector2(.5f,.5f);
    return rotation%2==0?h:new Vector2(h.y,h.x);
   }
   bool VillageDecorValid(int id,Vector3 p,int rotation){
@@ -120,11 +120,21 @@ namespace Evergrove {
    }
    return true;
   }
-  void PlaceVillageDecor(int id,Vector3 p,int rotation){
-   p.y=Ground(p.x,p.z);placedCrafts.Add(new PlacedCraft{id=id,position=p,rotation=rotation});
+  void PlaceVillageDecor(int id,Vector3 p,int rotation,string sign=null){
+   p.y=Ground(p.x,p.z);var craft=new PlacedCraft{id=id,position=p,rotation=rotation,sign=sign};placedCrafts.Add(craft);
    var t=Pivot(StackName(id),landscape,p);t.localRotation=Quaternion.Euler(0,90*rotation,0);
    RenderVillageDecor(id,t);
-   var h=DecorHalf(id,rotation);if(!CottageWalkable(id))blockers.Add(new Bounds(p+Vector3.up*.4f,new Vector3(h.x*1.75f,.8f,h.y*1.75f)));
+   var h=DecorHalf(id,rotation);
+   if(id==CreativeFirst+6||id==CreativeFirst||id==CreativeFirst+19||id==CreativeFirst+20){
+    float span=id==CreativeFirst+6?.93f:id==CreativeFirst?1:1.24f;
+    int rows=id==CreativeFirst+19||id==CreativeFirst+20?2:1;
+    for(int row=0;row<rows;row++)foreach(float side in new[]{-span,span}){
+     var post=t.TransformPoint(new Vector3(side,.55f,rows==1?0:row==0?-.68f:.68f));
+     blockers.Add(new Bounds(post,new Vector3(.24f,1.1f,.24f)));
+    }
+   }else if(id!=CreativeFirst+22&&!CottageWalkable(id))blockers.Add(new Bounds(p+Vector3.up*.4f,new Vector3(h.x*1.75f,.8f,h.y*1.75f)));
+   if(id==CreativeFirst+25)MountSign(craft,t);
+   if(id>=CreativeFirst&&id<CreativeFirst+4)CreateVillageLamp(t,id==CreativeFirst?1.48f:id==CreativeFirst+1?.85f:id==CreativeFirst+2?1.35f:.4f);
    if(id==62)CreateVillageFountain(t);
    if(id==61||CottageItem(id)&&CottageKeys[id-CottageFirst]=="cottage_globe_lamp")CreateVillageLamp(t);
   }
@@ -138,8 +148,8 @@ namespace Evergrove {
     return hour<12?1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(5f,6.25f,hour)):Mathf.SmoothStep(0,1,Mathf.InverseLerp(17.75f,19f,hour));
    }
   }
-  void CreateVillageLamp(Transform root){
-   var bulb=Pivot("Warm village lamp",root,new Vector3(0,1.70f,0));
+  void CreateVillageLamp(Transform root,float height=1.70f){
+   var bulb=Pivot("Warm village lamp",root,new Vector3(0,height,0));
    var light=bulb.gameObject.AddComponent<Light>();
    light.type=LightType.Point;light.range=7.5f;light.color=VillageLampColor;
    light.intensity=0;light.shadows=LightShadows.None;light.renderMode=LightRenderMode.ForcePixel;
@@ -150,7 +160,7 @@ namespace Evergrove {
     for(int i=0;i<materials.Length;i++){
      var source=materials[i];if(source==null||!source.HasProperty("_BaseColor")||!source.HasProperty("_EmissionColor"))continue;
      var c=source.GetColor("_BaseColor");
-     if(!LampGlassColor(c,C("f5dfad"))&&!LampGlassColor(c,C("efe5d2"))&&!LampGlassColor(c,C("f5cf83")))continue;
+     if(!LampGlassColor(c,C("f5dfad"))&&!LampGlassColor(c,C("efe5d2"))&&!LampGlassColor(c,C("f5cf83"))&&!LampGlassColor(c,C("efcb80")))continue;
      if(!villageLampGlass.TryGetValue(source,out var glass)||glass==null){
       glass=new Material(source);glass.name="Night lantern glass";glass.EnableKeyword("_EMISSION");
       glass.SetColor("_EmissionColor",VillageLampColor*(VillageLampNight*1.65f));
@@ -202,6 +212,18 @@ namespace Evergrove {
    }
   }
   void RenderVillageDecor(int id,Transform t){
+    if(CreativeItem(id)){
+     string key=creativeKeys[id-CreativeFirst];
+     if(!LoadHouseMesh(t,key,"CreativeArt/"))return;
+     if(key=="ch_hammock"||key=="ch_produce_stall"||key=="ch_coffee_kiosk"||key=="ch_showcase"||key=="ch_community_board"){
+      var close=t.GetChild(t.childCount-1).GetComponent<Renderer>();
+      if(LoadHouseMesh(t,key+"_lod","CreativeArt/")){
+       var far=t.GetChild(t.childCount-1).GetComponent<Renderer>();var group=t.gameObject.AddComponent<LODGroup>();
+       group.SetLODs(new[]{new LOD(.12f,new[]{close}),new LOD(.008f,new[]{far})});group.RecalculateBounds();
+      }
+     }
+     return;
+    }
     if(CottageItem(id)){RenderCottage(id,t);return;}
    if(id==RequestBoardId){RenderRequestBoard(t);return;}
    var prefab=Resources.Load<GameObject>("VillageArt/"+(id==PirateFlagId?"pirate_flag":id==FakeChestId?"fake_chest":id==62?"decor_fountain_v2":decorIcons[id-60]));

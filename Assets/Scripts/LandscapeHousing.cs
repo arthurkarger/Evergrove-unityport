@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   [Serializable] sealed class HouseLotSave {
-   public Vector3 position;public int rotation,placedDay;public string resident;public int interiorStyle,exteriorStyle;public bool interiorInitialized,homeExpanded;public List<HomeFurnitureSave> furniture;
+   public Vector3 position;public int rotation,placedDay;public string resident;public int interiorStyle,exteriorStyle;public bool hasCustomExterior;public ExteriorFinish finish;public bool interiorInitialized,homeExpanded;public List<HomeFurnitureSave> furniture;
    [NonSerialized] public Transform root;[NonSerialized] public int renderedStage=-1;
   }
   readonly List<HouseLotSave> houseLots=new List<HouseLotSave>();
@@ -62,6 +62,7 @@ namespace Evergrove {
    lot.root=Pivot("House lot "+lot.resident,landscape,lot.position);lot.root.rotation=Quaternion.Euler(0,90*lot.rotation,0);lot.renderedStage=stage;
    string art=stage==0?"lot":stage==1?"construction":lot.resident==FisherId?"fisher_house":lot.resident==GardenerId?"gardener_house":"traveler_house";
    if(stage==2){
+    if(lot.resident==HomeOwner&&lot.hasCustomExterior&&lot.finish!=null){RenderFinish(lot.root,lot.finish);return;}
     RenderDoorstepGarden(lot);
     string variant=lot.resident==TravelerId?newCottageArt[0]:lot.resident==FisherId?newCottageArt[1]:lot.resident==GardenerId?newCottageArt[2]:lot.resident==CarpenterId?newCottageArt[3]:lot.resident==PirateId?newCottageArt[1]:lot.resident==DevMerchantId?newCottageArt[2]:null;
     if(variant!=null&&LoadHouseMesh(lot.root,variant))return;
@@ -130,7 +131,7 @@ namespace Evergrove {
     int size=reader.ReadInt32();if(size<3||size>150000)throw new InvalidDataException("Vertices");
     var vertices=new Vector3[size];var normals=new Vector3[size];for(int k=0;k<size;k++){vertices[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());normals[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());}
     mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=vertices;mesh.normals=normals;mesh.subMeshCount=count;
-    bool exterior=folder=="HousingArt/"&&IsHouseExterior(name);
+    bool exterior=folder=="CreativeArt/"||folder=="HousingArt/"&&IsHouseExterior(name);
     if(exterior){
      // EVH1 stores positions and normals. Project metre-scaled UVs for legacy and new meshes alike.
      var uv=new Vector2[size];
@@ -143,8 +144,14 @@ namespace Evergrove {
     for(int k=0;k<count;k++){int len=reader.ReadInt32();if(len<0||len>900000||len%3!=0)throw new InvalidDataException("Triangles");var tri=new int[len];for(int j=0;j<len;j++){tri[j]=reader.ReadInt32();if(tri[j]<0||tri[j]>=size)throw new InvalidDataException("Index");}// EVH1 housing exporters rotate (x,y,z) to (x,z,-y), then reverse triangle order.
      // Restore outward-facing triangles for buildings, using their exported normals to
      // detect the winding; already-correct assets remain unchanged.
-     if(folder=="ToolArtV2/"||(folder=="HousingArt/"&&IsHouseExterior(name)&&HouseWindingInverted(vertices,normals,tri)))for(int j=0;j<tri.Length;j+=3){int temp=tri[j+1];tri[j+1]=tri[j+2];tri[j+2]=temp;}mesh.SetTriangles(tri,k,false);}
-    mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);if(folder=="HousingArt/"&&IsHouseExterior(name)){var m=materials[k];m.enableInstancing=true;m.SetTexture("_BaseMap",SurfaceTexture("Plaster"));
+     if(folder=="ToolArtV2/"||(exterior&&HouseWindingInverted(vertices,normals,tri)))for(int j=0;j<tri.Length;j+=3){int temp=tri[j+1];tri[j+1]=tri[j+2];tri[j+2]=temp;}mesh.SetTriangles(tri,k,false);}
+    mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){if(folder=="CreativeArt/"){
+      Color col=colors[k];
+      bool Near(string value)=>((Vector4)(col-C(value))).sqrMagnitude<.002f;
+      string kind=Near("89664d")||Near("cfaa78")?"wood":Near("52635f")?"metal":Near("b5ada0")||Near("c1b6a0")||Near("a29888")?"stone":Near("efe4ce")?"linen":Near("b57560")?"ceramic":"plain";
+      materials[k]=CottageMaterial("C"+ColorUtility.ToHtmlStringRGB(col)+"_"+kind);continue;
+     }
+     materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);if(exterior){var m=materials[k];m.enableInstancing=true;m.SetTexture("_BaseMap",SurfaceTexture("Plaster"));
       // All four reviewed shells use this palette entry exclusively for window panes.
       if(((Vector4)(colors[k]-C("415e58"))).sqrMagnitude<.0008f){
        m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",VillageLampColor*(VillageLampNight*2.4f));villageWindowGlass.Add(m);

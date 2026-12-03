@@ -51,7 +51,7 @@ namespace Evergrove {
    Shader.SetGlobalFloat("_EverWaterClock",Time.time);
    Shader.SetGlobalVector("_EverWaterImpact",Vector4.zero);
    ClearCanoeWake();
-   var mat=Copy("LandscapeWater");
+   var mat=Copy("LandscapeWater");villageWaterMaterial=mat;
    mat.SetColor("_Deep",C("125671"));mat.SetColor("_Shallow",C("53b6b0"));
    mat.SetTexture("_BankTex",shorelineMap);mat.SetFloat("_MapExtent",Extent);
    // Fine, shared-edge grids near the playable island. Distant strips are flat and meet
@@ -85,6 +85,7 @@ namespace Evergrove {
   }
   void WaterTile(Material mat,float x0,float z0,float x1,float z1,int nx,int nz,bool displaced){
    if(displaced&&WaterSectorDry(x0,z0,x1,z1))return;
+   if(displaced)waterTileOrigins.Add(new Vector2Int(Mathf.RoundToInt(x0),Mathf.RoundToInt(z0)));
    int stride=nx+1;var v=new Vector3[stride*(nz+1)];var c=new Color[v.Length];var indices=new int[nx*nz*6];
    for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
     float px=Mathf.Lerp(x0,x1,(float)x/nx),pz=Mathf.Lerp(z0,z1,(float)z/nz);

@@ -160,7 +160,7 @@ namespace Evergrove {
   void UpgradePlayerHouse(int i){
    var house=ReadyHouse(HomeOwner);if(house==null){specialistNotice="Construa sua própria casa primeiro.";return;}
    if(i==0){if(house.homeExpanded){specialistNotice="Sua casa já está ampliada.";return;}if(leaves<1000){specialistNotice="Folhas insuficientes";return;}leaves-=1000;house.homeExpanded=true;specialistNotice="Interior ampliado!";}
-   else if(i>=1&&i<=ownHouseStyles.Length){if(Resources.Load<TextAsset>("HousingArt/"+PlayerHouseArt(i-1))==null){specialistNotice="Modelo indisponível.";return;}if(house.exteriorStyle==i-1){specialistNotice="Este já é o estilo atual.";return;}if(leaves<250){specialistNotice="Folhas insuficientes";return;}leaves-=250;house.exteriorStyle=i-1;house.renderedStage=-1;RenderHouseLot(house);specialistNotice="Exterior renovado!";}
+   else if(i>=1&&i<=ownHouseStyles.Length){if(Resources.Load<TextAsset>("HousingArt/"+PlayerHouseArt(i-1))==null){specialistNotice="Modelo indisponível.";return;}if(!house.hasCustomExterior&&house.exteriorStyle==i-1){specialistNotice="Este já é o estilo atual.";return;}if(leaves<250){specialistNotice="Folhas insuficientes";return;}leaves-=250;house.hasCustomExterior=false;house.finish=null;house.exteriorStyle=i-1;house.renderedStage=-1;RenderHouseLot(house);specialistNotice="Exterior renovado!";}
    SaveRoots();
   }
   void BuySpecialistItem(int id,int price){

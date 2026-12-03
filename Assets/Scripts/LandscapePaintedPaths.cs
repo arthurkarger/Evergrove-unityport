@@ -23,9 +23,21 @@ namespace Evergrove {
   }
   void RefreshPaintPathGlobals(){Shader.SetGlobalVector("_EvergrovePathParams",new Vector4(paintedPathOffset,1f/paintedPathSize,paintedPaths.Count>0?1:0,0));}
   void ClearPaintPathPreview(){Shader.SetGlobalVector("_EvergrovePathPreview",Vector4.zero);}
+  int pathRadius;
+  int BrushCost(int id,Vector2Int center){
+   int count=0;
+   for(int x=-pathRadius;x<=pathRadius;x++)for(int z=-pathRadius;z<=pathRadius;z++){
+    if(x*x+z*z>pathRadius*pathRadius)continue;
+    var cell=center+new Vector2Int(x,z);
+    if(PaintedPathAt(cell)==id-PaintPathFirst+1)continue;
+    if(!CanPaintPath(id,cell))return 0;
+    count++;
+   }
+   return count<=ItemCount(id)?count:0;
+  }
   void ShowPaintPathPreview(){
-   if(!CanPaintPath(buildSelected,buildCell))return;
-   EnsurePaintPathArt();Shader.SetGlobalVector("_EvergrovePathPreview",new Vector4(buildCell.x,buildCell.y,buildSelected-PaintPathFirst+1,1));
+   if(BrushCost(buildSelected,buildCell)==0)return;
+   EnsurePaintPathArt();Shader.SetGlobalVector("_EvergrovePathPreview",new Vector4(buildCell.x,buildCell.y,buildSelected-PaintPathFirst+1,pathRadius+1));
   }
   bool CanPaintPath(int id,Vector2Int cell){
    if(!PaintPathItem(id)||!PaintCellInBounds(cell)||ItemCount(id)<=0||PaintedPathAt(cell)==id-PaintPathFirst+1||farm.ContainsKey(cell))return false;
@@ -44,8 +56,11 @@ namespace Evergrove {
    if(upload){paintedPathMap.Apply(false,false);RefreshPaintPathGlobals();}
   }
   void CommitPaintPath(int id,Vector2Int cell){
-   if(!CanPaintPath(id,cell))return;
-   EnsurePaintPathArt();SetCount(id,ItemCount(id)-1);SetPaintPathCell(cell,id-PaintPathFirst+1,true);
+   int cost=BrushCost(id,cell);if(cost==0)return;
+   EnsurePaintPathArt();SetCount(id,ItemCount(id)-cost);
+   for(int x=-pathRadius;x<=pathRadius;x++)for(int z=-pathRadius;z<=pathRadius;z++)
+    if(x*x+z*z<=pathRadius*pathRadius)SetPaintPathCell(cell+new Vector2Int(x,z),id-PaintPathFirst+1,false);
+   paintedPathMap.Apply(false,false);RefreshPaintPathGlobals();
    SyncBag();SaveRoots();PlayGather(pickupClip);
   }
   void ErasePaintPath(Vector2Int cell){
