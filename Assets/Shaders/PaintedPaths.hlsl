@@ -9,5 +9,18 @@ float EverPathStyle(float2 cell){
  if(any(uv<=0)||any(uv>=1))return 0;
  return floor(SAMPLE_TEXTURE2D_LOD(_EvergrovePathMap,sampler_EvergrovePathMap,uv,0).r*3+.5);
 }
+// Reconstruct a continuous dirt verge from the same editable/saveable cell map.
+float EverDirtCoverage(float2 p,float2 cell,float style){
+ float2 offset=p-cell;
+ float2 direction=step(0,offset)*2-1;
+ float2 w=smoothstep(0,1,abs(offset));
+ float a=1-step(.5,abs(style-1));
+ float b=1-step(.5,abs(EverPathStyle(cell+float2(direction.x,0))-1));
+ float c=1-step(.5,abs(EverPathStyle(cell+float2(0,direction.y))-1));
+ float d=1-step(.5,abs(EverPathStyle(cell+direction)-1));
+ float field=lerp(lerp(a,b,w.x),lerp(c,d,w.x),w.y);
+ float ripple=.043*sin(p.x*3.2+p.y*2.1)+.025*sin(p.y*6.7-p.x*.9);
+ return smoothstep(.30,.70,field+ripple);
+}
 bool EverPathsActive(){return _EvergrovePathParams.z>.5||_EvergrovePathPreview.w>.5;}
 #endif

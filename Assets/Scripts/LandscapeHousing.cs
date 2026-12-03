@@ -41,12 +41,28 @@ namespace Evergrove {
    blockers.Add(new Bounds(lot.position+Vector3.up,new Vector3(4f,2f,4f)));
    RenderHouseLot(lot);
   }
+  void RenderDoorstepGarden(HouseLotSave lot){
+   if(string.IsNullOrEmpty(lot.resident)||lot.resident==HomeOwner)return;
+   // The existing two-metre half-footprint leaves two planted corners beside the steps.
+   string detail=lot.resident==EntomologistId?"bee_box":lot.resident==CookId?"planter":
+    lot.resident==CarpenterId?"firewood":lot.resident==GardenerId?"cherry_bonsai":
+    lot.resident==TravelerId?"birdhouse":"market_crate";
+   void Corner(string key,float x,float scale){
+    int index=Array.IndexOf(CottageKeys,"cottage_"+key);
+    if(index<0)return;
+    var mount=new GameObject("Jardim "+key).transform;
+    mount.SetParent(lot.root,false);mount.localPosition=new Vector3(x,0,1.76f);
+    mount.localScale=Vector3.one*scale;RenderCottage(CottageFirst+index,mount);
+   }
+   Corner(detail,1.38f,.65f);Corner("planter",-.78f,.70f);
+  }
   void RenderHouseLot(HouseLotSave lot){
    int stage=HouseStage(lot);if(lot.renderedStage==stage&&lot.root!=null)return;
    if(lot.root!=null){lot.root.gameObject.SetActive(false);Destroy(lot.root.gameObject);}
    lot.root=Pivot("House lot "+lot.resident,landscape,lot.position);lot.root.rotation=Quaternion.Euler(0,90*lot.rotation,0);lot.renderedStage=stage;
    string art=stage==0?"lot":stage==1?"construction":lot.resident==FisherId?"fisher_house":lot.resident==GardenerId?"gardener_house":"traveler_house";
    if(stage==2){
+    RenderDoorstepGarden(lot);
     string variant=lot.resident==TravelerId?newCottageArt[0]:lot.resident==FisherId?newCottageArt[1]:lot.resident==GardenerId?newCottageArt[2]:lot.resident==CarpenterId?newCottageArt[3]:devCityActive&&lot.resident==PirateId?newCottageArt[1]:devCityActive&&lot.resident==DevMerchantId?newCottageArt[2]:null;
     if(variant!=null&&LoadHouseMesh(lot.root,variant))return;
     string newArt=lot.resident==HomeOwner?PlayerHouseArt(lot.exteriorStyle):lot.resident==FisherId?"new_fisher_house":lot.resident==GardenerId?"new_gardener_house":lot.resident==CarpenterId?"new_carpenter_house":lot.resident==CookId?"new_cook_house":lot.resident==EntomologistId?"new_entomologist_house":"new_traveler_house";if(LoadHouseMesh(lot.root,newArt))return;}

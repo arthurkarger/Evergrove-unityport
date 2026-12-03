@@ -105,7 +105,7 @@ namespace Evergrove {
    var source=new Mesh{name="Terrain normal source",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
    source.vertices=verts;source.colors=colors;source.triangles=indices;source.RecalculateNormals();
    var normals=source.normals;Destroy(source);
-   var m=Copy("LandscapeTerrain");m.SetFloat("_ShowPath",ProceduralIsland?0:1);m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);
+   var m=Copy("LandscapeTerrain");m.SetFloat("_ShowPath",ProceduralIsland||devCityActive?0:1);m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);
    const int chunk=40;
    for(int z0=0;z0<N;z0+=chunk)for(int x0=0;x0<N;x0+=chunk){
     int w=Mathf.Min(chunk,N-x0),h=Mathf.Min(chunk,N-z0),stride=w+1;

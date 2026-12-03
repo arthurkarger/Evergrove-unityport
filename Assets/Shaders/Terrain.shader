@@ -34,16 +34,19 @@ Shader "Evergrove/Terrain" {
  float noise2(float2 p){float2 f=frac(p),c=floor(p);f=f*f*(3-2*f);return lerp(lerp(hash21(c),hash21(c+float2(1,0)),f.x),lerp(hash21(c+float2(0,1)),hash21(c+1),f.x),f.y);}
  // Single world-space soil treatment for generated trails and player-painted dirt.
  half3 EverNaturalDirt(float2 p,float macro,float fine,float grain){
-  float2 pebbleCell=floor(p*7.5),pebbleLocal=frac(p*7.5)-.5;
-  float pebble=(1-smoothstep(.09,.22,length(pebbleLocal)))*step(.86,hash21(pebbleCell));
-  half3 dirt=half3(.53,.40,.27)*(.96+macro*.06+fine*.025+grain*.01);
-  return dirt+half3(.035,.028,.018)*pebble;
+  float2 patch=p*3.8,cell=floor(patch);
+  float seed=hash21(cell);
+  float2 center=.22+.56*float2(seed,hash21(cell+17.2));
+  float2 pebble=(frac(patch)-center)*float2(.84,1.55);
+  float stone=(1-smoothstep(.045,.095,length(pebble)))*step(.92,seed);
+  half3 soil=lerp(half3(.46,.335,.216),half3(.60,.462,.315),smoothstep(.16,.86,macro));
+  return lerp(soil*(.976+.032*fine+.014*grain),half3(.61,.535,.425),stone*.50);
  }
  float pathDist(float2 p){
   float z=clamp(p.y,-19,16),x=clamp(p.x,-22,7);
   float a=length(p-float2(-3+.75*sin((z+1)*.17),z));
   float b=length(p-float2(x,2+.65*sin((x+3)*.23)));
-  return min(a,b);
+  return min(a*.88,b*1.15);
  }
  float EverPathEdge(float2 cell,float2 f,float style){
   float left=step(.5,abs(EverPathStyle(cell+float2(-1,0))-style));
@@ -79,12 +82,9 @@ Shader "Evergrove/Terrain" {
   if(style<1.5){
    // Organic grass transition, even on long straight roads. Fade to zero
    // at exposed cell boundaries to avoid hard cuts and seams at intersections.
-   float borderWidth=.30+(noise2(p*2.6)-.5)*.22+(noise2(p*7.4)-.5)*.08;
-   float naturalEdge=edge+irregular*.50;
-   coverage=smoothstep(.015,borderWidth,naturalEdge)*smoothstep(0,.055,edge);
-   // A little grass at the margins, not the conspicuous tiled flower pattern.
-   float edgeGrass=(1-smoothstep(.08,.25,edge))*noise2(p*19)*.12;
-   surface=lerp(surface,ground,edgeGrass);
+   coverage=edge;
+   float moss=(1-smoothstep(.42,.94,coverage))*smoothstep(.46,.76,noise2(p*2.8));
+   surface=lerp(surface,ground,moss*.34);
   }else{
    coverage=smoothstep(.015,.048,edge+irregular*.20);
    // Continuous stone curb only along exposed edges; no visible seam between identical tiles.
@@ -124,8 +124,12 @@ Shader "Evergrove/Terrain" {
   }
   UNITY_BRANCH if(EverPathsActive()&&normal.y>.45){
    float2 cell=floor(p+.5);float style=EverPathStyle(cell);
-   UNITY_BRANCH if(style>.5){
-    float edge=EverPathEdge(cell,frac(p+.5),style);
+   float edge=0;
+   if(style<1.5){
+    edge=EverDirtCoverage(p,cell,style);
+    style=1;
+   }else edge=EverPathEdge(cell,frac(p+.5),style);
+   UNITY_BRANCH if(edge>0){
     half3 ground=baseColor;
     EverPaintPath(p,style,edge,ground,baseColor,n,path);
    }

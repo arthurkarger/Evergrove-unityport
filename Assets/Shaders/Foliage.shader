@@ -38,7 +38,7 @@ Shader "Evergrove/Foliage" {
   o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normal);o.uv=a.uv;o.color=lerp(half4(1,1,1,1),a.color,_GrassMode);return o;
  }
  half4 frag(V i):SV_Target{
-  UNITY_BRANCH if(_GrassMode>.5&&EverPathsActive()){float2 cell=floor(i.world.xz+.5);if(EverPathStyle(cell)>.5)clip(-1);}
+  UNITY_BRANCH if(_GrassMode>.5&&EverPathsActive()){float2 cell=floor(i.world.xz+.5);float style=EverPathStyle(cell);if(style>1.5||EverDirtCoverage(i.world.xz,cell,style)>.45)clip(-1);}
   half3 n=normalize(i.normal);Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half ndl=dot(n,l.direction);
   half diff=lerp(saturate(ndl),.72,_GrassMode);

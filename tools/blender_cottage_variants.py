@@ -1,5 +1,7 @@
 """Four original cozy cottage variations inspired by the supplied cottage references.
 Uses the existing EVH1 format; front -Y in Blender, +Z in Unity."""
+import os
+import bmesh
 from pathlib import Path
 exec(compile(Path("tools/blender_home_interiors.py").read_text().split("def window(")[0],"house_mesh_library.py","exec"))
 # Use two bevel segments for furniture-sized exterior details.
@@ -79,7 +81,7 @@ def hiproof(roof,accent,trim,raised=True):
     x=-1.59+col*.395
     lift=(.18*max(0,1-(x/.92)**2)*(1-row/5)) if side==-1 and raised else 0
     tile("Scalloped overlapping shingle",(x,y,z+lift),.405,.43,.09,accent if (row+col)%5==0 else roof,pitch,side)
-  box("Roof underlay",(0,side*.86,2.70),(3.60,1.98,.14),roof,.035).rotation_euler.x=side*pitch*-1
+  box("Roof underlay",(0,side*.86,2.60),(3.60,1.98,.14),roof,.035).rotation_euler.x=side*pitch*-1
  for side in (-1,1):
   outline_prism("Side gable infill",[(0,2.16),(0,3.25),(0,2.16)],0,.02,trim) if False else None
   verts=[(side*1.52,-1.36,2.12),(side*1.52,1.36,2.12),(side*1.52,0,3.23),(side*1.40,-1.36,2.12),(side*1.40,1.36,2.12),(side*1.40,0,3.23)]
@@ -104,6 +106,57 @@ def sign(x,color):
  box("Wood sign post",(x,-1.70,.41),(.075,.075,.77),color,.012)
  box("Hanging sign",(x+.18,-1.72,.47),(.43,.07,.28),color,.02)
  box("Sign inset",(x+.18,-1.765,.47),(.31,.025,.15),"c7b08b",.014)
+def finish(name, wood, leaf, bloom, porch=False):
+ # Keep the entrance and everything a player can collide with inside the original lot.
+ x = .98
+ y = -1.28 if "round" in name else -1.54
+ box("Cedar window box",(x,y,.70),(.76,.27,.25),wood,.035)
+ box("Rolled planter lip",(x,y,.84),(.82,.31,.065),wood,.014)
+ for i in range(5):
+  xx=x+(i-2)*.138
+  for label,loc,scale,color in [
+      ("Herb cushion",(xx,y,.91+(.035 if i%2 else 0)),(.13,.10,.12),leaf),
+      ("Flower head",(xx-.04,y-.045,1.02+(.04 if i%2 else 0)),(.058,.055,.052),bloom)]:
+   bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,location=loc)
+   o=bpy.context.object;o.name=label;o.scale=scale;o.data.materials.append(mat(color))
+ if porch:
+  for side in (-1,1):
+   box("Porch upright",(side*.66,-1.87,1.06),(.09,.10,1.72),wood,.015)
+   beam("Carved porch knee",(side*.66,-1.86,1.59),(side*.44,-1.86,1.88),.065,wood)
+  box("Porch copper hood",(0,-1.70,1.98),(1.52,.57,.11),wood,.035).rotation_euler.x=.14
+ # A side light gives the cottages a readable silhouette from the trailer camera.
+ from mathutils import Matrix
+ roundhouse="round" in name
+ before=set(bpy.context.scene.objects)
+ window("Garden window",0,-(1.40 if roundhouse else 1.54),1.30,wood,roundhouse)
+ bpy.context.view_layer.update()
+ turn=Matrix.Rotation(math.pi/2,4,"Z")
+ for detail in set(bpy.context.scene.objects)-before:
+  detail.matrix_world=turn@detail.matrix_world
+ for obj in bpy.context.scene.objects:
+  if obj.type!="MESH":continue
+  bm=bmesh.new();bm.from_mesh(obj.data)
+  bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+  bm.to_mesh(obj.data);bm.free()
+ if os.getenv("EVERGROVE_COTTAGE_PREVIEWS"):
+  render_preview(name)
+ export(name)
+
+def render_preview(name):
+ scene=bpy.context.scene
+ scene.render.engine="CYCLES";scene.cycles.samples=12;scene.cycles.use_denoising=False
+ scene.world=bpy.data.worlds.new("Overcast daylight");scene.world.color=(.55,.59,.65)
+ bpy.ops.object.light_add(type="AREA",location=(-3,-5,7))
+ lamp=bpy.context.object;lamp.data.energy=650;lamp.data.shape="DISK";lamp.data.size=5
+ lamp.rotation_euler=(-lamp.location).to_track_quat("-Z","Y").to_euler()
+ bpy.ops.object.camera_add(location=(4,-7,4.5))
+ camera=bpy.context.object
+ camera.rotation_euler=(Vector((0,0,1.58))-camera.location).to_track_quat("-Z","Y").to_euler()
+ camera.data.type="ORTHO";camera.data.ortho_scale=5.5;scene.camera=camera
+ scene.render.resolution_x=440;scene.render.resolution_y=400;scene.render.resolution_percentage=100
+ scene.render.filepath=str(Path(os.environ["EVERGROVE_COTTAGE_PREVIEWS"]).resolve()/(name+".png"))
+ bpy.ops.render.render(write_still=True)
+
 # 1: round white plaster cottage with tiered cream cone and rose door.
 reset()
 cyl("Round stone plinth",(0,0,.17),1.52,.34,"b7b2a4",64)
@@ -118,13 +171,13 @@ for i in range(5):
 cyl("Roof finial",(0,0,3.40),.09,.14,"e6deca",24)
 archdoor(-1.44,"d29a84","d5cdb9",True);step();window("Round cottage window",-1.02,-.96,1.22,"a7805c",True);lantern(-.65,-1.47,1.83);sign(-1.20,"9a7a45")
 cyl("Dark chimney",(.72,.40,2.95),.14,.82,"4b4b40",24);cyl("Chimney lip",(.72,.40,3.39),.19,.13,"4b4b40",24)
-export("cottage_cream_round")
+finish("cottage_cream_round","997956","77895b","deb2a3")
 # 2: blue scalloped tiles, grey sage masonry and coral door.
-reset();common("b6c9c3","b3afa2");hiproof("397b91","48859b","d2cbb7");archdoor(-1.40,"bc7b68","d8d4c4");step();window("Coastal window",-1.04,-1.38,1.19,"d5d0be");window("Coastal window",1.04,-1.38,1.19,"d5d0be");lantern(0,-1.51,2.06);stonework("c6ccc2",-1.35);chimney("a69d8a");sign(-1.23,"887e6e");export("cottage_blue_scallop")
+reset();common("b6c9c3","b3afa2");hiproof("397b91","48859b","d2cbb7");archdoor(-1.40,"bc7b68","d8d4c4");step();window("Coastal window",-1.04,-1.38,1.19,"d5d0be");window("Coastal window",1.04,-1.38,1.19,"d5d0be");lantern(0,-1.51,2.06);stonework("c6ccc2",-1.35);chimney("a69d8a");sign(-1.23,"887e6e");finish("cottage_blue_scallop","847663","729785","e5d394")
 # 3: golden roof and honey timber posts.
 reset();common("efe1bc","9e6352");hiproof("e7ad3c","f0c351","a1784a");archdoor(-1.40,"b97c2c","b49362",True);step();window("Golden cottage window",-1.03,-1.38,1.21,"a87d52");window("Golden cottage window",1.03,-1.38,1.21,"a87d52");lantern(0,-1.49,2.06)
 for x in (-1.43,1.43):box("Honey timber post",(x,-1.35,1.18),(.19,.20,1.90),"b7824c",.045)
-chimney("a29c8e");sign(-1.23,"967b54");export("cottage_golden_scallop")
+chimney("a29c8e");sign(-1.23,"967b54");finish("cottage_golden_scallop","996e47","758a51","e7a489",True)
 # 4: red tiled cottage with prominent timber front gable.
 reset();common("f0dfc1","928b7e");hiproof("c95140","db6851","ad7849",False)
 outline_prism("Front projecting gable",[(-1.18,2.12),(0,3.46),(1.18,2.12)],-1.45,.32,"f0dfc1")
@@ -133,4 +186,4 @@ for side in (-1,1):
  beam("Red gable roof",(side*1.29,-1.70,2.21),(0,-1.70,3.60),.16,"d45b48")
  box("Front timber post",(side*.78,-1.40,1.22),(.15,.17,2.03),"b67e49",.025)
 beam("Gable tie",(-1.13,-1.64,2.16),(1.13,-1.64,2.16),.14,"b67e49");beam("Gable king post",(0,-1.64,2.20),(0,-1.64,3.40),.12,"b67e49")
-archdoor(-1.42,"cb6851","ba814d");step();window("Attic window",0,-1.64,2.68,"b67e49");window("Side window",-1.10,-1.38,1.20,"b67e49");window("Side window",1.10,-1.38,1.20,"b67e49");lantern(-.65,-1.48,1.75);lantern(.65,-1.48,1.75);chimney("98968b");export("cottage_red_gable")
+archdoor(-1.42,"cb6851","ba814d");step();window("Attic window",0,-1.64,2.68,"b67e49");window("Side window",-1.10,-1.38,1.20,"b67e49");window("Side window",1.10,-1.38,1.20,"b67e49");lantern(-.65,-1.48,1.75);lantern(.65,-1.48,1.75);chimney("98968b");finish("cottage_red_gable","855c47","818f61","efc383",True)
