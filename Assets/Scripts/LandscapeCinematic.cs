@@ -151,6 +151,7 @@ namespace Evergrove {
     cinemaVelocity=Vector3.Lerp(cinemaVelocity,target,1-Mathf.Exp(-dt*9));cinemaPosition+=cinemaVelocity*dt;
    }else cinemaVelocity=Vector3.zero;
    ApplyCinemaPose();
+   UpdateVillageLampLighting();
    // The in-game clock remains fixed for continuity while recording; only living animations run.
    if(!cinematicFreeze&&!cinematicNpcPage){AnimateLivingPlayer(0,dt);UpdateWeather(dt);CaptureCinemaLightBase();UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);UpdateLivingWorld(dt);}
    TickCinemaLens(dt);ApplyCinemaLighting();
