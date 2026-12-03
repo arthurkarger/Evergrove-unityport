@@ -94,7 +94,7 @@ namespace Evergrove {
   void Lighting(){
    RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
    RenderSettings.ambientSkyColor=C("c7dff3");RenderSettings.ambientEquatorColor=C("b2c09b");RenderSettings.ambientGroundColor=C("7a795d");RenderSettings.ambientIntensity=1f;
-   var sun=new GameObject("Warm morning sun").AddComponent<Light>();sun.type=LightType.Directional;sun.color=C("fff2de");sun.intensity=1.20f;sun.shadows=LightShadows.Soft;sun.shadowStrength=.78f;sun.shadowBias=.045f;sun.shadowNormalBias=.28f;sun.transform.rotation=Quaternion.Euler(43,-34,0);RenderSettings.sun=sun;
+   var sun=new GameObject("Warm morning sun").AddComponent<Light>();sun.type=LightType.Directional;sun.color=C("fff2de");sun.intensity=1.20f;sun.shadows=LightShadows.Soft;sun.shadowStrength=.78f;sun.shadowBias=.03f;sun.shadowNormalBias=.19f;sun.transform.rotation=Quaternion.Euler(43,-34,0);RenderSettings.sun=sun;
   }
   GameObject MeshObject(string name,Mesh mesh,Material mat){owned.Add(mesh);var o=new GameObject(name);o.transform.SetParent(landscape,false);o.AddComponent<MeshFilter>().sharedMesh=mesh;var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=mat;return o;}
   void Terrain(){var verts=new Vector3[(N+1)*(N+1)];var colors=new Color[verts.Length];var indices=new int[N*N*6];int k=0;
@@ -148,7 +148,7 @@ namespace Evergrove {
    if(!newArt&&key!="")texture=Resources.Load<Texture2D>("Generated/"+id+"/"+key+"_paint");
    if(!newArt&&texture==null&&original!=null&&original.HasProperty("_MainTex"))texture=original.GetTexture("_MainTex");
    if(texture==Texture2D.whiteTexture)texture=null;
-   Color tint=key=="LeafLight"?C("8fb65b"):key=="LeafDark"?C("46773d"):key=="Leaf"?C("679d4a"):key=="Needles0"?C("426e45"):key=="Needles1"?C("608a4e"):key=="Needles2"?C("84a85b"):key=="Wood"||key=="Support"?C("8e6846"):key=="Roof"?(id=="house_628693"?C("54889c"):id=="house_b76349"?C("a46449"):C("608564")):key=="Plaster"?C("e1c499"):key=="Glass"?C("79a7aa"):key=="StoneCap"?C("a3a49b"):key=="StoneMoss"?C("647c43"):key=="StoneCrack"?C("565b56"):key=="StoneCopperLight"?C("efb17a"):key=="StoneCopper"?C("bd754d"):key=="StoneIron"?C("9daab8"):key=="StoneDark"?C("858980"):key=="StoneLight"?C("b4b5ab"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
+   Color tint=key=="LeafLight"?C("8fb65b"):key=="LeafDark"?C("46773d"):key=="Leaf"?C("679d4a"):key=="Needles0"?C("426e45"):key=="Needles1"?C("608a4e"):key=="Needles2"?C("84a85b"):key=="Wood"||key=="Support"?C("89664d"):key=="Roof"?(id=="house_628693"?C("54889c"):id=="house_b76349"?C("b57560"):C("608564")):key=="Plaster"?C("efe4ce"):key=="Glass"?C("79a7aa"):key=="StoneCap"?C("a3a49b"):key=="StoneMoss"?C("647c43"):key=="StoneCrack"?C("565b56"):key=="StoneCopperLight"?C("efb17a"):key=="StoneCopper"?C("bd754d"):key=="StoneIron"?C("9daab8"):key=="StoneDark"?C("858980"):key=="StoneLight"?C("b4b5ab"):key=="Stone"?C("9a9b92"):key=="Apple"?C("d8754f"):key=="PetalPink"?C("e7a0a4"):key=="PetalCream"?C("f5e9cb"):key=="FlowerCenter"?C("e6b949"):C("9ca77a");
    if(rockArt&&key.StartsWith("Stone")&&!key.StartsWith("StoneCopper"))texture=SurfaceTexture("Stone");
    else if(art012&&!plant&&(key=="Wood"||key=="Roof"||key=="Plaster"||key=="Stone"||key=="Support"))texture=SurfaceTexture(key);
    mat.SetColor("_BaseColor",texture!=null&&!art012?Color.white:tint);if(texture!=null)mat.SetTexture("_BaseMap",texture);
@@ -258,7 +258,7 @@ namespace Evergrove {
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
-     if(DevCityReserved(x,z)||GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
+     if(GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
      var p=new Vector2(x,z);bool near=false;foreach(var q in occupied){if((q-p).sqrMagnitude<.8f){near=true;break;}}if(near)continue;
      for(int blade=0;blade<3;blade++){
       float a=(float)rng.NextDouble()*Mathf.PI*2,w=.028f+(float)rng.NextDouble()*.025f,h=.11f+(float)rng.NextDouble()*.20f;
@@ -266,8 +266,19 @@ namespace Evergrove {
       float y=Ground(bx,bz)+.016f;var basePos=new Vector3(bx,y,bz);var right=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*w;var bend=new Vector3(-right.z,0,right.x)*1.4f;
       int k=v.Count;v.Add(basePos-right);v.Add(basePos+right);v.Add(basePos+Vector3.up*h+bend);
       u.Add(Vector2.zero);u.Add(Vector2.right);u.Add(new Vector2(.5f,1));
-      var root=(BiomeTerrainColor(x,z,.12f)*.76f).linear;var tip=BiomeTerrainColor(x,z,.65f+(float)rng.NextDouble()*.35f).linear;c.Add(root);c.Add(root);c.Add(tip);
+      var root=(Color.Lerp(BiomeTerrainColor(x,z,.12f),C("879b61"),.18f)*.76f).linear;var tip=Color.Lerp(BiomeTerrainColor(x,z,.65f+(float)rng.NextDouble()*.35f),C("bbc68b"),.22f).linear;c.Add(root);c.Add(root);c.Add(tip);
       t.Add(k);t.Add(k+2);t.Add(k+1);
+      // Sparse meadow blooms share the grass chunk, wind and seasonal shading.
+      if(blade==0&&j%13==0&&Mathf.PerlinNoise(x*.18f,z*.18f)>.53f){
+       var center=v[k+2];var petal=(j%2==0?C("e8bfad"):C("ece1b7")).linear;
+       int first=v.Count;
+       for(int n=0;n<6;n++){
+        float angle=n*Mathf.PI/3;float radius=n%2==0?.060f:.035f;
+        v.Add(center+new Vector3(Mathf.Cos(angle)*radius,n%2==0?.018f:0,Mathf.Sin(angle)*radius));
+        c.Add(petal);u.Add(Vector2.up);
+       }
+       for(int n=1;n<5;n++){t.Add(first);t.Add(first+n+1);t.Add(first+n);}
+      }
      }
     }
     if(v.Count==0)continue;var mesh=new Mesh{name="Grass chunk"};mesh.SetVertices(v);mesh.SetUVs(0,u);mesh.SetColors(c);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();

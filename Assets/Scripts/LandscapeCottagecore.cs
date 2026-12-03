@@ -16,6 +16,8 @@ namespace Evergrove {
    Color color;if(!ColorUtility.TryParseHtmlString("#"+hex,out color))color=Color.white;
    m.SetColor("_BaseColor",color);m.SetFloat("_Smoothness",.24f);
    string kind=name.Length>8?name.Substring(8):"plain";
+   m.enableInstancing=true;
+   if(kind=="wood")m.SetColor("_BaseColor",Color.Lerp(color,C("89664d"),.18f));
    var texture=Resources.Load<Texture2D>("CottageArt/Textures/"+kind+"_v2");
    if(texture==null)texture=Resources.Load<Texture2D>("CottageArt/Textures/"+kind);
    if(texture!=null&&m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",texture);

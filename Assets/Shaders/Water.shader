@@ -15,6 +15,7 @@ Shader "Evergrove/Water" {
  #pragma target 3.0
  #pragma vertex vert
  #pragma fragment frag
+ #pragma multi_compile_fog
  #pragma multi_compile _ EVERGROVE_WATER_MEDIUM EVERGROVE_WATER_HIGH EVERGROVE_WATER_ULTRA
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -34,7 +35,7 @@ Shader "Evergrove/Water" {
  float _EverWaterClock,_EverWaterProbe,_EvergroveNight;
  float4 _EvergroveMoon,_EvergroveSeason,_EvergroveSeasonClimate;
  struct A {float4 pos:POSITION;float4 color:COLOR;};
- struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 crest:TEXCOORD2;};
+ struct V {float4 pos:SV_POSITION;half fog:TEXCOORD3;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 crest:TEXCOORD2;};
  V vert(A a){
   V o;float3 p=TransformObjectToWorld(a.pos.xyz);float3 world=p;
   float3 dx=float3(1,0,0),dz=float3(0,0,1);
@@ -53,7 +54,7 @@ Shader "Evergrove/Water" {
   }
   o.world=world;o.pos=TransformWorldToHClip(world);o.normal=normalize(cross(dz,dx));
   o.crest=float2(saturate(1-(dx.x*dz.z-dx.z*dz.x)),world.y-p.y);
-  return o;
+  o.fog=ComputeFogFactor(o.pos.z);return o;
  }
  float2 BankData(float2 p){
   float2 b=clamp(p,-_MapExtent,_MapExtent);
@@ -290,7 +291,7 @@ Shader "Evergrove/Water" {
    frozenColor=lerp(frozenColor,frozenColor*float3(.19,.28,.48),night);
    c=lerp(c,frozenColor,ice);alpha=lerp(alpha,.97,ice);
   }
-  return half4(max(0,c),saturate(alpha));
+  return half4(MixFog(max(0,c),i.fog),saturate(alpha));
  }
  ENDHLSL
  }

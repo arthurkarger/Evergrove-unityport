@@ -81,6 +81,7 @@ namespace Evergrove {
   }
   sealed class CachedHouseArt {public Mesh mesh;public Material[] materials;}
   readonly Dictionary<string,CachedHouseArt> cachedHouseArt=new Dictionary<string,CachedHouseArt>();
+  readonly List<Material> villageWindowGlass=new List<Material>();
   void AttachHouseArt(Transform root,string name,CachedHouseArt art){var visual=new GameObject("Blender "+name);visual.transform.SetParent(root,false);visual.AddComponent<MeshFilter>().sharedMesh=art.mesh;visual.AddComponent<MeshRenderer>().sharedMaterials=art.materials;}
   static bool IsHouseExterior(string name)=>name.StartsWith("cottage_",StringComparison.Ordinal)||name.EndsWith("_house",StringComparison.Ordinal)||name=="lot"||name=="construction";
   static bool HouseWindingInverted(Vector3[] vertices,Vector3[] normals,int[] triangles){
@@ -143,7 +144,12 @@ namespace Evergrove {
      // Restore outward-facing triangles for buildings, using their exported normals to
      // detect the winding; already-correct assets remain unchanged.
      if(folder=="ToolArtV2/"||(folder=="HousingArt/"&&IsHouseExterior(name)&&HouseWindingInverted(vertices,normals,tri)))for(int j=0;j<tri.Length;j+=3){int temp=tri[j+1];tri[j+1]=tri[j+2];tri[j+2]=temp;}mesh.SetTriangles(tri,k,false);}
-    mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);if(folder=="HousingArt/"&&IsHouseExterior(name)){var m=materials[k];m.SetTexture("_BaseMap",SurfaceTexture("Plaster"));if(m.HasProperty("_Surface"))m.SetFloat("_Surface",0);if(m.HasProperty("_AlphaClip"))m.SetFloat("_AlphaClip",0);if(m.HasProperty("_SrcBlend"))m.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.One);if(m.HasProperty("_DstBlend"))m.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.Zero);if(m.HasProperty("_ZWrite"))m.SetFloat("_ZWrite",1);if(m.HasProperty("_Cull"))m.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Back);m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");m.DisableKeyword("_ALPHATEST_ON");m.DisableKeyword("_ALPHAPREMULTIPLY_ON");m.SetOverrideTag("RenderType","Opaque");m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Geometry;}}
+    mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){materials[k]=Copy("LandscapeLit");materials[k].SetColor("_BaseColor",colors[k]);materials[k].SetFloat("_Smoothness",.16f);if(folder=="HousingArt/"&&IsHouseExterior(name)){var m=materials[k];m.enableInstancing=true;m.SetTexture("_BaseMap",SurfaceTexture("Plaster"));
+      // All four reviewed shells use this palette entry exclusively for window panes.
+      if(((Vector4)(colors[k]-C("415e58"))).sqrMagnitude<.0008f){
+       m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",VillageLampColor*(VillageLampNight*2.4f));villageWindowGlass.Add(m);
+      }
+      if(m.HasProperty("_Surface"))m.SetFloat("_Surface",0);if(m.HasProperty("_AlphaClip"))m.SetFloat("_AlphaClip",0);if(m.HasProperty("_SrcBlend"))m.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.One);if(m.HasProperty("_DstBlend"))m.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.Zero);if(m.HasProperty("_ZWrite"))m.SetFloat("_ZWrite",1);if(m.HasProperty("_Cull"))m.SetFloat("_Cull",(float)UnityEngine.Rendering.CullMode.Back);m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");m.DisableKeyword("_ALPHATEST_ON");m.DisableKeyword("_ALPHAPREMULTIPLY_ON");m.SetOverrideTag("RenderType","Opaque");m.renderQueue=(int)UnityEngine.Rendering.RenderQueue.Geometry;}}
     var art=new CachedHouseArt{mesh=mesh,materials=materials};cachedHouseArt.Add(cacheKey,art);AttachHouseArt(root,name,art);owned.Add(mesh);return true;
    }}catch(Exception e){if(mesh!=null)Destroy(mesh);Debug.LogWarning("House model unavailable: "+e.Message);return false;}
   }

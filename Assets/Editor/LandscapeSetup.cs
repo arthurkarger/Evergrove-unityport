@@ -69,7 +69,7 @@ namespace Evergrove.Editor {
     void Float(string name,float value){var prop=config.FindPropertyRelative(name);if(prop!=null)prop.floatValue=value;}
     void EnumValue(string name,string value){var prop=config.FindPropertyRelative(name);if(prop==null||prop.propertyType!=SerializedPropertyType.Enum)return;int i=System.Array.IndexOf(prop.enumNames,value);if(i>=0)prop.enumValueIndex=i;}
     Bool("Downsample",true);Bool("AfterOpaque",true);EnumValue("Source","Depth");EnumValue("NormalSamples","Medium");EnumValue("Samples","Low");EnumValue("BlurQuality","Medium");
-    Float("Intensity",.65f);Float("Radius",.22f);Float("DirectLightingStrength",.15f);Float("Falloff",65f);
+    Float("Intensity",.58f);Float("Radius",.32f);Float("DirectLightingStrength",.15f);Float("Falloff",65f);
    }
    data.ApplyModifiedPropertiesWithoutUndo();ao.SetActive(true);EditorUtility.SetDirty(ao);
    // Keep the renderer feature's local-ID map consistent with the inspector.

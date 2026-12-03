@@ -171,6 +171,8 @@ namespace Evergrove {
   void UpdateVillageLampLighting(){
    if(player==null)return;
    float night=VillageLampNight;
+   foreach(var pane in villageWindowGlass)pane.SetColor("_EmissionColor",VillageLampColor*(night*2.4f));
+   UpdateVillageAtmosphere(night);
    foreach(var glass in villageLampGlass.Values)if(glass!=null)glass.SetColor("_EmissionColor",VillageLampColor*(night*1.65f));
    Vector3 focus=buildOpen?buildFocus:player.position;
    if(cinematicActive&&cam!=null){
@@ -179,7 +181,7 @@ namespace Evergrove {
     var groundPlane=new Plane(Vector3.up,new Vector3(0,player.position.y,0));
     focus=groundPlane.Raycast(ray,out distance)&&distance<100?ray.GetPoint(distance):cam.transform.position+cam.transform.forward*8f;
    }
-   int budget=LightweightRendering&&!cinematicActive?4:8;
+   int budget=cinematicActive?8:titleQuality==0?2:titleQuality==1?3:titleQuality==2?4:6;
    float radius=cinematicActive?40f:20f;
    selectedVillageLamps.Clear();selectedVillageLampDistances.Clear();
    for(int i=villageLamps.Count-1;i>=0;i--){

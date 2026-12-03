@@ -4,6 +4,26 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
+  Volume villageGlow;
+  UniversalAdditionalCameraData villageCamera;
+  int villageAtmosphereTier=-1;
+  void UpdateVillageAtmosphere(float night){
+   if(cam==null||cinematicActive)return;
+   if(villageCamera==null)villageCamera=cam.GetUniversalAdditionalCameraData();
+   if(villageAtmosphereTier!=titleQuality){
+    villageAtmosphereTier=titleQuality;
+    villageCamera.SetRenderer(titleQuality==3&&Resources.Load<UniversalRendererData>("EvergroveCinemaRenderer")!=null?1:-1);
+    cam.useOcclusionCulling=true;
+   }
+   if(titleQuality>=2&&villageGlow==null){
+    var root=new GameObject("Village evening glow");root.transform.SetParent(cam.transform,false);
+    villageGlow=root.AddComponent<Volume>();villageGlow.isGlobal=true;villageGlow.priority=-5;
+    var profile=ScriptableObject.CreateInstance<VolumeProfile>();owned.Add(profile);villageGlow.sharedProfile=profile;
+    var bloom=profile.Add<Bloom>(true);owned.Add(bloom);bloom.threshold.Override(.92f);bloom.scatter.Override(.48f);bloom.intensity.Override(.13f);
+   }
+   if(villageGlow!=null)villageGlow.weight=titleQuality>=2&&!HomeInside?night:0;
+   villageCamera.renderPostProcessing=villageGlow!=null&&villageGlow.weight>.01f;
+  }
   // Cinematic tools are available only on the disposable developer island.
   const string DevMerchantId="evergrove.dev.merchant";
   bool cinematicActive,cinematicHidden,cinematicNpcPage,cinematicFreeze;
@@ -218,14 +238,14 @@ namespace Evergrove {
    cinemaProfile=ScriptableObject.CreateInstance<VolumeProfile>();cinemaVolume.sharedProfile=cinemaProfile;
    var tone=cinemaProfile.Add<Tonemapping>(true);tone.mode.Override(TonemappingMode.ACES);
    var bloom=cinemaProfile.Add<Bloom>(true);bloom.threshold.Override(1.05f);bloom.intensity.Override(.26f);bloom.scatter.Override(.65f);
-   var grade=cinemaProfile.Add<ColorAdjustments>(true);grade.postExposure.Override(.08f);grade.contrast.Override(16);grade.saturation.Override(3);
+   var grade=cinemaProfile.Add<ColorAdjustments>(true);grade.postExposure.Override(.08f);grade.contrast.Override(11);grade.saturation.Override(3);
    var vignette=cinemaProfile.Add<Vignette>(true);vignette.intensity.Override(.12f);vignette.smoothness.Override(.45f);
    var chroma=cinemaProfile.Add<ChromaticAberration>(true);chroma.intensity.Override(.035f);
    cinemaWhite=cinemaProfile.Add<WhiteBalance>(true);cinemaWhite.temperature.Override(0);cinemaWhite.tint.Override(2);
    cinemaDof=cinemaProfile.Add<DepthOfField>(true);
    cinemaDof.mode.Override(LightweightRendering?DepthOfFieldMode.Gaussian:DepthOfFieldMode.Bokeh);
    cinemaDof.gaussianMaxRadius.Override(.65f);cinemaDof.gaussianStart.Override(8);cinemaDof.gaussianEnd.Override(17);
-   cinemaDof.focalLength.Override(48);cinemaDof.aperture.Override(4.5f);cinemaDof.focusDistance.Override(8);
+   cinemaDof.focalLength.Override(48);cinemaDof.aperture.Override(5.6f);cinemaDof.focusDistance.Override(8);
    cinemaCloudTime=0;nextTreeLod=0;nextWaterProbe=0;
    cinemaBlend=0;cinemaExiting=false;cinemaLetterbox=true;cinemaFocus=cinemaFocusTarget=8f;cinemaNextFocus=0;cinemaFrameAverage=0;cinemaBudgetClock=0;cinemaNextParticles=0;
    CaptureCinemaLightBase();ApplyCinemaLighting();UpdateCinemaSky(0);
@@ -237,7 +257,7 @@ namespace Evergrove {
   }
   void ApplyCinemaLighting(){
    float w=Mathf.SmoothStep(0,1,cinemaBlend);
-   if(cinemaSun!=null){cinemaSun.shadows=LightShadows.Soft;cinemaSun.shadowResolution=UnityEngine.Rendering.LightShadowResolution.High;cinemaSun.intensity=cinemaBaseSun*Mathf.Lerp(1,Mathf.Lerp(1.12f,1.38f,weatherDaylight),w);cinemaSun.shadowStrength=Mathf.Clamp01(cinemaBaseStrength*Mathf.Lerp(1,1.15f,w));}
+   if(cinemaSun!=null){cinemaSun.shadows=LightShadows.Soft;cinemaSun.shadowResolution=UnityEngine.Rendering.LightShadowResolution.High;cinemaSun.intensity=cinemaBaseSun*Mathf.Lerp(1,Mathf.Lerp(1.08f,1.18f,weatherDaylight),w);cinemaSun.shadowStrength=Mathf.Clamp01(cinemaBaseStrength*Mathf.Lerp(1,1.15f,w));}
    RenderSettings.ambientSkyColor=cinemaBaseSky*Mathf.Lerp(1,1.06f,w);RenderSettings.ambientEquatorColor=cinemaBaseEquator*Mathf.Lerp(1,.93f,w);RenderSettings.ambientGroundColor=cinemaBaseGround*Mathf.Lerp(1,.83f,w);
   }
   void TickCinemaLens(float dt){
@@ -307,7 +327,7 @@ namespace Evergrove {
    titleQuality=cinemaQualityBefore;ApplyTitleSettings();
    if(cinemaPipeline!=null){cinemaPipeline.upscalingFilter=cinemaPreviousUpscaling;cinemaPipeline.supportsHDR=cinemaPreviousPipelineHdr;cinemaPipeline.renderScale=cinemaPreviousScale;cinemaPipeline.shadowDistance=cinemaPreviousShadowDistance;cinemaPipeline.msaaSampleCount=cinemaPreviousSamples;cinemaPipeline.supportsCameraOpaqueTexture=cinemaPreviousOpaque;cinemaPipeline.supportsCameraDepthTexture=cinemaPreviousDepthTexture;}
    if(cam!=null){cam.clearFlags=cinemaPreviousClear;cam.allowHDR=cinemaPreviousHdr;cam.allowMSAA=cinemaPreviousMsaa;cam.useOcclusionCulling=cinemaPreviousOcclusion;}
-   if(cinemaCameraData!=null){if(cinemaRendererSelected)cinemaCameraData.SetRenderer(-1);cinemaCameraData.renderPostProcessing=cinemaPreviousPost;cinemaCameraData.volumeLayerMask=cinemaPreviousVolumeMask;cinemaCameraData.requiresColorOption=cinemaPreviousColor;cinemaCameraData.requiresDepthOption=cinemaPreviousDepth;}
+   if(cinemaCameraData!=null){if(cinemaRendererSelected)cinemaCameraData.SetRenderer(-1);villageAtmosphereTier=-1;cinemaCameraData.renderPostProcessing=cinemaPreviousPost;cinemaCameraData.volumeLayerMask=cinemaPreviousVolumeMask;cinemaCameraData.requiresColorOption=cinemaPreviousColor;cinemaCameraData.requiresDepthOption=cinemaPreviousDepth;}
    RenderSettings.skybox=cinemaPreviousSky;
    RenderSettings.ambientSkyColor=cinemaPreviousAmbientSky;RenderSettings.ambientEquatorColor=cinemaPreviousAmbientEquator;RenderSettings.ambientGroundColor=cinemaPreviousAmbientGround;
    if(cinemaSun!=null){cinemaSun.shadows=cinemaPreviousSunShadows;cinemaSun.shadowResolution=cinemaPreviousSunResolution;cinemaSun.intensity=cinemaPreviousSunIntensity;cinemaSun.shadowStrength=cinemaPreviousSunStrength;}

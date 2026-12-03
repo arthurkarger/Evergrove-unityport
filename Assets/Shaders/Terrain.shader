@@ -7,6 +7,7 @@ Shader "Evergrove/Terrain" {
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
+ #pragma multi_compile_fog
  #pragma target 3.0
  #pragma multi_compile _ _ADDITIONAL_LIGHTS
  #pragma multi_compile _ EVERGROVE_WATER_MEDIUM EVERGROVE_WATER_HIGH EVERGROVE_WATER_ULTRA
@@ -28,8 +29,8 @@ Shader "Evergrove/Terrain" {
  float4 _EvergroveWeather; float _EvergroveNight;
  float4 _EvergroveSeason; float4 _EvergroveSeasonClimate; TEXTURE2D(_SeasonGround); SAMPLER(sampler_SeasonGround);
  struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;};
- struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;half4 color:COLOR;};
- V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.color=a.color;return o;}
+ struct V {float4 pos:SV_POSITION;half fog:TEXCOORD3;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;half4 color:COLOR;};
+ V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.pos=TransformWorldToHClip(o.world);o.fog=ComputeFogFactor(o.pos.z);o.normal=TransformObjectToWorldNormal(a.normalOS);o.color=a.color;return o;}
  float hash21(float2 p){p=frac(p*float2(.1031,.11369));p+=dot(p,p.yx+19.19);return frac((p.x+p.y)*p.x);}
  float noise2(float2 p){float2 f=frac(p),c=floor(p);f=f*f*(3-2*f);return lerp(lerp(hash21(c),hash21(c+float2(1,0)),f.x),lerp(hash21(c+float2(0,1)),hash21(c+1),f.x),f.y);}
  // Single world-space soil treatment for generated trails and player-painted dirt.
@@ -39,7 +40,7 @@ Shader "Evergrove/Terrain" {
   float2 center=.22+.56*float2(seed,hash21(cell+17.2));
   float2 pebble=(frac(patch)-center)*float2(.84,1.55);
   float stone=(1-smoothstep(.045,.095,length(pebble)))*step(.92,seed);
-  half3 soil=lerp(half3(.46,.335,.216),half3(.60,.462,.315),smoothstep(.16,.86,macro));
+  half3 soil=lerp(half3(.46,.335,.216),half3(.64,.49,.337),smoothstep(.16,.86,macro));
   return lerp(soil*(.976+.032*fine+.014*grain),half3(.61,.535,.425),stone*.50);
  }
  float pathDist(float2 p){
@@ -212,7 +213,7 @@ Shader "Evergrove/Terrain" {
   }
   half lum=dot(baseColor,half3(.25,.60,.15));
   baseColor=lerp(baseColor,lerp(baseColor,lum*half3(.65,.93,1.30),.57),night);
-  return half4(baseColor*lighting+baseColor*_EvergroveWeather.w*.28,1);
+  return half4(MixFog(baseColor*lighting+baseColor*_EvergroveWeather.w*.28,i.fog),1);
  }
  ENDHLSL
  }

@@ -13,6 +13,7 @@ Shader "Evergrove/Foliage" {
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
+ #pragma multi_compile_fog
  #pragma target 3.0
  #pragma multi_compile _ _ADDITIONAL_LIGHTS
  #pragma multi_compile_instancing
@@ -27,7 +28,7 @@ Shader "Evergrove/Foliage" {
  CBUFFER_END
  float4 _EvergroveWeather; float _EvergroveNight; float4 _EvergroveSeason; float4 _EvergroveSeasonClimate;
  struct A {float4 pos:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;half4 color:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
- struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 uv:TEXCOORD2;half4 color:COLOR;};
+ struct V {float4 pos:SV_POSITION;half fog:TEXCOORD3;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 uv:TEXCOORD2;half4 color:COLOR;};
  V vert(A a){
   UNITY_SETUP_INSTANCE_ID(a);
   V o;o.world=TransformObjectToWorld(a.pos.xyz);
@@ -35,7 +36,7 @@ Shader "Evergrove/Foliage" {
   float wind=_EvergroveWeather.y;
   float phase=o.world.x*.39+o.world.z*.32+_Time.y*(1.3+wind*1.8);
   o.world.xz+=float2(sin(phase)+wind*.32,cos(phase*.8))*_Wind*weight*(.65+wind*2.6);
-  o.pos=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normal);o.uv=a.uv;o.color=lerp(half4(1,1,1,1),a.color,_GrassMode);return o;
+  o.pos=TransformWorldToHClip(o.world);o.fog=ComputeFogFactor(o.pos.z);o.normal=TransformObjectToWorldNormal(a.normal);o.uv=a.uv;o.color=lerp(half4(1,1,1,1),a.color,_GrassMode);return o;
  }
  half4 frag(V i):SV_Target{
   UNITY_BRANCH if(_GrassMode>.5&&EverPathsActive()){float2 cell=floor(i.world.xz+.5);float style=EverPathStyle(cell);if(style>1.5||EverDirtCoverage(i.world.xz,cell,style)>.45)clip(-1);}
@@ -84,7 +85,7 @@ Shader "Evergrove/Foliage" {
   col*=lerp(1,.79,_EvergroveSeasonClimate.z*(1-frost*.65));
   // The night tint is exactly the original expression, skipped in full daylight.
   UNITY_BRANCH if(night>0){half lum=dot(col,half3(.25,.60,.15));col=lerp(col,lerp(col,lum*half3(.68,.95,1.24),.50),night);}
-  return half4(col*light+col*_EvergroveWeather.w*.24,1);
+  return half4(MixFog(col*light+col*_EvergroveWeather.w*.24,i.fog),1);
  }
  ENDHLSL
  }

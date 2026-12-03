@@ -155,14 +155,16 @@ namespace Evergrove {
     sun.shadowStrength=Mathf.Lerp(.50f,.78f,sunlight)*(1-weatherCloud*.4f);
     sun.transform.rotation=Quaternion.Slerp(Quaternion.Euler(Mathf.Lerp(20,63,Mathf.Sin(progress*Mathf.PI)),-64+progress*115,0),moonRotation,night);
    }
-   RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(C("354e83"),C("c7dff3"),light),C("d99099"),twilight*.55f*(1-weatherCloud));
-   RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(C("263e66"),C("b2c09b"),light),C("b77870"),twilight*.4f*(1-weatherCloud));
+   RenderSettings.ambientSkyColor=Color.Lerp(Color.Lerp(C("354e83"),C("c7dff3"),light),C("e9a5ac"),twilight*.62f*(1-weatherCloud));
+   RenderSettings.ambientEquatorColor=Color.Lerp(Color.Lerp(C("263e66"),C("c4c3a7"),light),C("b77870"),twilight*.4f*(1-weatherCloud));
    RenderSettings.ambientGroundColor=Color.Lerp(C("151d38"),C("7a795d"),light);
    Color clearSky=Color.Lerp(C("121a40"),C("b0d3dc"),weatherDaylight);
    clearSky=Color.Lerp(clearSky,Color.Lerp(C("f2a8b6"),C("ee9a69"),dusk),twilight*.9f);
    clearSky=Color.Lerp(clearSky,C("d3e2ec"),seasonBlend.w*.18f*weatherDaylight);
    cam.backgroundColor=Color.Lerp(clearSky,Color.Lerp(C("253249"),C("8396aa"),weatherDaylight),weatherCloud*.8f);
    if(ProceduralIsland&&player!=null)ApplyIslandAtmosphere(weatherDaylight);
+   RenderSettings.fog=!HomeInside;RenderSettings.fogMode=FogMode.ExponentialSquared;
+   RenderSettings.fogColor=cam.backgroundColor;RenderSettings.fogDensity=Mathf.Lerp(.008f,.017f,weatherCloud)+twilight*.002f;
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(weatherRain,weatherWind,weatherDaylight,weatherFlash));
    Shader.SetGlobalFloat("_EvergroveNight",night);
    Shader.SetGlobalVector("_EvergroveMoon",new Vector4(moonDirection.x,moonDirection.y,moonDirection.z,night*(1-weatherCloud*.87f)));
@@ -180,6 +182,7 @@ namespace Evergrove {
    if(thunderAudio!=null)thunderAudio.mute=soundMuted;
   }
   void StopWeather(){
+   RenderSettings.fog=false;
    ResetSeasons();
    if(rainAudio!=null)rainAudio.Stop();if(thunderAudio!=null)thunderAudio.Stop();
    Shader.SetGlobalVector("_EvergroveWeather",new Vector4(0,.18f,1,0));Shader.SetGlobalFloat("_EvergroveNight",0);Shader.SetGlobalVector("_EvergroveMoon",Vector4.zero);
