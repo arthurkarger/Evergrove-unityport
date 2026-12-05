@@ -116,7 +116,9 @@ namespace Evergrove {
    }
    var asset=Resources.Load<TextAsset>(folder+model);if(asset==null)return false;
    Mesh mesh=null;
-   try{using(var reader=new BinaryReader(new MemoryStream(asset.bytes))){
+   bool interior=folder=="InteriorArt/";
+   try{using(var bytes=new MemoryStream(asset.bytes))
+   using(var reader=new BinaryReader(interior?(Stream)new BufferedStream(new System.IO.Compression.GZipStream(bytes,System.IO.Compression.CompressionMode.Decompress),32768):bytes)){
     if(reader.ReadUInt32()!=0x45564831)throw new InvalidDataException("House magic");
     int count=reader.ReadInt32();if(count<1||count>64)throw new InvalidDataException("Palette");
     var colors=new Color[count];for(int k=0;k<count;k++)colors[k]=new Color(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle(),1).gamma;
@@ -130,7 +132,7 @@ namespace Evergrove {
     }
     int size=reader.ReadInt32();if(size<3||size>150000)throw new InvalidDataException("Vertices");
     var vertices=new Vector3[size];var normals=new Vector3[size];for(int k=0;k<size;k++){vertices[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());normals[k]=new Vector3(reader.ReadSingle(),reader.ReadSingle(),reader.ReadSingle());}
-    mesh=new Mesh{name=name,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=vertices;mesh.normals=normals;mesh.subMeshCount=count;
+    mesh=new Mesh{name=name,indexFormat=size<=65535?UnityEngine.Rendering.IndexFormat.UInt16:UnityEngine.Rendering.IndexFormat.UInt32};mesh.vertices=vertices;mesh.normals=normals;mesh.subMeshCount=count;
     bool exterior=folder=="CreativeArt/"||folder=="HousingArt/"&&IsHouseExterior(name);
     if(exterior){
      // EVH1 stores positions and normals. Project metre-scaled UVs for legacy and new meshes alike.
@@ -141,10 +143,20 @@ namespace Evergrove {
      }
      mesh.uv=uv;
     }
+    var interiorUV=interior?new Vector2[size]:null;
+    var interiorIndices=interior?new List<int>():null;
     for(int k=0;k<count;k++){int len=reader.ReadInt32();if(len<0||len>900000||len%3!=0)throw new InvalidDataException("Triangles");var tri=new int[len];for(int j=0;j<len;j++){tri[j]=reader.ReadInt32();if(tri[j]<0||tri[j]>=size)throw new InvalidDataException("Index");}// EVH1 housing exporters rotate (x,y,z) to (x,z,-y), then reverse triangle order.
      // Restore outward-facing triangles for buildings, using their exported normals to
      // detect the winding; already-correct assets remain unchanged.
-     if(folder=="ToolArtV2/"||(exterior&&HouseWindingInverted(vertices,normals,tri)))for(int j=0;j<tri.Length;j+=3){int temp=tri[j+1];tri[j+1]=tri[j+2];tri[j+2]=temp;}mesh.SetTriangles(tri,k,false);}
+     if(folder=="ToolArtV2/"||(exterior&&HouseWindingInverted(vertices,normals,tri)))for(int j=0;j<tri.Length;j+=3){int temp=tri[j+1];tri[j+1]=tri[j+2];tri[j+2]=temp;}if(interior){
+      Vector2 uv=HomePaletteUV(colors[k]);foreach(int v in tri)interiorUV[v]=uv;
+      interiorIndices.AddRange(tri);
+     }else mesh.SetTriangles(tri,k,false);}
+    if(interior){
+     mesh.subMeshCount=1;mesh.uv=interiorUV;mesh.SetTriangles(interiorIndices,0);mesh.UploadMeshData(true);
+     var interiorArt=new CachedHouseArt{mesh=mesh,materials=new[]{homePaletteMaterial}};
+     cachedHouseArt.Add(cacheKey,interiorArt);AttachHouseArt(root,name,interiorArt);owned.Add(mesh);return true;
+    }
     mesh.RecalculateBounds();var materials=new Material[count];for(int k=0;k<count;k++){if(folder=="CreativeArt/"){
       Color col=colors[k];
       bool Near(string value)=>((Vector4)(col-C(value))).sqrMagnitude<.002f;
@@ -173,7 +185,7 @@ namespace Evergrove {
   HouseLotSave[] CaptureHouseLots()=>houseLots.ToArray();
   void RestoreHouseLots(HouseLotSave[] saved){if(saved==null)return;foreach(var lot in saved){
    if(lot==null||float.IsNaN(lot.position.x)||float.IsNaN(lot.position.z)||Mathf.Abs(lot.position.x)>Extent||Mathf.Abs(lot.position.z)>Extent)continue;
-   lot.interiorStyle=Mathf.Clamp(lot.interiorStyle,0,2);lot.exteriorStyle=Mathf.Clamp(lot.exteriorStyle,0,ownHouseStyles.Length-1);
+   lot.interiorStyle=Mathf.Clamp(lot.interiorStyle,0,HomeStyleCount-1);lot.exteriorStyle=Mathf.Clamp(lot.exteriorStyle,0,ownHouseStyles.Length-1);
    lot.placedDay=Mathf.Clamp(lot.placedDay,1,day);lot.rotation=((lot.rotation%4)+4)%4;houseLots.Add(lot);RegisterHouseLot(lot);
   }}
  }
