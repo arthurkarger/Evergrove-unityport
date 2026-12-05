@@ -11,8 +11,7 @@ namespace Evergrove {
   float villageCheckClock;
   readonly int[] fishPrices={25,40,65,130,30,180,45,210,95,240,230,380,620};
   readonly string[] travelerGreeting={"Olá! Sou o Viajante. Que ilha bonita!","Há muito para explorar por aqui. Espero que encontre um lugar para chamar de lar."};
-  readonly string[] travelerAdvice={"Fiquei sabendo que aqui perto existe um pescador famoso.","Talvez, se a gente tivesse bastante peixe, ele passaria aqui...","Pesque 16 peixes e prepare uma casa. Assim ele poderá morar aqui!"};
-  readonly string[] travelerSuccess={"O pescador chegou! Parece que suas pescarias chamaram a atenção dele.","Passe lá para vender peixes e conhecer novos equipamentos."};
+  readonly string[] travelerSuccess={"Agora o Pescador é nosso vizinho!","Passe lá para vender peixes e conhecer novos equipamentos."};
   int TotalFishCaught(){
    long total=0;for(int i=0;i<FishSpeciesCount;i++)total+=Mathf.Max(0,FishCaughtCount(i));return (int)Math.Min(int.MaxValue,total);
   }
@@ -44,17 +43,10 @@ namespace Evergrove {
   void CheckVillageProgress(){
    if(!rootsReady||titleOpen)return;
    EnsureFirstTraveler();
-   if(day>=3&&HasNpc(TravelerId)&&!TravelerSleeping(npcActors[TravelerId])){
-    string[] expected=HasNpc(FisherId)?travelerSuccess:travelerAdvice;
-    var current=npcActors[TravelerId].data.dialogue;
-    if(current==null||current.Length==0||current[0]!=expected[0])SetNpcDialogue(TravelerId,expected);
-   }
-   AssignSpareResidentHouses();AssignResidentHouses();if(!WebDemo){CheckGardenProgress();CheckSpecialistProgress();}
-   if(day>=3&&TotalFishCaught()>=FisherArrivalFish&&!HasNpc(FisherId)&&ReadyHouse(FisherId)!=null&&VillageArrivalPoint(out var fisherPoint)){
-    if(SpawnNpc(FisherId,"Pescador",fisherPoint,new[]{"Olá! Quer negociar seus peixes?"},"d6a17a","4c493d","557f91","5f6350")){
-     AssignResidentHouses();NotifyGather("O Pescador chegou à ilha!");if(HasNpc(TravelerId))SetNpcDialogue(TravelerId,travelerSuccess);
-    }
-   }
+   if(HomeInside)return;
+   UpdateIslandVisits();
+   AssignSpareResidentHouses();
+   AssignResidentHouses();
   }
   float RodReach=>rodTier==2?14f:rodTier==1?10f:6f;
   float RodAttractRadius=>rodTier==2?6f:rodTier==1?4.8f:3.2f;
@@ -81,20 +73,20 @@ namespace Evergrove {
    UiLabel(new Rect(x+14,y+49,176,23),"Folhas  •  "+leaves,uiLabel);
   }
   bool DrawVillageProgress(){
+   foreach(var actor in npcActors.Values){
+    if(!actor.data.invited)continue;
+    var safeArea=Screen.safeArea;float k=UiScale,width=Mathf.Min(500,safeArea.width/k-30);
+    var panel=new Rect(safeArea.center.x/k-width/2,(Screen.height-safeArea.yMax)/k+140,width,52);UiBox(panel,UiPanelColor,12);
+    UiLabel(new Rect(panel.x+12,panel.y+2,width-24,20),actor.data.displayName,uiSmall);
+    UiLabel(new Rect(panel.x+12,panel.y+22,width-24,26),ReservedHouse(actor.data.id)?"Casa em preparação":"Prepare um lote para a mudança.",uiSecondary);return true;
+   }
    if(npcActors.TryGetValue(TravelerId,out var traveler)&&traveler.data.met&&ReadyHouse(TravelerId)==null){
     Rect safeHouse=Screen.safeArea;float ks=UiScale,ws=Mathf.Min(500,safeHouse.width/ks-30),topHouse=(Screen.height-safeHouse.yMax)/ks;
     var objective=new Rect(safeHouse.center.x/ks-ws/2,topHouse+140,ws,52);UiBox(objective,UiPanelColor,12);
     UiLabel(new Rect(objective.x+12,objective.y+2,ws-24,20),"MORADIA DO VIAJANTE",uiSmall);
     UiLabel(new Rect(objective.x+12,objective.y+22,ws-24,26),ReservedHouse(TravelerId)?"A casa do Viajante está em preparação.":"Prepare um lote de casa para o Viajante.",uiSecondary);return true;
    }
-   if(harvested>0&&!HasNpc(GardenerId)&&(HasNpc(FisherId)||!travelerHint||harvested>=GardenerArrivalHarvests)){DrawGardenProgress();return true;}
-   if(!travelerHint||HasNpc(FisherId))return false;
-   Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(500,safe.width/k-30),top=(Screen.height-safe.yMax)/k;
-   var rect=new Rect(safe.center.x/k-w/2,top+140,w,52);
-   UiBox(rect,UiPanelColor,12);
-   UiLabel(new Rect(rect.x+12,rect.y+2,w-24,20),"CONVITE DO PESCADOR",uiSmall);
-   UiLabel(new Rect(rect.x+12,rect.y+22,w-24,26),TotalFishCaught()>=FisherArrivalFish&&ReadyHouse(FisherId)==null?"Prepare uma casa para o Pescador":"Peixes capturados  "+Mathf.Min(FisherArrivalFish,TotalFishCaught())+" / "+FisherArrivalFish,uiSecondary);
-   return true;
+   return false;
   }
   void OpenFishingShop(){
    CancelFishing();CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;

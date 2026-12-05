@@ -264,3 +264,28 @@ Não se preocupe em fazer tudo hoje. Amanhã a ilha ainda estará aqui.|Don't wo
 Vi pedras antigas entre as árvores douradas. Quem será que viveu aqui antes de nós?|I saw ancient stones among the golden trees. Who lived here before us?|Vi piedras antiguas entre los árboles dorados. ¿Quién vivió aquí antes que nosotros?|黄金の木々の間に古い石を見つけたよ。昔は誰がここに住んでいたんだろう？|我在金色树林里看见了古老的石头。以前是谁住在这里呢？
 Há um farol antigo na costa. Fico imaginando os barcos que ele já guiou.|There's an old lighthouse on the coast. I wonder how many ships it once guided.|Hay un faro antiguo en la costa. Me pregunto cuántos barcos habrá guiado.|海岸に古い灯台があるね。どんな船を導いてきたのかな。|海岸有一座古老的灯塔。我想知道它曾指引过多少船只。
 Às vezes, um pedaço de tecido guarda mais história do que parece.|Sometimes a piece of cloth holds more history than it seems.|A veces un trozo de tela guarda más historia de lo que parece.|布切れ一枚にも、見た目以上の物語が隠れていることがあるよ。|有时一块布也藏着比想象中更多的故事。
+
+Convidar para morar|Invite to live here|Invitar a vivir aquí|移住に誘う|邀请定居
+Vou ficar! Quando minha casa estiver pronta, trago as malas.|I'd love to stay! I'll bring my bags when my house is ready.|¡Me quedo! Traeré mis maletas cuando esté lista mi casa.|ぜひ！家ができたら荷物を持ってくるよ。|好呀！房子准备好了我就带行李来。
+Mudança concluída|Moved in|Mudanza completada|引っ越し完了|已入住
+Visita à ilha|Visiting the island|De visita en la isla|島に滞在中|来岛做客
+Converse e veja se gostaria de ter esse vizinho por aqui.|Go say hello. Maybe you'd like a new neighbor!|Ve a saludar. ¡Quizá te gustaría tener un nuevo vecino!|声をかけてみて。お隣さんになるかもね。|去打个招呼吧，也许你会想邀请对方留下。
+Vi uma canoa amarrada na margem.|I saw a canoe tied up by the water.|Vi una canoa amarrada en la orilla.|岸にカヌーがとまっていたよ。|我看到岸边系着一艘独木舟。
+Está dando uma olhada nas flores da ilha.|They're looking at the island's flowers.|Está observando las flores de la isla.|島の花を見に行ったよ。|正在观赏岛上的花。
+Foi examinar a madeira das árvores.|They went to look at the timber in the grove.|Fue a examinar la madera de los árboles.|林の木を見に行ったよ。|去树林里查看木材了。
+Trouxe uma barraca de comida para a ilha.|They brought a food stall to the island.|Trajo un puesto de comida a la isla.|屋台を持ってきたよ。|带了一个小吃摊来岛上。
+Trouxe uma rede para observar os insetos.|They brought a net to study insects.|Trajo una red para observar insectos.|虫を観察するために網を持ってきたよ。|带着捕虫网来观察昆虫。
+Já escolhi o que levar na mudança. Como anda a casa?|I've picked out what to bring. How's the house coming along?|Ya elegí qué llevar. ¿Cómo va la casa?|荷物は決めたよ。家はどうかな？|行李已经选好了，房子怎么样了？
+Amarrei a canoa logo ali. Viu as sombras na água?|I tied up my canoe over there. See those shadows in the water?|Amarré la canoa ahí. ¿Ves las sombras en el agua?|あそこにカヌーをとめたよ。水の中の影が見える？|我把独木舟系在那边了。看到水里的影子了吗？
+Olha as cores dessas pétalas! Vou desenhá-las no meu caderno.|Look at those petals! I'll sketch their colors in my notebook.|¡Mira esos pétalos! Voy a dibujarlos en mi cuaderno.|花びらの色を見て！手帳に描いておこう。|瞧这些花瓣的颜色！我要把它们画在本子上。
+Esse tronco daria um belo banco. Gosto de conhecer as árvores antes de trabalhar.|That log would make a fine bench. I like to meet the trees before I start working.|Ese tronco sería un buen banco. Me gusta conocer los árboles antes de trabajar.|この丸太はいいベンチになりそう。仕事の前に木をよく観察するんだ。|这根木头能做成长凳。我喜欢先了解树木再动工。
+Sinta o cheirinho! Montei a barraca para experimentar receitas com os ingredientes daqui.|Smell that? I set up my stall to try recipes with local ingredients.|¿Hueles eso? Monté el puesto para probar recetas con ingredientes locales.|いい香りでしょう？島の食材で新しい料理を試すために屋台を出したんだ。|闻到了吗？我摆了摊，用岛上的食材试试新菜谱。
+Uma borboleta! Vou pegá-la com cuidado para ver as marcas nas asas.|A butterfly! I'll catch it gently to look at the markings on its wings.|¡Una mariposa! La atraparé con cuidado para observar sus alas.|チョウだ！そっと捕まえて羽の模様を見てみよう。|一只蝴蝶！我要轻轻捉住它，看看翅膀上的花纹。
+Que bom voltar à ilha!|It's good to be back!|¡Qué alegría volver a la isla!|また島に来られてうれしいよ！|很高兴又来到岛上！
+Vou passar uns dias por aqui.|I'm staying for a few days.|Me quedaré unos días por aquí.|数日ここに滞在するよ。|我会在这里住几天。
+As malas já estão em casa. Que bom ter você como vizinho!|My bags are unpacked. It's good to be neighbors!|Ya dejé las maletas en casa. ¡Qué alegría tenerte de vecino!|荷物を片付けたよ。これからよろしくね！|行李安顿好了，很高兴和你做邻居！
+Desafio concluído! +150 folhas|Challenge complete! +150 leaves|¡Desafío completado! +150 hojas|チャレンジ達成！葉っぱ＋150|挑战完成！+150 叶子
+Desafio opcional|Optional challenge|Desafío opcional|任意チャレンジ|可选挑战
+Prepare um lote para a mudança.|Prepare a housing plot for the move.|Prepara un solar para la mudanza.|引っ越し用の宅地を用意しよう。|为新邻居准备一块宅基地。
+Casa em preparação|House in preparation|Casa en preparación|家を準備中|住房准备中
+Agora o Pescador é nosso vizinho!|The Fisher is our neighbor now!|¡Ahora el Pescador es nuestro vecino!|釣り人が引っ越してきたよ！|渔夫现在是我们的邻居了！

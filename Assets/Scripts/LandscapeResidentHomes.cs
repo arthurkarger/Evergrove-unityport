@@ -28,7 +28,7 @@ namespace Evergrove {
   }
   bool ResidentExitClear(NpcActor a,HouseLotSave lot){
    Vector3 door=ResidentDoor(lot);
-   if(!Walkable(door)||!ResidentPlotClear(door)||NpcNearPoint(door,.75f))return false;
+   if(!Walkable(door)||!ResidentPlotClear(door)||NpcNearPoint(door,.75f,a))return false;
    return HomeInside||GatherDistance(player.position,door)>.80f;
   }
   void ResidentBeginExit(NpcActor a,HouseLotSave lot){
@@ -37,6 +37,7 @@ namespace Evergrove {
    a.root.rotation=Quaternion.Euler(0,90*lot.rotation,0);a.root.gameObject.SetActive(true);
   }
   bool TickResidentHouse(NpcActor a,float dt){
+   if(a.data.visitUntil!=0)return false;
    var lot=ReadyHouse(a.data.id);
    if(lot==null){
     if(a.data.atHome){a.data.atHome=false;a.root.gameObject.SetActive(true);}

@@ -163,6 +163,7 @@ namespace Evergrove {
   void RefreshHouseLots(){foreach(var lot in houseLots)RenderHouseLot(lot);}
   void AssignResidentHouses(){
    foreach(var pair in npcActors){
+    if(pair.Value.data.visitUntil!=0)continue;
     var lot=ReadyHouse(pair.Key);if(lot==null)continue;
     var actor=pair.Value;var door=HouseDoor(lot);door.y=Ground(door.x,door.z)+.025f;
     if(!Walkable(door))continue;

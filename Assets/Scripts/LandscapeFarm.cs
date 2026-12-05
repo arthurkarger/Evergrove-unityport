@@ -61,23 +61,11 @@ namespace Evergrove {
    foreach(var f in farm.Values)if(f.crop==6&&f.growth>=CropDays(6)&&GatherDistance(CellPoint(new Vector2Int(f.x,f.z)),p)<4f)return UnityEngine.Random.value<.75f;
    return false;
   }
-  void CheckGardenProgress(){
-   if(harvested<GardenerArrivalHarvests||HasNpc(GardenerId))return;
-   if(!houseLots.Exists(h=>h.resident==GardenerId)){
-    var spare=houseLots.Find(h=>string.IsNullOrEmpty(h.resident));if(spare!=null){spare.resident=GardenerId;spare.renderedStage=-1;RenderHouseLot(spare);SaveRoots();}
-   }
-   if(ReadyHouse(GardenerId)!=null&&VillageArrivalPoint(out var point)){
-    if(SpawnNpc(GardenerId,"Jardineiro",point,new[]{"Que terra boa para cultivar!"},"e6b58d","805537","83a86c","8d7357")){
-     AssignResidentHouses();NotifyGather("O Jardineiro chegou à ilha!");SaveRoots();
-    }
-   }
-  }
   string[] GardenDialogue(NpcActor a){
    var s=a.data;if(s.lastTalkDay!=day)s.friendship=Mathf.Min(10,s.friendship+1);s.lastTalkDay=day;s.met=true;s.talkCount++;
    if(Rainy)return new[]{"A chuva já está regando seus canteiros!","Quer negociar algumas sementes?"};
    return new[]{new[]{"Batatas fortalecem os braços. Cenouras ajudam a correr!","Tomates e morangos crescem novamente depois da colheita.","Milho vira isca na bancada. Flores atraem borboletas."}[day%3],"Quer negociar?"};
   }
-  void DrawGardenProgress(){var safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(500,safe.width/k-30),top=(Screen.height-safe.yMax)/k;var r=new Rect(safe.center.x/k-w/2,top+140,w,52);UiBox(r,UiPanelColor,12);UiLabel(new Rect(r.x+12,r.y+2,w-24,20),"CONVITE DO JARDINEIRO",uiSmall);UiLabel(new Rect(r.x+12,r.y+22,w-24,26),harvested>=GardenerArrivalHarvests?"Prepare uma casa para o Jardineiro":"Colheitas  "+Mathf.Min(harvested,GardenerArrivalHarvests)+" / "+GardenerArrivalHarvests,uiSecondary);}
   void OpenGardenShop(){OpenFishingShop();gardenShop=true;}
   int GardenRows=>fishingShopTab==0?7:8;
   Rect GardenRow(Rect p,int i){float h=Mathf.Min(39,(p.height-155)/8);return new Rect(p.x+16,p.y+108+i*h,p.width-32,h-2);}

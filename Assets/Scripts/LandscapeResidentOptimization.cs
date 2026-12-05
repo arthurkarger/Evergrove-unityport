@@ -52,11 +52,11 @@ namespace Evergrove {
     }
    }catch(Exception e){if(mesh!=null)Destroy(mesh);Debug.LogWarning("Resident offscreen LOD: "+e.Message);return null;}
   }
-  void RegisterResidentDetail(SkinnedMeshRenderer renderer,Mesh mesh,string resource,Matrix4x4[] bind,int palette){
-   if(!resource.StartsWith("ResidentArtV2/"))return;
+  Mesh RegisterResidentDetail(SkinnedMeshRenderer renderer,Mesh mesh,string resource,Matrix4x4[] bind,int palette){
+   if(!resource.StartsWith("ResidentArtV2/"))return null;
    var d=new ResidentDetail{renderer=renderer,high=mesh,resource="ResidentOffscreenLOD/"+resource.Substring("ResidentArtV2/".Length),bind=bind,palette=palette};
    // Load at spawn, not during camera movement.
-   d.low=ReadOffscreenResident(d);if(d.low!=null)residentDetails.Add(d);
+   d.low=ReadOffscreenResident(d);if(d.low!=null)residentDetails.Add(d);return d.low;
   }
   void UpdateResidentMeshDetail(){
    if(cam==null||player==null||residentDetails.Count==0)return;

@@ -6,6 +6,9 @@ namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // No default residents and no automatic spawning. Future arrival/role systems call this API.
   [Serializable] public sealed class NpcSave {
+   public int visitUntil, visitCount, announcedVisit, challengeShownDay;
+   public bool invited, challengePaid, moveGreeting;
+   public Vector3 visitPropPoint;
    public string id,displayName,skin,hair,shirt,shorts;
    public Vector3 position; public float yaw;
    public string[] dialogue;
@@ -18,6 +21,7 @@ namespace Evergrove {
    public int travelerAdviceMask;public string travelerLastAdvice;public bool travelerFisherHintGiven;public int travelerAdviceDay,travelerCasualTalks;
   }
   sealed class NpcActor {
+   public Transform visitorProp,netProp; public Bounds stallBounds; public float disembarkTime; public Mesh bodyMesh,bodyLod;
    public NpcSave data; public Transform root,visual,leftLeg,rightLeg,leftArm,rightArm;
    public bool travelerWaking;public float travelerWakeTime;public Quaternion travelerWakeYaw,travelerWakeTarget;
    public bool moving; public Vector3 destination; public float speed,gait;
@@ -157,6 +161,9 @@ namespace Evergrove {
    if(!rootsReady||titleOpen||id==null||!npcActors.TryGetValue(id,out var a))return false;
    if(ResidentChatMember(a))ClearResidentChat(false);
    if(npcDialogue==a)CloseNpcDialogue();
+   ClearVisitorProp(a);
+   if(a.bodyMesh!=null){owned.Remove(a.bodyMesh);Destroy(a.bodyMesh);}
+   if(a.bodyLod!=null){owned.Remove(a.bodyLod);Destroy(a.bodyLod);}
    npcActors.Remove(id);if(a.root!=null){a.root.gameObject.SetActive(false);Destroy(a.root.gameObject);}
    SaveRoots();return true;
   }
@@ -179,8 +186,8 @@ namespace Evergrove {
    value=value.TrimStart('#');
    return value.Length==6&&ColorUtility.TryParseHtmlString("#"+value,out _)?value:fallback;
   }
-  bool NpcNearPoint(Vector3 p,float radius){
-   foreach(var a in npcActors.Values)if(ResidentOutdoor(a)&&GatherDistance(a.root.position,p)<radius)return true;
+  bool NpcNearPoint(Vector3 p,float radius,NpcActor except=null){
+   foreach(var a in npcActors.Values)if(a!=except&&ResidentOutdoor(a)&&GatherDistance(a.root.position,p)<radius)return true;
    return false;
   }
   bool NpcBlocksPlayer(Vector3 next,Vector3 previous){
@@ -246,6 +253,7 @@ namespace Evergrove {
    foreach(var a in npcActors.Values){
     if(a.root==null)continue;
     if(cinematicActive&&cinemaStaged.Contains(a.data.id)){a.idleTime+=dt;AnimateResidentActivity(a,false,dt);continue;}
+     if(a.disembarkTime>0){TickDisembark(a,dt);continue;}
      bool detailed=!a.data.atHome&&(NeedsFullSimulation(a.root.position,7f)||npcDialogue==a||RequestIntroActor(a));
      a.simulationDebt+=dt;
      float interval=a.data.atHome?.5f:titleQuality<2?.24f:.16f;
@@ -364,7 +372,7 @@ namespace Evergrove {
   }
   bool PickRoutineGoal(NpcActor a,string task,out Vector3 goal,out Vector3 look){
    Vector3 home=a.data.routineHome,here=a.root.position;goal=home;look=home;a.scheduleFallback=false;
-   a.visit=null;if(ChooseVillageStop(a,task,out goal,out look))return true;
+   a.visit=null;if(!(a.data.visitUntil>0&&task=="inspect")&&ChooseVillageStop(a,task,out goal,out look))return true;
    var candidates=new List<Vector3>();var faces=new List<Vector3>();var scores=new List<float>();
    void Offer(Vector3 p,Vector3 face,float score){
     if(!NpcValidPoint(p,a,true)||!ResidentPlotClear(p))return;
@@ -390,12 +398,24 @@ namespace Evergrove {
       if(!reserved)Offer(p,f.root.position,GatherDistance(here,p)+visitors*.8f);
      }
     }
+   }else if(task=="cook"&&a.data.visitUntil>0){
+    Offer(home,a.data.visitPropPoint,0);
    }else if(task=="carpentry"){
+    if(a.data.visitUntil>0)foreach(var tree in gatherNodes){
+     if(!tree.tree||tree.hp<=0||tree.root==null)continue;
+     var center=tree.root.position;if(GatherDistance(home,center)>20)continue;
+     var spot=center+(here-center).normalized*(tree.obstacle.extents.x+1);
+     Offer(spot,center,GatherDistance(here,spot)-8);
+    }
      foreach(var center in benchPoints){if(GatherDistance(home,center)>24f)continue;for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.25f;Offer(p,center,GatherDistance(here,p));}}
     }else if(task=="garden"||task=="inspect"){
+    if(task=="inspect"&&a.data.visitUntil>0)foreach(var bug in insects){
+     if(bug.root==null||GatherDistance(home,bug.home)>24)continue;
+     Offer(bug.home+Vector3.forward*.65f,bug.home,GatherDistance(here,bug.home)-12);
+    }
     foreach(var plot in farm.Values){
      var center=CellPoint(new Vector2Int(plot.x,plot.z));if(GatherDistance(home,center)>24f)continue;
-     for(int i=0;i<4;i++){float angle=i*Mathf.PI/2;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.25f;Offer(p,center,GatherDistance(here,p)+(plot.crop<0?4:task=="inspect"&&plot.crop==6?-6:0)+(a.activityStep>0&&GatherDistance(center,a.scheduleLook)<.6f?15:0));}
+     for(int i=0;i<4;i++){float angle=i*Mathf.PI/2;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.25f;Offer(p,center,GatherDistance(here,p)+(plot.crop<0?4:(task=="inspect"||a.data.visitUntil>0)&&plot.crop==6?-6:0)+(a.activityStep>0&&GatherDistance(center,a.scheduleLook)<.6f?15:0));}
     }
    }else if(task=="social"){
     foreach(var other in npcActors.Values){
@@ -453,6 +473,7 @@ namespace Evergrove {
     }
     return;
    }
+   if(a.data.visitUntil>0&&task=="inspect"&&a.arrivedTime<2&&a.arrivedTime+dt>=2)CatchVisitorBug(a);
    a.arrivedTime+=dt;
    a.activity=a.visit!=null?a.visit.action:a.scheduleFallback?"rest":task;
    // Work at several plots/scenic stops, with a real pause between each.
@@ -481,6 +502,10 @@ namespace Evergrove {
     a.npcLine=FountainLine(a.root,"Resident fishing line",10,.011f,false);a.npcLine.useWorldSpace=true;
     a.npcLine.startColor=a.npcLine.endColor=new Color(.90f,.92f,.86f,.85f);
    }
+   if(prop=="net"&&a.netProp==null){
+    a.netProp=Pivot("Field net",a.rightArm,new Vector3(0,-.32f,.055f));ImportedWild("net",a.netProp);
+   }
+   if(a.netProp!=null)a.netProp.gameObject.SetActive(prop=="net");
    if(a.waterProp==null&&prop=="water"){
     a.waterProp=Pivot("Resident watering can",a.rightArm,new Vector3(0,-.32f,.055f));
     if(!DetailedToolModel("water",a.waterProp)&&!FarmModel("water",a.waterProp))GatherPrimitive(PrimitiveType.Cube,a.waterProp,new Vector3(0,0,.18f),new Vector3(.22f,.20f,.28f),Quaternion.identity,"91afb2");
@@ -496,7 +521,7 @@ namespace Evergrove {
    bool fishing=kind=="fish"&&Bank(a.scheduleLook.x,a.scheduleLook.z)<0;
    bool gardening=kind=="tend"||kind=="garden"&&farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(a.scheduleLook.x),Mathf.RoundToInt(a.scheduleLook.z)));
    if(a.lastPose!=kind){a.lastPose=kind;a.actionTime=0;}else a.actionTime+=dt;
-   string prop=fishing?"rod":gardening?"water":"";
+   string prop=fishing?"rod":gardening?"water":kind=="inspect"&&a.data.visitUntil>0?"net":"";
    if(a.workPropKind!=prop)SetNpcWorkProp(a,prop);
    float characterStride=a.data.id==TravelerId?32:a.data.id==CarpenterId?25:a.data.id==FisherId?23:a.data.id==CookId?24:a.data.id==EntomologistId?30:28;
    float blend=1-Mathf.Exp(-dt*12),swing=(Mathf.Sin(a.gait)+.065f*Mathf.Sin(a.gait*3))*characterStride*a.motionBlend;
@@ -524,7 +549,7 @@ namespace Evergrove {
    }else if(kind=="shop"){lean=6;headYaw=Mathf.Sin(t*.9f)*12;ra=-22-18*Mathf.Max(0,Mathf.Sin(t*1.4f));}
    else if(kind=="basin"||kind=="admire"){headPitch=kind=="basin"?14:-3;headYaw=18*Mathf.Sin(t*.67f);la=-7;}
    else if(kind=="carpentry"){ra=-35-Mathf.Max(0,Mathf.Sin(t*4))*40;la=-20;headPitch=12;lean=5;}
-   else if(kind=="inspect"){headPitch=18;headYaw=Mathf.Sin(t*1.1f)*16;lean=7;ra=-16;}
+   else if(kind=="inspect"){headPitch=18;headYaw=Mathf.Sin(t*1.1f)*16;lean=7;ra=-16-(a.data.visitUntil>0?Mathf.Max(0,Mathf.Sin(t*3))*58:0);}
    else if(kind=="party"){
     // Residents wave, clap and sway independently while facing the shared gathering.
     float beat=Mathf.Sin(t*3.3f+a.root.position.x*.7f);
@@ -590,14 +615,12 @@ namespace Evergrove {
   int RareFishCaught(){long count=0;for(int i=0;i<FishSpeciesCount;i++)if(RareFishKind(i))count+=FishCaughtCount(i);return (int)Math.Min(int.MaxValue,count);}
   string[] ResidentDialogue(NpcActor a){
    if(a.data.id==TravelerId){
-    var guide=a.data;
-    // Older saves may have advice history without a recorded day.
-    if(guide.travelerAdviceDay<=0&&guide.travelerAdviceMask!=0)guide.travelerAdviceDay=Mathf.Clamp(guide.lastTalkDay,0,day);
-    // Keep the first fishing hint, then require two ordinary chats between hints.
-    if(day>=3&&guide.travelerAdviceDay!=day&&TravelerHasRecruitmentTopic(guide)&&(!guide.travelerFisherHintGiven||guide.travelerCasualTalks>=2)){
-     guide.travelerCasualTalks=0;return GuideResidents(a);
+    foreach(var guest in npcActors.Values){
+     var visiting=guest.data;
+     if(visiting.visitUntil<=0||visiting.invited||visiting.announcedVisit==visiting.visitCount)continue;
+     visiting.announcedVisit=visiting.visitCount;MarkResidentConversation(a);
+     return new[]{visiting.displayName+" • "+VisitorLocation(visiting.id),"Converse e veja se gostaria de ter esse vizinho por aqui."};
     }
-    guide.travelerCasualTalks=Mathf.Min(2,Mathf.Max(0,guide.travelerCasualTalks)+1);
    }
    if(Specialist(a.data.id))return SpecialistDialogue(a);
    if(a.data.id==GardenerId)return GardenDialogue(a);
@@ -609,7 +632,7 @@ namespace Evergrove {
    // Story messages take precedence over random chatter.
    if(!fisher&&day==2&&first){s.fishSeen=caught;s.rareSeen=rare;return travelerGreeting;}
    
-   if(!fisher&&HasNpc(FisherId)&&!s.celebratedArrival){s.celebratedArrival=true;s.fishSeen=caught;s.rareSeen=rare;return travelerSuccess;}
+   if(!fisher&&PermanentResident(FisherId)&&!s.celebratedArrival){s.celebratedArrival=true;s.fishSeen=caught;s.rareSeen=rare;return travelerSuccess;}
    if(fisher&&first){s.fishSeen=caught;s.rareSeen=rare;return new[]{"Olá! Sou o Pescador. Ouvi dizer que esta ilha tem gente boa de pesca!","Traga seus peixes para mim. Também tenho varas melhores e iscas especiais."};}
    // A real change in the saved catch journal is acknowledged once.
    if(fisher&&newRare){s.rareSeen=rare;s.fishSeen=caught;return new[]{"Uma captura rara entrou no seu diário desde nossa última conversa. Muito bem!"};}
@@ -661,7 +684,9 @@ namespace Evergrove {
     if(lighthousePlaced)Add("vlighthouse","Há um farol antigo na costa. Fico imaginando os barcos que ele já guiou.",4);
     if(goldenRuinClaimed)Add("vsail","Às vezes, um pedaço de tecido guarda mais história do que parece.",3);
     if(ReadyHouse(TravelerId)==null)Add("vhome",ReservedHouse(TravelerId)?"Obrigado pelo lote! Estou ansioso para ver a casa pronta.":"Você acha que conseguiria construir uma moradia para mim?",2);
-    if(HasNpc(FisherId)){Add("vf1","É bom ter mais alguém vivendo na ilha.",5);Add("vf2","O Pescador sabe muito sobre as águas daqui.",4);}
+    if(!WebDemo&&!HasNpc(PirateId))Add("wreck","Depois de uma tempestade, procure um naufrágio na praia. Talvez ele esteja lá!",2);
+    if(!WebDemo)Add("merchant","Um vendedor ambulante visita ilhas de vez em quando.",2);
+    if(PermanentResident(FisherId)){Add("vf1","É bom ter mais alguém vivendo na ilha.",5);Add("vf2","O Pescador sabe muito sobre as águas daqui.",4);}
     if(s.friendship>=5){Add("vf3","Fico feliz de ver você de novo. Já me sinto em casa.",5);Add("vf4","É bom ter alguém com quem compartilhar minhas histórias.",5);}
     if(s.friendship>=9)Add("vf5","Mesmo quando eu viajar pelo mundo, vou lembrar desta ilha e da nossa amizade.",6);
     if(s.socialBond>0)Add("vv1","Conversei um pouco com o Pescador. É bom ouvir histórias diferentes.",4);
@@ -702,7 +727,7 @@ namespace Evergrove {
    }
   }
   bool NpcCanTalk(NpcActor a){
-   if(a==null||a.root==null||a.data.dialogue==null||!(HomeInside?ResidentInVisitedHouse(a):ResidentOutdoor(a)))return false;
+   if(a==null||a.root==null||a.disembarkTime>0||a.data.dialogue==null||!(HomeInside?ResidentInVisitedHouse(a):ResidentOutdoor(a)))return false;
    foreach(var line in a.data.dialogue)if(!string.IsNullOrWhiteSpace(line))return true;
    return false;
   }
@@ -735,8 +760,12 @@ namespace Evergrove {
    if(!NpcCanTalk(a))return false;
    if(residentChat!=null)ClearResidentChat(false);
    bool waking=TravelerSleeping(a);
-    string[] lines=forcedLines??(waking?travelerWakeGreeting:a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue);
-   if(forcedLines==null&&!waking&&fairRoot!=null&&GatherDistance(a.root.position,fairRoot.position)<8)lines=new[]{FairGreeting};
+    string[] lines=forcedLines??(waking?travelerWakeGreeting:a.data.visitUntil>0?VisitorTalk(a):a.data.id==PirateId?PirateDialogue(a):IsLivingResident(a.data.id)?ResidentDialogue(a):a.data.dialogue);
+   if(forcedLines==null&&!waking&&fairRoot!=null&&GatherDistance(a.root.position,fairRoot.position)<8){
+    var atFair=new List<string>(lines){FairGreeting};lines=atFair.ToArray();
+   }
+   if(forcedLines==null&&!waking&&IsLivingResident(a.data.id)&&a.data.id!=TravelerId)
+    lines=AppendVisitNews(a,lines);
    npcDialogueLines.Clear();
    foreach(var original in lines){
     string raw=Localize(original);
@@ -769,7 +798,7 @@ namespace Evergrove {
   void NextNpcDialogue(){
    if(dialogueVisible<dialoguePageLength){dialogueVisible=dialoguePageLength;if(dialogueVoice!=null)dialogueVoice.Stop();return;}
    npcDialogueIndex+=3;
-   if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";CompleteRequestIntro();CloseNpcDialogue();if(id==FisherId)OpenFishingShop();else if(id==PirateId)OpenPirateShop();else if(id==GardenerId)OpenGardenShop();else if(Specialist(id))OpenSpecialist(id);}
+   if(npcDialogueIndex>=npcDialogueLines.Count){string id=npcDialogue!=null?npcDialogue.data.id:"";bool visiting=npcDialogue!=null&&npcDialogue.data.visitUntil>0;CompleteRequestIntro();CloseNpcDialogue();if(visiting)return;if(id==FisherId)OpenFishingShop();else if(id==PirateId)OpenPirateShop();else if(id==GardenerId)OpenGardenShop();else if(Specialist(id))OpenSpecialist(id);}
    else ResetDialogueReveal();
   }
   void UpdateNpcDialogue(){
@@ -780,12 +809,13 @@ namespace Evergrove {
     TickDialogueReveal(dt);
    npcDialogue.motionBlend=Mathf.MoveTowards(npcDialogue.motionBlend,0,dt*5f);npcDialogue.idleTime+=dt;
    AnimateResidentActivity(npcDialogue,false,dt);
+   if(CanInviteNow&&Input.GetKeyDown(KeyCode.I)){InviteVisitor(npcDialogue);return;}
    if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.Space)){NextNpcDialogue();return;}
    var r=NpcDialogueRect();
    if(!TouchControls&&Input.GetMouseButtonDown(0)){
-    var p=GatherGuiPoint(Input.mousePosition);if(!requestBoardIntroDialogue&&NpcDialogueClose(r).Contains(p))CloseNpcDialogue();else if(r.Contains(p))NextNpcDialogue();return;
+    var p=GatherGuiPoint(Input.mousePosition);if(CanInviteNow&&InviteButton(r).Contains(p)){InviteVisitor(npcDialogue);return;}if(!requestBoardIntroDialogue&&NpcDialogueClose(r).Contains(p))CloseNpcDialogue();else if(r.Contains(p))NextNpcDialogue();return;
    }
-   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase!=TouchPhase.Began)continue;var p=GatherGuiPoint(t.position);if(!requestBoardIntroDialogue&&NpcDialogueClose(r).Contains(p)){CloseNpcDialogue();return;}if(r.Contains(p)){NextNpcDialogue();return;}}
+   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase!=TouchPhase.Began)continue;var p=GatherGuiPoint(t.position);if(CanInviteNow&&InviteButton(r).Contains(p)){InviteVisitor(npcDialogue);return;}if(!requestBoardIntroDialogue&&NpcDialogueClose(r).Contains(p)){CloseNpcDialogue();return;}if(r.Contains(p)){NextNpcDialogue();return;}}
   }
   void DrawNpcDialogue(){
     if(TravelerWaking(npcDialogue))return;
@@ -798,7 +828,8 @@ namespace Evergrove {
     if(count>0)UiLabel(new Rect(r.x+18,r.y+42+i*23,r.width-36,23),line.Substring(0,count),uiSecondary,false);
     remaining-=count;
    }
-   var next=NpcDialogueNext(r);UiTile(next,true);UiLabel(next,dialogueVisible<dialoguePageLength?"Mostrar tudo":npcDialogueIndex+3>=npcDialogueLines.Count?((npcDialogue.data.id==FisherId||npcDialogue.data.id==GardenerId||Specialist(npcDialogue.data.id))?"Negociar":"Fechar"):"Continuar",uiDarkCenter);
+   if(CanInviteNow)PauseButton(InviteButton(r),"Convidar para morar",true);
+   var next=NpcDialogueNext(r);UiTile(next,true);UiLabel(next,dialogueVisible<dialoguePageLength?"Mostrar tudo":npcDialogueIndex+3>=npcDialogueLines.Count?(npcDialogue.data.visitUntil>0?"Fechar":(npcDialogue.data.id==FisherId||npcDialogue.data.id==GardenerId||Specialist(npcDialogue.data.id))?"Negociar":"Fechar"):"Continuar",uiDarkCenter);
   }
  }
 }
