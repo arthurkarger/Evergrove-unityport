@@ -31,7 +31,7 @@ Shader "Evergrove/Water" {
  float4 _EvergroveWeather,_EvergroveFishingRipple,_EverWaterImpact;
  float4 _EverCanoeHull,_EverCanoeMotion;
  float4 _EverCanoeWake[8],_EverCanoeWakeDir[8];
- float4 _EvergroveFish[6],_EverWaterSpectrum[3],_EverWaterShape;
+ float4 _EvergroveFish[6],_EverWaterSpectrum[3],_EverWaveRates[3],_EverWaterShape;
  float _EverWaterClock,_EverWaterProbe,_EvergroveNight;
  float4 _EvergroveMoon,_EvergroveSeason,_EvergroveSeasonClimate;
  struct A {float4 pos:POSITION;float4 color:COLOR;};
@@ -44,8 +44,8 @@ Shader "Evergrove/Water" {
   float q=_EverWaterShape.z,t=_EverWaterClock*_EverWaterShape.y;
   UNITY_BRANCH if(scale!=0){[unroll] for(int j=0;j<3;j++){
    float4 wave=_EverWaterSpectrum[j];float2 d=wave.xy;
-   float amp=wave.z*scale,k=6.2831853/max(.01,wave.w);
-   float phase=k*dot(d,p.xz)-sqrt(9.81*k)*t;
+   float amp=wave.z*scale,k=_EverWaveRates[j].x;
+   float phase=k*dot(d,p.xz)-_EverWaveRates[j].y*t;
    float s,c;sincos(phase,s,c);
    world.xz+=q*amp*d*c;world.y+=amp*s;
    dx+=float3(-q*amp*k*d.x*d.x*s,amp*k*d.x*c,-q*amp*k*d.x*d.y*s);

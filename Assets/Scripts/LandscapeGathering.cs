@@ -8,10 +8,12 @@ namespace Evergrove {
   enum GatherTool { Hand, Axe, Pick, Hoe, Water, Shovel, Rod, Net, IronAxe, IronPick, IronHoe }
   const int GatherNodeMaxHp=5;
   sealed class GatherNode {
+   public int order;public Vector2Int region;
    public Transform root; public Bounds obstacle; public bool tree,iron,copper;public string modelId;public float modelHeight,modelAngle;public PlantedTree planted; public int hp=GatherNodeMaxHp;
    public Quaternion rotation; public float shake,fall; public Vector3 fallAxis;
   }
   sealed class GatherDrop { public Transform root; public int kind; public float age; public Vector3 point; }
+  readonly List<GatherNode> movingGatherNodes=new List<GatherNode>();
   readonly List<GatherNode> gatherNodes=new List<GatherNode>();
   readonly List<GatherDrop> gatherDrops=new List<GatherDrop>();
   readonly Dictionary<string,Texture2D> gatherIcons=new Dictionary<string,Texture2D>();
@@ -81,7 +83,9 @@ namespace Evergrove {
     if(node.copper&&!bakedOre)for(int k=0;k<5;k++){float a=k*72*Mathf.Deg2Rad;GatherPrimitive(PrimitiveType.Sphere,t,new Vector3(Mathf.Cos(a)*.34f,.38f+(k%2)*.16f,Mathf.Sin(a)*.34f),new Vector3(.19f,.12f,.17f),Quaternion.Euler(15,k*72,18),k%2==0?"d69259":"a56340");}
     if(node.iron&&!bakedOre)for(int k=0;k<3;k++)GatherPrimitive(PrimitiveType.Sphere,t,new Vector3((k-1)*.19f,.32f+k%2*.12f,.36f),new Vector3(.22f,.18f,.17f),Quaternion.Euler(0,k*30,0),"a6aab7");
    }
-   gatherNodes.Add(node);
+   node.order=nextGatherOrder++;node.region=GatherRegion(t.position);gatherNodes.Add(node);
+   if(!gatherRegions.TryGetValue(node.region,out var region))gatherRegions.Add(node.region,region=new List<GatherNode>());
+   region.Add(node);
   }
   void ScatterGatherables(){
    // Mineable boulders are sparse; decorative river pebbles remain separate.
@@ -214,10 +218,29 @@ namespace Evergrove {
   }
   void NotifyGather(string s){gatherNotice=s;gatherNoticeTimer=2.2f;}
   static float GatherDistance(Vector3 a,Vector3 b){return new Vector2(a.x-b.x,a.z-b.z).magnitude;}
+  readonly Dictionary<Vector2Int,List<GatherNode>> gatherRegions=new Dictionary<Vector2Int,List<GatherNode>>();
+  readonly List<GatherNode> gatherCandidates=new List<GatherNode>();
+  int nextGatherOrder;
+  static Vector2Int GatherRegion(Vector3 p)=>new Vector2Int(Mathf.FloorToInt(p.x/12),Mathf.FloorToInt(p.z/12));
+  void UnregisterGatherNode(int index){
+   var node=gatherNodes[index];movingGatherNodes.Remove(node);var region=gatherRegions[node.region];region.Remove(node);
+   if(region.Count==0)gatherRegions.Remove(node.region);
+   gatherNodes.RemoveAt(index);
+  }
+  // Callers finish their synchronous scan before another query. Preserve source
+  // order for seeded decorations, equal-distance targets and bird perches.
+  List<GatherNode> LocalGatherNodes(Vector3 p,float radius){
+   var lo=GatherRegion(p-new Vector3(radius,0,radius));var hi=GatherRegion(p+new Vector3(radius,0,radius));
+   gatherCandidates.Clear();
+   for(int z=lo.y;z<=hi.y;z++)for(int x=lo.x;x<=hi.x;x++)
+    if(gatherRegions.TryGetValue(new Vector2Int(x,z),out var region))gatherCandidates.AddRange(region);
+   gatherCandidates.Sort(CompareGatherOrder);return gatherCandidates;
+  }
+  static readonly Comparison<GatherNode> CompareGatherOrder=(a,b)=>a.order.CompareTo(b.order);
   GatherNode NearestGatherNode(){
    GatherNode best=null;float score=GatherRange+1;
    Vector3 origin=player.position,forward=player.forward;float rangeSquared=GatherRange*GatherRange;
-   foreach(var n in gatherNodes){
+   foreach(var n in LocalGatherNodes(origin,GatherRange)){
     if(n.hp<=0||n.root==null)continue;
     var delta=n.root.position-origin;delta.y=0;float distanceSquared=delta.sqrMagnitude;
     if(distanceSquared>rangeSquared)continue;
@@ -243,6 +266,7 @@ namespace Evergrove {
    var dir=node.root.position-player.position;dir.y=0;
    if(dir.sqrMagnitude>.01f)player.rotation=Quaternion.LookRotation(dir);
    swingClock=.32f;gatherCooldown=.42f;node.hp=Mathf.Max(0,node.hp-((IronEquipped?2:1)+(potatoBuff>0?1:0)));node.shake=.22f;
+   if(!movingGatherNodes.Contains(node))movingGatherNodes.Add(node);
    PlayGather(node.tree?woodHit:rockHit);
    NotifyGather(node.hp>0?(node.tree?"Árvore ":node.copper?"Rocha de cobre ":node.iron?"Rocha de ferro ":"Rocha ")+(GatherNodeMaxHp-node.hp)+"/"+GatherNodeMaxHp:(node.tree?"Árvore derrubada":"Rocha quebrada"));
    int usedTool=(int)gatherTool;
@@ -298,15 +322,17 @@ namespace Evergrove {
     swingClock=Mathf.Max(0,swingClock-dt);
     AnimateToolSwing(Mathf.Clamp01(1-swingClock/.32f));
    }
-   for(int i=gatherNodes.Count-1;i>=0;i--){
-    var n=gatherNodes[i];
+   for(int i=movingGatherNodes.Count-1;i>=0;i--){
+    var n=movingGatherNodes[i];
+    if(n.root==null){movingGatherNodes.RemoveAt(i);continue;}
     if(n.hp<=0){
      n.fall=Mathf.Max(0,n.fall-dt);float t=1-n.fall/.52f;
      if(n.tree)n.root.rotation=Quaternion.AngleAxis(85*t*t,n.fallAxis)*n.rotation;
      else n.root.localScale=Vector3.one*(1-.8f*t);
-     if(n.fall<=0){Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}
+     if(n.fall<=0){Destroy(n.root.gameObject);UnregisterGatherNode(gatherNodes.IndexOf(n));}
     }else if(n.shake>0){
      n.shake=Mathf.Max(0,n.shake-dt);n.root.rotation=Quaternion.AngleAxis(Mathf.Sin(n.shake*74)*5*(n.shake/.22f),Vector3.forward)*n.rotation;
+     if(n.shake<=0)movingGatherNodes.RemoveAt(i);
     }
    }
   }

@@ -1,4 +1,5 @@
 """Build the cutaway rooms and fittings. Run from the project root with Blender -b -P."""
+import numpy as np
 import bpy
 import bmesh
 import gzip
@@ -12,6 +13,7 @@ from mathutils import Vector, Matrix
 OUT = Path("Assets/Resources/InteriorArt")
 OUT.mkdir(parents=True, exist_ok=True)
 vertices, groups = [], defaultdict(list)
+solid_cores = []
 oak, honey, dark, ivory = "ac7953", "d6a878", "665045", "f6e8cd"
 sage, pine, clay, gold, blue = "91ab88", "536f63", "ba7765", "dca95e", "63899b"
 
@@ -43,6 +45,11 @@ def shape(kind, dimensions, bevel):
 def part(kind, p, size, color, bevel=0, tilt=0, yaw=0):
     rotation=Matrix.Rotation(yaw,3,'Z') @ Matrix.Rotation(tilt,3,'Y')
     offset=Vector((p[0],-p[1],p[2]))
+    if kind=="box" and not tilt and not yaw:
+        # A box inset on every side by its bevel is strictly inside the mesh.
+        center=np.array((p[0],p[2],p[1]))
+        half=np.array((size[0],size[2],size[1]))*.5-min(bevel,min(size)*.43)-.00002
+        if np.all(half>0):solid_cores.append((center-half,center+half))
     cache={}
     for triangle in shape(kind,tuple(size),bevel):
         for point,normal in triangle:
@@ -56,7 +63,25 @@ def part(kind, p, size, color, bevel=0, tilt=0, yaw=0):
 def box(p,s,c,b=.025,**kw):part("box",p,s,c,b,**kw)
 def oval(p,s,c,**kw):part("round",p,s,c,**kw)
 def pot(p,s,c,taper=1):part(str(taper),p,s,c)
+def prune_enclosed_faces():
+    points=np.array(vertices)[:,:3]
+    for color,indices in groups.items():
+        triangles=np.array(indices).reshape(-1,3)
+        corners=points[triangles]
+        lo,hi=corners.min(axis=1),corners.max(axis=1)
+        keep=np.ones(len(triangles),dtype=bool)
+        for lower,upper in solid_cores:
+            keep &= ~((lo>lower).all(axis=1)&(hi<upper).all(axis=1))
+        groups[color]=triangles[keep].ravel().tolist()
+    used=sorted({index for indices in groups.values() for index in indices})
+    remap={old:new for new,old in enumerate(used)}
+    vertices[:]=[vertices[index] for index in used]
+    for color,indices in groups.items():
+        groups[color]=[remap[index] for index in indices]
+    solid_cores.clear()
+
 def save(name):
+    prune_enclosed_faces()
     data=bytearray(struct.pack('<II',0x45564831,len(groups)))
     for color in groups:
         data+=struct.pack('<3f',*((int(color[i:i+2],16)/255)**2.2 for i in (0,2,4)))

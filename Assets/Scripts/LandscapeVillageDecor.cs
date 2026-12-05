@@ -217,8 +217,8 @@ namespace Evergrove {
    }
    foreach(var lamp in villageLamps){
     bool active=selectedVillageLamps.Contains(lamp);
-    lamp.intensity=active?night*5.0f:0;
-    lamp.enabled=active;
+    if(active)lamp.intensity=night*5.0f;
+    if(lamp.enabled!=active)lamp.enabled=active;
    }
   }
   void RenderVillageDecor(int id,Transform t){

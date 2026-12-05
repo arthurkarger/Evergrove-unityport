@@ -12,7 +12,7 @@ namespace Evergrove {
   sealed class TreeLodActor {
    public MeshFilter filter; public MeshRenderer renderer;public TreeLodAsset asset;
    public Material[] highMaterials,mediumMaterials,farMaterials;
-   public int level;public Vector3 position;
+   public int shadowLevel=-2;public int level;public Vector3 position;
    public MeshFilter shadowFilter;public MeshRenderer shadowRenderer;public ShadowCastingMode originalShadow;
   }
   readonly Dictionary<string,TreeLodAsset> treeLodAssets=new Dictionary<string,TreeLodAsset>();
@@ -85,6 +85,9 @@ namespace Evergrove {
    // The Ultra preset keeps original shadows; Low has no sun shadows.
    // Far visible LODs already use the cheap mesh and need no second renderer.
    bool useProxy=tree.renderer.enabled&&titleQuality>0&&(titleQuality<3||(cinematicActive&&tree.level==1))&&tree.level<2;
+   int shadowLevel=useProxy?tree.level:-1;
+   if(tree.shadowLevel==shadowLevel)return;
+   tree.shadowLevel=shadowLevel;
    if(useProxy){
     Mesh mesh=tree.level==0?tree.asset.medium:tree.asset.far;
     if(tree.shadowFilter.sharedMesh!=mesh){tree.shadowFilter.sharedMesh=mesh;tree.shadowRenderer.sharedMaterials=tree.level==0?tree.mediumMaterials:tree.farMaterials;}
@@ -116,7 +119,7 @@ namespace Evergrove {
     }
     UpdateTreeShadow(tree);
    }
-   if(treeLodBatch==0)UpdateFruitLods(center);
+   UpdateFruitLods(center,treeLodBatch,batches);
    treeLodBatch=(treeLodBatch+1)%batches;
   }
  }

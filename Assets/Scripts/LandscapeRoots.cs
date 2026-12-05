@@ -103,8 +103,8 @@ namespace Evergrove {
     if(!t.isReadable){if(!iconUV.ContainsKey(entry.Key))iconUV[entry.Key]=new Rect(0,0,1,1);continue;}
     Color32[] px;
     try{px=t.GetPixels32();}catch(UnityException ex){Debug.LogWarning("Cannot trim inventory icon "+entry.Key+": "+ex.Message);iconUV[entry.Key]=new Rect(0,0,1,1);continue;}
-    int left=t.width,bottom=t.height,right=-1,top=-1;
-    for(int y=0;y<t.height;y++)for(int x=0;x<t.width;x++)if(px[y*t.width+x].a>18){left=Mathf.Min(left,x);right=Mathf.Max(right,x);bottom=Mathf.Min(bottom,y);top=Mathf.Max(top,y);}
+    int width=t.width,height=t.height,left=width,bottom=height,right=-1,top=-1;
+    for(int y=0;y<height;y++)for(int x=0;x<width;x++)if(px[y*width+x].a>18){left=Mathf.Min(left,x);right=Mathf.Max(right,x);bottom=Mathf.Min(bottom,y);top=Mathf.Max(top,y);}
     if(right>=left)iconUV[entry.Key]=new Rect((float)left/t.width,(float)bottom/t.height,(float)(right-left+1)/t.width,(float)(top-bottom+1)/t.height);
     t.Apply(false,true); // Release CPU copy after measuring alpha; pixels and UVs are unchanged.
    }
@@ -359,14 +359,17 @@ namespace Evergrove {
     }
     ProduceHoney(wasRainy);AdvancePlantedTrees();RenewNaturalResources();RefreshBiomeResources();RefreshCotton();RenewNaturalBranches();SaveRoots();
    }
+  string lastWrittenSnapshot;
+  int lastWrittenSlot=-1,lastWrittenMap=-1;
    void SaveRoots(){if(worldEntryInProgress||DeveloperWorld||!rootsReady||player==null)return;
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<GatherNodeMaxHp)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
    SyncBag();var s=new RootsSave{nextVisitDay=nextVisitDay,lastVisitor=lastVisitor,pastVisitors=pastVisitors.ToArray(),fairCompletedWeek=fairCompletedWeek,fairOpenedDay=fairOpenedDay,fairStockWeek=fairStockWeek,fairSoldMask=fairSoldMask,fairChallengeWeek=fairChallengeWeek,fairChallengeBase=fairChallengeBase,fairRewardWeek=fairRewardWeek,fairSiteSaved=fairSiteSaved,fairCompact=fairCompact,fairSite=fairSite,reliefPoints=CaptureRelief(),channels=new List<Vector2Int>(waterways).ToArray(),lighthousePlaced=lighthousePlaced,lighthousePoint=lighthousePoint,lighthouseYaw=lighthouseYaw,goldenRuinPlaced=goldenRuinPlaced,goldenRuinPreReserved=goldenRuinPreReserved,goldenRuinClaimed=goldenRuinClaimed,goldenRuinPoint=goldenRuinPoint,goldenRuinScale=goldenRuinScale,goldenRuinTurn=goldenRuinTurn,extraFishCounts=extraFishCounts,fishRecordLength=fishRecordLength,fishRecordWeight=fishRecordWeight,fishMeanSize=fishMeanSize,requestBoardIntroDone=requestBoardIntroDone,requestBoardDay=requestBoardDay,requestBoardDone=requestBoardDone,canoeRecipe=canoeRecipe,canoeFishingUnlocked=canoeFishingUnlocked,cottonResourceDay=cottonResourceDay,pirateRecipeFlags=pirateRecipeFlags,pirateMapSaleDay=pirateMapSaleDay,treasureActive=treasureActive,treasureTarget=treasureTarget,treasureHoles=treasureHoles.ToArray(),plantedTrees=plantedTrees.ToArray(),lifetimeLogs=lifetimeLogs,lifetimeFurniture=lifetimeFurniture,netTier=netTier,apiaryHoney=apiaryHoney,bugCommissionDay=bugCommissionDay,durabilityVersion=2,toolWear=(int[])toolDurability.Clone(),biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,meteorStateVersion=meteorStateVersion,meteorLandedClock=meteorLandedClock,mapId=worldMap,timeVersion=2,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=HomeInside?homeReturn:CanoeActive?canoeSafeShore:player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),paintedPaths=CapturePaintedPaths(),drops=drops.ToArray(),damaged=damaged.ToArray()};
    string next=JsonUtility.ToJson(s);string previous=PlayerPrefs.GetString(RootsSaveKey,"");
    if(next==previous)return;
-   var old=ParseAlphaSave(previous);if(old!=null&&old.mapId==worldMap)PlayerPrefs.SetString(AlphaBackupKey(currentWorldSlot),previous);
+   if((lastWrittenSlot==currentWorldSlot&&lastWrittenMap==worldMap&&previous==lastWrittenSnapshot)||ParseAlphaSave(previous)?.mapId==worldMap)PlayerPrefs.SetString(AlphaBackupKey(currentWorldSlot),previous);
    PlayerPrefs.SetString(RootsSaveKey,next);PlayerPrefs.Save();
+   lastWrittenSlot=currentWorldSlot;lastWrittenMap=worldMap;lastWrittenSnapshot=next;
   }
   bool LoadRoots(){rootsReady=false;try{
    if(!PlayerPrefs.HasKey(RootsSaveKey)&&!PlayerPrefs.HasKey(AlphaBackupKey(currentWorldSlot))){rootsReady=true;return true;}
@@ -394,7 +397,7 @@ namespace Evergrove {
    for(int i=0;i<meteorLandedClock.Length;i++)meteorLandedClock[i]=FiniteSaveValue(meteorLandedClock[i])?Mathf.Clamp(meteorLandedClock[i]*clockScale,0,DaySeconds):0;
    if(s.removed!=null)foreach(var key in s.removed)if(!string.IsNullOrEmpty(key))removedNodes.Add(key);
    var damaged=new Dictionary<string,int>();if(s.damaged!=null)foreach(var n in s.damaged)if(n!=null&&!string.IsNullOrEmpty(n.key))damaged[n.key]=n.hp;
-   for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp+(s.durabilityVersion==0?2:0),1,GatherNodeMaxHp);}
+   for(int i=gatherNodes.Count-1;i>=0;i--){var n=gatherNodes[i];string key=NodeKey(n.root.position);if(removedNodes.Contains(key)){blockers.Remove(n.obstacle);Destroy(n.root.gameObject);UnregisterGatherNode(i);}else if(damaged.TryGetValue(key,out int hp))n.hp=Mathf.Clamp(hp+(s.durabilityVersion==0?2:0),1,GatherNodeMaxHp);}
    if(s.drops!=null){
     foreach(var d in gatherDrops)if(d.root!=null){d.root.gameObject.SetActive(false);Destroy(d.root.gameObject);}gatherDrops.Clear();
     int savedBranches=0;foreach(var d in s.drops)if(d!=null&&d.kind==1&&ValidSavedPoint(d.position))savedBranches++;
@@ -420,7 +423,7 @@ namespace Evergrove {
     var p=n.root.position;blockers.Remove(n.obstacle);
     bool clear=!blockers.IntersectsCircle(p,.65f)&&ResidentPlotClear(p);
     if(clear){blockers.Add(n.obstacle);continue;}
-    removedNodes.Add(NodeKey(p));n.root.gameObject.SetActive(false);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);
+    removedNodes.Add(NodeKey(p));n.root.gameObject.SetActive(false);Destroy(n.root.gameObject);UnregisterGatherNode(i);
    }
    RestoreGoldenRuin(s);RestoreLighthouse(s);RestoreFishStats(s);requestBoardIntroDone=s.requestBoardIntroDone;requestBoardDay=s.requestBoardDay;requestBoardDone=s.requestBoardDone&127;RefreshRequestBoard();if(clockScale!=1f){if(s.treasureHoles!=null)foreach(var hole in s.treasureHoles)if(hole!=null&&FiniteSaveValue(hole.dugClock))hole.dugClock*=clockScale;if(s.npcs!=null)foreach(var npc in s.npcs)if(npc!=null&&FiniteSaveValue(npc.homeUntil))npc.homeUntil*=clockScale;}RestoreTreasure(s);canoeFishingUnlocked=canoeRecipe&&s.canoeFishingUnlocked;RestoreBag(s.bagIds,s.bagAmounts,s.quick);
    if(ValidSavedPoint(s.position)&&Walkable(s.position)){var p=s.position;p.y=WalkingGround(p)+.025f;player.position=p;}

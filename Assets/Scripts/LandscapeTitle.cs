@@ -133,7 +133,12 @@ namespace Evergrove {
   Rect OptionsQuality(Rect p,int i)=>new Rect(p.x+(i%2)*(p.width+8)/2,p.y+95+(i/2)*55,(p.width-8)/2,47);
   Rect OptionsVolume(Rect p,int i)=>new Rect(p.x,p.y+267+i*77,p.width,30);
   Rect TitleBack(Rect p)=>new Rect(p.x,p.y+407,p.width,49);
-  string SlotCaption(int i){
+  readonly string[] slotCaptions=new string[3];
+  void ShowWorldSlots(){
+   Array.Clear(slotCaptions,0,slotCaptions.Length);titlePage=1;
+  }
+  string SlotCaption(int i)=>slotCaptions[i]??(slotCaptions[i]=ReadSlotCaption(i));
+  string ReadSlotCaption(int i){
    if(!PlayerPrefs.HasKey(SlotKey(i))&&!PlayerPrefs.HasKey(AlphaBackupKey(i)))return "Novo mundo";
    try{var save=ReadAlphaSave(i);if(save!=null)return (save.mapId>4?"Ilha "+save.mapId:save.mapId>=1&&save.mapId<=4?mapNames[save.mapId-1]:"Ilha original")+" • Dia "+Mathf.Max(1,save.day);}catch{}
    return "Save existente";
@@ -141,7 +146,7 @@ namespace Evergrove {
   void TitleInput(Vector2 p){
    Rect r=TitleContent();
    if(titlePage==0){
-    if(TitleMainButton(r,0).Contains(p))titlePage=1;
+    if(TitleMainButton(r,0).Contains(p))ShowWorldSlots();
     else if(TitleMainButton(r,1).Contains(p))titlePage=2;
     else if(!WebDemo&&!TouchControls&&TitleMainButton(r,2).Contains(p))Application.Quit();
    }else if(titlePage==1){
@@ -167,18 +172,18 @@ namespace Evergrove {
     for(int i=0;i<4;i++)if(MapCard(i).Contains(p)){selectedMap=i+1;return;}
     if(MapReroll().Contains(p)){RerollIslands();return;}
     if(MapConfirm().Contains(p)&&newMapSlot>=0){LoadSelectedMap(newMapSlot,islandChoices[selectedMap-1]);return;}
-    if(MapBack().Contains(p)){newMapSlot=-1;titlePage=1;}
+    if(MapBack().Contains(p)){newMapSlot=-1;ShowWorldSlots();}
    }else if(titlePage==3){
-    if(TitleMainButton(r,0).Contains(p)&&deleteSlot>=0){PlayerPrefs.DeleteKey(SlotKey(deleteSlot));PlayerPrefs.DeleteKey(AlphaBackupKey(deleteSlot));PlayerPrefs.DeleteKey(AlphaGuideKey(deleteSlot));PlayerPrefs.Save();deleteSlot=-1;titlePage=1;}
-    else if(TitleMainButton(r,1).Contains(p)){deleteSlot=-1;titlePage=1;}
+    if(TitleMainButton(r,0).Contains(p)&&deleteSlot>=0){PlayerPrefs.DeleteKey(SlotKey(deleteSlot));PlayerPrefs.DeleteKey(AlphaBackupKey(deleteSlot));PlayerPrefs.DeleteKey(AlphaGuideKey(deleteSlot));PlayerPrefs.Save();deleteSlot=-1;ShowWorldSlots();}
+    else if(TitleMainButton(r,1).Contains(p)){deleteSlot=-1;ShowWorldSlots();}
    }
   }
   void UpdateTitle(){
    titleTime+=Time.unscaledDeltaTime;titleFade=Mathf.MoveTowards(titleFade,0,Time.unscaledDeltaTime*1.6f);TitleCamera();
    if(loadingMap)return;
-   if(Input.GetKeyDown(KeyCode.Escape)){if(titlePage==6){titlePage=2;return;}if(titlePage==3||titlePage==4){deleteSlot=-1;newMapSlot=-1;titlePage=1;}else titlePage=0;}
+   if(Input.GetKeyDown(KeyCode.Escape)){if(titlePage==6){titlePage=2;return;}if(titlePage==3||titlePage==4){deleteSlot=-1;newMapSlot=-1;ShowWorldSlots();}else titlePage=0;}
    if(Input.GetKeyDown(KeyCode.Return)&&titlePage==4&&newMapSlot>=0){LoadSelectedMap(newMapSlot,islandChoices[selectedMap-1]);return;}
-   if(Input.GetKeyDown(KeyCode.Return)&&titlePage==0)titlePage=1;
+   if(Input.GetKeyDown(KeyCode.Return)&&titlePage==0)ShowWorldSlots();
    if(TouchControls){for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){TitleInput(GatherGuiPoint(t.position));break;}}}
    else if(Input.GetMouseButtonDown(0))TitleInput(GatherGuiPoint(Input.mousePosition));
   }

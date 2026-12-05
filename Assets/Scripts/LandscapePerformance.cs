@@ -6,6 +6,48 @@ namespace Evergrove {
   ProfilerRecorder perfDrawCalls,perfBatches,perfSetPass,perfTriangles;
   readonly FrameTiming[] perfFrames=new FrameTiming[4];
   float perfSampleClock;
+  readonly float[] sampleDurations=new float[256];
+  int durationCount;
+  string perfFrame="",perfObjects="Objetos ativos: coletando",perfThermal="";
+  struct ObjectScan {public Transform node;public int child;}
+  readonly System.Collections.Generic.List<ObjectScan> objectStack=new System.Collections.Generic.List<ObjectScan>();
+  Transform objectRoot;
+  float nextObjectScan,nextThermalRead;
+  int objectCount;
+  // Walk only the current island/room, a bounded slice at a time, while the developer panel is visible.
+  void SampleObjects(){
+   Transform root=HomeInside?homeRoom:landscape;
+   if(root==null)return;
+   if(objectRoot!=root){objectStack.Clear();objectRoot=root;nextObjectScan=0;perfObjects="Objetos ativos: coletando";}
+   if(objectStack.Count==0){
+    if(Time.unscaledTime<nextObjectScan)return;
+    objectCount=1;objectStack.Add(new ObjectScan{node=root});
+   }
+   for(int i=0;i<128&&objectStack.Count>0;i++){
+    int last=objectStack.Count-1;var scan=objectStack[last];
+    if(scan.node==null||scan.child>=scan.node.childCount){objectStack.RemoveAt(last);continue;}
+    var child=scan.node.GetChild(scan.child++);objectStack[last]=scan;
+    if(!child.gameObject.activeInHierarchy)continue;
+    objectCount++;objectStack.Add(new ObjectScan{node=child});
+   }
+   if(objectStack.Count==0){perfObjects=(HomeInside?"Casa":"Ilha")+" • objetos ativos ≈ "+objectCount;nextObjectScan=Time.unscaledTime+5;}
+  }
+  void SampleThermal(){
+#if UNITY_ANDROID && !UNITY_EDITOR
+   if(Time.unscaledTime<nextThermalRead)return;nextThermalRead=Time.unscaledTime+10;
+   try{
+    using(var version=new AndroidJavaClass("android.os.Build$VERSION")){
+     if(version.GetStatic<int>("SDK_INT")<29){nextThermalRead=float.PositiveInfinity;return;}
+    }
+    using(var unity=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+    using(var activity=unity.GetStatic<AndroidJavaObject>("currentActivity"))
+    using(var power=activity.Call<AndroidJavaObject>("getSystemService","power")){
+     int state=power.Call<int>("getCurrentThermalStatus");
+     perfThermal=" • Térmico "+state+"/6";
+    }
+   }catch(System.Exception){perfThermal=" • Térmico N/D";nextThermalRead=float.PositiveInfinity;}
+#endif
+  }
   string perfTime="CPU/GPU: coletando amostras";
   string perfRender="Renderização: coletando amostras";
   string perfMemory="Memória: coletando amostras";
@@ -19,6 +61,7 @@ namespace Evergrove {
    if(devPerformance==enabled)return;
    devPerformance=enabled;
    if(!enabled){DisposePerformance();return;}
+   durationCount=perfCpuCount=perfGpuCount=0;perfCpu=perfGpu=0;objectStack.Clear();nextObjectScan=0;
    perfDrawCalls=TryPerfCounter("Draw Calls Count");perfBatches=TryPerfCounter("Batches Count");
    perfSetPass=TryPerfCounter("SetPass Calls Count");perfTriangles=TryPerfCounter("Triangles Count");
    perfSampleClock=0;perfTime="CPU/GPU: coletando amostras";perfRender="Renderização: coletando amostras";
@@ -31,18 +74,23 @@ namespace Evergrove {
    perfDrawCalls=default;perfBatches=default;perfSetPass=default;perfTriangles=default;
    devPerformance=false;
   }
-  string PerfCounter(ProfilerRecorder recorder)=>recorder.Valid&&recorder.Count>0&&recorder.LastValue>0?recorder.LastValue.ToString("N0"):"N/D";
+  string PerfCounter(ProfilerRecorder recorder)=>recorder.Valid&&recorder.Count>0?recorder.LastValue.ToString("N0"):"N/D";
   void UpdateDevPerformance(){
    if(!devPerformance||titleOpen||pausePage!=0)return;
+   SampleObjects();SampleThermal();
+   if(durationCount<sampleDurations.Length)sampleDurations[durationCount++]=Time.unscaledDeltaTime*1000;
    if(FrameTimingManager.IsFeatureEnabled()){
     FrameTimingManager.CaptureFrameTimings();
     uint n=FrameTimingManager.GetLatestTimings(1,perfFrames);
     if(n>0){var timing=perfFrames[0];if(timing.cpuFrameTime>0){perfCpu+=timing.cpuFrameTime;perfCpuCount++;}if(timing.gpuFrameTime>0){perfGpu+=timing.gpuFrameTime;perfGpuCount++;}}
    }
    perfSampleClock+=Time.unscaledDeltaTime;if(perfSampleClock<1f)return;perfSampleClock=0;
+   System.Array.Sort(sampleDurations,0,durationCount);
+   perfFrame="Quadro p95 "+sampleDurations[Mathf.CeilToInt(durationCount*.95f)-1].ToString("F1")+" ms • pior "+sampleDurations[durationCount-1].ToString("F1")+" ms";
+   durationCount=0;
    string cpu=perfCpuCount>0?(perfCpu/perfCpuCount).ToString("F1")+" ms":"N/D";
    string gpu=perfGpuCount>0?(perfGpu/perfGpuCount).ToString("F1")+" ms":"N/D";
-   perfTime="CPU "+cpu+"  •  GPU "+gpu+"  •  Meta 16,7 ms";
+   perfTime="CPU "+cpu+"  •  GPU "+gpu;
    perfCpu=perfGpu=0;perfCpuCount=perfGpuCount=0;
    perfRender="Draw "+PerfCounter(perfDrawCalls)+"  •  Batches "+PerfCounter(perfBatches)+"  •  SetPass "+PerfCounter(perfSetPass);
    perfMemory="Triângulos "+PerfCounter(perfTriangles)+"  •  "+(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576)+" MB";
@@ -53,13 +101,15 @@ namespace Evergrove {
   void DrawDevPerformance(){
    if(!devPerformance||titleOpen||pausePage!=0)return;
    Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(460,safe.width/k-32);
-   var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,126);
+   var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,174);
    UiBox(r,new Color(.10f,.18f,.16f,.92f),12);
    UiLabel(new Rect(r.x+10,r.y+3,w-20,23),"PERF • "+Mathf.RoundToInt(fps)+" FPS / "+Application.targetFrameRate+" FPS",uiHeading);
    UiLabel(new Rect(r.x+10,r.y+27,w-20,23),perfTime,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+51,w-20,23),perfRender,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+75,w-20,23),perfMemory,uiSmall);
-   UiLabel(new Rect(r.x+10,r.y+99,w-20,23),perfBattery,uiSmall);
+   UiLabel(new Rect(r.x+10,r.y+99,w-20,23),perfBattery+perfThermal,uiSmall);
+   UiLabel(new Rect(r.x+10,r.y+123,w-20,23),perfFrame,uiSmall);
+   UiLabel(new Rect(r.x+10,r.y+147,w-20,23),perfObjects,uiSmall);
   }
  }
 }

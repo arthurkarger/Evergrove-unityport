@@ -25,7 +25,7 @@ namespace Evergrove {
    for(int i=gatherNodes.Count-1;i>=0;i--){
     var n=gatherNodes[i];var p=n.root.position;
     if(n.tree&&BiomeAt(p.x,p.z)==Biome.Forest&&ResourceHash(p)%100u<7u){
-     blockers.Remove(n.obstacle);n.root.gameObject.SetActive(false);Destroy(n.root.gameObject);gatherNodes.RemoveAt(i);continue;
+     blockers.Remove(n.obstacle);n.root.gameObject.SetActive(false);Destroy(n.root.gameObject);UnregisterGatherNode(i);continue;
     }
     naturalResources.Add(new NaturalResource{id=n.modelId,key=NodeKey(p),point=new Vector2(p.x,p.z),height=n.modelHeight,angle=n.modelAngle,iron=n.iron});
    }
@@ -55,7 +55,7 @@ namespace Evergrove {
     var n=gatherNodes[i];
     if(n.hp>0){n.hp=GatherNodeMaxHp;continue;}
     if(n.root!=null){n.root.gameObject.SetActive(false);Destroy(n.root.gameObject);}
-    gatherNodes.RemoveAt(i);
+    UnregisterGatherNode(i);
    }
    if(removedNodes.Count==0)return;
    foreach(var r in naturalResources){

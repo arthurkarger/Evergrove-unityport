@@ -310,6 +310,39 @@ namespace Evergrove {
    for(int i=1;i<=n;i++)if(!RouteTerrain(Vector3.Lerp(a,b,(float)i/n)))return false;
    return true;
   }
+  // The island simulation calls searches synchronously. Only the finished route belongs to an actor.
+  readonly List<Vector2Int> routeHeap=new List<Vector2Int>();
+  struct RouteEntry { public Vector2Int parent; public float cost,priority; public int order,index; }
+  readonly Dictionary<Vector2Int,RouteEntry> routeEntries=new Dictionary<Vector2Int,RouteEntry>();
+  readonly List<Vector3> routeReverse=new List<Vector3>();
+  int lastPathFrame=-1;
+  bool RouteEarlier(Vector2Int a,Vector2Int b){
+   var x=routeEntries[a];var y=routeEntries[b];
+   return x.priority<y.priority||x.priority==y.priority&&x.order<y.order;
+  }
+  void SetHeapNode(int index,Vector2Int key){
+   routeHeap[index]=key;var entry=routeEntries[key];entry.index=index;routeEntries[key]=entry;
+  }
+  void OfferRoute(Vector2Int key,Vector2Int parent,float cost,float priority){
+   bool found=routeEntries.TryGetValue(key,out var entry);
+   if(!found){entry.order=routeEntries.Count;entry.index=routeHeap.Count;routeHeap.Add(key);}
+   entry.parent=parent;entry.cost=cost;entry.priority=priority;routeEntries[key]=entry;
+   int at=entry.index;
+   while(at>0){int up=(at-1)/2;var other=routeHeap[up];if(!RouteEarlier(key,other))break;SetHeapNode(at,other);at=up;}
+   SetHeapNode(at,key);
+  }
+  Vector2Int PopRoute(){
+   var first=routeHeap[0];var last=routeHeap[routeHeap.Count-1];routeHeap.RemoveAt(routeHeap.Count-1);
+   if(routeHeap.Count>0){
+    int at=0;
+    while(at*2+1<routeHeap.Count){
+     int child=at*2+1;if(child+1<routeHeap.Count&&RouteEarlier(routeHeap[child+1],routeHeap[child]))child++;
+     if(!RouteEarlier(routeHeap[child],last))break;SetHeapNode(at,routeHeap[child]);at=child;
+    }
+    SetHeapNode(at,last);
+   }
+   var entry=routeEntries[first];entry.index=-1;routeEntries[first]=entry;return first;
+  }
   bool ResidentStartMove(NpcActor a,Vector3 dest,float speed){
    if(!NpcValidPoint(dest,a,true)||!ResidentPlotClear(dest))return false;
    a.route=null;a.routeIndex=0;
@@ -318,22 +351,20 @@ namespace Evergrove {
    Vector2Int Key(Vector3 p)=>new Vector2Int(Mathf.RoundToInt(p.x/grid),Mathf.RoundToInt(p.z/grid));
    Vector3 Pos(Vector2Int k)=>new Vector3(k.x*grid,0,k.y*grid);
    Vector2Int from=Key(a.root.position),goal=Key(dest);
-   var open=new List<Vector2Int>();var closed=new HashSet<Vector2Int>();
-   var parents=new Dictionary<Vector2Int,Vector2Int>();var cost=new Dictionary<Vector2Int,float>();
+   routeHeap.Clear();routeEntries.Clear();lastPathFrame=Time.frameCount;
+   float searchLimit=Vector2Int.Distance(goal,from)+18;
    // Start from reachable grid cells rather than snapping the NPC into an obstacle.
    for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
     var k=from+new Vector2Int(dx,dz);var p=Pos(k);
     if(!RouteTerrain(p)||!RouteSegment(a.root.position,p))continue;
-    open.Add(k);cost[k]=GatherDistance(a.root.position,p);parents[k]=k;
+    float initial=GatherDistance(a.root.position,p);OfferRoute(k,k,initial,initial+Vector2Int.Distance(k,goal)*grid);
    }
-   for(int iteration=0;iteration<1000&&open.Count>0;iteration++){
-    int best=0;float priority=float.MaxValue;
-    for(int j=0;j<open.Count;j++){float score=cost[open[j]]+Vector2Int.Distance(open[j],goal)*grid;if(score<priority){priority=score;best=j;}}
-    var current=open[best];open.RemoveAt(best);if(!closed.Add(current))continue;
+   for(int iteration=0;iteration<1000&&routeHeap.Count>0;iteration++){
+    var current=PopRoute();
     var p=Pos(current);
     if(GatherDistance(p,dest)<=grid*1.5f&&RouteSegment(p,dest)){
-     var route=new List<Vector3>();var k=current;
-     while(true){route.Add(Pos(k));var prev=parents[k];if(prev==k)break;k=prev;}
+     var route=routeReverse;route.Clear();var k=current;
+     while(true){route.Add(Pos(k));var prev=routeEntries[k].parent;if(prev==k)break;k=prev;}
      route.Reverse();route.Add(dest);
      // Simplify the route without cutting corners through obstacles.
      var smooth=new List<Vector3>();Vector3 last=a.root.position;int i=0;
@@ -342,13 +373,14 @@ namespace Evergrove {
     }
     for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
      if(dx==0&&dz==0)continue;
-     var next=current+new Vector2Int(dx,dz);if(closed.Contains(next))continue;
+     var next=current+new Vector2Int(dx,dz);
+     bool known=routeEntries.TryGetValue(next,out var entry);if(known&&entry.index<0)continue;
      // Bound search around the journey so a remote inaccessible goal cannot stall the game.
-     if(Vector2Int.Distance(next,from)>Vector2Int.Distance(goal,from)+18)continue;
-     float nextCost=cost[current]+grid*(dx!=0&&dz!=0?1.4142f:1f);
-     if(cost.TryGetValue(next,out float old)&&old<=nextCost)continue;
+     if(Vector2Int.Distance(next,from)>searchLimit)continue;
+     float nextCost=routeEntries[current].cost+grid*(dx!=0&&dz!=0?1.4142f:1f);
+     if(known&&entry.cost<=nextCost)continue;
      if(!RouteSegment(p,Pos(next)))continue;
-     parents[next]=current;cost[next]=nextCost;if(!open.Contains(next))open.Add(next);
+     OfferRoute(next,current,nextCost,nextCost+Vector2Int.Distance(next,goal)*grid);
     }
    }
    return false;
@@ -370,10 +402,13 @@ namespace Evergrove {
    if(t<20f){task="fountain";return 6;}
    task="home";return 7;
   }
+  readonly List<Vector3> routinePoints=new List<Vector3>(9),routineFaces=new List<Vector3>(9);
+  readonly List<float> routineScores=new List<float>(9);
   bool PickRoutineGoal(NpcActor a,string task,out Vector3 goal,out Vector3 look){
    Vector3 home=a.data.routineHome,here=a.root.position;goal=home;look=home;a.scheduleFallback=false;
    a.visit=null;if(!(a.data.visitUntil>0&&task=="inspect")&&ChooseVillageStop(a,task,out goal,out look))return true;
-   var candidates=new List<Vector3>();var faces=new List<Vector3>();var scores=new List<float>();
+   var candidates=routinePoints;var faces=routineFaces;var scores=routineScores;
+   candidates.Clear();faces.Clear();scores.Clear();
    void Offer(Vector3 p,Vector3 face,float score){
     if(!NpcValidPoint(p,a,true)||!ResidentPlotClear(p))return;
     foreach(var other in npcActors.Values)if(other!=a&&ResidentOutdoor(other)&&other.scheduleGoalSet&&GatherDistance(other.scheduleGoal,p)<.85f)return;
@@ -401,7 +436,7 @@ namespace Evergrove {
    }else if(task=="cook"&&a.data.visitUntil>0){
     Offer(home,a.data.visitPropPoint,0);
    }else if(task=="carpentry"){
-    if(a.data.visitUntil>0)foreach(var tree in gatherNodes){
+    if(a.data.visitUntil>0)foreach(var tree in LocalGatherNodes(home,20)){
      if(!tree.tree||tree.hp<=0||tree.root==null)continue;
      var center=tree.root.position;if(GatherDistance(home,center)>20)continue;
      var spot=center+(here-center).normalized*(tree.obstacle.extents.x+1);
@@ -460,7 +495,7 @@ namespace Evergrove {
    if(a.moving)return;
    a.scheduleRetry-=dt;
    if(!a.scheduleGoalSet){
-    if(a.scheduleRetry>0)return;
+    if(a.scheduleRetry>0||lastPathFrame==Time.frameCount)return;
     if(!PickRoutineGoal(a,task,out a.scheduleGoal,out a.scheduleLook)){a.scheduleRetry=6f+(a.data.id.Length%4);a.activity="rest";return;}
     a.scheduleGoalSet=true;a.activity=a.visit!=null?a.visit.action:a.scheduleFallback?"rest":task;a.arrivedTime=0;a.failedRoutes=0;
     if(task=="fountain"&&!a.scheduleFallback)foreach(var f in villageFountains)if(f.root!=null&&GatherDistance(f.root.position,a.scheduleLook)<.1f){a.fountainTarget=f.root;a.fountainSpot=a.scheduleGoal;break;}

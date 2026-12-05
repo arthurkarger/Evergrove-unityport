@@ -14,7 +14,7 @@ namespace Evergrove {
   // bounds and GameObject state on every camera update.
   struct WaterRenderSector {public Renderer renderer;public Bounds bounds;}
   readonly List<WaterRenderSector> waterSectors=new List<WaterRenderSector>();
-  readonly Plane[] waterFrustum=new Plane[6];
+
   UniversalAdditionalCameraData waterCameraData;
   ReflectionProbe waterProbe;
   int waterProbeJob=-1;
@@ -24,11 +24,8 @@ namespace Evergrove {
   static float WaterGeometryFade(float x,float z){
    return 1-Smooth(LargeIsland?96:68,LargeIsland?112:80,Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)));
   }
-  static float WaterLocalAmplitude(float x,float z){
-   float coast=Coast(x,z),inland=Inland(x,z);
-   return Smooth(.10f,1.35f,-Mathf.Min(coast,inland))*Mathf.Lerp(.28f,1f,Smooth(.05f,1.4f,inland-coast))*WaterGeometryFade(x,z);
-  }
   float cachedWaterDirection=float.NaN,cachedWaterAmplitude=float.NaN,cachedWaterSpeed=float.NaN,cachedWaterSteepness=float.NaN;
+  readonly Vector4[] shaderWaveRates=new Vector4[3];
   readonly float[] waveNumber=new float[3],waveFrequency=new float[3];
   void ConfigureWaterSpectrum(){
    if(cachedWaterDirection!=waterWindDirection){
@@ -38,7 +35,8 @@ namespace Evergrove {
     float angle=turn+(i==0?1.0f:i==1?2.42f:-.18f);
     waterSpectrum[i]=new Vector4(Mathf.Cos(angle),Mathf.Sin(angle),i==0?.083f:i==1?.039f:.015f,i==0?5.6f:i==1?2.9f:1.65f);
    }
-   for(int i=0;i<3;i++){waveNumber[i]=2*Mathf.PI/waterSpectrum[i].w;waveFrequency[i]=Mathf.Sqrt(9.81f*waveNumber[i]);}
+   for(int i=0;i<3;i++){waveNumber[i]=2*Mathf.PI/waterSpectrum[i].w;waveFrequency[i]=Mathf.Sqrt(9.81f*waveNumber[i]);shaderWaveRates[i]=new Vector4(waveNumber[i],waveFrequency[i],0,0);}
+   Shader.SetGlobalVectorArray("_EverWaveRates",shaderWaveRates);
    Shader.SetGlobalVectorArray("_EverWaterSpectrum",waterSpectrum);
    }
    if(cachedWaterAmplitude!=waterAmplitude||cachedWaterSpeed!=waterSpeed||cachedWaterSteepness!=waterSteepness){
@@ -90,15 +88,18 @@ namespace Evergrove {
    for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
     float px=Mathf.Lerp(x0,x1,(float)x/nx),pz=Mathf.Lerp(z0,z1,(float)z/nz);
     int j=z*stride+x;v[j]=new Vector3(px,WaterY,pz);
-    float inland=1-Smooth(.05f,1.4f,Inland(px,pz)-Coast(px,pz));
-    c[j]=new Color(displaced?WaterLocalAmplitude(px,pz):0,displaced?inland:0,0,1);
+    if(displaced){
+     float coast=Coast(px,pz),inland=Inland(px,pz),sea=Smooth(.05f,1.4f,inland-coast);
+     float amplitude=Smooth(.10f,1.35f,-Mathf.Min(coast,inland))*Mathf.Lerp(.28f,1f,sea)*WaterGeometryFade(px,pz);
+     c[j]=new Color(amplitude,1-sea,0,1);
+    }else c[j]=new Color(0,0,0,1);
    }
    int k=0;for(int z=0;z<nz;z++)for(int x=0;x<nx;x++){
     int a=z*stride+x,b=a+stride;
     indices[k++]=a;indices[k++]=b;indices[k++]=a+1;indices[k++]=a+1;indices[k++]=b;indices[k++]=b+1;
    }
    var mesh=new Mesh{name="Water grid"};mesh.vertices=v;mesh.colors=c;mesh.triangles=indices;mesh.RecalculateBounds();
-   var bounds=mesh.bounds;bounds.Expand(new Vector3(2,2,2));mesh.bounds=bounds;
+   var bounds=mesh.bounds;bounds.Expand(new Vector3(2,2,2));mesh.bounds=bounds;mesh.UploadMeshData(true);
    var go=MeshObject("Water render sector",mesh,mat);go.layer=4;
    var renderer=go.GetComponent<MeshRenderer>();renderer.shadowCastingMode=ShadowCastingMode.Off;
    renderer.receiveShadows=false;renderer.reflectionProbeUsage=ReflectionProbeUsage.Simple;waterSectors.Add(new WaterRenderSector{renderer=renderer,bounds=renderer.bounds});
@@ -109,10 +110,10 @@ namespace Evergrove {
    if(i<0||i>=waterSectors.Count)return false;
    var sector=waterSectors[i];if(sector.renderer==null||!sector.renderer.gameObject.activeInHierarchy)return false;
    var b=sector.bounds;if(margin>0)b.Expand(margin*2);
-   return GeometryUtility.TestPlanesAABB(waterFrustum,b);
+   return GeometryUtility.TestPlanesAABB(worldViewPlanes,b);
   }
   bool CameraSeesWater(float margin=0){
-   GeometryUtility.CalculateFrustumPlanes(cam,waterFrustum);
+   RefreshViewPlanes();
    if(VisibleWaterSector(lastVisibleWaterSector,margin))return true;
    for(int i=0;i<waterSectors.Count;i++)if(VisibleWaterSector(i,margin)){lastVisibleWaterSector=i;return true;}
    lastVisibleWaterSector=-1;return false;

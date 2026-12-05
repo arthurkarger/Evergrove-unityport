@@ -10,7 +10,13 @@ namespace Evergrove {
    public bool simplified;
   }
   readonly List<ResidentDetail> residentDetails=new List<ResidentDetail>();
-  readonly Plane[] residentViewPlanes=new Plane[6];
+  readonly Plane[] worldViewPlanes=new Plane[6];
+  Matrix4x4 lastViewProjection;
+  void RefreshViewPlanes(){
+   var matrix=cam.projectionMatrix*cam.worldToCameraMatrix;
+   if(matrix.Equals(lastViewProjection))return;
+   lastViewProjection=matrix;GeometryUtility.CalculateFrustumPlanes(matrix,worldViewPlanes);
+  }
   readonly Dictionary<Color,Material> residentPalette=new Dictionary<Color,Material>();
   Material SharedResidentMaterial(Color color){
    if(residentPalette.TryGetValue(color,out var m))return m;
@@ -60,7 +66,7 @@ namespace Evergrove {
   }
   void UpdateResidentMeshDetail(){
    if(cam==null||player==null||residentDetails.Count==0)return;
-   GeometryUtility.CalculateFrustumPlanes(cam,residentViewPlanes);
+   RefreshViewPlanes();
    for(int i=residentDetails.Count-1;i>=0;i--){
     var d=residentDetails[i];if(d.renderer==null){residentDetails.RemoveAt(i);continue;}
     // Orthographic projection means visible distant objects are still full size.
@@ -68,7 +74,7 @@ namespace Evergrove {
     var b=d.renderer.bounds;b.Expand(d.simplified?5f:7f);
     bool simplify=!HomeInside&&!titleOpen&&!buildOpen&&
      (d.renderer.transform.position-(cinematicActive?cam.transform.position:player.position)).sqrMagnitude>144f&&
-     (!GeometryUtility.TestPlanesAABB(residentViewPlanes,b)||(cinematicActive&&(d.renderer.transform.position-cam.transform.position).sqrMagnitude>900f));
+     (!GeometryUtility.TestPlanesAABB(worldViewPlanes,b)||(cinematicActive&&(d.renderer.transform.position-cam.transform.position).sqrMagnitude>900f));
     if(simplify==d.simplified)continue;
     d.renderer.sharedMesh=simplify?d.low:d.high;
     d.simplified=simplify;

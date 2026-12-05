@@ -16,6 +16,7 @@ namespace Evergrove {
   sealed class DetailBird {public Transform root,left,right;public GatherNode tree;public Transform structure;public Vector3 perch,from;public float clock,phase; }
   readonly DetailBird[] detailBirds=new DetailBird[4];
   float detailScan,detailMushroomScan;
+  int activeMushrooms;
   int detailMushroomDay=-1;
   bool detailMushroomWet;
   Vector3 detailMushroomCenter;
@@ -138,9 +139,9 @@ namespace Evergrove {
    f.filter.sharedMesh=f.lodStages==null?f.stages[stage]:f.lodStages[f.level][stage];
    foreach(int slot in slots){detailFruitBlock.Clear();if(stage==1){detailFruitBlock.SetColor("_BaseColor",C("a7b64e"));f.renderer.SetPropertyBlock(detailFruitBlock,slot);}else f.renderer.SetPropertyBlock(null,slot);}
   }
-  void UpdateFruitLods(Vector3 center){
+  void UpdateFruitLods(Vector3 center,int batch,int batches){
    if(detailFruitStage<0)return;
-   for(int i=detailFruit.Count-1;i>=0;i--){
+   for(int i=detailFruit.Count-1-batch;i>=0;i-=batches){
     var f=detailFruit[i];if(f.filter==null||f.renderer==null){detailFruit.RemoveAt(i);continue;}
     if(f.lodStages==null)continue;
     var delta=f.position-center;delta.y=0;float d=delta.sqrMagnitude;
@@ -167,26 +168,32 @@ namespace Evergrove {
   void DetailRefreshMushrooms(){
    bool previousRain=day>1&&(WeatherForDay(day-1)==WeatherKind.Rain||WeatherForDay(day-1)==WeatherKind.Storm);
    bool wet=seasonSnow<.18f&&(weatherWetness>.35f||previousRain);
-   if(!wet){foreach(var m in detailMushrooms)if(m!=null)Destroy(m.gameObject);detailMushrooms.Clear();detailMushroomWet=false;return;}
+   if(!wet){while(activeMushrooms>0)detailMushrooms[--activeMushrooms].gameObject.SetActive(false);detailMushroomWet=false;return;}
    if(detailMushroomWet&&detailMushroomDay==day&&GatherDistance(detailMushroomCenter,player.position)<12f)return;
    detailMushroomWet=true;detailMushroomDay=day;detailMushroomCenter=player.position;
-   foreach(var m in detailMushrooms)if(m!=null)Destroy(m.gameObject);detailMushrooms.Clear();
+   int count=0;
    var rng=new System.Random(unchecked(worldMap*131+day*71+Mathf.RoundToInt(player.position.x/12)*17+Mathf.RoundToInt(player.position.z/12)*37));
-   foreach(var n in gatherNodes){
-    if(detailMushrooms.Count>=18)break;
+   foreach(var n in LocalGatherNodes(player.position,23)){
+    if(count>=18)break;
     if(!n.tree||n.root==null||n.hp<=0||GatherDistance(n.root.position,player.position)>23f||rng.NextDouble()>.6)continue;
     float angle=(float)rng.NextDouble()*Mathf.PI*2;
     var p=n.root.position+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(1.0f+(float)rng.NextDouble()*.7f);
     if(!Walkable(p)||Bank(p.x,p.z)<2.7f||!ResidentPlotClear(p))continue;
-    p.y=Ground(p.x,p.z)+.012f;var root=Pivot("Rain mushrooms",landscape,p);
-    if(!FarmModel("event_mushroom",root)){Destroy(root.gameObject);continue;}
+    p.y=Ground(p.x,p.z)+.012f;
+    if(count==detailMushrooms.Count){
+     var fresh=Pivot("Rain mushrooms",landscape,p);
+     if(!FarmModel("event_mushroom",fresh)){Destroy(fresh.gameObject);continue;}
+     foreach(var r in fresh.GetComponentsInChildren<MeshRenderer>()){
+      var ms=r.sharedMaterials;for(int j=0;j<ms.Length;j++)ms[j]=AvatarMaterial(j%2==0?"b67e50":"e4d1a3");r.sharedMaterials=ms;
+     }
+     detailMushrooms.Add(fresh);
+    }
+    var root=detailMushrooms[count++];root.position=p;root.gameObject.SetActive(true);
     root.localScale=Vector3.one*(.42f+(float)rng.NextDouble()*.28f);
     root.rotation=Quaternion.Euler(0,angle*Mathf.Rad2Deg,0);
-    foreach(var r in root.GetComponentsInChildren<MeshRenderer>()){
-     var ms=r.sharedMaterials;for(int j=0;j<ms.Length;j++)ms[j]=AvatarMaterial(j%2==0?"b67e50":"e4d1a3");r.sharedMaterials=ms;
-    }
-    detailMushrooms.Add(root);
    }
+   for(int i=count;i<activeMushrooms;i++)detailMushrooms[i].gameObject.SetActive(false);
+   activeMushrooms=count;
   }
   Transform DetailMakeUmbrella(NpcActor a){
    var root=Pivot("Rain umbrella",a.root,new Vector3(.25f,0,.04f));
@@ -221,7 +228,7 @@ namespace Evergrove {
   void DetailChoosePerch(DetailBird b,int index){
    if(BuildingPerch(b,index))return;
    GatherNode best=null;float score=float.MaxValue;
-   foreach(var n in gatherNodes){
+   foreach(var n in LocalGatherNodes(player.position,24)){
     if(!n.tree||n.root==null||n.hp<=0||n==b.tree)continue;
     float d=GatherDistance(player.position,n.root.position);
     if(d<5||d>24)continue;

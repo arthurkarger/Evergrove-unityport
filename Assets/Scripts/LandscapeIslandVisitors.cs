@@ -92,7 +92,7 @@ namespace Evergrove {
     foreach(var stop in villageStops)if(stop.action=="tend"&&stop.root!=null)Consider(stop.root.position);
    }
    if(id==CarpenterId||id==GardenerId&&!found)
-    foreach(var node in gatherNodes)if(node.tree&&node.hp>0&&node.root!=null)Consider(node.root.position);
+    foreach(var node in LocalGatherNodes(player.position,22))if(node.tree&&node.hp>0&&node.root!=null)Consider(node.root.position);
    if(found)for(int i=0;i<16;i++){
     float angle=i*Mathf.PI/8;
     var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*2f;

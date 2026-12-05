@@ -4,6 +4,7 @@ Shader "Evergrove/Foliage" {
  _BaseColor("Tint",Color)=(1,1,1,1)
  _Wind("Wind amplitude",Float)=.045
  _GrassMode("Grass mode",Float)=0
+ _WhiteBaseMap("Uniform white base map",Float)=0
  }
  SubShader {
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
@@ -24,7 +25,7 @@ Shader "Evergrove/Foliage" {
  #include "PaintedPaths.hlsl"
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  CBUFFER_START(UnityPerMaterial)
- half4 _BaseColor;float _Wind;float _GrassMode;
+ half4 _BaseColor;float _Wind;float _GrassMode;float _WhiteBaseMap;
  CBUFFER_END
  float4 _EvergroveWeather; float _EvergroveNight; float4 _EvergroveSeason; float4 _EvergroveSeasonClimate;
  struct A {float4 pos:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;half4 color:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -43,9 +44,9 @@ Shader "Evergrove/Foliage" {
   half3 n=normalize(i.normal);Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half ndl=dot(n,l.direction);
   half diff=lerp(saturate(ndl),.72,_GrassMode);
-  // Grass uses the default white map. Keep identical colors while avoiding its texture fetch.
+  // Grass and explicitly untextured canopies share a constant white albedo.
   half3 col=_BaseColor.rgb*i.color.rgb;
-  UNITY_BRANCH if(_GrassMode<1)col*=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb;
+  UNITY_BRANCH if(_GrassMode<1&&_WhiteBaseMap<.5)col*=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb;
   half4 season=_EvergroveSeason;
   float mottled=0;
   UNITY_BRANCH if(_GrassMode<1||season.z>0||_EvergroveSeasonClimate.x>0){

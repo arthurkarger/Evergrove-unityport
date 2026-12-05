@@ -196,14 +196,26 @@ namespace Evergrove {
   void HomeCommit(){
    if(!OwnHome||!homeTargetSet||!HomeValid(homeSelected,homeCell,homeRotation,homeMove)){homeMessage="Escolha um espaço livre";return;}
    var item=new HomeFurnitureSave{id=homeSelected,x=homeCell.x,z=homeCell.y,rotation=homeRotation};
-   if(homeMove>=0){item.lampOff=insideHouse.furniture[homeMove].lampOff;insideHouse.furniture[homeMove]=item;}
-   else {if(ItemCount(homeSelected)<=0){homeMessage="Fabrique o móvel na bancada";return;}SetCount(homeSelected,ItemCount(homeSelected)-1);insideHouse.furniture.Add(item);}
-   homeMove=-1;homeTargetSet=false;homeMessage="Móvel colocado";HomeRenderRoom();SyncBag();SaveRoots();
+   if(homeMove>=0){
+    int index=homeMove;item.lampOff=insideHouse.furniture[index].lampOff;
+    HomeClearGhost();insideHouse.furniture[index]=item;
+    var visual=homeVisuals[index];visual.localPosition=new Vector3(item.x,0,item.z);
+    visual.localRotation=Quaternion.Euler(0,90*item.rotation,0);
+   }else{
+    if(ItemCount(homeSelected)<=0){homeMessage="Fabrique o móvel na bancada";return;}
+    SetCount(homeSelected,ItemCount(homeSelected)-1);insideHouse.furniture.Add(item);
+    HomeClearGhost();homeVisuals.Add(HomeRenderItem(item,homeRoom));ApplyHomePalette();
+   }
+   homeMove=-1;homeTargetSet=false;homeMessage="Móvel colocado";
+   if(item.id==71)HomeRefreshLights();SyncBag();SaveRoots();
   }
   void HomeStore(){
    if(!OwnHome||homeMove<0)return;var o=insideHouse.furniture[homeMove];
    if(!AddItem(o.id,1)){homeMessage="Mochila cheia";return;}
-   insideHouse.furniture.RemoveAt(homeMove);homeMove=-1;homeTargetSet=false;homeMessage="Guardado na mochila";HomeRenderRoom();SaveRoots();
+   HomeClearGhost();var visual=homeVisuals[homeMove];
+   visual.gameObject.SetActive(false);Destroy(visual.gameObject);homeVisuals.RemoveAt(homeMove);
+   insideHouse.furniture.RemoveAt(homeMove);homeMove=-1;homeTargetSet=false;homeMessage="Guardado na mochila";
+   if(o.id==71)HomeRefreshLights();SaveRoots();
   }
   void HomeToggleEdit(){
    if(!OwnHome)return;HomeClearGhost();homeEdit=!homeEdit;homeMove=-1;homeTargetSet=false;HomeResetInput();homeMessage="";HomeShowGrid();

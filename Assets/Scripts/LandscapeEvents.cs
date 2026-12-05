@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
@@ -308,6 +309,14 @@ namespace Evergrove {
    return true;
   }
   const float WreckVisualScale=2.5f;
+  readonly Dictionary<(Material,bool),Material> eventGlowMaterials=new Dictionary<(Material,bool),Material>();
+  Material EventGlowMaterial(Material source,bool star){
+   var key=(source,star);
+   if(eventGlowMaterials.TryGetValue(key,out var material))return material;
+   material=new Material(source);material.EnableKeyword("_EMISSION");
+   material.SetColor("_EmissionColor",star?new Color(.6f,.35f,.08f):new Color(.12f,.65f,1.2f));
+   eventGlowMaterials.Add(key,material);owned.Add(material);return material;
+  }
   Transform MakeEventObject(int i,string model){
    var t=Pivot(model,landscape,eventPoints[i]);
    t.localRotation=Quaternion.Euler(0,EventHash(day,200+i)%360,0);
@@ -331,7 +340,7 @@ namespace Evergrove {
     foreach(var r in t.GetComponentsInChildren<Renderer>()){
      var ms=r.sharedMaterials;
      for(int j=0;j<ms.Length;j++)if(ms[j]!=null&&ms[j].HasProperty("_EmissionColor")){
-      var m=new Material(ms[j]);owned.Add(m);m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",model=="event_star"?new Color(.6f,.35f,.08f):new Color(.12f,.65f,1.2f));ms[j]=m;
+      ms[j]=EventGlowMaterial(ms[j],model=="event_star");
      }r.sharedMaterials=ms;
     }
    }
