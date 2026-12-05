@@ -36,7 +36,6 @@ namespace Evergrove {
    }
   }
   bool TreeGroundFree(Vector3 p,float radius,bool planting,bool ignoreLooseDrops=false){
-   if(HighlandAccess(p.x,p.z,radius)||HighlandFace(p.x,p.z))return false;
    if(LighthouseReserved(p,radius)||GoldenRuinReserved(p,radius)||Bank(p.x,p.z)<1.5f||BridgeReserved(p,radius)||Mathf.Abs(p.x)>Extent-1||Mathf.Abs(p.z)>Extent-1)return false;
    if(blockers.IntersectsCircle(p,radius)||NpcNearPoint(p,radius+.25f))return false;
    Vector3 user=HomeInside?homeReturn:player.position;

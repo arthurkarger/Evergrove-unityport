@@ -235,7 +235,7 @@ namespace Evergrove {
   void RefreshRootTools(){for(int i=0;i<3;i++)if(rootToolModels[i]!=null)rootToolModels[i].gameObject.SetActive((int)gatherTool==i+3);}
   Vector2Int TargetCell(){Vector3 p=player.position+player.forward*1.15f;return new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z));}
   Vector3 CellPoint(Vector2Int c)=>new Vector3(c.x,Ground(c.x,c.y),c.y);
-  bool SoilValid(Vector2Int c){Vector3 p=CellPoint(c);if(HighlandAccess(p.x,p.z,.5f)||LighthouseReserved(p,.65f)||GoldenRuinReserved(p,.65f)||BridgeReserved(p,.55f)||Bank(p.x,p.z)<3.3f||PathDistance(p.x,p.z)<2f||!Walkable(p)||NpcNearPoint(p,.85f))return false;
+  bool SoilValid(Vector2Int c){Vector3 p=CellPoint(c);if(LighthouseReserved(p,.65f)||GoldenRuinReserved(p,.65f)||BridgeReserved(p,.55f)||Bank(p.x,p.z)<3.3f||PathDistance(p.x,p.z)<2f||!Walkable(p)||NpcNearPoint(p,.85f))return false;
    return !blockers.ContainsExpandedXZ(p,.6f);}
   void RenderPlot(FarmPlot f){
    if(f.visual!=null)Destroy(f.visual.gameObject);

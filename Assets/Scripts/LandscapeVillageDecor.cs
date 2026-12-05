@@ -124,7 +124,7 @@ namespace Evergrove {
    var h=DecorHalf(id,rotation);
    for(float x=-h.x;x<=h.x+.01f;x+=h.x)for(float z=-h.y;z<=h.y+.01f;z+=h.y){
     Vector3 q=p+new Vector3(x,0,z);
-    if(HighlandAccess(q.x,q.z,.35f)||Bank(q.x,q.z)<3.3f||!Walkable(q)||NpcNearPoint(q,.65f)||GatherDistance(q,player.position)<.65f||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(q.x),Mathf.RoundToInt(q.z)))||Mathf.Abs(Ground(q.x,q.z)-p.y)>.30f)return false;
+    if(Bank(q.x,q.z)<3.3f||!Walkable(q)||NpcNearPoint(q,.65f)||GatherDistance(q,player.position)<.65f||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(q.x),Mathf.RoundToInt(q.z)))||Mathf.Abs(Ground(q.x,q.z)-p.y)>.30f)return false;
     foreach(var drop in gatherDrops)if(drop.root!=null&&GatherDistance(q,drop.point)<.48f)return false;
    }
    return true;

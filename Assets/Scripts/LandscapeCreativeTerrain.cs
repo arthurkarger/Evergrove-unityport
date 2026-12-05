@@ -28,7 +28,7 @@ namespace Evergrove {
    if(waterways.Count==0)return natural;
    float d=CanalDistance(x,z);
    if(d>=1)return natural;
-   float datum=WaterDatum(x,z);float bed=d<0?datum+Mathf.Max(-1.25f,d*.8f):Mathf.Lerp(datum,natural,Mathf.SmoothStep(0,1,d));
+   float bed=d<0?WaterY+Mathf.Max(-1.25f,d*.8f):Mathf.Lerp(WaterY,natural,Mathf.SmoothStep(0,1,d));
    return Mathf.Min(bed,natural);
   }
   void RefreshChannel(Vector2Int node){
@@ -91,7 +91,7 @@ namespace Evergrove {
   static readonly string[] reliefLabels={"Paisagismo","Elevar","Rebaixar","Nivelar","Escavar água","Aterrar água","Rampa"};
   bool ReliefAllowed(Vector2Int node){
    var p=new Vector3(node.x*2,0,node.y*2);
-   if(HighlandAccess(p.x,p.z,3)||HighlandFace(p.x,p.z)||Mathf.Abs(p.x)>Extent-4||Mathf.Abs(p.z)>Extent-4||(Coast(p.x,p.z)<5||NaturalInland(p.x,p.z)<(landscapeTool==4||landscapeTool==5?.1f:5f))||blockers.IntersectsCircle(p,3.4f)||NpcNearPoint(p,3.4f)||GatherDistance(player.position,p)<3.4f||BridgeReserved(p,3.4f)||GoldenRuinReserved(p,3.4f)||LighthouseReserved(p,3.4f))return false;
+   if(Mathf.Abs(p.x)>Extent-4||Mathf.Abs(p.z)>Extent-4||(Coast(p.x,p.z)<5||NaturalInland(p.x,p.z)<(landscapeTool==4||landscapeTool==5?.1f:5f))||blockers.IntersectsCircle(p,3.4f)||NpcNearPoint(p,3.4f)||GatherDistance(player.position,p)<3.4f||BridgeReserved(p,3.4f)||GoldenRuinReserved(p,3.4f)||LighthouseReserved(p,3.4f))return false;
    foreach(var lot in houseLots)if(GatherDistance(HouseDoor(lot),p)<5)return false;
    foreach(var craft in placedCrafts)if(GatherDistance(craft.position,p)<4)return false;
    for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)if(PaintedPathAt(new Vector2Int(node.x*2+x,node.y*2+z))!=0)return false;

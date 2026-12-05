@@ -218,7 +218,7 @@ namespace Evergrove {
     var main=new UiTextStyle(uiLabel){color=active?UiPanelColor:C("f5eddb"),fontSize=19};
     var sub=new UiTextStyle(uiSecondary){color=active?UiPanelColor:C("b7c8af")};
     UiLabel(new Rect(x,r.y+12,w,35),"Ilha "+islandChoices[i],main);
-    UiLabel(new Rect(x,r.y+53,w,25),islandDescriptions[i],sub);
+    UiLabel(new Rect(x,r.y+53,w,25),IslandDescription(islandChoices[i]),sub);
     UiLabel(new Rect(x,r.y+80,w,25),"Seed: "+islandChoices[i],sub);
    }
    TitleBtn(MapBack(),"Voltar");TitleBtn(MapReroll(),"Novas ilhas");TitleBtn(MapConfirm(),loadingMap?"Carregando...":"Criar mundo",true);

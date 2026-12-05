@@ -38,8 +38,8 @@ namespace Evergrove {
   void UpdateCascade(Vector2Int node){
    if(cascades.TryGetValue(node,out var old)){Destroy(old);cascades.Remove(node);}
    if(!waterways.Contains(node))return;
-   Vector3 pool=new Vector3(node.x*2,WaterDatum(node.x*2,node.y*2),node.y*2),direction=Vector3.zero;
-   float lip=pool.y+.55f;
+   Vector3 pool=new Vector3(node.x*2,WaterY,node.y*2),direction=Vector3.zero;
+   float lip=WaterY+.55f;
    foreach(var axis in new[]{Vector3.forward,Vector3.right,Vector3.back,Vector3.left}){
     var q=pool+axis*2.45f;
     // A raised bank drains into the player-dug pool. Flat banks stay quiet.
@@ -54,8 +54,8 @@ namespace Evergrove {
     line.startColor=new Color(.64f,.84f,.82f,.82f);line.endColor=new Color(.83f,.94f,.91f,.7f);
     for(int i=0;i<14;i++){
      float t=i/13f;var local=direction*Mathf.Lerp(2.45f,1.30f,t)+side*j*.082f;
-     float bed=Ground(pool.x+local.x,pool.z+local.z)-pool.y;
-     local.y=Mathf.Max(.035f,Mathf.Max(bed+.035f,(lip-pool.y)*(1-t*t)));
+     float bed=Ground(pool.x+local.x,pool.z+local.z)-WaterY;
+     local.y=Mathf.Max(.035f,Mathf.Max(bed+.035f,(lip-WaterY)*(1-t*t)));
      line.SetPosition(i,local);
     }
    }

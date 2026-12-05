@@ -5,7 +5,7 @@ namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // Keep existing island geometry immutable. New map IDs encode river layout v2.
   const int RiverSeedOffset=900000,LargeSeedOffset=1800000,BeyondSeedOffset=2700000,NavigationSeedOffset=3600000;
-  static bool ValidIslandId(int id)=>(id>=0&&id<=4)||(id>=10000&&id<=900000)||(id>=910000&&id<=1800000)||(id>=1810000&&id<=2700000)||(id>=2710000&&id<=3600000)||(id>=3610000&&id<=4500000)||(id>=4510000&&id<=5400000);
+  static bool ValidIslandId(int id)=>(id>=0&&id<=4)||(id>=10000&&id<=900000)||(id>=910000&&id<=1800000)||(id>=1810000&&id<=2700000)||(id>=2710000&&id<=3600000)||(id>=3610000&&id<=4500000);
   static bool LargeIsland=>worldMap>=LargeSeedOffset+10000;
   static bool BeyondIsland=>worldMap>=BeyondSeedOffset+10000;
   static float IslandSizeScale=>BeyondIsland?1.82f:LargeIsland?1.4f:1f;
@@ -13,18 +13,17 @@ namespace Evergrove {
   static IslandShape cachedIsland;
   static IslandShape Island {get {if(cachedIsland==null||cachedIsland.seed!=worldMap)cachedIsland=new IslandShape(worldMap);return cachedIsland;}}
   readonly int[] islandChoices=new int[4];
-  readonly string[] islandDescriptions=new string[4];
   readonly HashSet<int> seenIslandChoices=new HashSet<int>();
   void RerollIslands(){
    selectedMap=1;
    for(int i=0;i<4;i++){
     if(mapPreviews[i]!=null){owned.Remove(mapPreviews[i]);Destroy(mapPreviews[i]);mapPreviews[i]=null;}
-    int seed;do{seed=UnityEngine.Random.Range(WebDemo?LargeSeedOffset+10000:HighlandSeedOffset+10000,WebDemo?LargeSeedOffset+900001:HighlandSeedOffset+900001);}while(!seenIslandChoices.Add(seed));
-    islandChoices[i]=seed;islandDescriptions[i]=IslandDescription(seed);
+    int seed;do{seed=UnityEngine.Random.Range(WebDemo?LargeSeedOffset+10000:NavigationSeedOffset+10000,WebDemo?LargeSeedOffset+900001:NavigationSeedOffset+900001);}while(!seenIslandChoices.Add(seed));
+    islandChoices[i]=seed;
    }
    EnsureMapPreviews();
   }
-  sealed partial class IslandShape {
+  sealed class IslandShape {
    public readonly int seed;
    public readonly float rx,rz,angle,phase,phase2,lakeX,lakeZ,lakeRX,lakeRZ,riverWidth,riverBend,forestAngle,jungleAngle,relief,noiseX,noiseZ;
    public readonly bool fullRiver;
@@ -32,7 +31,7 @@ namespace Evergrove {
    readonly float southFord,northFord;
    public IslandShape(int id){
     seed=id;fullRiver=id>=RiverSeedOffset+10000;sizeScale=id>=BeyondSeedOffset+10000?1.82f:id>=LargeSeedOffset+10000?1.4f:1f;
-    var r=new System.Random(id>=HighlandSeedOffset+10000?id-HighlandSeedOffset:id>=NavigationSeedOffset+10000?id-NavigationSeedOffset:id>=BeyondSeedOffset+10000?id-BeyondSeedOffset:id>=LargeSeedOffset+10000?id-LargeSeedOffset:fullRiver?id-RiverSeedOffset:id);
+    var r=new System.Random(id>=NavigationSeedOffset+10000?id-NavigationSeedOffset:id>=BeyondSeedOffset+10000?id-BeyondSeedOffset:id>=LargeSeedOffset+10000?id-LargeSeedOffset:fullRiver?id-RiverSeedOffset:id);
     float Range(float a,float b)=>a+(float)r.NextDouble()*(b-a);
     rx=Range(38,48);rz=Range(31,42);angle=Range(-.7f,.7f);phase=Range(0,6.28f);phase2=Range(0,6.28f);
     lakeX=Range(13,23);lakeZ=Range(5,17);lakeRX=Range(4.8f,8.5f);lakeRZ=Range(4.6f,8.4f);
@@ -44,7 +43,6 @@ namespace Evergrove {
      // Find dry approaches on both sides, away from the lake and ocean.
      southFord=FindFord(-1);northFord=FindFord(1);
     }else{southFord=northFord=float.NaN;}
-    if(id>=HighlandSeedOffset+10000)InitHighlands();
    }
    public float Coast(float x,float z)=>sizeScale*CoastLocal(x/sizeScale,z/sizeScale);
    float CoastLocal(float x,float z){
@@ -78,20 +76,12 @@ namespace Evergrove {
    }
    public float FordBlend(float x,float z){
     if(!fullRiver||Coast(x,z)<2f)return 0;
-    if(seed>=HighlandSeedOffset+10000&&StreamEdge(x,z)<1&&sizeScale*InlandLocal(x/sizeScale,z/sizeScale)>0)return 0;
     z/=sizeScale;
     float a=float.IsNaN(southFord)?0:1-Smooth(.85f,2.1f,Mathf.Abs(z-southFord));
     float b=float.IsNaN(northFord)?0:1-Smooth(.85f,2.1f,Mathf.Abs(z-northFord));
     return Mathf.Max(a,b);
    }
-   public float Inland(float x,float z){
-    float original=sizeScale*InlandLocal(x/sizeScale,z/sizeScale);
-    if(seed<HighlandSeedOffset+10000)return original;
-    // Lower bound on distance to the meandering tributary. Most terrain samples
-    // only need the original river, especially offshore and around the marsh.
-    float lower=Mathf.Max(Mathf.Abs(z-shelfZ)-3,Mathf.Max(gateX-7-x,x-outletX))-1.65f;
-    return lower>=original?original:Mathf.Min(original,StreamEdge(x,z));
-   }
+   public float Inland(float x,float z)=>sizeScale*InlandLocal(x/sizeScale,z/sizeScale);
    float InlandLocal(float x,float z){
     float u=(x-lakeX)/lakeRX,v=(z-lakeZ)/lakeRZ;
     float a=Mathf.Atan2(v,u);
@@ -218,7 +208,7 @@ namespace Evergrove {
    if(LargeIsland)for(int i=0;i<caps.Length;i++)caps[i]=Mathf.RoundToInt(caps[i]*(BeyondIsland?1.45f:1.65f));
    for(int i=0;i<(BeyondIsland?8500:LargeIsland?7200:3800);i++){
     var p=new Vector2(((float)r.NextDouble()*110-55)*IslandSizeScale,((float)r.NextDouble()*100-50)*IslandSizeScale);
-    if(HighlandAccess(p.x,p.y,1)||HighlandFace(p.x,p.y)||GoldenRuinReserved(new Vector3(p.x,0,p.y),.8f)||Bank(p.x,p.y)<.9f||Vector2.Distance(p,new Vector2(-3,-1))<7f)continue;
+    if(GoldenRuinReserved(new Vector3(p.x,0,p.y),.8f)||Bank(p.x,p.y)<.9f||Vector2.Distance(p,new Vector2(-3,-1))<7f)continue;
     int b=(int)NewBiomeAt(p.x,p.y);if(counts[b]>=caps[b])continue;
     float gap=b==4?1.05f:b==2?1.7f:1.4f;bool near=false;
     foreach(var q in occupied)if((q-p).sqrMagnitude<gap*gap){near=true;break;}if(near)continue;

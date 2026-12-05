@@ -46,7 +46,7 @@ namespace Evergrove {
    }
    return false;
   }
-  float WalkingGround(Vector3 p)=>BridgeDeckAt(p,out float h)?h:Highlands&&Island.StairSurface(p,out h)?h:Ground(p.x,p.z);
+  float WalkingGround(Vector3 p)=>BridgeDeckAt(p,out float h)?h:Ground(p.x,p.z);
   bool FindBridge(Vector2Int cell,int rotation,out WoodenBridge bridge){
    bridge=null;Vector3 axis=BridgeAxis(rotation),side=Vector3.Cross(Vector3.up,axis);
    Vector3 center=new Vector3(cell.x,0,cell.y);
