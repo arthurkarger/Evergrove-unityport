@@ -114,7 +114,7 @@ namespace Evergrove {
    var p=RequestBoardPanel();UiScrim();UiPanel(p);
    UiLabel(new Rect(p.x+18,p.y+8,p.width-270,38),"Mural de pedidos",uiHeading);
    UiLabel(new Rect(p.xMax-235,p.y+8,180,38),leaves+" "+Localize("folhas"),uiLabel);UiClose(new Vector2(p.xMax-30,p.y+26));
-   UiLabel(new Rect(p.x+18,p.y+46,p.width-36,24),"Novos pedidos a cada dia",uiSecondary);
+   UiLabel(new Rect(p.x+18,p.y+46,p.width-36,24),FairNotice(),uiSecondary);
    var list=AvailableRequests();int pages=Mathf.Max(1,(list.Count+3)/4);requestBoardPage=Mathf.Clamp(requestBoardPage,0,pages-1);
    if(list.Count==0)UiLabel(new Rect(p.x+22,p.y+110,p.width-44,70),"Nenhum morador publicou pedidos ainda.",uiSecondary);
    for(int i=0;i<4&&requestBoardPage*4+i<list.Count;i++){

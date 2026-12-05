@@ -350,7 +350,8 @@ namespace Evergrove {
    float hour=Mathf.Repeat(6f+dayClock/DaySeconds*24f,24f);
    bool fisher=a.data.id==FisherId,gardener=a.data.id==GardenerId,pirate=a.data.id==PirateId;
    if(Stormy||hour<6||hour>=21){task="rest";return 0;}
-   if(fairRoot!=null&&festival&&hour>=16&&hour<20.6f||DetailVillageParty(hour)){task="party";return 8;}
+   if(FairAttendance){task="party";return 9;}
+   if(DetailVillageParty(hour)){task="party";return 8;}
    float shift=fisher?-.35f:a.data.id==EntomologistId?.4f:gardener?.15f:pirate?.55f:a.data.id==CookId?.65f:a.data.id==CarpenterId?-.15f:0;
    float t=hour-shift;
    if(t<7.5f){task="home";return 1;}
@@ -376,7 +377,7 @@ namespace Evergrove {
     Offer(home,home+Vector3.forward,0);
     for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;Offer(home+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.1f,home,1);}
    }else if(task=="party"){
-    var center=DetailPartyCenter();
+    var center=FairAttendance?fairRoot.position:DetailPartyCenter();
     for(int i=0;i<24;i++){float angle=i*Mathf.PI/12;var p=center+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*(2.5f+(i%2)*.65f);Offer(p,center,GatherDistance(here,p)*.4f);}
    }else if(task=="fountain"){
     foreach(var f in villageFountains){
@@ -456,6 +457,7 @@ namespace Evergrove {
    a.activity=a.visit!=null?a.visit.action:a.scheduleFallback?"rest":task;
    // Work at several plots/scenic stops, with a real pause between each.
    float stay=task=="inspect"?22f:task=="carpentry"?35f:task=="garden"?17f:task=="explore"?24f:task=="social"?24f:task=="fish"?52f:task=="shore"?32f:9999f;
+   if(task=="party"&&FairAttendance)stay=20f+2*(a.data.id.Length%6);
    if(a.visit!=null)stay=14f+2*(a.data.id.Length%6);
    if(a.scheduleFallback)stay=16f;
    if(a.arrivedTime>=stay){

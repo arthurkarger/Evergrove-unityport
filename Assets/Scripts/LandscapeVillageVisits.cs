@@ -25,11 +25,12 @@ namespace Evergrove {
    VillageStop best=null;float high=float.NegativeInfinity;
    foreach(var stop in villageStops){
     if(stop.root==null||!stop.root.gameObject.activeInHierarchy||stop==a.previousStop)continue;
+    if(task=="party"&&FairAttendance&&!stop.root.IsChildOf(fairRoot))continue;
     string kind=stop.action;
     if(task=="garden"&&kind!="tend"||task=="inspect"&&kind!="admire"||task=="fountain"&&kind!="basin"&&kind!="sit")continue;
     if(Rainy&&kind!="shop"||kind=="tend"&&a.data.id!=GardenerId||kind=="picnic"&&ResidentHour<10)continue;
     var approach=stop.root.TransformPoint(stop.approach);
-    float distance=GatherDistance(a.root.position,approach);if(distance>24)continue;
+    float distance=GatherDistance(a.root.position,approach);if(distance>24&&!(task=="party"&&FairAttendance))continue;
     bool claimed=false;foreach(var other in npcActors.Values)if(other!=a&&!other.data.atHome&&other.visit==stop&&other.scheduleGoalSet){claimed=true;break;}
     if(claimed||!NpcValidPoint(approach,a,true)||!ResidentPlotClear(approach))continue;
     float score=UnityEngine.Random.value*6-distance*.22f;

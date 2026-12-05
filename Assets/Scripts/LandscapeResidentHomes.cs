@@ -57,7 +57,7 @@ namespace Evergrove {
    }
    bool wants=ResidentWantsHouse(a);
    if(a.data.atHome){
-    if(!wants&&ResidentHomeClock>=a.data.homeUntil&&ResidentExitClear(a,lot))ResidentBeginExit(a,lot);
+    if(!wants&&(FairAttendance||ResidentHomeClock>=a.data.homeUntil)&&ResidentExitClear(a,lot))ResidentBeginExit(a,lot);
     return true;
    }
    if(!wants){if(a.returningHome){a.returningHome=false;a.scheduleDay=-1;a.moving=false;a.route=null;}return false;}
