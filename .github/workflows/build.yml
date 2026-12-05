@@ -1,5 +1,7 @@
 name: Build Evergrove (Android / PC / Web Demo)
 on:
+  push:
+    branches: [validation/android-bcf3954]
   workflow_dispatch:
     inputs:
       target:
@@ -14,7 +16,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: evergrove-build-${{ github.ref }}-${{ inputs.target }}
+  group: evergrove-build-${{ github.ref }}-${{ (inputs.target || 'Android') }}
   cancel-in-progress: false
 jobs:
   build:
@@ -264,7 +266,7 @@ jobs:
           fi
           /usr/bin/python3 tools/check_cottagecore.py
       - name: Check Android signing configuration
-        if: inputs.target == 'Android'
+        if: (inputs.target || 'Android') == 'Android'
         shell: bash
         env:
           ANDROID_SIGNING: ${{ secrets.EVERGROVE_ANDROID_SIGNING }}
@@ -284,7 +286,7 @@ jobs:
           alias="$(jq -r '.alias' <<< "$ANDROID_SIGNING")"
           keytool -list -keystore "$keyfile" -storepass:env STORE_PASS -alias "$alias" >/dev/null
       - name: Configure full-game URL for Web Demo
-        if: inputs.target == 'WebGL'
+        if: (inputs.target || 'Android') == 'WebGL'
         shell: bash
         env:
           FULL_GAME_URL: ${{ vars.EVERGROVE_FULL_GAME_URL }}
@@ -298,7 +300,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          targetPlatform: ${{ inputs.target }}
+          targetPlatform: ${{ (inputs.target || 'Android') }}
           # Unity 6.0 LTS patch fixes Mono ToFileDescriptor crash (UUM-145761).
           unityVersion: 6000.0.83f1
           buildMethod: Evergrove.Editor.PrototypeBuilder.Build
@@ -307,7 +309,7 @@ jobs:
           androidExportType: androidPackage
           customParameters: -evergroveBuildNumber ${{ github.run_number }}
       - name: Restore Android build output ownership
-        if: inputs.target == 'Android'
+        if: (inputs.target || 'Android') == 'Android'
         shell: bash
         run: |
           set -euo pipefail
@@ -316,7 +318,7 @@ jobs:
           chmod -R u+rwX build/Android
           test -w build/Android
       - name: Sign and verify Android APK
-        if: inputs.target == 'Android'
+        if: (inputs.target || 'Android') == 'Android'
         shell: bash
         env:
           ANDROID_SIGNING: ${{ secrets.EVERGROVE_ANDROID_SIGNING }}
@@ -356,9 +358,9 @@ jobs:
       - name: Check output
         shell: bash
         run: |
-          if [[ "${{ inputs.target }}" == "Android" ]]; then
+          if [[ "${{ (inputs.target || 'Android') }}" == "Android" ]]; then
             test -s build/Android/Evergrove.apk
-          elif [[ "${{ inputs.target }}" == "WebGL" ]]; then
+          elif [[ "${{ (inputs.target || 'Android') }}" == "WebGL" ]]; then
             test -s build/WebGL/index.html
             test -d build/WebGL/Build
             du -sh build/WebGL
@@ -367,7 +369,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Evergrove-${{ inputs.target }}
-          path: build/${{ inputs.target }}/
+          name: Evergrove-${{ (inputs.target || 'Android') }}
+          path: build/${{ (inputs.target || 'Android') }}/
           if-no-files-found: error
           retention-days: 7
