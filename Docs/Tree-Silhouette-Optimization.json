@@ -1,0 +1,885 @@
+{
+  "files_reviewed": 88,
+  "files_optimized": 41,
+  "files_with_errors": 0,
+  "triangles_before": 1179512,
+  "triangles_after": 1176450,
+  "reduction_percent": 0.26,
+  "limits": {
+    "max_reduction_per_file": 0.15,
+    "max_silhouette_difference": 0.005,
+    "views": 24,
+    "resolution": 384,
+    "max_surface_error_fraction": 0.0015
+  },
+  "files": [
+    {
+      "path": "Assets/Resources/BeyondArt/LOD/far/isle_golden_birch.fbx",
+      "source_sha256": "94bf00a1ea4c506422aa7157c28ae62da3e2ddc8712606c25a95ace350faac08",
+      "triangles_before": 7180,
+      "triangles_after": 7132,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0012685815549761546,
+      "max_silhouette_difference": 0.0019042311086340626,
+      "output_sha256": "19e70759699ff0f703b078b74d01f2fd72b719e91349b3d59be745967211a199"
+    },
+    {
+      "path": "Assets/Resources/BeyondArt/LOD/far/isle_golden_oak.fbx",
+      "source_sha256": "6a9725bd8c3471c887da507c7c6e392d8239597192ca5707d31e35189511d77f",
+      "triangles_before": 7180,
+      "triangles_after": 7140,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0011496475985017095,
+      "max_silhouette_difference": 0.00199328925949304,
+      "output_sha256": "6bdb39e4de2f9a8799ee65d70f1468a51d23fe423d757241d797b61b326e4c65"
+    },
+    {
+      "path": "Assets/Resources/BeyondArt/LOD/far/isle_swamp_willow.fbx",
+      "source_sha256": "b14fbbfe9459d6eaeb5215d76cbd959a56f98533d9899f5526a3a6732fbba9a4",
+      "triangles_before": 7180,
+      "triangles_after": 7172,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.000823640284984583,
+      "max_silhouette_difference": 3.009872381411028e-05,
+      "output_sha256": "6c9e403368ea218d46d59a970678508e67529eb55b93528ad590c064fef071e0"
+    },
+    {
+      "path": "Assets/Resources/BeyondArt/LOD/medium/isle_golden_birch.fbx",
+      "source_sha256": "c931431772a58866dcf27e18251624b37074141634a2938409fd745acf33be8d",
+      "triangles_before": 13300,
+      "triangles_after": 13252,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0012672137383841241,
+      "max_silhouette_difference": 0.0018534822297391223,
+      "output_sha256": "4541cd4f575d3619f9ecd092cbc80e447e8c46be0ae3951b0f70b80347878e9a"
+    },
+    {
+      "path": "Assets/Resources/BeyondArt/LOD/medium/isle_golden_oak.fbx",
+      "source_sha256": "67496621ac8405265c86a5e87129d8d3a40501b52f0badaf16124efd1d37e0b0",
+      "triangles_before": 13300,
+      "triangles_after": 13260,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0009631468377163526,
+      "max_silhouette_difference": 0.0010852640022648988,
+      "output_sha256": "45536066c767bbc68d0ea2b0d416b27141d7e5b636284b66d1bcb2e064024fa3"
+    },
+    {
+      "path": "Assets/Resources/BeyondArt/LOD/medium/isle_swamp_willow.fbx",
+      "source_sha256": "b837269db7bed542ceeb167a7fdfd2f4b6c83adf04ffd50d70e471ade10d7587",
+      "triangles_before": 13300,
+      "triangles_after": 13266,
+      "status": "optimized",
+      "angle_degrees": 2,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0011689342229311162,
+      "max_silhouette_difference": 0.00021620063418852694,
+      "output_sha256": "4136bea3a08b873204742f4ad3405d0a9f56859fb543436cefd34af367e1af48"
+    },
+    {
+      "path": "Assets/Resources/BeyondArt/isle_golden_birch.fbx",
+      "source_sha256": "c66bbbf1e65780d6b3023721048c90a96b6a3735131432339b2e8c25f52a15b5",
+      "triangles_before": 28600,
+      "triangles_after": 28178,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0011647359190736573,
+      "max_silhouette_difference": 0.0024009603841536613,
+      "output_sha256": "b2c04f19ad9fa6c10396ed20ad2369e2356d1dfb17a2625a0dc7b4466bb486da"
+    },
+    {
+      "path": "Assets/Resources/BeyondArt/isle_golden_oak.fbx",
+      "source_sha256": "c6c6b40e64541d919b3f9f0d403e49512f94e6eb4e2614d8dbcafe5b007d8150",
+      "triangles_before": 28600,
+      "triangles_after": 27260,
+      "status": "optimized",
+      "angle_degrees": 2,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0013713639771128403,
+      "max_silhouette_difference": 0.0029323580771638495,
+      "output_sha256": "45143228c73df915432556c0d4cbf784813717c803bad77fd2e24ec413785b86"
+    },
+    {
+      "path": "Assets/Resources/BeyondArt/isle_swamp_willow.fbx",
+      "source_sha256": "9611c63e03940875b471111578b2a60e0e41fde539ff000b5d5a3ec28cfb26c9",
+      "triangles_before": 28600,
+      "triangles_after": 28456,
+      "status": "optimized",
+      "angle_degrees": 2,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0012588590296770574,
+      "max_silhouette_difference": 0.00021488945131560098,
+      "output_sha256": "66f78569ff6f7125f50f73019d4bbc131cb7197600abdfd87cc00576a4465b1f"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_banyan.fbx",
+      "source_sha256": "a472a77ddc115c2912871831a0dc780e4afacfa266596a76b4ff09452d42e2ea",
+      "triangles_before": 3764,
+      "triangles_after": 3750,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0014100100784513387,
+      "max_silhouette_difference": 0.003334722801167153,
+      "output_sha256": "ad6eb5760e7419fb19cfe44d2c1302369383030e8736f6ce679cb5a6c75f75ac"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_birch.fbx",
+      "source_sha256": "2aaa12e0f90feb121627917c3bbf7f865de2af02b00d1385db63de3979e7c514",
+      "triangles_before": 2884,
+      "triangles_after": 2870,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.001043031285322885,
+      "max_silhouette_difference": 0.0036857866850956,
+      "output_sha256": "45289ac2c9bf8c162f767ae6b2ca38625f0ddb9aa9142c6bb1f2b8f294b48e89"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_coastal_tree.fbx",
+      "source_sha256": "cf40a2bdb5f5af40d482097deac24dacb35a2fd69efa07352f20c159ced683a8",
+      "triangles_before": 2764,
+      "triangles_after": 2760,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0011218742210078517,
+      "max_silhouette_difference": 0.0009178300565190088,
+      "output_sha256": "ecc8d2a8c98ee1caeda7f4c4947a57926ae5d2b8d4c5321b9d6e912179fe1423"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_kapok.fbx",
+      "source_sha256": "63794e52f2a7ee04cf176d7ab5f61f84db10564505606c7d506743fb68224326",
+      "triangles_before": 3764,
+      "triangles_after": 3764,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_meadow_tree.fbx",
+      "source_sha256": "039faad3edf6f208d41e2337a3d7f6b9936f89cef11a7c8306de98f8658fafdf",
+      "triangles_before": 2764,
+      "triangles_after": 2754,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0007478167663254275,
+      "max_silhouette_difference": 0.0023965141612200436,
+      "output_sha256": "3b8896ba09ce60ea03c1261ceb2d64785030258f536ab7c39623b1e01745072f"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_oak.fbx",
+      "source_sha256": "7a3f273ed964570da1852f8af049c26856b163fe560772fb451c8b4456a396ed",
+      "triangles_before": 2764,
+      "triangles_after": 2750,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0010843895029697824,
+      "max_silhouette_difference": 0.004486878489069755,
+      "output_sha256": "0c57661062b8db84e80a1f345d6596fad157f1deaa1a1a15c89d022c61c91af8"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_palm.fbx",
+      "source_sha256": "9112cf859c5a00e09bd450697453c278d5e90aeb18a20464527f007fdb82c244",
+      "triangles_before": 1328,
+      "triangles_after": 1328,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_pine.fbx",
+      "source_sha256": "f9998f3049b7577a9455df6f29d82cd427ddd42bbd12f051726fc97214064b8a",
+      "triangles_before": 1970,
+      "triangles_after": 1964,
+      "status": "optimized",
+      "angle_degrees": 0.5,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0005304297765538388,
+      "max_silhouette_difference": 0.0001621468239490859,
+      "output_sha256": "2905e3a8a6c5a033417f5a15c8b8702d7f0c47e010d05d3b492fd8a6780c18aa"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_river_tree.fbx",
+      "source_sha256": "b66ce8aec0d5fd7b5e2443d5b2c585d68b25128f6a816147fbd48412fdcd1379",
+      "triangles_before": 2764,
+      "triangles_after": 2750,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0011258859946784087,
+      "max_silhouette_difference": 0.0028391346317642382,
+      "output_sha256": "5a3488a78e3a469a3d500d281ab36e28bfe24dc06973d44b1f952b117380b66b"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_tropical_tree.fbx",
+      "source_sha256": "e08f2afc30799a3b471845446b32452fa2b31abb5da28f85d0976c4e5701edd7",
+      "triangles_before": 3464,
+      "triangles_after": 3454,
+      "status": "optimized",
+      "angle_degrees": 0.5,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0004727943038445848,
+      "max_silhouette_difference": 0.0009841873892789186,
+      "output_sha256": "48121dda7764bb339bcd25c0bd0447beedff12c77ce817f39ec4473fc987b146"
+    },
+    {
+      "path": "Assets/Resources/BiomeArt/isle_willow.fbx",
+      "source_sha256": "22417c0125275226ba31813a576ed25644d9edcd1c34c85d0b00e93a784d15da",
+      "triangles_before": 6316,
+      "triangles_after": 6316,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/FarmArt/biome_palm.fbx",
+      "source_sha256": "90bf4d551ce342d8b765dbc97f67ffc74e3c1ba2dad7668e509a03537f068d3a",
+      "triangles_before": 2272,
+      "triangles_after": 2248,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.00032323705339433673,
+      "max_silhouette_difference": 0.0014492753623188406,
+      "output_sha256": "47ca2411834bbeb2276bde2d330ac7a1f52ca3e0aca31763dad56b7a90ec35d9"
+    },
+    {
+      "path": "Assets/Resources/Generated/fruit_tree/fruit_tree.fbx",
+      "source_sha256": "0c1e0054d7d45c757de0effa07f31ca7f7e1d9cc1419ee51c9755fe638320341",
+      "triangles_before": 2760,
+      "triangles_after": 2760,
+      "status": "kept_original",
+      "reason": "external_texture_reference"
+    },
+    {
+      "path": "Assets/Resources/Generated/pine/pine.fbx",
+      "source_sha256": "1be177afb5ebc2ef6a3094c54746da658d0cd79a6c3b6dda76e2a190224cacd3",
+      "triangles_before": 416,
+      "triangles_after": 416,
+      "status": "kept_original",
+      "reason": "external_texture_reference"
+    },
+    {
+      "path": "Assets/Resources/Generated/tree/tree.fbx",
+      "source_sha256": "77e4514b7c3c6263f9b2e4eeab3689eb1a660e5fe2cf760f42c50c37ea9598a2",
+      "triangles_before": 2436,
+      "triangles_after": 2436,
+      "status": "kept_original",
+      "reason": "external_texture_reference"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/biome_palm.fbx",
+      "source_sha256": "eefa63f95cd012ff960d63526e6612241901430d105ef4430396b4925e8a8016",
+      "triangles_before": 22468,
+      "triangles_after": 22454,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0005266428148427723,
+      "max_silhouette_difference": 0.0002677376171352075,
+      "output_sha256": "6a31a07e0cf04a4c1ab0363c5224aa6175f83f4710e95b1d1f74f14fa334e1e8"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/fruit_tree.fbx",
+      "source_sha256": "a79aeb1683e3f65860af0197177ae254871f3afb76ec89574552890d47181b07",
+      "triangles_before": 26416,
+      "triangles_after": 26416,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_banyan.fbx",
+      "source_sha256": "714d712945d5df52ec409c3b064f272911c5fcb17fba0b8e0ba9e01d52de4be0",
+      "triangles_before": 36812,
+      "triangles_after": 36812,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_birch.fbx",
+      "source_sha256": "a78974c85032f8c506e17e214f977009abd0d1da5ffb64ca0788a91828c1af7e",
+      "triangles_before": 24620,
+      "triangles_after": 24580,
+      "status": "optimized",
+      "angle_degrees": 0.5,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0007254732299151043,
+      "max_silhouette_difference": 0.0013067487248661636,
+      "output_sha256": "ba64726f067daf610779b67b9192d06c90d472cf86e20c1138c4d3f3061eb04b"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_coastal_tree.fbx",
+      "source_sha256": "0499c98e1f9a0400fed71c54f889965c00d1438b535a92a63751561b4b9903b1",
+      "triangles_before": 24368,
+      "triangles_after": 24328,
+      "status": "optimized",
+      "angle_degrees": 2,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.000182115193313902,
+      "max_silhouette_difference": 4.249171411574743e-05,
+      "output_sha256": "9d778d9eef5aaa5d898e01c4609da0dff45e50f1ca9593637ef0544e480c398a"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_kapok.fbx",
+      "source_sha256": "add162528a3a8e87b7e6e0af6b65bdbaa7c32559d51b869b2b9b7d88e93aec83",
+      "triangles_before": 36372,
+      "triangles_after": 36372,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_meadow_tree.fbx",
+      "source_sha256": "1c2a90b162d1db6377c142eca7f4371a538071e153d81694065786205d2756c5",
+      "triangles_before": 24368,
+      "triangles_after": 24368,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_oak.fbx",
+      "source_sha256": "0cabfbaaa4b37a61ccfe9cc791dc884d046bc5f8355040fa34203a2ee04402ba",
+      "triangles_before": 24368,
+      "triangles_after": 24368,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_palm.fbx",
+      "source_sha256": "8bc5890f3644381355d05542105cf17de8b21eaac2792d1f8d980e09a0ed2aee",
+      "triangles_before": 22468,
+      "triangles_after": 22456,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0001417011997460709,
+      "max_silhouette_difference": 0.00018441678192715537,
+      "output_sha256": "afd5a70cf8399e0e8ca403cb5d55cbf2b21180fd6cc44ffcb9dc8281dc197fef"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_pine.fbx",
+      "source_sha256": "da3cd4ad772eced3e5a4af6feebda63c241d2c45e911c923c4bb0784f5086a17",
+      "triangles_before": 28736,
+      "triangles_after": 28736,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_river_tree.fbx",
+      "source_sha256": "3327df40da934ab77063c5c7f9080ebf9cd26172fae3b6f2fc4b35532c147abf",
+      "triangles_before": 24368,
+      "triangles_after": 24368,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_swamp_mangrove.fbx",
+      "source_sha256": "fd5b389d63de6daa5725634db5e42bace2f13bdd49451d0aa87d5d3e5f96ece8",
+      "triangles_before": 32876,
+      "triangles_after": 32772,
+      "status": "optimized",
+      "angle_degrees": 2,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0013224907879174465,
+      "max_silhouette_difference": 0.001062097288111591,
+      "output_sha256": "42a4ac2d710255b848bb6ac5224491c043400c2a63cba809da6e57d0fc647844"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_swamp_twisted.fbx",
+      "source_sha256": "337cfa61aed90930b2c30482b39d1b11b40573060e67a3432a6a8adab027fe8c",
+      "triangles_before": 31496,
+      "triangles_after": 31496,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_swamp_willow.fbx",
+      "source_sha256": "5966cdb7af7f209b71a401086ceace29da8d64b0ca4d2058f606017663ccf1e0",
+      "triangles_before": 30116,
+      "triangles_after": 30058,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.00043617817800350653,
+      "max_silhouette_difference": 0.0005279087773632716,
+      "output_sha256": "ed12abb6c93f6c0b1d662d70435f1583232a64cc0b57a563d4596e52e8db2b0e"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_tropical_tree.fbx",
+      "source_sha256": "813ae2ebf5a086b3b692c627471bda511ce4ffa23bba6d7e0bc6336988ed1160",
+      "triangles_before": 36372,
+      "triangles_after": 36372,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/isle_willow.fbx",
+      "source_sha256": "28b036fd067c97218b3877a11909d7431b8b9765bff3c85d23e40b4394d2e52c",
+      "triangles_before": 31280,
+      "triangles_after": 31250,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0011409723199279267,
+      "max_silhouette_difference": 0.0005745960927465693,
+      "output_sha256": "8dbb00cd22da3ed860ea392cb6fd8e72d6a6e7f2e101dcd0c42165f7a8a0ad0d"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/pine.fbx",
+      "source_sha256": "3581f178a81c347486650e3ad28022e45077f4ee7b198f9735cef3643c5c633d",
+      "triangles_before": 28736,
+      "triangles_after": 28736,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/tree.fbx",
+      "source_sha256": "2980f38a36a048e1db26177ae58c141483e9da3aacdb35451bd970d059605dc2",
+      "triangles_before": 24368,
+      "triangles_after": 24368,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeArt/tree_alt.fbx",
+      "source_sha256": "3fbc13b96313da6e4564bbc526292baccb8261e576ff5ebd852777cd028002bc",
+      "triangles_before": 24368,
+      "triangles_after": 24368,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/biome_palm.fbx",
+      "source_sha256": "66c15ed73a0c66aed9f1d46aa2b73cd4d3d5af321b5a25e3eef85215f90f1154",
+      "triangles_before": 8116,
+      "triangles_after": 8102,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0008611786778389916,
+      "max_silhouette_difference": 0.0002726281352235551,
+      "output_sha256": "a8536a095aca5bafcff43dcc9a683badab578a8661b2dc26735d36ff42b5f8ae"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/fruit_tree.fbx",
+      "source_sha256": "d1b6acffcb1ecaf09a414d9241744b56d9df5c8a979e739fd419e620c56a50ec",
+      "triangles_before": 8752,
+      "triangles_after": 8752,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_banyan.fbx",
+      "source_sha256": "27f6e17adaffe15a0a222014f4f563b5fdd82c9b4c92f3544f3fe59d2f4d6753",
+      "triangles_before": 10316,
+      "triangles_after": 10316,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_birch.fbx",
+      "source_sha256": "ba7ae3612d3a6226b1ec7a41e6099099e18222af7db795b7d16f776a207c4465",
+      "triangles_before": 6956,
+      "triangles_after": 6916,
+      "status": "optimized",
+      "angle_degrees": 0.5,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0007267240824170852,
+      "max_silhouette_difference": 0.0013168514506605496,
+      "output_sha256": "e8aad6967f5aa618df9f958c3f05090889cda465df879b2f684920b90fc1577b"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_coastal_tree.fbx",
+      "source_sha256": "b151b133cbff21daed1838d27c0e071e92daf10eb80c67decccd4cdbf4788c41",
+      "triangles_before": 6704,
+      "triangles_after": 6624,
+      "status": "optimized",
+      "angle_degrees": 4,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0008512613130953518,
+      "max_silhouette_difference": 0.000544006217213911,
+      "output_sha256": "6e969aaa3391965720ab243d65263bf915ee4a86efcb142e9b2f289701f1abb2"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_kapok.fbx",
+      "source_sha256": "af66c1b8ecfda7f5214dc8c6c97c9a24c56799945979466b796f5a159eebc7cc",
+      "triangles_before": 9876,
+      "triangles_after": 9876,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_meadow_tree.fbx",
+      "source_sha256": "a33d572fa0bbe33fd6eea7c052aca0b0284dd60939924c7ee6b0260253750730",
+      "triangles_before": 6704,
+      "triangles_after": 6704,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_oak.fbx",
+      "source_sha256": "7dd1e67ea93360e1ff81a9d7edee4bde44297e377b505dab151e0ac732484167",
+      "triangles_before": 6704,
+      "triangles_after": 6704,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_palm.fbx",
+      "source_sha256": "bf3c33675945e05804e3ede223ba0dfa5e0fab31d8bb4ec2c0460a97b8b1ea5c",
+      "triangles_before": 8116,
+      "triangles_after": 8104,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0001417039118585248,
+      "max_silhouette_difference": 0.00018837713101629462,
+      "output_sha256": "515b92f4c19839b140570307d8b847854c8cc07162f5066cba94b9aa029990c1"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_pine.fbx",
+      "source_sha256": "b9cb7989256bf35c8240751f188d2f7883ccce273db89d4e2b8d3dad90e0d7fe",
+      "triangles_before": 7616,
+      "triangles_after": 7616,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_river_tree.fbx",
+      "source_sha256": "0853674cf340e61caaa82da1a6e44c3b2479189a500ccd233f82fa37348329b6",
+      "triangles_before": 6704,
+      "triangles_after": 6704,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_swamp_mangrove.fbx",
+      "source_sha256": "b74507c17c834908991a52f1a7201f4669fa1fa8264b12bc6913b7d04dc1d553",
+      "triangles_before": 9060,
+      "triangles_after": 9024,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0006555759869127577,
+      "max_silhouette_difference": 0.0001059247228303086,
+      "output_sha256": "be6e1ea0990342bb8f48edeb978d49e6d3e65817d0ce2b41cdb5492bc47c6e2d"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_swamp_twisted.fbx",
+      "source_sha256": "0feda0491abec1317a581cd99f598d1ef8f7e64e63c048558e72d250fbbc2401",
+      "triangles_before": 8460,
+      "triangles_after": 8460,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_swamp_willow.fbx",
+      "source_sha256": "73707d8898fa3df35fba11c46da1f06a4b93c5c090a9fef9db58e73008fabcf4",
+      "triangles_before": 7860,
+      "triangles_after": 7802,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.000537810308641484,
+      "max_silhouette_difference": 0.0006534049658777406,
+      "output_sha256": "8988a6451291434d7adece5690a80449c75e58595ec1f1fc3b5aae8cb19ec6c2"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_tropical_tree.fbx",
+      "source_sha256": "ade2cc1a1084da4636df36d35e23e9a424f90a39ed8d8ac5cb4cdadca1738965",
+      "triangles_before": 9876,
+      "triangles_after": 9876,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/isle_willow.fbx",
+      "source_sha256": "cb047fdc32b95f2dbd2d185d5112b5673c7c5bc902a10b680f221c83c50c7ef6",
+      "triangles_before": 8432,
+      "triangles_after": 8402,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.001142976427883303,
+      "max_silhouette_difference": 0.0005799870355839105,
+      "output_sha256": "29fedee89c126cb447ec3820fbbc04bbbad6d96154021e298e5ccfe85f0e4684"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/pine.fbx",
+      "source_sha256": "f7af26fa790fd04f7fe8fdae7cf06dd1ae4135e878943c72047b8b61eca4ddf2",
+      "triangles_before": 7616,
+      "triangles_after": 7616,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/tree.fbx",
+      "source_sha256": "0c63845f8a2608aa53ceba18c156929e081bc066356e2a53d573646255daaf35",
+      "triangles_before": 6704,
+      "triangles_after": 6704,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/far/tree_alt.fbx",
+      "source_sha256": "22f471b469dfabbef8a78c57ecfa9603bdc0bcee6c37b3f6732d1cb176fe89c5",
+      "triangles_before": 6704,
+      "triangles_after": 6704,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/biome_palm.fbx",
+      "source_sha256": "1f0ca66a67185b193c01870bcfb5a59ccbe62ddf91f83b27a04664d2474d1e99",
+      "triangles_before": 12900,
+      "triangles_after": 12886,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0010180343126476473,
+      "max_silhouette_difference": 0.00026988125224901044,
+      "output_sha256": "97bc860b8a7963f8fd47f95a1d8af28b7e445cd316877622162c7c9cbbce0060"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/fruit_tree.fbx",
+      "source_sha256": "7c3747d98a182a35937f7c44bb1a10bc0871bdd40b3784d69f49725a65b9461c",
+      "triangles_before": 14640,
+      "triangles_after": 14640,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_banyan.fbx",
+      "source_sha256": "f7f3a05ca34625c79b2c3c38346f412c87cc451272cb75a5c4b0bc432cfaebe6",
+      "triangles_before": 19148,
+      "triangles_after": 19148,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_birch.fbx",
+      "source_sha256": "273c6c421143b0f80d2d210781ec63966ee500b3b72359f08cab2563a1eb64b8",
+      "triangles_before": 12844,
+      "triangles_after": 12804,
+      "status": "optimized",
+      "angle_degrees": 0.5,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0005885231674968424,
+      "max_silhouette_difference": 0.0013174110747524541,
+      "output_sha256": "eb9eb831641c9a45fbe275ffff7e3550e3228d6ef18f8acfa27b604d623190e9"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_coastal_tree.fbx",
+      "source_sha256": "e5935b0e8e485511d90190928bb37079a064d982b3e3fefdf3c5c8a7fb3f21eb",
+      "triangles_before": 12592,
+      "triangles_after": 12552,
+      "status": "optimized",
+      "angle_degrees": 2,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0001821494091794271,
+      "max_silhouette_difference": 0.0003102579018809385,
+      "output_sha256": "0cc043827af1de8914d3eb0a19eb1dc28cec59809d5085b0be4a84be04cd0b5e"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_kapok.fbx",
+      "source_sha256": "b290835bb35ae89a36d21b7ae76641a805948e5ef9b50bf4a9e72d781de02f4a",
+      "triangles_before": 18708,
+      "triangles_after": 18708,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_meadow_tree.fbx",
+      "source_sha256": "85510cf2681dcf2f114a766fc9917401e78dacd0f090e0bfd0cb555e40c1bf16",
+      "triangles_before": 12592,
+      "triangles_after": 12592,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_oak.fbx",
+      "source_sha256": "c52155e5b381ae676e3c1aca3491390c2a136b1c24f80fca6357f68d8c53cd24",
+      "triangles_before": 12592,
+      "triangles_after": 12592,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_palm.fbx",
+      "source_sha256": "96c9a006f0ea66f78c68c63938d969b4057307af44db823b69f56fe0278f3aa6",
+      "triangles_before": 12900,
+      "triangles_after": 12888,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0001417039118585248,
+      "max_silhouette_difference": 0.00018601190476190475,
+      "output_sha256": "45be248385d51cd0313d12e9ad0bac94bab3816039c4e475939092bbee100bf5"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_pine.fbx",
+      "source_sha256": "a649b81292f29d331f9c1d2b983a43a364af80e7b5ae5fd96ed87e74342873df",
+      "triangles_before": 14656,
+      "triangles_after": 14656,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_river_tree.fbx",
+      "source_sha256": "4138ca45ae3d9413552d18e1da8937b09ad96737231695d072a4796c7e4b51bd",
+      "triangles_before": 12592,
+      "triangles_after": 12592,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_swamp_mangrove.fbx",
+      "source_sha256": "2a2226310a4d1f15d37543b5d813bbbaaab6e88e59fa112feead446335402326",
+      "triangles_before": 17304,
+      "triangles_after": 17268,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.00045036025313653394,
+      "max_silhouette_difference": 0.00013487540884108304,
+      "output_sha256": "d1378090d3ff016801bcd72393b3a2c8d1ad6c9becc7c458df5c63c4722132fc"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_swamp_twisted.fbx",
+      "source_sha256": "3dea514448d9b6778876df3e0621492914ec0d98a6929d82d3f71a9e81d331fe",
+      "triangles_before": 16434,
+      "triangles_after": 16434,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_swamp_willow.fbx",
+      "source_sha256": "7f009298c7910d23c9a157fe0a1b57f3116d349a274e60d1ef62dd73c4850d60",
+      "triangles_before": 15564,
+      "triangles_after": 15506,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0003491052649519597,
+      "max_silhouette_difference": 0.0007214486689272058,
+      "output_sha256": "d3d22c5d49a6793abf20374c366620548942150dc665c8029866e73441601235"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_tropical_tree.fbx",
+      "source_sha256": "e56580d7dfe1fa760d53ebeffb90e455a82abf2132b24d7386db4ba24dad29b2",
+      "triangles_before": 18708,
+      "triangles_after": 18708,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/isle_willow.fbx",
+      "source_sha256": "f96bcc1f36fb7bac650cac07b8372b3a4541a4b51a8e59755c716f53f050444d",
+      "triangles_before": 16048,
+      "triangles_after": 16018,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.001140996100754759,
+      "max_silhouette_difference": 0.000580323615757493,
+      "output_sha256": "786c9a9b41f164fb770b4a89355ccb304e7a1732017b8b85057491aa2ec615b8"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/pine.fbx",
+      "source_sha256": "76736423171189c8c01eadc2e9d575f730ccb2079fea1d8b82e4e00c9b1e0fb2",
+      "triangles_before": 14656,
+      "triangles_after": 14656,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/tree.fbx",
+      "source_sha256": "0fe7e03f5b03f7504ad82193663e8e43108d02796937af1fb7202a2e63c9ca9b",
+      "triangles_before": 12592,
+      "triangles_after": 12592,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/TreeLOD/medium/tree_alt.fbx",
+      "source_sha256": "aedd570bdab8249107858efddee3daeef99802c44a619c33f29cc414fe40f5d5",
+      "triangles_before": 12592,
+      "triangles_after": 12592,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/Visual011/fruit_tree.fbx",
+      "source_sha256": "04d81fadc2814460f43d2a6dd23cb50b5fa689d2a3a314de6f7b51711966565b",
+      "triangles_before": 3472,
+      "triangles_after": 3472,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/Visual011/pine.fbx",
+      "source_sha256": "4327b48b58731b7223bd67abb6be251466270733f0b46e52959f0bd4141fb2f2",
+      "triangles_before": 1040,
+      "triangles_after": 1034,
+      "status": "optimized",
+      "angle_degrees": 1,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0004397313908511061,
+      "max_silhouette_difference": 0.000846740050804403,
+      "output_sha256": "96f009c7a97f576800a525dd2c96309e53ab9c64c61ee49ec6ee42a644486cf4"
+    },
+    {
+      "path": "Assets/Resources/Visual011/tree.fbx",
+      "source_sha256": "f83f2e6e5ed80e96c3fe342153a99c5d731a495c8e942921b07d3db8d60ba664",
+      "triangles_before": 2632,
+      "triangles_after": 2632,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/Visual012/fruit_tree.fbx",
+      "source_sha256": "9d14701aceb07cec02a72b81052bd702d182c031c57f02499279b95857664044",
+      "triangles_before": 5644,
+      "triangles_after": 5644,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/Visual012/pine.fbx",
+      "source_sha256": "830dd00d5df47e6868661860c82f41a6ae16163b8aaad9fde4f21e87bcf69622",
+      "triangles_before": 1372,
+      "triangles_after": 1348,
+      "status": "optimized",
+      "angle_degrees": 2,
+      "bounds_error_fraction": 0.0,
+      "sampled_surface_error_fraction": 0.0007928594449554702,
+      "max_silhouette_difference": 0.0006869519537721744,
+      "output_sha256": "375e112f8582883e35054adb24b2951c87e3870c7db467e1681257222e66acc6"
+    },
+    {
+      "path": "Assets/Resources/Visual012/tree.fbx",
+      "source_sha256": "40367c3c05d88d4d1613db5e09da0db7d512c084dbbdbcf37250d11b42a4b8b7",
+      "triangles_before": 4684,
+      "triangles_after": 4684,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    },
+    {
+      "path": "Assets/Resources/Visual012/tree_alt.fbx",
+      "source_sha256": "793c1d8bb564a9a3d9e22ab4351b9db044c06feb1db9fc7fbd1267f326776222",
+      "triangles_before": 4684,
+      "triangles_after": 4684,
+      "status": "kept_original",
+      "reason": "no_candidate_within_conservative_limits"
+    }
+  ]
+}
