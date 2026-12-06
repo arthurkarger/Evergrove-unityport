@@ -1,0 +1,51 @@
+name: Generate Blender cave entrances
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_cave_entrances.py
+      - .github/workflows/blender-cave-entrances.yml
+permissions:
+  contents: write
+concurrency:
+  group: blender-cave-entrances
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update -q && sudo apt-get install -y blender
+      - name: Generate and validate meshes
+        run: |
+          python3 -m py_compile tools/blender_cave_entrances.py
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_cave_entrances.py
+          test "$(find Assets/Resources/CaveArt -name '*.fbx' | wc -l)" -eq 6
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-cave-entrances
+          path: Assets/Resources/CaveArt/*.fbx
+          if-no-files-found: error
+      - name: Publish cave meshes
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p "$RUNNER_TEMP/cave-art"
+          cp Assets/Resources/CaveArt/*.fbx "$RUNNER_TEMP/cave-art/"
+          source_hash=$(git hash-object tools/blender_cave_entrances.py)
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            if [ "$(git hash-object tools/blender_cave_entrances.py)" != "$source_hash" ]; then exit 0; fi
+            mkdir -p Assets/Resources/CaveArt
+            cp "$RUNNER_TEMP/cave-art/"*.fbx Assets/Resources/CaveArt/
+            git add -f Assets/Resources/CaveArt/*.fbx
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish optimized Blender cave entrance meshes"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1

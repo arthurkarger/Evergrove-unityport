@@ -16,6 +16,7 @@ namespace Evergrove {
   Vector3 HouseDoor(HouseLotSave lot)=>lot.position+Quaternion.Euler(0,90*lot.rotation,0)*new Vector3(0,0,2.5f);
   HouseLotSave ReadyHouse(string resident){foreach(var lot in houseLots)if(lot.resident==resident&&HouseStage(lot)==2)return lot;return null;}
   bool HouseLotValid(Vector3 p,int rotation){
+    if(CaveReserved(p,3.5f))return false;
    Vector3 forward=Quaternion.Euler(0,90*rotation,0)*Vector3.forward;
    Vector3 side=Vector3.Cross(Vector3.up,forward);
    for(int i=0;i<3;i++)for(int j=-1;j<=1;j++){

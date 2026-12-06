@@ -36,7 +36,7 @@ namespace Evergrove {
    }
   }
   bool TreeGroundFree(Vector3 p,float radius,bool planting,bool ignoreLooseDrops=false){
-   if(LighthouseReserved(p,radius)||GoldenRuinReserved(p,radius)||Bank(p.x,p.z)<1.5f||BridgeReserved(p,radius)||Mathf.Abs(p.x)>Extent-1||Mathf.Abs(p.z)>Extent-1)return false;
+   if(CaveReserved(p,radius)||LighthouseReserved(p,radius)||GoldenRuinReserved(p,radius)||Bank(p.x,p.z)<1.5f||BridgeReserved(p,radius)||Mathf.Abs(p.x)>Extent-1||Mathf.Abs(p.z)>Extent-1)return false;
    if(blockers.IntersectsCircle(p,radius)||NpcNearPoint(p,radius+.25f))return false;
    Vector3 user=HomeInside?homeReturn:player.position;
    if(GatherDistance(user,p)<(planting?.65f:1.4f))return false;

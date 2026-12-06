@@ -99,7 +99,7 @@ namespace Evergrove {
     if(WebDemo&&day>WebDemoDays){worldEntryInProgress=false;loadingMap=false;FinishWebDemo();return;}
     titleOpen=false;
     stage="cidade dev";if(DeveloperWorld&&devCityActive)BuildDeveloperCity();
-    stage="mundo";SpawnGoldenRuin();SpawnAbandonedLighthouse();
+    stage="mundo";SpawnGoldenRuin();SpawnAbandonedLighthouse();SpawnCaveEntrances();
     stage="clima e recursos";InitWeather();RefreshBiomeResources();RefreshCotton();
     stage="guia";InitAlphaGuide(fresh);if(DeveloperWorld){alphaGuideStage=alphaGuideTips.Length;if(!devCityActive)leaves=1000;}
     moveFinger=runFinger=-1;stick=Vector2.zero;

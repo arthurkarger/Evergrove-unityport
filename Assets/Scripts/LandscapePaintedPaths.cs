@@ -42,7 +42,7 @@ namespace Evergrove {
   bool CanPaintPath(int id,Vector2Int cell){
    if(!PaintPathItem(id)||!PaintCellInBounds(cell)||ItemCount(id)<=0||PaintedPathAt(cell)==id-PaintPathFirst+1||farm.ContainsKey(cell))return false;
    Vector3 p=CellPoint(cell);
-   if(GoldenRuinReserved(p,.55f)||LighthouseReserved(p,.55f)||BridgeReserved(p,.55f)||blockers.ContainsExpandedXZ(p,.15f))return false;
+   if(CaveReserved(p,.55f)||GoldenRuinReserved(p,.55f)||LighthouseReserved(p,.55f)||BridgeReserved(p,.55f)||blockers.ContainsExpandedXZ(p,.15f))return false;
    for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
     float a=cell.x+x*.48f,b=cell.y+z*.48f;
     if(Bank(a,b)<2.5f||Mathf.Abs(Ground(a,b)-p.y)>.35f)return false;

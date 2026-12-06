@@ -498,7 +498,7 @@ namespace Evergrove {
     UiLabel(new Rect(cx-w/2,(Screen.height-safe.yMin)/k-95,w,22),"I mochila • C criar • J diário • B construir • Esc pausa • M som • H HUD",uiSmall);
    }
    WeatherHUD();DrawBiomeHUD();GatherHUD();if(TouchControls)DrawPauseEntry();DrawEventHUD();
-   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(TouchControls)DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawResidentSocial();DrawRequestPrompt();DrawGoldenRuinPrompt();DrawNpcPrompt();DrawSleepPrompt();HomeDoorHUD();}
+   if(!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(TouchControls)DrawBuildEntry();if(!DrawVillageProgress())DrawAlphaGuide();DrawResidentSocial();DrawRequestPrompt();DrawGoldenRuinPrompt();DrawCavePrompt();DrawNpcPrompt();DrawSleepPrompt();HomeDoorHUD();}
   }
 
   // Construction blueprint — Figma 4:2. Screen layout uses the shared dark-green UI tokens.
