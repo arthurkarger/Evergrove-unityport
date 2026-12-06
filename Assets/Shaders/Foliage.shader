@@ -4,6 +4,7 @@ Shader "Evergrove/Foliage" {
  _BaseColor("Tint",Color)=(1,1,1,1)
  _Wind("Wind amplitude",Float)=.045
  _GrassMode("Grass mode",Float)=0
+ _CropMode("Crop vertex colors",Float)=0
  _WhiteBaseMap("Uniform white base map",Float)=0
  }
  SubShader {
@@ -25,7 +26,7 @@ Shader "Evergrove/Foliage" {
  #include "PaintedPaths.hlsl"
  TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
  CBUFFER_START(UnityPerMaterial)
- half4 _BaseColor;float _Wind;float _GrassMode;float _WhiteBaseMap;
+ half4 _BaseColor;float _Wind;float _GrassMode;float _WhiteBaseMap;float _CropMode;
  CBUFFER_END
  float4 _EvergroveWeather; float _EvergroveNight; float4 _EvergroveSeason; float4 _EvergroveSeasonClimate;
  struct A {float4 pos:POSITION;float3 normal:NORMAL;float2 uv:TEXCOORD0;half4 color:COLOR;UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -37,17 +38,18 @@ Shader "Evergrove/Foliage" {
   float wind=_EvergroveWeather.y;
   float phase=o.world.x*.39+o.world.z*.32+_Time.y*(1.3+wind*1.8);
   o.world.xz+=float2(sin(phase)+wind*.32,cos(phase*.8))*_Wind*weight*(.65+wind*2.6);
-  o.pos=TransformWorldToHClip(o.world);o.fog=ComputeFogFactor(o.pos.z);o.normal=TransformObjectToWorldNormal(a.normal);o.uv=a.uv;o.color=lerp(half4(1,1,1,1),a.color,_GrassMode);return o;
+  o.pos=TransformWorldToHClip(o.world);o.fog=ComputeFogFactor(o.pos.z);o.normal=TransformObjectToWorldNormal(a.normal);o.uv=a.uv;o.color=lerp(half4(1,1,1,1),a.color,saturate(_GrassMode+_CropMode));return o;
  }
  half4 frag(V i):SV_Target{
   UNITY_BRANCH if(_GrassMode>.5&&EverPathsActive()){float2 cell=floor(i.world.xz+.5);float style=EverPathStyle(cell);if(style>1.5||EverDirtCoverage(i.world.xz,cell,style)>.45)clip(-1);}
+  UNITY_BRANCH if(_GrassMode>.5&&EverFarmActive()){if(EverFarmState(floor(i.world.xz+.5)).x>.15)clip(-1);}
   half3 n=normalize(i.normal);Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half ndl=dot(n,l.direction);
   half diff=lerp(saturate(ndl),.72,_GrassMode);
   // Grass and explicitly untextured canopies share a constant white albedo.
   half3 col=_BaseColor.rgb*i.color.rgb;
   UNITY_BRANCH if(_GrassMode<1&&_WhiteBaseMap<.5)col*=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb;
-  half4 season=_EvergroveSeason;
+  half4 season=_EvergroveSeason*(1-_CropMode);
   float mottled=0;
   UNITY_BRANCH if(_GrassMode<1||season.z>0||_EvergroveSeasonClimate.x>0){
    float2 q=i.world.xz*.75+i.world.y*.37;
@@ -67,7 +69,7 @@ Shader "Evergrove/Foliage" {
    col=lerp(col,autumn,season.z*lerp(.83,.93,_GrassMode));
   }
   half frost=0;
-  UNITY_BRANCH if(_EvergroveSeasonClimate.x>0)frost=_EvergroveSeasonClimate.x*lerp(smoothstep(-.15,.75,n.y),.83,_GrassMode);
+  UNITY_BRANCH if(_EvergroveSeasonClimate.x>0)frost=(1-_CropMode)*_EvergroveSeasonClimate.x*lerp(smoothstep(-.15,.75,n.y),.83,_GrassMode);
   col=lerp(col,col*half3(.72,.81,.72),season.w*.50);
   UNITY_BRANCH if(frost>0)col=lerp(col,half3(.77,.86,.93)*(.88+mottled*.08),frost*.92);
   half trans=saturate(-ndl)*.18;
