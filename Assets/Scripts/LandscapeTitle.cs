@@ -270,7 +270,7 @@ namespace Evergrove {
     UiLabel(new Rect(p.x,p.y+25,p.width,60),"Modo Desenvolvedor",titleHeading);
     UiLabel(new Rect(p.x,p.y+100,p.width,40),"Ilha temporária para testes.",titleText);
     UiLabel(new Rect(p.x,p.y+143,p.width,40),"Seus três saves ficam intactos.",titleText);
-    TitleBtn(TitleMainButton(p,0),"Ilha vazia");TitleBtn(TitleMainButton(p,1),"Cidade completa • Dia 45",true);TitleBtn(TitleMainButton(p,2),"Voltar");
+    TitleBtn(TitleMainButton(p,0),"Ilha vazia");TitleBtn(TitleMainButton(p,1),"Vila do Bosque Branco • Dia 45",true);TitleBtn(TitleMainButton(p,2),"Voltar");
    }else if(titlePage==4){DrawMapSelection();}
    else{
     UiLabel(new Rect(p.x,p.y+30,p.width,60),"Apagar mundo "+(deleteSlot+1)+"?",titleHeading);
