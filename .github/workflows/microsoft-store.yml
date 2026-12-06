@@ -1,0 +1,81 @@
+name: Build Evergrove (Microsoft Store GDK)
+on:
+  workflow_dispatch:
+    inputs:
+      package_name:
+        description: Package/Identity/Name (Partner Center)
+        required: true
+        type: string
+      publisher:
+        description: Package/Identity/Publisher (exact value, including CN=)
+        required: true
+        type: string
+      publisher_display_name:
+        description: PublisherDisplayName (Partner Center)
+        required: true
+        type: string
+      store_id:
+        description: Store ID (Partner Center)
+        required: true
+        type: string
+      package_version:
+        description: Increasing package version (last component must be 0)
+        required: true
+        type: string
+        default: '0.2.0.0'
+permissions:
+  contents: read
+concurrency:
+  group: evergrove-store-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Partner Center identity before building
+        env:
+          STORE_PACKAGE_NAME: ${{ inputs.package_name }}
+          STORE_PUBLISHER: ${{ inputs.publisher }}
+          STORE_PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name }}
+          STORE_ID: ${{ inputs.store_id }}
+          STORE_PACKAGE_VERSION: ${{ inputs.package_version }}
+        run: python3 tools/microsoft_store_config.py --validate
+  build:
+    needs: validate
+    uses: ./.github/workflows/build.yml
+    with:
+      target: StandaloneWindows64
+      development: false
+    secrets: inherit
+  package:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Evergrove-StandaloneWindows64
+          path: store-game
+      - name: Generate package manifest and shell images
+        shell: pwsh
+        env:
+          STORE_PACKAGE_NAME: ${{ inputs.package_name }}
+          STORE_PUBLISHER: ${{ inputs.publisher }}
+          STORE_PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name }}
+          STORE_ID: ${{ inputs.store_id }}
+          STORE_PACKAGE_VERSION: ${{ inputs.package_version }}
+        run: |
+          python tools/microsoft_store_config.py --game-dir store-game
+          if ($LASTEXITCODE -ne 0) { throw "Manifest generation failed" }
+          ./tools/microsoft_store_images.ps1 -GameDir store-game
+      - name: Install pinned Microsoft GDK and package Windows game
+        shell: pwsh
+        run: ./tools/microsoft_store_package.ps1 -GameDir store-game -OutputDir store-package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Evergrove-MicrosoftStore-MSIXVC
+          path: store-package/
+          if-no-files-found: error
+          retention-days: 3

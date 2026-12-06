@@ -1,5 +1,13 @@
 name: Build Evergrove (Android / PC / Web Demo)
 on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      development:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       target:
