@@ -16,7 +16,37 @@ namespace Evergrove {
    public MeshFilter shadowFilter;public MeshRenderer shadowRenderer;public ShadowCastingMode originalShadow;
   }
   readonly Dictionary<string,TreeLodAsset> treeLodAssets=new Dictionary<string,TreeLodAsset>();
-  readonly List<TreeLodActor> treeLodActors=new List<TreeLodActor>();
+  // Logical LOD chunks. Never deactivate a tree or change renderer visibility;
+  // collision, shadows, reflection probes and saved resource identity stay intact.
+  const float TreeLodCellSize=12f;
+  sealed class TreeLodRegion {
+   public Vector2Int key;
+   public readonly List<TreeLodActor> actors=new List<TreeLodActor>();
+   public int farCount;
+   public float cleanupAt;
+  }
+  readonly Dictionary<Vector2Int,TreeLodRegion> treeLodRegionIndex=new Dictionary<Vector2Int,TreeLodRegion>();
+  readonly List<TreeLodRegion> treeLodRegions=new List<TreeLodRegion>();
+  int treeLodActorCount;
+  static Vector2Int TreeLodCell(Vector3 p)=>new Vector2Int(Mathf.FloorToInt(p.x/TreeLodCellSize),Mathf.FloorToInt(p.z/TreeLodCellSize));
+  void AddTreeToLodRegion(TreeLodActor actor){
+   var key=TreeLodCell(actor.position);
+   if(!treeLodRegionIndex.TryGetValue(key,out var region)){
+    region=new TreeLodRegion{key=key};treeLodRegionIndex.Add(key,region);treeLodRegions.Add(region);
+   }
+   region.actors.Add(actor);if(actor.level==2)region.farCount++;treeLodActorCount++;
+  }
+  void RemoveTreeFromLodRegion(TreeLodRegion region,int index){
+   if(region.actors[index].level==2)region.farCount--;
+   region.actors.RemoveAt(index);treeLodActorCount--;
+  }
+  static float TreeRegionDistanceSquared(Vector2Int key,Vector3 center){
+   // Expand the grid by a small conservative margin for float boundaries.
+   float x=key.x*TreeLodCellSize,z=key.y*TreeLodCellSize;
+   float dx=center.x-Mathf.Clamp(center.x,x-.05f,x+TreeLodCellSize+.05f);
+   float dz=center.z-Mathf.Clamp(center.z,z-.05f,z+TreeLodCellSize+.05f);
+   return dx*dx+dz*dz;
+  }
   float nextTreeLod;
   int treeLodBatch;
   static int[] TreeMaterialOrder(MeshRenderer original,MeshRenderer lod){
@@ -77,7 +107,7 @@ namespace Evergrove {
     actor.shadowRenderer.lightProbeUsage=LightProbeUsage.Off;actor.shadowRenderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
     actor.shadowRenderer.enabled=false;
    }
-   treeLodActors.Add(actor);
+   AddTreeToLodRegion(actor);
    UpdateTreeShadow(actor);
   }
   void UpdateTreeShadow(TreeLodActor tree){
@@ -98,15 +128,33 @@ namespace Evergrove {
   void UpdateTreeLods(){
    if(cam==null||player==null||HomeInside||Time.unscaledTime<nextTreeLod)return;
    // Spread a dense forest's visibility and shadow work over successive frames.
-   int batches=cinematicActive||treeLodActors.Count<64?1:3;
+   int batches=cinematicActive||treeLodActorCount<64?1:3;
    treeLodBatch%=batches;
-   nextTreeLod=Time.unscaledTime+.12f/batches;
+   float now=Time.unscaledTime;
+   nextTreeLod=now+.12f/batches;
    Vector3 center=cinematicActive?cam.transform.position:titleOpen?focus:buildOpen?buildFocus:player.position;
-   for(int i=treeLodActors.Count-1-treeLodBatch;i>=0;i-=batches){
-    var tree=treeLodActors[i];if(tree.filter==null||tree.renderer==null){treeLodActors.RemoveAt(i);continue;}
-    // Hysteresis prevents rapid mesh toggling while crossing a boundary.
+   float baseNear=cinematicActive?(LightweightRendering?13f:20f):titleQuality==3?9f:6.5f;
+   float baseFar=cinematicActive?(LightweightRendering?29f:42f):titleQuality==3?17f:13f;
+   float farGuard=(baseFar+1)*(baseFar+1);
+   for(int r=treeLodRegions.Count-1;r>=0;r--){
+    var region=treeLodRegions[r];var actors=region.actors;
+    // All trees already in the far mesh can retain that level outside its
+    // hysteresis band. Cinematic mode always uses per-tree camera framing.
+    bool settled=!cinematicActive&&region.farCount==actors.Count&&TreeRegionDistanceSquared(region.key,center)>farGuard;
+    if(settled){
+     // Prune destroyed harvestables periodically, not on every LOD tick.
+     if(now>=region.cleanupAt){
+      for(int j=actors.Count-1;j>=0;j--)if(actors[j].filter==null||actors[j].renderer==null)RemoveTreeFromLodRegion(region,j);
+      region.cleanupAt=now+1.5f+Mathf.Abs((region.key.x*17+region.key.y*31)%13)*.07f;
+     }
+     if(actors.Count==0){treeLodRegionIndex.Remove(region.key);treeLodRegions.RemoveAt(r);}
+     continue;
+    }
+    for(int i=actors.Count-1-treeLodBatch;i>=0;i-=batches){
+    var tree=actors[i];if(tree.filter==null||tree.renderer==null){RemoveTreeFromLodRegion(region,i);continue;}
+    // Hysteresis and all graphics thresholds are unchanged.
     Vector3 delta=tree.position-center;if(!cinematicActive)delta.y=0;float d=delta.sqrMagnitude;
-    float near=cinematicActive?(LightweightRendering?13f:20f):titleQuality==3?9f:6.5f,far=cinematicActive?(LightweightRendering?29f:42f):titleQuality==3?17f:13f;
+    float near=baseNear,far=baseFar;
     if(cinematicActive){var v=cam.WorldToViewportPoint(tree.position+Vector3.up*2f);bool framed=v.z>0&&v.x>-.2f&&v.x<1.2f&&v.y>-.25f&&v.y<1.25f;if(!framed&&d>81f){near*=.60f;far*=.75f;}else if(framed&&Mathf.Abs(v.z-cinemaFocus)<5f){near+=3f;far+=5f;}}
     int level=tree.level;
     if(level==0){if(d>(near+1)*(near+1))level=d>(far+1)*(far+1)?2:1;}
@@ -115,9 +163,13 @@ namespace Evergrove {
     if(level!=tree.level){
      tree.filter.sharedMesh=level==0?tree.asset.high:level==1?tree.asset.medium:tree.asset.far;
      tree.renderer.sharedMaterials=level==0?tree.highMaterials:level==1?tree.mediumMaterials:tree.farMaterials;
+     if(tree.level==2)region.farCount--;
+     if(level==2)region.farCount++;
      tree.level=level;
     }
     UpdateTreeShadow(tree);
+    }
+    if(actors.Count==0){treeLodRegionIndex.Remove(region.key);treeLodRegions.RemoveAt(r);}
    }
    UpdateFruitLods(center,treeLodBatch,batches);
    treeLodBatch=(treeLodBatch+1)%batches;

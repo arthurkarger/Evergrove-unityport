@@ -24,3 +24,13 @@ Base: 030ceb033312babfe04c1aebbe3ae8aff40df7f5. Sem alterações de presets, den
 - Pool de até três recursos coletados por tipo, fora da lista de recursos ativos e do save. Preserva rotação sorteada, posição e ordem dos drops; libera os excedentes. Não reduz a quantidade de recursos do mapa.
 - Buffers temporários de geração de grama reutilizados entre setores; mantém a geometria e a sequência de geração.
 - Marcador Evergrove.SaveRoots para identificar custo de serialização e persistência sem adiar a gravação nem alterar formato de save.
+
+## Terceira revisão — processamento regional
+
+- LOD de árvores organizado em regiões de 12 unidades. Quando todos os membros já usam a malha distante e a região inteira está fora da faixa de histerese, evita a passagem individual; a limpeza de referências destruídas é espaçada. A câmera cinematográfica mantém o cálculo individual. A seleção de malhas, materiais, limiares e sombras permanece a original. O monitor agora indica regiões LOD (R).
+- Hierarquia conservadora de visibilidade da água por regiões de 32 unidades; mantém o teste individual e o último setor visível. A união das bounds também é ampliada pelo mesmo padding, inclusive nos testes de reflexão. Novos setores são registrados no mesmo índice.
+- Orçamento de um trabalho de manutenção cosmética por frame para atualização sazonal dos frutos, guarda-chuvas e cogumelos. Atualização de pássaros, interação, NPCs, saves e relógios não são adiados.
+- Cache de prefabs decorativos dos biomas preserva a ordem de procura dos assets e evita chamadas Resources.Load repetidas durante geração.
+- Verificação sintética em JavaScript: 30000 casos LOD (29215 rejeições seguras) e 20000 casos de suporte de bounds contra um plano, sem falsos negativos. Não é teste do código C# ou da Unity.
+
+**Limite desta etapa:** chunks de processamento e culling hierárquico não são streaming de assets. A desativação/descarregamento de árvores, decorações e colliders ainda depende da separação e validação da representação do mundo. Não introduzimos remoção por distância, nem mudanças de iluminação/sombras. Compilação Unity e comparação em hardware continuam pendentes.

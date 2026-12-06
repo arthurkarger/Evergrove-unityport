@@ -16,6 +16,7 @@ namespace Evergrove {
   sealed class DetailBird {public Transform root,left,right;public GatherNode tree;public Transform structure;public Vector3 perch,from;public float clock,phase; }
   readonly DetailBird[] detailBirds=new DetailBird[4];
   float detailScan,detailMushroomScan;
+  bool detailUmbrellasPending;
   int activeMushrooms;
   int detailMushroomDay=-1;
   bool detailMushroomWet;
@@ -277,8 +278,11 @@ namespace Evergrove {
    }
    detailScan-=dt;detailMushroomScan-=dt;
    DetailUpdateBirds(dt);
-   if(detailScan<=0){detailScan=1.2f;DetailUpdateFruit();DetailUpdateUmbrellas();}
-   if(detailMushroomScan<=0){detailMushroomScan=3;DetailRefreshMushrooms();}
+   // Cosmetic maintenance has a one-task-per-frame budget. Neither player
+   // input, NPC decisions, world clocks nor persistence is deferred here.
+   if(detailScan<=0){detailScan=1.2f;DetailUpdateFruit();detailUmbrellasPending=true;}
+   else if(detailUmbrellasPending){detailUmbrellasPending=false;DetailUpdateUmbrellas();}
+   else if(detailMushroomScan<=0){detailMushroomScan=3;DetailRefreshMushrooms();}
   }
  }
 }

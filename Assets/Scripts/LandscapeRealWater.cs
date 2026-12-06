@@ -14,6 +14,21 @@ namespace Evergrove {
   // bounds and GameObject state on every camera update.
   struct WaterRenderSector {public Renderer renderer;public Bounds bounds;}
   readonly List<WaterRenderSector> waterSectors=new List<WaterRenderSector>();
+  sealed class WaterVisibilityRegion {
+   public Bounds bounds;
+   public readonly List<int> sectors=new List<int>();
+  }
+  readonly Dictionary<Vector2Int,WaterVisibilityRegion> waterRegionIndex=new Dictionary<Vector2Int,WaterVisibilityRegion>();
+  readonly List<WaterVisibilityRegion> waterRegions=new List<WaterVisibilityRegion>();
+  void RegisterWaterSector(Renderer renderer){
+   var bounds=renderer.bounds;var p=bounds.center;
+   var key=new Vector2Int(Mathf.FloorToInt(p.x/32f),Mathf.FloorToInt(p.z/32f));
+   if(!waterRegionIndex.TryGetValue(key,out var region)){
+    region=new WaterVisibilityRegion{bounds=bounds};waterRegionIndex.Add(key,region);waterRegions.Add(region);
+   }else region.bounds.Encapsulate(bounds);
+   region.sectors.Add(waterSectors.Count);
+   waterSectors.Add(new WaterRenderSector{renderer=renderer,bounds=bounds});
+  }
 
   UniversalAdditionalCameraData waterCameraData;
   ReflectionProbe waterProbe;
@@ -102,7 +117,7 @@ namespace Evergrove {
    var bounds=mesh.bounds;bounds.Expand(new Vector3(2,2,2));mesh.bounds=bounds;mesh.UploadMeshData(true);
    var go=MeshObject("Water render sector",mesh,mat);go.layer=4;
    var renderer=go.GetComponent<MeshRenderer>();renderer.shadowCastingMode=ShadowCastingMode.Off;
-   renderer.receiveShadows=false;renderer.reflectionProbeUsage=ReflectionProbeUsage.Simple;waterSectors.Add(new WaterRenderSector{renderer=renderer,bounds=renderer.bounds});
+   renderer.receiveShadows=false;renderer.reflectionProbeUsage=ReflectionProbeUsage.Simple;RegisterWaterSector(renderer);
   }
   // A desktop Ultra probe captures nearby scenery infrequently. Mobile never renders six extra faces.
   int lastVisibleWaterSector=-1;
@@ -115,7 +130,13 @@ namespace Evergrove {
   bool CameraSeesWater(float margin=0){
    RefreshViewPlanes();
    if(VisibleWaterSector(lastVisibleWaterSector,margin))return true;
-   for(int i=0;i<waterSectors.Count;i++)if(VisibleWaterSector(i,margin)){lastVisibleWaterSector=i;return true;}
+   // The union bounds are conservative: a region rejected by the frustum
+   // cannot contain any intersecting child sector. Keep the individual test.
+   foreach(var region in waterRegions){
+    var bounds=region.bounds;if(margin>0)bounds.Expand(margin*2);
+    if(!GeometryUtility.TestPlanesAABB(worldViewPlanes,bounds))continue;
+    foreach(int i in region.sectors)if(i!=lastVisibleWaterSector&&VisibleWaterSector(i,margin)){lastVisibleWaterSector=i;return true;}
+   }
    lastVisibleWaterSector=-1;return false;
   }
   void UpdateWaterCameraCopy(){
