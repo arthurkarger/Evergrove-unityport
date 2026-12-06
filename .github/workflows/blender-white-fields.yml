@@ -23,7 +23,7 @@ jobs:
         run: |
           python3 -m py_compile tools/blender_white_fields.py
           blender -b -t 2 --python-exit-code 1 --python tools/blender_white_fields.py
-          test -s Assets/Resources/WhiteFieldsArt/tufts.json
+          test -s Assets/Resources/WhiteFieldsArt/tufts_v2.json
       - uses: actions/upload-artifact@v4
         with:
           name: white-fields-blender
@@ -34,17 +34,17 @@ jobs:
         run: |
           git config user.name "evergrove-art-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp Assets/Resources/WhiteFieldsArt/tufts.json "$RUNNER_TEMP/white-tufts.json"
+          cp Assets/Resources/WhiteFieldsArt/tufts_v2.json "$RUNNER_TEMP/white-tufts-v2.json"
           source_hash=$(git hash-object tools/blender_white_fields.py)
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
             if [ "$(git hash-object tools/blender_white_fields.py)" != "$source_hash" ]; then exit 0; fi
             mkdir -p Assets/Resources/WhiteFieldsArt
-            cp "$RUNNER_TEMP/white-tufts.json" Assets/Resources/WhiteFieldsArt/tufts.json
-            git add -f Assets/Resources/WhiteFieldsArt/tufts.json
+            cp "$RUNNER_TEMP/white-tufts-v2.json" Assets/Resources/WhiteFieldsArt/tufts_v2.json
+            git add -f Assets/Resources/WhiteFieldsArt/tufts_v2.json
             if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Publish optimized Blender white plume models"
+            git commit -m "Publish curved Blender white plume v2 models"
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1
