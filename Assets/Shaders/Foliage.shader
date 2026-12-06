@@ -34,7 +34,7 @@ Shader "Evergrove/Foliage" {
  V vert(A a){
   UNITY_SETUP_INSTANCE_ID(a);
   V o;o.world=TransformObjectToWorld(a.pos.xyz);
-  float weight=lerp(1,a.uv.y,_GrassMode);
+  float weight=lerp(lerp(1,a.uv.y,_GrassMode),saturate(a.pos.y/.55),_CropMode); // crop roots remain anchored
   float wind=_EvergroveWeather.y;
   float phase=o.world.x*.39+o.world.z*.32+_Time.y*(1.3+wind*1.8);
   o.world.xz+=float2(sin(phase)+wind*.32,cos(phase*.8))*_Wind*weight*(.65+wind*2.6);
