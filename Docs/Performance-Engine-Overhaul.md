@@ -52,3 +52,10 @@ Base: 030ceb033312babfe04c1aebbe3ae8aff40df7f5. Sem alterações de presets, den
 - Teste C# integrado à compilação Unity: valida topologia real em Job, 1.000 consultas e a ordem de coleta (incluindo empate, limite estrito, remoção e limpeza). Será executado pelo PrototypeBuilder antes de BuildPlayer. Não foi executado nesta sessão.
 
 **Status:** não alegamos Zero-GC global, culling integral ou ausência de regressão antes da compilação e profiling. O sistema de streaming de assets e a migração para Addressables/atlas continuam fora desta revisão.
+
+## Sexta revisão — orçamento de manutenção e custo da água
+
+- Orçamento temporal de 0,8 ms para manutenção cosmética, com até dois trabalhos atômicos por quadro e avanço de pelo menos um trabalho pronto. A escolha de poleiros também é distribuída; não há adiamento de input, relógio ou saves. O orçamento não limita um trabalho atômico já em execução.
+- Cache limitado de números do HUD e inventário e reutilização da lista de construção. O índice de drops usa a busca linear original quando há menos de 32 elementos.
+- O shader da água ignora o loop dos seis peixes apenas fora da união conservadora de suas áreas de influência. O formato, as ondas, reflexos e todos os cálculos de peixe permanecem iguais; foram comparados 40000 pontos sintéticos (35583 fora dos limites) sem falso negativo. Retirada a ramificação especulativa de BankData da revisão anterior.
+- Nenhuma alteração em modelos, texturas, densidade, resolução, sombras ou formato do save. Validação em Unity e em hardware continua obrigatória.

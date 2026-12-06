@@ -17,7 +17,8 @@ namespace Evergrove {
   readonly DetailBird[] detailBirds=new DetailBird[4];
   float detailScan,detailMushroomScan;
   bool detailUmbrellasPending;
-  int nextDetailMaintenance;
+  int nextDetailMaintenance,pendingBirdPerches;
+  const double CosmeticFrameBudgetMs=.8;
   int activeMushrooms;
   int detailMushroomDay=-1;
   bool detailMushroomWet;
@@ -287,11 +288,12 @@ namespace Evergrove {
    bool good=weatherDaylight>.48f&&!Rainy&&weatherWind<.75f;
    for(int i=0;i<detailBirds.Length;i++){
     var b=detailBirds[i];b.clock+=dt;
-    if(!good){b.root.gameObject.SetActive(false);b.tree=null;b.structure=null;continue;}
+    if(!good){pendingBirdPerches&=~(1<<i);if(b.root.gameObject.activeSelf)b.root.gameObject.SetActive(false);b.tree=null;b.structure=null;continue;}
     if((b.structure==null&&(b.tree==null||b.tree.root==null||b.tree.hp<=0))||GatherDistance(b.perch,VillageFocus)>29f||b.clock>13+i*2){
      if(b.structure==null&&(b.tree==null||b.tree.root==null||b.tree.hp<=0))b.root.gameObject.SetActive(false);
-     if(detailScan<=0)DetailChoosePerch(b,i);continue;
+     if(detailScan<=0)pendingBirdPerches|=1<<i;continue;
     }
+    pendingBirdPerches&=~(1<<i);
     if(!b.root.gameObject.activeSelf)continue;
     float t=Mathf.Clamp01(b.clock/2.4f);
     var next=Vector3.Lerp(b.from,b.perch,Mathf.SmoothStep(0,1,t))+Vector3.up*Mathf.Sin(t*Mathf.PI)*.8f;
@@ -318,18 +320,31 @@ namespace Evergrove {
    }
    detailScan-=dt;detailMushroomScan-=dt;
    DetailUpdateBirds(dt);
-   // Round-robin due work: no cosmetic task can starve even during a low-FPS spike.
-   // Fruit/pole-selection cadence stays unchanged; visible transforms still update every frame.
-   for(int step=0;step<3;step++){
-    int task=(nextDetailMaintenance+step)%3;
-    bool due=task==0?detailScan<=0:task==1?detailUmbrellasPending:detailMushroomScan<=0;
+   RunCosmeticFrameBudget();
+  }
+  void RunCosmeticFrameBudget(){
+   // At least one due task makes progress; additional work is allowed only
+   // while within the time budget. A running atomic task is never interrupted.
+   long start=System.Diagnostics.Stopwatch.GetTimestamp();
+   int completed=0,attempted=0;
+   for(int step=0;step<4;step++){
+    int task=(nextDetailMaintenance+step)%4;
+    bool due=task==0?detailScan<=0:task==1?detailUmbrellasPending:task==2?detailMushroomScan<=0:pendingBirdPerches!=0;
     if(!due)continue;
-    nextDetailMaintenance=(task+1)%3;
+    attempted=task+1;
     if(task==0){detailScan=1.2f;DetailUpdateFruit();detailUmbrellasPending=true;}
     else if(task==1){detailUmbrellasPending=false;DetailUpdateUmbrellas();}
-    else{detailMushroomScan=3;DetailRefreshMushrooms();}
-    break;
+    else if(task==2){detailMushroomScan=3;DetailRefreshMushrooms();}
+    else{
+     for(int i=0;i<detailBirds.Length;i++)if((pendingBirdPerches&(1<<i))!=0){
+      pendingBirdPerches&=~(1<<i);DetailChoosePerch(detailBirds[i],i);break;
+     }
+    }
+    completed++;
+    double elapsed=(System.Diagnostics.Stopwatch.GetTimestamp()-start)*1000.0/System.Diagnostics.Stopwatch.Frequency;
+    if(completed>=2||elapsed>=CosmeticFrameBudgetMs)break;
    }
+   if(attempted!=0)nextDetailMaintenance=attempted%4;
   }
  }
 }

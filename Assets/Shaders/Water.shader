@@ -31,6 +31,7 @@ Shader "Evergrove/Water" {
  float4 _EvergroveWeather,_EvergroveFishingRipple,_EverWaterImpact;
  float4 _EverCanoeHull,_EverCanoeMotion;
  float4 _EverCanoeWake[8],_EverCanoeWakeDir[8];
+ float4 _EvergroveFishBounds;
  float4 _EvergroveFish[6],_EverWaterSpectrum[3],_EverWaveRates[3],_EverWaterShape;
  float _EverWaterClock,_EverWaterProbe,_EvergroveNight;
  float4 _EvergroveMoon,_EvergroveSeason,_EvergroveSeasonClimate;
@@ -59,11 +60,7 @@ Shader "Evergrove/Water" {
  float2 BankData(float2 p){
   float2 b=clamp(p,-_MapExtent,_MapExtent);
   float2 data=SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,b/(2*_MapExtent)+.5).rg;
-  // The normal in-island case has zero displacement from the clamped point.
-  float2 outside=p-b;
-  float edgeDistance=0;
-  UNITY_BRANCH if(any(outside!=0))edgeDistance=length(outside);
-  return float2((data.r-.5)*16-edgeDistance,data.g);
+  return float2((data.r-.5)*16-length(p-b),data.g);
  }
  bool SceneBottom(float2 uv,out float3 world){
   float raw=SampleSceneDepth(uv);
@@ -217,6 +214,7 @@ Shader "Evergrove/Water" {
   #endif
   // Retain visible swimming fish below surface reflections.
   float fish=0;
+  UNITY_BRANCH if(all(p>=_EvergroveFishBounds.xy)&&all(p<=_EvergroveFishBounds.zw)){
   [unroll] for(int k=0;k<6;k++){
    float4 f=_EvergroveFish[k];float2 d=p-f.xy;
    if(dot(f.zw,f.zw)>.01&&dot(d,d)<1.6){
@@ -226,6 +224,7 @@ Shader "Evergrove/Water" {
     float tail=(1-smoothstep(.025,.06,abs(q.y)-(.055+saturate((-q.x-.32)*3)*.15)))*smoothstep(-.79,-.72,q.x)*(1-smoothstep(-.38,-.29,q.x));
     fish=max(fish,max(body,tail));
    }
+  }
   }
   c=lerp(c,lerp(float3(.012,.035,.041),float3(.002,.008,.022),night),fish*.83);alpha=max(alpha,fish*.94);
   float3 R=reflect(-Vw,N);

@@ -63,6 +63,21 @@ namespace Evergrove {
   int targetFish=-1;
   Vector3 ripplePoint;
   readonly Vector4[] fishShaderData=new Vector4[6];
+  static readonly int FishShaderId=Shader.PropertyToID("_EvergroveFish");
+  static readonly int FishBoundsShaderId=Shader.PropertyToID("_EvergroveFishBounds");
+  void PublishFishShaderData(){
+   // The water shader only examines a fish within squared radius 1.6.
+   // An inflated union rejects pixels that cannot contribute to any fish.
+   const float pad=1.30f;
+   float minX=float.MaxValue,minZ=float.MaxValue,maxX=float.MinValue,maxZ=float.MinValue;
+   bool any=false;
+   foreach(var f in fishShaderData){
+    if(f.z==0&&f.w==0)continue;
+    any=true;minX=Mathf.Min(minX,f.x);minZ=Mathf.Min(minZ,f.y);maxX=Mathf.Max(maxX,f.x);maxZ=Mathf.Max(maxZ,f.y);
+   }
+   Shader.SetGlobalVectorArray(FishShaderId,fishShaderData);
+   Shader.SetGlobalVector(FishBoundsShaderId,any?new Vector4(minX-pad,minZ-pad,maxX+pad,maxZ+pad):new Vector4(1,1,-1,-1));
+  }
   readonly SwimmingFish[] swimmingFish=new SwimmingFish[6];
   sealed class SwimmingFish { public Vector3 position,home;public float angle,phase,fleeTime;public Vector3 fleeDirection;public int kind; }
   bool wildPage,journalOpen,journalBugs;
@@ -156,7 +171,7 @@ namespace Evergrove {
     float angle=f.angle*Mathf.Deg2Rad,inv=1/FishLength(f.kind);
     fishShaderData[i]=new Vector4(f.position.x,f.position.z,Mathf.Cos(angle)*inv,Mathf.Sin(angle)*inv);
    }
-   Shader.SetGlobalVectorArray("_EvergroveFish",fishShaderData);
+   PublishFishShaderData();
    fishSpawnClock=SwimmingFishInterval;
   }
   bool SelectSwimmingFish(){
@@ -228,7 +243,7 @@ namespace Evergrove {
     float inv=1/FishLength(f.kind);
     fishShaderData[i]=new Vector4(f.position.x,f.position.z,Mathf.Cos(angle)*inv,Mathf.Sin(angle)*inv);
    }
-   Shader.SetGlobalVectorArray("_EvergroveFish",fishShaderData);
+   PublishFishShaderData();
    rippleAge+=dt;
    Shader.SetGlobalVector("_EvergroveFishingRipple",new Vector4(ripplePoint.x,ripplePoint.z,rippleAge,Mathf.Clamp01(1-rippleAge/1.2f)));
   }

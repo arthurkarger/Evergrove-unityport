@@ -117,7 +117,7 @@ namespace Evergrove {
    if(IsStackItem(id)){
     var count=new Rect(r.xMax-26,r.yMax-19,23,17);
     UiBox(count,new Color(.13f,.23f,.19f,.88f),5);
-    UiLabel(count,bagAmounts[i].ToString(),uiSmall);
+    UiLabel(count,UiNumber(bagAmounts[i]),uiSmall);
    }else DrawToolWear(r,id);
   }
   void BagHUD(){

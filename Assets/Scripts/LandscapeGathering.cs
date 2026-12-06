@@ -37,6 +37,7 @@ namespace Evergrove {
    public void RemoveAt(int index){var d=all[index];all.RemoveAt(index);Unindex(d);}
    public bool AnyWithin(Vector3 p,float radius,bool liveOnly=true){
     if(radius<=0)return false;
+    if(all.Count<32){foreach(var d in all)if((!liveOnly||d.root!=null)&&GatherDistance(p,d.point)<radius)return true;return false;}
     for(int z=Cell(p.z-radius)-1;z<=Cell(p.z+radius)+1;z++)for(int x=Cell(p.x-radius)-1;x<=Cell(p.x+radius)+1;x++){
      if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
      foreach(var d in bucket)if((!liveOnly||d.root!=null)&&GatherDistance(p,d.point)<radius)return true;
@@ -46,6 +47,7 @@ namespace Evergrove {
    public GatherDrop Nearest(Vector3 p,float radius){
     if(radius<=0)return null;
     GatherDrop best=null;float distance=radius;
+    if(all.Count<32){foreach(var d in all){if(d.root==null)continue;float n=GatherDistance(d.point,p);if(n<distance){best=d;distance=n;}}return best;}
     for(int z=Cell(p.z-radius)-1;z<=Cell(p.z+radius)+1;z++)for(int x=Cell(p.x-radius)-1;x<=Cell(p.x+radius)+1;x++){
      if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
      foreach(var d in bucket){
@@ -422,15 +424,15 @@ namespace Evergrove {
     var p=center+new Vector2((i-1.5f)*86-17,0);
     if(i>0)UiBox(new Rect(p.x-24,p.y-13,1,26),UiTileColor,0);
     GatherIcon(resourceIcons[i],p,30);
-    UiLabel(new Rect(p.x+17,p.y-14,36,28),ItemCount(i==3?IronId:i).ToString(),uiRun);
+    UiLabel(new Rect(p.x+17,p.y-14,36,28),UiNumber(ItemCount(i==3?IronId:i)),uiRun);
    }
    var first=GatherGuiPoint(GatherSlotCenter(0));
    UiBox(new Rect(first.x-38,first.y-38,436,76),new Color(.13f,.23f,.19f,.63f),15);
    for(int i=0;i<QuickSize;i++){
     var p=GatherGuiPoint(GatherSlotCenter(i));int id=bagIds[BagSize+i];bool active=i==activeQuick;
     UiTile(new Rect(p.x-32,p.y-32,64,64),active);
-    if(!TouchControls)UiLabel(new Rect(p.x-30,p.y-29,18,18),(i+1).ToString(),uiSmall);
-    if(id>=0){GatherIcon(BagIcon(id),p,37);if(IsStackItem(id))UiLabel(new Rect(p.x+7,p.y+10,24,18),bagAmounts[BagSize+i].ToString(),uiSmall);else DrawToolWear(new Rect(p.x-32,p.y-32,64,64),id);}
+    if(!TouchControls)UiLabel(new Rect(p.x-30,p.y-29,18,18),UiNumber(i+1),uiSmall);
+    if(id>=0){GatherIcon(BagIcon(id),p,37);if(IsStackItem(id))UiLabel(new Rect(p.x+7,p.y+10,24,18),UiNumber(bagAmounts[BagSize+i]),uiSmall);else DrawToolWear(new Rect(p.x-32,p.y-32,64,64),id);}
    }
    if(TouchControls){
    if(ToolActionVisible()){
