@@ -31,6 +31,7 @@ Shader "Evergrove/Water" {
  float4 _EvergroveWeather,_EvergroveFishingRipple,_EverWaterImpact;
  float4 _EverCanoeHull,_EverCanoeMotion;
  float4 _EverCanoeWake[8],_EverCanoeWakeDir[8];
+ float4 _EvergroveFishBounds;
  float4 _EvergroveFish[6],_EverWaterSpectrum[3],_EverWaveRates[3],_EverWaterShape;
  float _EverWaterClock,_EverWaterProbe,_EvergroveNight;
  float4 _EvergroveMoon,_EvergroveSeason,_EvergroveSeasonClimate;
@@ -106,9 +107,9 @@ Shader "Evergrove/Water" {
   float2 hullDistance=p-_EverCanoeHull.xy;
   UNITY_BRANCH if(dot(hullDistance,hullDistance)>196)return;
   float strength=_EverCanoeMotion.x;
-  UNITY_BRANCH if(_EverCanoeMotion.y>.5){
-   float2 d=p-_EverCanoeHull.xy;
-   UNITY_BRANCH if(dot(d,d)<49){
+  {
+   float2 d=hullDistance;
+   UNITY_BRANCH if(_EverCanoeMotion.y>.5&&dot(d,d)<49){
     float2 f=_EverCanoeHull.zw,side=float2(-f.y,f.x);
     float x=dot(d,side),z=dot(d,f);
     float bowShape=abs(x)-(.18+.36*saturate((1.40-z)/1.15));
@@ -188,7 +189,8 @@ Shader "Evergrove/Water" {
   float3 surfaceNormal=normalize(lerp(i.normal,float3(0,1,0),night*.40));
   float3 N=normalize(surfaceNormal+float3(-slope.x,0,-slope.y));
   float NoV=saturate(dot(N,Vw));
-  float fresnel=.0204+.9796*pow(1-NoV,5);
+  float grazing=1-NoV,grazing2=grazing*grazing;
+  float fresnel=.0204+.9796*grazing2*grazing2*grazing;
   float3 extinction=lerp(float3(.76,.32,.20),float3(.93,.29,.095),sea);
   float3 T=exp(-extinction*min(thickness,30));
   float day=saturate(_EvergroveWeather.z);
@@ -212,6 +214,7 @@ Shader "Evergrove/Water" {
   #endif
   // Retain visible swimming fish below surface reflections.
   float fish=0;
+  UNITY_BRANCH if(all(p>=_EvergroveFishBounds.xy)&&all(p<=_EvergroveFishBounds.zw)){
   [unroll] for(int k=0;k<6;k++){
    float4 f=_EvergroveFish[k];float2 d=p-f.xy;
    if(dot(f.zw,f.zw)>.01&&dot(d,d)<1.6){
@@ -221,6 +224,7 @@ Shader "Evergrove/Water" {
     float tail=(1-smoothstep(.025,.06,abs(q.y)-(.055+saturate((-q.x-.32)*3)*.15)))*smoothstep(-.79,-.72,q.x)*(1-smoothstep(-.38,-.29,q.x));
     fish=max(fish,max(body,tail));
    }
+  }
   }
   c=lerp(c,lerp(float3(.012,.035,.041),float3(.002,.008,.022),night),fish*.83);alpha=max(alpha,fish*.94);
   float3 R=reflect(-Vw,N);

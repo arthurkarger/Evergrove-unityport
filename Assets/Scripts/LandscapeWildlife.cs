@@ -11,6 +11,28 @@ namespace Evergrove {
   readonly string[] wildlifeColors={"e9c563","63b8e4","74c6b8","70513c","cf5540","e6b348"};
   readonly List<WildBug> insects=new List<WildBug>();
   sealed class WildBug { public Transform root,left,right;public Vector3 home;public int kind;public float phase,simulationDebt,flowerScan;public bool hasFlower;public Vector3 flower; }
+  // Bounded, per-species pool. Active simulation and save state never contain pooled bugs.
+  readonly Stack<WildBug>[] wildBugPool=new Stack<WildBug>[6];
+  const int MaxPooledBugsPerKind=2;
+  void ReleaseWildBug(WildBug bug){
+   if(bug.root==null)return;
+   bug.root.gameObject.SetActive(false);
+   var pool=wildBugPool[bug.kind]??(wildBugPool[bug.kind]=new Stack<WildBug>(MaxPooledBugsPerKind));
+   if(pool.Count>=MaxPooledBugsPerKind){Destroy(bug.root.gameObject);return;}
+   pool.Push(bug);
+  }
+  WildBug TakeWildBug(int kind,Vector3 p,float phase){
+   var pool=wildBugPool[kind];
+   while(pool!=null&&pool.Count>0){
+    var b=pool.Pop();if(b.root==null)continue;
+    b.home=p;b.phase=phase;b.simulationDebt=0;b.flowerScan=0;b.hasFlower=false;b.flower=Vector3.zero;
+    b.root.position=p;b.root.rotation=Quaternion.identity;
+    if(b.left!=null)b.left.localRotation=Quaternion.identity;
+    if(b.right!=null)b.right.localRotation=Quaternion.identity;
+    b.root.gameObject.SetActive(true);return b;
+   }
+   return null;
+  }
   Transform rodModel,netModel,bobber,catchDisplay;
   readonly Transform[] rodTierModels=new Transform[3];
   void BuildRodTier(int tier){
@@ -41,6 +63,21 @@ namespace Evergrove {
   int targetFish=-1;
   Vector3 ripplePoint;
   readonly Vector4[] fishShaderData=new Vector4[6];
+  static readonly int FishShaderId=Shader.PropertyToID("_EvergroveFish");
+  static readonly int FishBoundsShaderId=Shader.PropertyToID("_EvergroveFishBounds");
+  void PublishFishShaderData(){
+   // The water shader only examines a fish within squared radius 1.6.
+   // An inflated union rejects pixels that cannot contribute to any fish.
+   const float pad=1.30f;
+   float minX=float.MaxValue,minZ=float.MaxValue,maxX=float.MinValue,maxZ=float.MinValue;
+   bool any=false;
+   foreach(var f in fishShaderData){
+    if(f.z==0&&f.w==0)continue;
+    any=true;minX=Mathf.Min(minX,f.x);minZ=Mathf.Min(minZ,f.y);maxX=Mathf.Max(maxX,f.x);maxZ=Mathf.Max(maxZ,f.y);
+   }
+   Shader.SetGlobalVectorArray(FishShaderId,fishShaderData);
+   Shader.SetGlobalVector(FishBoundsShaderId,any?new Vector4(minX-pad,minZ-pad,maxX+pad,maxZ+pad):new Vector4(1,1,-1,-1));
+  }
   readonly SwimmingFish[] swimmingFish=new SwimmingFish[6];
   sealed class SwimmingFish { public Vector3 position,home;public float angle,phase,fleeTime;public Vector3 fleeDirection;public int kind; }
   bool wildPage,journalOpen,journalBugs;
@@ -134,7 +171,7 @@ namespace Evergrove {
     float angle=f.angle*Mathf.Deg2Rad,inv=1/FishLength(f.kind);
     fishShaderData[i]=new Vector4(f.position.x,f.position.z,Mathf.Cos(angle)*inv,Mathf.Sin(angle)*inv);
    }
-   Shader.SetGlobalVectorArray("_EvergroveFish",fishShaderData);
+   PublishFishShaderData();
    fishSpawnClock=SwimmingFishInterval;
   }
   bool SelectSwimmingFish(){
@@ -206,7 +243,7 @@ namespace Evergrove {
     float inv=1/FishLength(f.kind);
     fishShaderData[i]=new Vector4(f.position.x,f.position.z,Mathf.Cos(angle)*inv,Mathf.Sin(angle)*inv);
    }
-   Shader.SetGlobalVectorArray("_EvergroveFish",fishShaderData);
+   PublishFishShaderData();
    rippleAge+=dt;
    Shader.SetGlobalVector("_EvergroveFishingRipple",new Vector4(ripplePoint.x,ripplePoint.z,rippleAge,Mathf.Clamp01(1-rippleAge/1.2f)));
   }
@@ -324,7 +361,7 @@ namespace Evergrove {
     foreach(var bug in insects){float d=GatherDistance(bug.root.position,player.position);if(d<distance&&bug.root.position.y-player.position.y<1.7f){distance=d;best=bug;}}
     if(best==null){NotifyGather("Aproxime-se de um inseto");return;}
     if(!CatchWild(6+best.kind))return;
-    Destroy(best.root.gameObject);insects.Remove(best);WearTool(7);SaveRoots();return;
+    insects.Remove(best);ReleaseWildBug(best);WearTool(7);SaveRoots();return;
    }
    if(fishingState==0){
     if(!CastLocation(out castPoint)){NotifyGather("Vire-se para a água e aproxime-se da margem");return;}
@@ -366,7 +403,9 @@ namespace Evergrove {
     float bank=Bank(p.x,p.z);if(bank<1.3f||!Walkable(p))continue;
     bool near=false;foreach(var bug in insects)if(GatherDistance(bug.home,p)<4.8f){near=true;break;}if(near)continue;
     int kind=FlowerAttracts(p)?(UnityEngine.Random.value<.12f?5:UnityEngine.Random.value<.7f?1:0):SeasonalBugKind(p,bank);p.y=Ground(p.x,p.z)+(kind==3||kind==4?.17f:.85f);
-    var root=Pivot("Wild "+itemNames[18+kind],landscape,p);var bugNew=new WildBug{root=root,home=p,kind=kind,phase=UnityEngine.Random.Range(0f,6.28f)};
+    float phase=UnityEngine.Random.Range(0f,6.28f);
+    var reused=TakeWildBug(kind,p,phase);if(reused!=null){insects.Add(reused);return;}
+    var root=Pivot("Wild "+itemNames[18+kind],landscape,p);var bugNew=new WildBug{root=root,home=p,kind=kind,phase=phase};
     if(!ImportedWild(wildlifeModels[kind],root)){
      GatherPrimitive(PrimitiveType.Capsule,root,Vector3.zero,new Vector3(.075f,.13f,.075f),Quaternion.Euler(90,0,0),"70513c");
      if(kind!=3&&kind!=4){bugNew.left=Pivot("Left wing",root,Vector3.zero);bugNew.right=Pivot("Right wing",root,Vector3.zero);
@@ -385,10 +424,10 @@ namespace Evergrove {
    if(insects.Count>BugLimit){
     int farthest=0;float far=-1;
     for(int i=0;i<insects.Count;i++){float d=GatherDistance(insects[i].root.position,player.position);if(d>far){far=d;farthest=i;}}
-    if(far>5f){Destroy(insects[farthest].root.gameObject);insects.RemoveAt(farthest);}
+    if(far>5f){var bug=insects[farthest];insects.RemoveAt(farthest);ReleaseWildBug(bug);}
    }
    spawnTimer-=dt;if(spawnTimer<=0){spawnTimer=BugInterval*UnityEngine.Random.Range(.85f,1.35f);if(insects.Count<BugLimit)SpawnWildBug();}
-   for(int i=insects.Count-1;i>=0;i--){var b=insects[i];if(GatherDistance(b.home,player.position)>24){Destroy(b.root.gameObject);insects.RemoveAt(i);continue;}
+   for(int i=insects.Count-1;i>=0;i--){var b=insects[i];if(GatherDistance(b.home,player.position)>24){insects.RemoveAt(i);ReleaseWildBug(b);continue;}
     b.simulationDebt+=dt;
      bool detailed=NeedsFullSimulation(b.home,4f);
      if(!detailed&&b.simulationDebt<.20f)continue;
