@@ -316,10 +316,10 @@ namespace Evergrove {
    landscape.gameObject.SetActive(false);HomeWeatherEffects(false);
    RenderSettings.ambientMode=AmbientMode.Trilight;RenderSettings.ambientIntensity=1;RenderSettings.ambientSkyColor=C("7899bd");RenderSettings.ambientEquatorColor=C("506b91");RenderSettings.ambientGroundColor=C("344768");
    RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogDensity=.020f;RenderSettings.fogColor=C("263e56");cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("131923");
-   caveRoom=Pivot("Subterranean cave",transform,new Vector3(0,CaveY,0));CaveBuild(caveNext);player.position=CavePos(caveStart,.025f);player.rotation=Quaternion.identity;CameraPose(true);
+   caveRoom=Pivot("Subterranean cave",transform,new Vector3(0,CaveY,0));CaveBuild(caveNext);player.position=CavePos(caveStart,.025f);player.rotation=Quaternion.identity;CaveCombatBegin();CameraPose(true);
   }
   void ExitCave(){
-   if(!CaveInside)return;caveRoom.gameObject.SetActive(false);Destroy(caveRoom.gameObject);caveRoom=null;foreach(var o in caveOwned)if(o!=null)Destroy(o);caveOwned.Clear();caveArt=null;caveLakes.Clear();caveCells=null;caveRooms.Clear();caveLamps.Clear();
+   if(!CaveInside)return;CaveCombatEnd();caveRoom.gameObject.SetActive(false);Destroy(caveRoom.gameObject);caveRoom=null;foreach(var o in caveOwned)if(o!=null)Destroy(o);caveOwned.Clear();caveArt=null;caveLakes.Clear();caveCells=null;caveRooms.Clear();caveLamps.Clear();
    landscape.gameObject.SetActive(true);player.position=caveReturn;player.rotation=caveReturnRot;HomeWeatherEffects(true);
    RenderSettings.ambientMode=caveAmbientMode;RenderSettings.ambientIntensity=caveAmbient;RenderSettings.ambientSkyColor=caveSky;RenderSettings.ambientEquatorColor=caveEquator;RenderSettings.ambientGroundColor=caveGround;
    RenderSettings.fog=caveFog;RenderSettings.fogMode=caveFogMode;RenderSettings.fogColor=caveFogColor;RenderSettings.fogDensity=caveFogDensity;cam.clearFlags=caveClear;cam.backgroundColor=caveBackground;if(RenderSettings.sun!=null){var sun=RenderSettings.sun;sun.intensity=caveSun;sun.color=caveSunColor;sun.transform.rotation=caveSunRotation;sun.shadows=caveSunShadows;}
@@ -329,23 +329,25 @@ namespace Evergrove {
   bool CaveAtExit()=>Vector3.Distance(player.position,CavePos(caveStart,.025f))<2.2f;
   void CaveTick(){
    if(caveTransition!=0){caveFade=Mathf.MoveTowards(caveFade,caveTransition==3?0:1,Time.unscaledDeltaTime*4);if(caveTransition==3){if(caveFade<=0)caveTransition=0;}else if(caveFade>=1){if(caveTransition==1)EnterCave();else ExitCave();caveTransition=3;}return;}
+   if(caveHP<=0){CaveDeathTick();return;}
    if(UpdatePauseInput())return;
    if(CaveAtExit()&&(Input.GetKeyDown(KeyCode.E)||(!TouchControls&&Input.GetMouseButtonDown(0)&&CaveButton().Contains(GatherGuiPoint(Input.mousePosition))))){caveTransition=2;return;}
    stick=Vector2.zero;running=false;bool moveSeen=false,runSeen=false;
-   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){if(CaveAtExit()&&CaveButton().Contains(GatherGuiPoint(t.position))){caveTransition=2;return;}if(runFinger<0&&Vector2.Distance(t.position,RunCenter())<70*UiScale)runFinger=t.fingerId;else if(moveFinger<0&&CanStartMove(t.position)){moveFinger=t.fingerId;dynamicOrigin=t.position;}}
+   for(int i=0;i<Input.touchCount;i++){var t=Input.GetTouch(i);if(t.phase==TouchPhase.Began){if(CaveAtExit()&&CaveButton().Contains(GatherGuiPoint(t.position))){caveTransition=2;return;}if(CaveCombatTouch(t.position))continue;else if(moveFinger<0&&CanStartMove(t.position)){moveFinger=t.fingerId;dynamicOrigin=t.position;}}
     if(t.phase==TouchPhase.Ended||t.phase==TouchPhase.Canceled)continue;
     if(t.fingerId==moveFinger){moveSeen=true;stick=Vector2.ClampMagnitude((t.position-ActiveMoveCenter())/(62*UiScale),1);}if(t.fingerId==runFinger){runSeen=true;running=true;}}
    if(!moveSeen)moveFinger=-1;if(!runSeen)runFinger=-1;
    running|=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
-   var d=Vector2.ClampMagnitude(keys+stick,1);var dir=new Vector3(d.x,0,d.y);float dt=Mathf.Min(Time.deltaTime,.05f);var p=player.position;var delta=dir*(running?RunSpeed:WalkSpeed)*dt*(CaveWading(p)?.66f:1f);var q=p+Vector3.right*delta.x;if(CaveWalk(q))p=q;q=p+Vector3.forward*delta.z;if(CaveWalk(q))p=q;
-   p.y=CaveY+CaveFloorHeight(p.x+40,p.z+40)+.025f;float moved=Vector3.Distance(player.position,p);player.position=p;if(dir.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(dir),dt*12);AnimateLivingPlayer(moved,dt);
+   var d=Vector2.ClampMagnitude(keys+stick,1);var dir=new Vector3(d.x,0,d.y);float dt=Mathf.Min(Time.deltaTime,.05f);var p=player.position;var delta=CaveCombatMovement(dir,dt,dir*(running?RunSpeed:WalkSpeed)*dt*(CaveWading(p)?.66f:1f));var q=p+Vector3.right*delta.x;if(CaveWalk(q))p=q;q=p+Vector3.forward*delta.z;if(CaveWalk(q))p=q;
+   p.y=CaveY+CaveFloorHeight(p.x+40,p.z+40)+.025f;float moved=Vector3.Distance(player.position,p);player.position=p;if(dir.sqrMagnitude>.001f&&caveAttackTime<=0&&caveRollTime<=0)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(dir),dt*12);AnimateLivingPlayer(moved,dt);CaveCombatAfterMove(dt);gatherNoticeTimer=Mathf.Max(0,gatherNoticeTimer-dt);
    caveLight.transform.position=p+Vector3.up*2.3f;Vector3 nearest=CavePos(caveLamps[0],2);float best=float.MaxValue;foreach(var a in caveLamps){var v=CavePos(a,2);float dist=(v-p).sqrMagnitude;if(dist<best){best=dist;nearest=v;}}caveFill.transform.position=Vector3.Lerp(caveFill.transform.position,nearest,1-Mathf.Exp(-dt*2f));
   }
   void CaveDraw(){
-   var s=Screen.safeArea;float k=UiScale;UiBox(new Rect(s.xMin/k+18,(Screen.height-s.yMax)/k+18,230,64),UiPanelColor,14);UiLabel(new Rect(s.xMin/k+24,(Screen.height-s.yMax)/k+24,218,46),"Caverna",uiHeading);
+   if(caveHP<=0){CaveCombatHUD();return;}
    if(CaveAtExit()){UiTile(CaveButton(),true);UiLabel(CaveButton(),"Sair da caverna",uiDarkCenter);}
-   if(TouchControls){DrawPauseEntry();var a=GatherGuiPoint(ActiveMoveCenter());if(!dynamicStick||moveFinger>=0){Circle(a,70,new Color(.1f,.19f,.15f,.28f));Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));}UiControl(GatherGuiPoint(RunCenter()),52,"run",46,running);}
+   if(TouchControls){DrawPauseEntry();var a=GatherGuiPoint(ActiveMoveCenter());if(!dynamicStick||moveFinger>=0){Circle(a,70,new Color(.1f,.19f,.15f,.28f));Circle(a+new Vector2(stick.x,-stick.y)*47,27,new Color(.95f,.97f,.91f,.78f));}}
+   CaveCombatHUD();
   }
   void DrawCaveFade(){if(caveFade>0)UiBox(new Rect(0,0,Screen.width/UiScale,Screen.height/UiScale),new Color(0,0,0,caveFade),0);}
  }
