@@ -87,7 +87,7 @@ namespace Evergrove {
    }
    if(palm)RegisterTreeLod(name,prefab,rs,root.position);
    if(solid)blockers.Add(new Bounds(root.position+Vector3.up*.6f,new Vector3(.7f*scale,1.2f,.7f*scale)));
-   occupied.Add(p);return true;
+   WorldRegisterBiomeModel(root,fit,orientation,name,rockId,prefab,upgradedRock,palm);occupied.Add(p);return true;
   }
   void PopulateBiomes(){
    if(ProceduralIsland){PopulateProceduralDecor();return;}
