@@ -405,6 +405,7 @@ namespace Evergrove {
    cam.transform.rotation=Quaternion.LookRotation(focus-cam.transform.position,Vector3.up);
   }
   void Update(){
+   if(interiorPendingRequests.Count!=0)DrainInteriorPendingRequests();
    if(player==null||cam==null)return;
    if(DeveloperWorld&&Input.GetKeyDown(KeyCode.F8))ToggleDecorInstancing();
    if(cinematicActive){UpdateCinematic();return;}

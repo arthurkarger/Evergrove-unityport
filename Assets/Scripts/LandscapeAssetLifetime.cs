@@ -8,6 +8,9 @@ namespace Evergrove {
   // are not unloaded, and shared exterior/cottage assets remain untouched.
   readonly Dictionary<string,ResourceRequest> interiorPrefetch=new Dictionary<string,ResourceRequest>();
   readonly HashSet<TextAsset> interiorRawAssets=new HashSet<TextAsset>();
+  readonly List<ResourceRequest> interiorPendingRequests=new List<ResourceRequest>();
+  int iconAtlasPages,iconAtlasEntries;
+  long iconAtlasBytes;
   readonly List<string> interiorEvictionKeys=new List<string>();
   float interiorPrefetchDeadline;
   const int MaxInteriorPrefetch=12;
@@ -43,8 +46,30 @@ namespace Evergrove {
    return asset;
   }
   void ClearInteriorPrefetch(){
-   foreach(var request in interiorPrefetch.Values)if(request!=null&&request.isDone&&request.asset is TextAsset asset)interiorRawAssets.Add(asset);
+   foreach(var request in interiorPrefetch.Values){
+    if(request==null)continue;
+    if(!request.isDone){interiorPendingRequests.Add(request);continue;}
+    if(request.asset is TextAsset asset)interiorRawAssets.Add(asset);
+   }
    interiorPrefetch.Clear();
+  }
+  void RetireInteriorRawAsset(TextAsset asset){
+   if(asset==null)return;
+   try{Resources.UnloadAsset(asset);}
+   catch(Exception e){Debug.LogWarning("Interior asset release fallback: "+e.Message);}
+  }
+  void DrainInteriorPendingRequests(){
+   if(interiorPendingRequests.Count==0)return;
+   // Requests cannot be cancelled. Retain unfinished handles after the fade
+   // deadline, then release only when no active or incoming room needs them.
+   for(int i=interiorPendingRequests.Count-1;i>=0;i--){
+    var request=interiorPendingRequests[i];if(!request.isDone)continue;
+    if(request.asset is TextAsset asset){
+     if(HomeInside||homeTransition==1)interiorRawAssets.Add(asset);
+     else RetireInteriorRawAsset(asset);
+    }
+    interiorPendingRequests.RemoveAt(i);
+   }
   }
   void ReleaseInteriorAssets(){
    // Call only after disabling the room and clearing its render references.
@@ -56,7 +81,7 @@ namespace Evergrove {
    foreach(string key in interiorEvictionKeys)cachedHouseArt.Remove(key);
    interiorEvictionKeys.Clear();
    // All decoded meshes contain their own geometry; raw bytes are no longer needed.
-   foreach(var asset in interiorRawAssets)if(asset!=null)Resources.UnloadAsset(asset);
+   foreach(var asset in interiorRawAssets)RetireInteriorRawAsset(asset);
    interiorRawAssets.Clear();
    if(homeGridMesh!=null){owned.Remove(homeGridMesh);Destroy(homeGridMesh);homeGridMesh=null;}
    homeGridColumns=0;
@@ -70,6 +95,7 @@ namespace Evergrove {
   const int IconPadding=2,IconPageLimit=1024;
   void BuildInventoryAtlases(){
    if(SystemInfo.maxTextureSize<IconPageLimit)return;
+   iconAtlasPages=iconAtlasEntries=0;iconAtlasBytes=0;
    var entries=new List<InventoryAtlasEntry>();
    foreach(var pair in gatherIcons){
     var t=pair.Value;
@@ -117,7 +143,7 @@ namespace Evergrove {
     if(atlas!=null)Destroy(atlas);
     Debug.LogWarning("Inventory atlas fallback: "+e.Message);return;
    }
-   owned.Add(atlas);
+   owned.Add(atlas);iconAtlasPages++;iconAtlasEntries+=page.Count;iconAtlasBytes+=(long)width*height*4;
    foreach(var e in page){
     var crop=e.crop;var source=e.source;
     iconUV[e.key]=new Rect((e.x+crop.x*source.width)/width,(e.y+crop.y*source.height)/height,crop.width*source.width/width,crop.height*source.height/height);

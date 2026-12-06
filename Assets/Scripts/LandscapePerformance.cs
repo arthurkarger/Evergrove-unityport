@@ -67,7 +67,7 @@ namespace Evergrove {
   }
   string perfTime="CPU/GPU: coletando amostras";
   string perfRender="Renderização: coletando amostras";
-  string perfMemory="Memória: coletando amostras";
+  string perfMemory="Memória: coletando amostras",perfAssets="Assets: coletando";
   string perfBattery="";
   double perfCpu,perfGpu;
   int perfCpuCount,perfGpuCount;
@@ -120,13 +120,16 @@ namespace Evergrove {
    perfMemory="Triângulos "+PerfCounter(perfTriangles)+"  •  "+(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576)+" MB";
    int lod0=0,lod1=0,lod2=0;foreach(var region in treeLodRegions)foreach(var tree in region.actors){if(tree.filter==null)continue;if(tree.level==0)lod0++;else if(tree.level==1)lod1++;else lod2++;}
    perfMemory+="  •  LOD "+lod0+"/"+lod1+"/"+lod2+" • R "+treeLodRegions.Count;
+   int interiorCount=0;long interiorBytes=0;
+   foreach(var pair in cachedHouseArt)if(pair.Key.StartsWith("InteriorArt/",System.StringComparison.Ordinal)&&pair.Value.mesh!=null){interiorCount++;interiorBytes+=UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(pair.Value.mesh);}
+   perfAssets="Atlas "+iconAtlasPages+" ("+iconAtlasEntries+") • "+(iconAtlasBytes/1048576.0).ToString("F1")+" MB • Interior "+interiorCount+" / "+(interiorBytes/1048576.0).ToString("F1")+" MB";
    if(decorInstancingRequested)perfRender+=" • I "+decorInstancedCount+"/"+decorBatches.Count;
    float charge=SystemInfo.batteryLevel;perfBattery=charge>=0?"Bateria "+Mathf.RoundToInt(charge*100)+"%  •  "+SystemInfo.batteryStatus:"Bateria N/D";
   }
   void DrawDevPerformance(){
    if(!devPerformance||titleOpen||pausePage!=0)return;
    Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(460,safe.width/k-32);
-   var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,198);
+   var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,222);
    UiBox(r,new Color(.10f,.18f,.16f,.92f),12);
    UiLabel(new Rect(r.x+10,r.y+3,w-20,23),"PERF • "+Mathf.RoundToInt(fps)+" FPS / "+Application.targetFrameRate+" FPS",uiHeading);
    UiLabel(new Rect(r.x+10,r.y+27,w-20,23),perfTime,uiSmall);
@@ -136,6 +139,7 @@ namespace Evergrove {
    UiLabel(new Rect(r.x+10,r.y+123,w-20,23),perfFrame,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+147,w-20,23),perfGc,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+171,w-20,23),perfObjects,uiSmall);
+   UiLabel(new Rect(r.x+10,r.y+195,w-20,23),perfAssets,uiSmall);
   }
  }
 }

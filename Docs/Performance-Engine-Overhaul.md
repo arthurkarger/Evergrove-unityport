@@ -72,3 +72,8 @@ O teste do desempate força o caminho indexado com mais de 32 recursos e também
 - Validação sintética: 15000 retângulos em 397 páginas de atlas sem sobreposição ou saída dos limites. Ainda não houve teste de renderização do UI Toolkit.
 
 **Escopo:** streaming de recursos de interiores é implementado via Resources.LoadAsync, não via pacote Addressables. Não é streaming integral dos chunks externos. Os chunks de mundo lógico existentes continuam residentes para preservar saves, colisões, reflexos e rotinas. Compilação e perfil de memória/FPS ainda pendentes.
+
+### Robustez e diagnóstico de memória
+
+- Handles de pré-carregamento que ultrapassam o prazo são mantidos até a operação terminar, evitando descartar requisições pendentes. O descarregamento de bytes é protegido por fallback.
+- Monitor informa quantidade de páginas/ícones de atlas, tamanho nominal das páginas RGBA32 e número/memória das malhas de interior atualmente em cache. A amostragem ocorre somente com o monitor ligado. O valor de atlas não representa o consumo total de UI ou de GPU.
