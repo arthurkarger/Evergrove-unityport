@@ -1,2 +1,3 @@
 Bosque Dourado|Golden Grove|Bosque Dorado|黄金の森|金色树林
 Pântano Esmeralda|Emerald Marsh|Pantano Esmeralda|エメラルドの湿地|翡翠沼泽
+Campos Brancos|White Fields|Campos Blancos|白花の草原|白花原野
