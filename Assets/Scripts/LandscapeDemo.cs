@@ -398,9 +398,10 @@ namespace Evergrove {
    Vector3 target=buildOpen?buildFocus:player.position+Vector3.up*.75f;
    float blend=immediate?1:1-Mathf.Exp(-Time.deltaTime*12);
    focus=Vector3.Lerp(focus,target,blend);
-   cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,studioLot!=null?3.65f:buildOpen?9f:6.15f,blend);
+   cam.orthographicSize=Mathf.Lerp(cam.orthographicSize,CaveInside?5.8f:studioLot!=null?3.65f:buildOpen?9f:6.15f,blend);
    buildTilt=Mathf.Lerp(buildTilt,buildOpen&&studioLot==null?1f:0f,blend);
-   cam.transform.position=focus+Vector3.Lerp(new Vector3(0,8.4f,-15.8f),new Vector3(0,17.5f,-2.7f),buildTilt);
+   // A slightly steeper cave view reveals the floor and the relief of the rock walls.
+   cam.transform.position=focus+(CaveInside?new Vector3(0,13.2f,-13.2f):Vector3.Lerp(new Vector3(0,8.4f,-15.8f),new Vector3(0,17.5f,-2.7f),buildTilt));
    cam.transform.rotation=Quaternion.LookRotation(focus-cam.transform.position,Vector3.up);
   }
   void Update(){
