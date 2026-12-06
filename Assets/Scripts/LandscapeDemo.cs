@@ -99,28 +99,7 @@ namespace Evergrove {
    var sun=new GameObject("Warm morning sun").AddComponent<Light>();sun.type=LightType.Directional;sun.color=C("fff2de");sun.intensity=1.20f;sun.shadows=LightShadows.Soft;sun.shadowStrength=.78f;sun.shadowBias=.03f;sun.shadowNormalBias=.19f;sun.transform.rotation=Quaternion.Euler(43,-34,0);RenderSettings.sun=sun;
   }
   GameObject MeshObject(string name,Mesh mesh,Material mat){owned.Add(mesh);var o=new GameObject(name);o.transform.SetParent(landscape,false);o.AddComponent<MeshFilter>().sharedMesh=mesh;var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=mat;return o;}
-  void Terrain(){var verts=new Vector3[(N+1)*(N+1)];var colors=new Color[verts.Length];var indices=new int[N*N*6];int k=0;
-   for(int z=0;z<=N;z++)for(int x=0;x<=N;x++){float a=-Extent+2*Extent*x/N,b=-Extent+2*Extent*z/N;int i=z*(N+1)+x;verts[i]=new Vector3(a,Ground(a,b),b);colors[i]=TerrainColor(a,b);}
-   for(int z=0;z<N;z++)for(int x=0;x<N;x++){int i=z*(N+1)+x,j=i+N+1;indices[k++]=i;indices[k++]=j;indices[k++]=i+1;indices[k++]=i+1;indices[k++]=j;indices[k++]=j+1;}
-   // Calculate normals on the original grid before partitioning. Copy them
-   // verbatim to preserve seamless lighting across chunk borders.
-   var source=new Mesh{name="Terrain normal source",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
-   source.vertices=verts;source.colors=colors;source.triangles=indices;source.RecalculateNormals();
-   var normals=source.normals;Destroy(source);
-   var m=Copy("LandscapeTerrain");m.SetFloat("_ShowPath",ProceduralIsland||devCityActive?0:1);m.SetTexture("_BankTex",shorelineMap);m.SetFloat("_MapExtent",Extent);var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)m.SetTexture("_GrassTex",grass);
-   const int chunk=40;
-   for(int z0=0;z0<N;z0+=chunk)for(int x0=0;x0<N;x0+=chunk){
-    int w=Mathf.Min(chunk,N-x0),h=Mathf.Min(chunk,N-z0),stride=w+1;
-    var cv=new Vector3[stride*(h+1)];var cn=new Vector3[cv.Length];var cc=new Color[cv.Length];var ci=new int[w*h*6];
-    for(int z=0;z<=h;z++)for(int x=0;x<=w;x++){
-     int src=(z0+z)*(N+1)+x0+x,dst=z*stride+x;cv[dst]=verts[src];cn[dst]=normals[src];cc[dst]=colors[src];
-    }
-    int n=0;for(int z=0;z<h;z++)for(int x=0;x<w;x++){int i=z*stride+x,j=i+stride;ci[n++]=i;ci[n++]=j;ci[n++]=i+1;ci[n++]=i+1;ci[n++]=j;ci[n++]=j+1;}
-    var sector=new Mesh{name="Terrain render sector "+x0+","+z0};sector.vertices=cv;sector.normals=cn;sector.colors=cc;sector.triangles=ci;sector.RecalculateBounds();
-    // Unity independently culls sectors in camera and shadow passes.
-    reliefTerrain.Add(sector);MeshObject("Island terrain sector",sector,m);
-   }
-  }
+  void Terrain(){WorldTerrainInit();}
   Texture2D shorelineMap;
   Color32[] waterBuildBankPixels;int waterBuildBankSize;
   Texture2D BankMap(){
@@ -209,6 +188,7 @@ namespace Evergrove {
    }else if(id=="river_stones"){
     blockers.Add(new Bounds(anchor.transform.position, new Vector3(.55f,.4f,.55f)));
    }
+   if(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree"||id=="mineable_rock"||id=="copper_rock"||id=="river_stones"||id=="wildflowers"||id=="shrub")WorldRegisterModel(anchor.transform,content,artId,id,prefab);
    return true;
   }
   bool Free(Vector2 p,float radius){if(DevCityReserved(p.x,p.y,radius*.5f))return false;if(GoldenRuinReserved(new Vector3(p.x,0,p.y),radius*.45f))return false;if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
@@ -252,12 +232,9 @@ namespace Evergrove {
     if(Coast(x,z)>2&&Inland(x,z)>.32f&&rng.NextDouble()>.27)Model("river_stones",new Vector2(x,z),.18f+(float)rng.NextDouble()*.25f,rng.Next(0,360));
    }
   }
-  void Grass(){
-   // Chunked single-material geometry: no per-blade game objects, no per-frame CPU wind.
-   var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",Color.white);m.SetFloat("_GrassMode",1);m.SetFloat("_Wind",.065f);
-   var rng=new System.Random(1801+worldMap*173);
-   int zChunks=WhiteFieldsIsland?13:LargeIsland?10:7,xChunks=WhiteFieldsIsland?15:LargeIsland?12:8;
-   for(int cz=-zChunks;cz<zChunks;cz++)for(int cx=-xChunks;cx<xChunks;cx++){
+  void Grass(){WorldGrassInit();}
+  void WorldGrassSector(int cx,int cz,Material m){
+   var rng=new System.Random(unchecked(1801+worldMap*173+cx*73856093+cz*19349663));
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
@@ -284,10 +261,9 @@ namespace Evergrove {
       }
      }
     }
-    if(v.Count==0)continue;var mesh=new Mesh{name="Grass chunk"};mesh.SetVertices(v);mesh.SetUVs(0,u);mesh.SetColors(c);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+    if(v.Count==0)return;var mesh=new Mesh{name="Grass chunk"};mesh.SetVertices(v);mesh.SetUVs(0,u);mesh.SetColors(c);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
     var bounds=mesh.bounds;bounds.Expand(.2f);mesh.bounds=bounds;
-    reliefGrass.Add(mesh);var o=MeshObject("Meadow detail",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-   }
+    reliefGrass.Add(mesh);var o=MeshObject("Meadow detail",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;WorldGrassAttach(cx,cz,o,mesh);
   }
   Material AvatarMaterial(string color){
    if(materials.TryGetValue("avatar/"+color,out var existing))return existing;
@@ -452,7 +428,7 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(CaveInside){if(pausePage==0)CameraPose(false);RenderToolkit();return;}if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();WhiteFieldsTick();}UpdateResidentMeshDetail();RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(CaveInside){if(pausePage==0)CameraPose(false);RenderToolkit();return;}if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);WorldStreamTick();UpdateTreeLods();UpdateRealWater();WhiteFieldsTick();}UpdateResidentMeshDetail();RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){ResetCinemaTouch();buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    if(cinematicActive){DrawCinemaUI();return;}
@@ -736,6 +712,6 @@ namespace Evergrove {
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
-  void OnDestroy(){WhiteClear();if(cinematicActive){cinematicActive=false;EndCinemaGraphics();}DisposePerformance();RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
+  void OnDestroy(){WorldStreamDispose();WhiteClear();if(cinematicActive){cinematicActive=false;EndCinemaGraphics();}DisposePerformance();RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
 }
