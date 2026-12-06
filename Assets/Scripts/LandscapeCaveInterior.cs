@@ -115,24 +115,37 @@ namespace Evergrove {
    else if(mask==10){CavePolygon(floor,wall,ledge,p,CavePolys[2]);CavePolygon(floor,wall,ledge,p,CavePolys[8]);}
    else CavePolygon(floor,wall,ledge,p,CavePolys[mask]);
   }
-  // Use a continuous height/noise function. Shared boundary endpoints have identical heights.
-  // A low south-facing cutaway keeps the player visible.
-  Vector3 CaveWallPoint(Vector3 p,float level){
-   float h=.94f+1.25f*CaveNoise(p.x,p.z)+.16f*Mathf.Sin(p.x*.77f+p.z*.64f);
-   // The boundary is extruded vertically, with a joined rounded cap instead of isolated wall boxes.
-   return p+Vector3.up*(h*level);
+  // Sample the contour's empty side at each endpoint. Adjacent segments use the
+  // same outward vector, giving welded-looking rock bands and caps at corners.
+  Vector3 CaveOutward(Vector3 p){
+   Vector3 sum=Vector3.zero;
+   for(int i=0;i<8;i++){float a=i*Mathf.PI*.25f;var d=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+    if(!CaveVisualWalk(p.x+40+d.x*.35f,p.z+40+d.z*.35f))sum+=d;}
+   return sum.sqrMagnitude>.01f?sum.normalized:Vector3.zero;
+  }
+  float CaveWallHeight(Vector3 p,Vector3 outward){
+   float h=1.55f+1.02f*CaveNoise(p.x,p.z)+.20f*Mathf.Sin(p.x*.77f+p.z*.64f);
+   // Low front-facing cutaway, full-height sides and high rear cliff.
+   return h*Mathf.Lerp(1,.40f,Mathf.Clamp01(-outward.z));
   }
   void CaveWall(CaveMeshData d,CaveMeshData cap,Vector3 a,Vector3 b){
-   // Inner face winding points toward the traversable floor.
-   var a1=CaveWallPoint(a,.32f);var b1=CaveWallPoint(b,.32f);
-   var a2=CaveWallPoint(a,.72f);var b2=CaveWallPoint(b,.72f);
-   var a3=CaveWallPoint(a,1);var b3=CaveWallPoint(b,1);
+   Vector3 oa=CaveOutward(a),ob=CaveOutward(b);
+   float ha=CaveWallHeight(a,oa),hb=CaveWallHeight(b,ob);
+   var a1=a+oa*.13f+Vector3.up*ha*.25f;var b1=b+ob*.13f+Vector3.up*hb*.25f;
+   var a2=a+oa*.04f+Vector3.up*ha*.65f;var b2=b+ob*.04f+Vector3.up*hb*.65f;
+   var a3=a+oa*.23f+Vector3.up*ha;var b3=b+ob*.23f+Vector3.up*hb;
    d.Quad(b,a,a1,b1,true);d.Quad(b1,a1,a2,b2,true);d.Quad(b2,a2,a3,b3,true);
-   // Top ridge is deliberately narrow; overlapping end caps hide sharp contour joins.
-   Vector3 outwards=-Vector3.Cross(Vector3.up,b-a).normalized;
-   var ao=a3+outwards*.52f;var bo=b3+outwards*.52f;ao.y-=.22f;bo.y-=.22f;
-   cap.Quad(a3,ao,bo,b3); // upward-facing ridge
-   d.Tri(a3,ao,a2,true);d.Tri(b3,b2,bo,true);
+   var ao=a3+oa*.7f;var bo=b3+ob*.7f;ao.y-=.20f;bo.y-=.20f;
+   cap.Quad(a3,ao,bo,b3);
+   // Dark outer flank, no exposed holes when viewed from the cutaway side.
+   cap.Quad(ao,ao-Vector3.up*ha,bo-Vector3.up*hb,bo,true);
+  }
+  void CaveHangingRock(CaveMeshData d,Vector3 p,float radius,float h,System.Random rng){
+   const int n=5;float phase=CaveRand(rng,0,6.283185f);var tip=p+new Vector3(radius*.15f,-h,0);
+   for(int i=0;i<n;i++){float a=phase+i*Mathf.PI*2/n,b=phase+(i+1)*Mathf.PI*2/n;
+    var v=new Vector3(Mathf.Cos(a)*radius,0,Mathf.Sin(a)*radius);var w=new Vector3(Mathf.Cos(b)*radius,0,Mathf.Sin(b)*radius);
+    d.Tri(p+w,tip,p+v,true);
+   }
   }
   float CaveRand(System.Random rng,float lo,float hi)=>Mathf.Lerp(lo,hi,(float)rng.NextDouble());
   // Faceted boulders and crystals, generated directly into spatial batches; no per-prop GameObjects.
@@ -204,8 +217,12 @@ namespace Evergrove {
      if(border&&prng.NextDouble()<.42){
       // Shift tall details away from the walkable route toward the actual wall.
       Vector3 offset=new Vector3((CaveCell(x+1,z)?0:1)-(CaveCell(x-1,z)?0:1),0,(CaveCell(x,z+1)?0:1)-(CaveCell(x,z-1)?0:1)).normalized*.46f;
-      var at=p+offset;
+      var at=p+offset*1.55f;
       CaveRock(r,at,CaveRand(prng,.28f,.54f),CaveRand(prng,.25f,.48f),CaveRand(prng,.22f,.65f),6,prng);
+      if(!CaveCell(x,z+1)&&prng.NextDouble()<.34){
+       var hang=p+Vector3.forward*.62f+Vector3.up*1.7f;
+       CaveHangingRock(r,hang,.22f,CaveRand(prng,.35f,.75f),prng);
+      }
       if(prng.NextDouble()<.24){CaveCrystal(g,at,.17f,CaveRand(prng,.48f,1.03f),.13f);CaveCrystal(g,at+new Vector3(.19f,0,.08f),.11f,.5f,-.12f);}
       else if(prng.NextDouble()<.35){CaveMushroom(r,h,at,.32f,prng);CaveMushroom(r,h,at+new Vector3(.23f,0,.12f),.2f,prng);}
      }else if(prng.NextDouble()<(border?.22:.035)){
