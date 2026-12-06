@@ -30,7 +30,7 @@ namespace Evergrove {
     PlayerPrefs.DeleteKey(AlphaBackupKey(DeveloperSlot));
     PlayerPrefs.DeleteKey(AlphaGuideKey(DeveloperSlot));
     PlayerPrefs.Save();
-    pendingDevCity=city;pendingMapSlot=DeveloperSlot;pendingMapId=city?3:Mathf.Clamp(map,1,4);
+    pendingDevCity=city;pendingMapSlot=DeveloperSlot;pendingMapId=city?DevCityMapId:Mathf.Clamp(map,1,4);
     loadingMap=true;
     if(fromGame){RestorePauseClock();leavingWorld=true;}
     if(SceneManager.LoadSceneAsync(scene.buildIndex)==null)throw new InvalidOperationException("Falha ao carregar ilha de testes");
@@ -66,7 +66,7 @@ namespace Evergrove {
    PauseButton(DevCell(p,1,6),devActions[9]);
    PauseButton(DevHalf(p,0,7),"Ir até evento");PauseButton(DevHalf(p,1,7),devPerformance?"Monitor: ON":"Monitor: OFF",devPerformance);
    PauseButton(DevCinemaButton(p),"Câmera cinema • NPCs",true);
-   PauseButton(DevCityButton(p),devCityActive?"Recriar cidade":"Cidade completa");
+   PauseButton(DevCityButton(p),devCityActive?"Recriar vila":"Vila do Bosque Branco");
    UiLabel(new Rect(p.x+24,p.yMax-106,p.width-48,34),developerNotice==""?"Escolha uma ação; o mundo continua pausado.":developerNotice,uiSmall);
    PauseButton(DevFooter(p,0),"Opções");PauseButton(DevFooter(p,1),"Sair do teste");PauseButton(DevFooter(p,2),"Voltar ao jogo",true);
   }
