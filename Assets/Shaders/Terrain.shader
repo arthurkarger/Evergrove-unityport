@@ -107,6 +107,36 @@ Shader "Evergrove/Terrain" {
   normal=normalize(normal+tangentX*delta.x+tangentZ*delta.y);
   path=max(path,coverage);
  }
+ // Painted tilled soil: shallow graphic furrows, soft organic edges, no geometry.
+ void EverTilledSoil(float2 p,float2 cell,float2 state,float grain,inout half3 color,inout half3 normal,inout half path){
+  float2 f=frac(p+.5);
+  float edge=min(min(f.x,1-f.x),min(f.y,1-f.y));
+  float2 side=step(.5,f)*2-1;
+  float ex=min(f.x,1-f.x),ez=min(f.y,1-f.y);
+  if(ex<.065&&EverFarmState(cell+float2(side.x,0)).x>.25)ex=1;
+  if(ez<.065&&EverFarmState(cell+float2(0,side.y)).x>.25)ez=1;
+  edge=min(ex,ez);
+  float rough=(noise2(p*17)-.5)*.035;
+  half mask=smoothstep(.008,.062,edge+rough);
+  float phase=(p.x+.5)*4.0+.10*sin(p.y*10)+.055*sin(p.y*23);
+  float ridge=.5+.5*cos(phase*6.2831853);
+  float groove=smoothstep(.64,.91,ridge);
+  float crest=smoothstep(.02,.27,ridge);
+  float crumb=noise2(p*13);
+  float broad=noise2(p*4.6);
+  half wet=step(.75,state.x);
+  half3 dry=lerp(half3(.33,.185,.090),half3(.63,.395,.205),crest);
+  half3 moist=lerp(half3(.16,.083,.038),half3(.39,.23,.115),crest);
+  half3 soil=lerp(dry,moist,wet)*(.88+.18*broad+.10*crumb+.045*grain);
+  soil*=1-groove*.16;
+  // Speckled fertilizer is part of the same texture, not a separate object.
+  float2 speck=frac(p*8)-.5;
+  float fleck=(1-smoothstep(.11,.21,length(speck)))*step(.76,hash21(floor(p*8)))*state.y;
+  soil=lerp(soil,half3(.69,.51,.25),fleck*.8);
+  color=lerp(color,soil,mask);
+  normal=normalize(normal+half3(sin(phase*6.2831853)*.09*mask,0,0));
+  path=max(path,mask);
+ }
  half4 frag(V i):SV_Target{
   float2 p=i.world.xz;
   float macro=noise2(p*.34),fine=noise2(p*8.7),grain=noise2(p*34);
@@ -135,6 +165,11 @@ Shader "Evergrove/Terrain" {
     EverPaintPath(p,style,edge,ground,baseColor,n,path);
    }
   }
+  half farmCover=0;
+  UNITY_BRANCH if(EverFarmActive()&&normal.y>.45){
+   float2 cell=floor(p+.5);float2 state=EverFarmState(cell);
+   UNITY_BRANCH if(state.x>.25){EverTilledSoil(p,cell,state,grain,baseColor,n,path);farmCover=path;}
+  }
   UNITY_BRANCH if(grass>0&&path<1){
   float2 cell=floor(p*5.4),f=frac(p*5.4)-.5;
   float r=hash21(cell);
@@ -147,7 +182,7 @@ Shader "Evergrove/Terrain" {
   half4 seasons=_EvergroveSeason;
   half3 detail=0;
   UNITY_BRANCH if(seasons.z>0||_EvergroveSeasonClimate.x>0)detail=SAMPLE_TEXTURE2D(_SeasonGround,sampler_SeasonGround,p*.44).rgb;
-  half vegetation=grass*(1-path*.65);
+  half vegetation=grass*(1-path*.65)*(1-farmCover);
   baseColor=lerp(baseColor,baseColor*half3(.93,1.15,.84),seasons.x*vegetation*.55);
   baseColor=lerp(baseColor,baseColor*half3(1.10,.83,.61),seasons.y*vegetation*.40);
   half autumnMask=vegetation*seasons.z;
@@ -170,7 +205,7 @@ Shader "Evergrove/Terrain" {
   }
   half snowCover=saturate(_EvergroveSeasonClimate.x);
   half snowMask=0;
-  UNITY_BRANCH if(snowCover>0){snowMask=smoothstep(0,.20,snowCover)*smoothstep(.12,.78,grass)*smoothstep(.33,.84,normal.y)*(1-path*.37)*smoothstep(.45,.68,macro*.48+detail.b*.30+snowCover*.60);
+  UNITY_BRANCH if(snowCover>0){snowMask=smoothstep(0,.20,snowCover)*smoothstep(.12,.78,grass)*smoothstep(.33,.84,normal.y)*(1-path*.37)*(1-farmCover)*smoothstep(.45,.68,macro*.48+detail.b*.30+snowCover*.60);
   baseColor=lerp(baseColor,half3(.76,.84,.91)*(.86+detail.r*.20+grain*.07),snowMask);}
   Light l=GetMainLight(TransformWorldToShadowCoord(i.world));
   half diff=saturate(dot(n,l.direction));
