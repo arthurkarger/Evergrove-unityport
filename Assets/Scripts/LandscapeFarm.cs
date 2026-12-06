@@ -47,7 +47,7 @@ namespace Evergrove {
     if(a.data.lastGiftDay==day||a.data.friendship>=10){NotifyGather("Já presenteou hoje ou amizade máxima");return;}
     a.data.lastGiftDay=day;a.data.friendship=Mathf.Min(10,a.data.friendship+2);SetCount(id,ItemCount(id)-1);NotifyGather("Presente entregue! Amizade +2");
    }else if(id==46){
-    if(!farm.TryGetValue(TargetCell(),out var f)||f.crop<0||f.fertilized||f.growth>=CropDays(f.crop)){NotifyGather("Vire-se para uma plantação em crescimento");return;}
+    if((!farm.TryGetValue(TargetCell(),out var f)&&!farm.TryGetValue(FeetCell(),out f))||f.crop<0||f.fertilized||f.growth>=CropDays(f.crop)){NotifyGather("Vire-se para uma plantação em crescimento");return;}
     f.fertilized=true;SetCount(id,ItemCount(id)-1);RenderPlot(f);NotifyGather("Fertilizante aplicado");
    }else if(id==48){SetCount(id,ItemCount(id)-1);carrotBuff=Mathf.Max(carrotBuff,60);NotifyGather("Pão: corrida +25% por 1 minuto");}
    SyncBag();SaveRoots();PlayGather(pickupClip);if(ItemCount(id)==0)inventorySelected=-1;
