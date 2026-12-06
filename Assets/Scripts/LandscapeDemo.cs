@@ -81,7 +81,7 @@ namespace Evergrove {
    stage="inventário e ferramentas";InitGathering();
    stage="pesca e personagem";InitWildlife();FitApprovedTools();
    stage="configurações";InitTitle(resumeSlot<0);LoadPauseSettings();InitWebDemoLimit();
-   stage="entrada no mundo";if(resumeSlot>=0&&!demoFinished)EnterWorld(resumeSlot);
+   stage="entrada no mundo";if(resumeSlot>=0&&!demoFinished)EnterWorld(resumeSlot);else WorldStreamPrime();
    Debug.Log("Evergrove: island template "+worldMap);
    }catch(Exception ex){
     rootsReady=false;titleOpen=true;worldEntryInProgress=false;loadingMap=false;
@@ -169,11 +169,13 @@ namespace Evergrove {
     }
     if(ProceduralIsland&&(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree")){string variant=TreeArt(p,id);if(ArtPrefab(variant)!=null)artId=variant;}
     var prefab=ArtPrefab(artId);if(prefab==null){Debug.LogError("Missing model "+id);return false;}
+    if(WorldDeferInitialModel(id,artId,prefab,p,height,angle,bakedOre,forcedIron))return true;
    var anchor=new GameObject(id);anchor.transform.SetParent(landscape,false);var content=new GameObject("Scale normalization").transform;content.SetParent(anchor.transform,false);
    var imported=Instantiate(prefab,content,false);var renderers=imported.GetComponentsInChildren<MeshRenderer>(true);
    if(renderers.Length==0){Destroy(anchor);Debug.LogError("No mesh "+id);return false;}
    Bounds bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
    if(float.IsNaN(bounds.size.y)||float.IsInfinity(bounds.size.y)||bounds.size.y<.00001f){Destroy(anchor);Debug.LogError("Invalid model bounds "+id);return false;}
+   if(WorldNaturalId(id))WorldCacheModelBounds(prefab,bounds);
    float factor=height/bounds.size.y;Vector3 bottom=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
    content.localScale=Vector3.one*factor;content.localPosition=-bottom*factor;
    anchor.transform.position=new Vector3(p.x,Ground(p.x,p.y),p.y);anchor.transform.rotation=Quaternion.Euler(0,angle,0);
