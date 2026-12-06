@@ -15,6 +15,69 @@ namespace Evergrove {
   bool caveFog; CameraClearFlags caveClear; FogMode caveFogMode; AmbientMode caveAmbientMode;
   float[] caveVolumes;
   Vector2 caveStart=new Vector2(40,6);
+  [Serializable] sealed class CaveArtModel {public string name,kind;public float[] vertices;public int[] triangles;}
+  [Serializable] sealed class CaveArtKit {public CaveArtModel[] models;}
+  CaveArtKit caveArt;
+  struct CaveLake {public Vector2 center;public float rx,rz;public CaveLake(Vector2 c,float x,float z){center=c;rx=x;rz=z;}}
+  readonly List<CaveLake> caveLakes=new List<CaveLake>();
+  void CaveLoadArt(){
+   caveArt=null;var asset=Resources.Load<TextAsset>("CaveInteriorArt/cave_interior_kit");
+   if(asset!=null)try{caveArt=JsonUtility.FromJson<CaveArtKit>(asset.text);}catch(Exception e){Debug.LogWarning("Cave art: "+e.Message);}
+  }
+  bool CaveBlender(CaveMeshData d,string kind,Vector3 p,float rx,float rz,float h,System.Random rng){
+   if(caveArt==null||caveArt.models==null)return false;
+   int count=0;foreach(var a in caveArt.models)if(a!=null&&a.kind==kind)count++;
+   if(count==0)return false;int choice=rng.Next(count);CaveArtModel model=null;
+   foreach(var a in caveArt.models)if(a!=null&&a.kind==kind&&choice--==0){model=a;break;}
+   if(model==null||model.vertices==null||model.triangles==null||model.vertices.Length%3!=0||model.triangles.Length%3!=0||model.vertices.Length>900||model.triangles.Length>540)return false;
+   int n=model.vertices.Length/3;
+   foreach(int i in model.triangles)if(i<0||i>=n)return false;
+   float a0=CaveRand(rng,0,6.283185f),cos=Mathf.Cos(a0),sin=Mathf.Sin(a0);
+   var verts=new Vector3[n];for(int i=0;i<n;i++){
+    float x=model.vertices[i*3]*rx,z=model.vertices[i*3+2]*rz,y=model.vertices[i*3+1]*h;
+    verts[i]=p+new Vector3(x*cos-z*sin,y,x*sin+z*cos);
+   }
+   for(int i=0;i<model.triangles.Length;i+=3){
+    int a=model.triangles[i],b=model.triangles[i+1],c=model.triangles[i+2];
+    if(h<0)d.Tri(verts[a],verts[c],verts[b],true);else d.Tri(verts[a],verts[b],verts[c],true);
+   }return true;
+  }
+  float CaveLakeRadius(CaveLake lake,float x,float z){
+   float u=(x-lake.center.x)/lake.rx,v=(z-lake.center.y)/lake.rz;return Mathf.Sqrt(u*u+v*v);
+  }
+  float CaveFloorHeight(float x,float z){
+   float h=0;
+   foreach(var lake in caveLakes){
+    float r=CaveLakeRadius(lake,x,z);if(r<1.28f)h=Mathf.Min(h,-.42f*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.64f,1.28f,r))));
+   }return h;
+  }
+  Vector3 CaveFloorVertex(Vector3 p){p.y=CaveFloorHeight(p.x+40,p.z+40);return p;}
+  bool CaveWading(Vector3 p){return CaveFloorHeight(p.x+40,p.z+40)<-.10f;}
+  Material CaveWaterMaterial(){
+   var shader=Resources.Load<Shader>("CavePool");if(shader==null)shader=Shader.Find("Evergrove/CavePool");
+   if(shader==null)return CaveMat("397581",null,.65f,"2f626c",.25f);
+   var m=new Material(shader);caveOwned.Add(m);var tex=new Texture2D(64,64,TextureFormat.RGBA32,true,true);caveOwned.Add(tex);
+   var px=new Color32[64*64];for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+    float u=x/64f,v=y/64f,noise=CaveTileNoise(u,v,5f);
+    float wave=.5f+.33f*Mathf.Sin((u*3+v*4+noise*.54f)*Mathf.PI*2)+.17f*Mathf.Cos((v*7-u*2)*Mathf.PI*2);
+    byte c=(byte)Mathf.RoundToInt(Mathf.Clamp01(wave)*255);px[y*64+x]=new Color32(c,c,c,255);
+   }
+   tex.SetPixels32(px);tex.wrapMode=TextureWrapMode.Repeat;tex.filterMode=FilterMode.Bilinear;tex.Apply(true,true);
+   m.SetTexture("_RippleTex",tex);m.SetColor("_Shallow",C("508d99"));m.SetColor("_Deep",C("193d58"));return m;
+  }
+  void CaveMakeWater(CaveLake lake,Material material){
+   // A separate surface at a fixed waterline, above the depressed stone bed.
+   const int sides=32;var vertices=new Vector3[sides+1];var uv=new Vector2[sides+1];var indices=new int[sides*3];
+   vertices[0]=new Vector3(lake.center.x-40,-.075f,lake.center.y-40);uv[0]=new Vector2(.5f,.5f);
+   for(int i=0;i<sides;i++){
+    float a=i*Mathf.PI*2/sides;float u=Mathf.Cos(a),v=Mathf.Sin(a);
+    float ripple=1+.045f*Mathf.Sin(a*3)+.035f*Mathf.Cos(a*5);
+    vertices[i+1]=vertices[0]+new Vector3(u*lake.rx*ripple,0,v*lake.rz*ripple);
+    uv[i+1]=new Vector2(.5f+u*.5f,.5f+v*.5f);indices[i*3]=0;indices[i*3+1]=(i+1)%sides+1;indices[i*3+2]=i+1;
+   }
+   var mesh=new Mesh{name="Cave lake water surface"};mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=indices;mesh.RecalculateBounds();mesh.RecalculateNormals();mesh.UploadMeshData(true);caveOwned.Add(mesh);
+   var o=Pivot("Underground water",caveRoom,Vector3.zero);o.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;var r=o.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;
+  }
   int NearbyCave(){
    if(player==null||HomeInside||CaveInside||CanoeActive||buildOpen||inventoryOpen||craftOpen||journalOpen||fishingState!=0||homeTransition!=0||caveTransition!=0)return -1;
    for(int i=0;i<caveMouths.Count;i++)if(GatherDistance(player.position,caveMouths[i])<1.8f)return i;
@@ -101,7 +164,7 @@ namespace Evergrove {
   };
   void CavePolygon(CaveMeshData floor,CaveMeshData wall,CaveMeshData ledge,Vector3[] p,int[] ids){
    if(ids.Length<3)return;
-   for(int i=1;i<ids.Length-1;i++)floor.Tri(p[ids[0]],p[ids[i]],p[ids[i+1]]);
+   for(int i=1;i<ids.Length-1;i++)floor.Tri(CaveFloorVertex(p[ids[0]]),CaveFloorVertex(p[ids[i]]),CaveFloorVertex(p[ids[i+1]]));
    for(int i=0;i<ids.Length;i++){
     int a=ids[i],b=ids[(i+1)%ids.Length];if(a>=4&&b>=4)CaveWall(wall,ledge,p[a],p[b]);
    }
@@ -124,9 +187,9 @@ namespace Evergrove {
    return sum.sqrMagnitude>.01f?sum.normalized:Vector3.zero;
   }
   float CaveWallHeight(Vector3 p,Vector3 outward){
-   float h=1.55f+1.02f*CaveNoise(p.x,p.z)+.20f*Mathf.Sin(p.x*.77f+p.z*.64f);
+   float h=2.05f+1.65f*CaveNoise(p.x,p.z)+.32f*Mathf.Sin(p.x*.77f+p.z*.64f);
    // Low front-facing cutaway, full-height sides and high rear cliff.
-   return h*Mathf.Lerp(1,.40f,Mathf.Clamp01(-outward.z));
+   return h*Mathf.Lerp(1,.25f,Mathf.Clamp01(-outward.z));
   }
   void CaveWall(CaveMeshData d,CaveMeshData cap,Vector3 a,Vector3 b){
    Vector3 oa=CaveOutward(a),ob=CaveOutward(b);
@@ -141,6 +204,7 @@ namespace Evergrove {
    cap.Quad(ao,ao-Vector3.up*ha,bo-Vector3.up*hb,bo,true);
   }
   void CaveHangingRock(CaveMeshData d,Vector3 p,float radius,float h,System.Random rng){
+   if(CaveBlender(d,"hanging",p,radius,radius,-h,rng))return;
    const int n=5;float phase=CaveRand(rng,0,6.283185f);var tip=p+new Vector3(radius*.15f,-h,0);
    for(int i=0;i<n;i++){float a=phase+i*Mathf.PI*2/n,b=phase+(i+1)*Mathf.PI*2/n;
     var v=new Vector3(Mathf.Cos(a)*radius,0,Mathf.Sin(a)*radius);var w=new Vector3(Mathf.Cos(b)*radius,0,Mathf.Sin(b)*radius);
@@ -150,6 +214,7 @@ namespace Evergrove {
   float CaveRand(System.Random rng,float lo,float hi)=>Mathf.Lerp(lo,hi,(float)rng.NextDouble());
   // Faceted boulders and crystals, generated directly into spatial batches; no per-prop GameObjects.
   void CaveRock(CaveMeshData d,Vector3 p,float rx,float rz,float h,int n,System.Random rng){
+   if(h>.18f&&CaveBlender(d,"rock",p,rx,rz,h,rng))return;
    var low=new Vector3[n];var mid=new Vector3[n];var top=new Vector3[n];float phase=CaveRand(rng,0,6.283185f);
    for(int i=0;i<n;i++){
     float a=phase+i*Mathf.PI*2/n,k=CaveRand(rng,.84f,1.12f);var dir=new Vector3(Mathf.Cos(a)*rx,0,Mathf.Sin(a)*rz)*k;
@@ -173,36 +238,29 @@ namespace Evergrove {
    CaveRock(stem,p,size*.13f,size*.13f,size*.67f,5,rng);
    CaveRock(cap,p+Vector3.up*size*.48f,size*.47f,size*.45f,size*.32f,7,rng);
   }
-  void CavePool(CaveMeshData rim,CaveMeshData water,CaveMeshData shine,Vector3 p,float rx,float rz){
-   CavePatch(rim,p+Vector3.up*.008f,rx+.12f,rz+.12f,18,.2f);
-   CavePatch(water,p+Vector3.up*.018f,rx,rz,18,.2f);
-   // Sparse fixed ripple strokes: no animated transparency or extra lights.
-   for(int k=0;k<3;k++){float z=(k-1)*rz*.37f,x=rx*(.26f+k*.07f);var a=p+new Vector3(-x,.028f,z);var b=p+new Vector3(x,.028f,z+.035f);
-    shine.Quad(a,a+Vector3.forward*.035f,b+Vector3.forward*.035f,b);}
-  }
   bool CavePatchFits(Vector2 p,float radius){
    for(int i=0;i<12;i++){float a=i*Mathf.PI*2/12;if(!CaveVisualWalk(p.x+Mathf.Cos(a)*radius,p.y+Mathf.Sin(a)*radius))return false;}return CaveVisualWalk(p.x,p.y);
   }
   void CaveBuild(int index){
    var site=activeCaveSites[index];int seed=unchecked(worldMap*7919+Mathf.RoundToInt(site.x*100)*31+Mathf.RoundToInt(site.z*100));var rng=new System.Random(seed);
-   caveCells=new bool[CaveN,CaveN];caveRooms.Clear();caveLamps.Clear();caveRooms.Add(caveStart);CaveCarve(caveStart,4.5f,4.5f);
+   CaveLoadArt();caveLakes.Clear();caveCells=new bool[CaveN,CaveN];caveRooms.Clear();caveLamps.Clear();caveRooms.Add(caveStart);CaveCarve(caveStart,4.5f,4.5f);
    Vector2[] anchors={new Vector2(39,21),new Vector2(18,32),new Vector2(61,34),new Vector2(34,48),new Vector2(19,63),new Vector2(59,64)};
    foreach(var a in anchors){var p=a+new Vector2(rng.Next(-3,4),rng.Next(-3,4));caveRooms.Add(p);CaveCarve(p,rng.Next(7,11),rng.Next(6,10));}
    int[,] edges={{0,1},{1,2},{1,3},{2,4},{3,4},{4,5},{4,6},{5,6}};
    for(int i=0;i<edges.GetLength(0);i++)CaveTunnel(caveRooms[edges[i,0]],caveRooms[edges[i,1]],rng);
    var stone=CaveStoneTexture();int variant=CaveVariant(site);
-   var floor=CaveMat(variant==1?"a28b74":variant==2?"758e85":"8f95a4",stone,.14f,"455365",.16f);
-   var wall=CaveMat(variant==1?"82705f":variant==2?"576f68":"697689",stone,.15f,"3b4858",.20f);
+   var floor=CaveMat(variant==1?"8d8992":variant==2?"668487":"7688a0",stone,.19f,"3c627c",.16f);
+   var wall=CaveMat(variant==1?"716b85":variant==2?"4d7279":"596b8a",stone,.17f,"354d70",.18f);
    var ledge=CaveMat("424b58",stone,.08f,"333e4f",.15f);
-   var rock=CaveMat("8793a0",stone,.15f,"465466",.12f);
+   var rock=CaveMat("7183a2",stone,.19f,"3c5678",.15f);
    var crystal=CaveMat(variant==1?"f3c184":"76d6d5",null,.44f,variant==1?"e8a35a":"55c4ca",.8f);
    var moss=CaveMat("5c8270",null,.08f,"375d50",.2f);
    var fungi=CaveMat("c5dba1",null,.18f,"a3d68b",.48f);
-   var rim=CaveMat("506e71",stone,.22f);var water=CaveMat("447d86",null,.7f,"34747e",.35f);
-   var shine=CaveMat("94d6cf",null,.3f,"5daaa5",.3f);
-   var pts=new Vector3[8];var pools=new List<Vector2>();
-   for(int i=1;i<caveRooms.Count;i++)if(i%2==0){
-    var center=caveRooms[i]+new Vector2(i%4==0?4:-4,2);if(CavePatchFits(center,2.25f))pools.Add(center);
+   var water=CaveWaterMaterial();var pts=new Vector3[8];
+   for(int i=2;i<caveRooms.Count;i+=2){
+    var center=caveRooms[i]+new Vector2(i%4==0?2.3f:-2.3f,1.1f);
+    if(!CavePatchFits(center,3.9f))center=caveRooms[i];
+    if(CavePatchFits(center,3.9f))caveLakes.Add(new CaveLake(center,2.85f,2.25f));
    }
    const int chunk=16;
    for(int cz=0;cz<CaveN-1;cz+=chunk)for(int cx=0;cx<CaveN-1;cx+=chunk){
@@ -213,15 +271,22 @@ namespace Evergrove {
      if(!CaveCell(x,z))continue;
      bool border=!CaveCell(x+1,z)||!CaveCell(x-1,z)||!CaveCell(x,z+1)||!CaveCell(x,z-1);
      var p=new Vector3(x-39.5f,0,z-39.5f);if((new Vector2(x+.5f,z+.5f)-caveStart).sqrMagnitude<10)continue;
-     bool inPool=false;foreach(var pool in pools)if((pool-new Vector2(x+.5f,z+.5f)).sqrMagnitude<7){inPool=true;break;}if(inPool)continue;
-     if(border&&prng.NextDouble()<.42){
+     bool inPool=false;foreach(var lake in caveLakes)if(CaveLakeRadius(lake,x+.5f,z+.5f)<1.4f){inPool=true;break;}if(inPool)continue;
+     if(border&&prng.NextDouble()<.60){
       // Shift tall details away from the walkable route toward the actual wall.
       Vector3 offset=new Vector3((CaveCell(x+1,z)?0:1)-(CaveCell(x-1,z)?0:1),0,(CaveCell(x,z+1)?0:1)-(CaveCell(x,z-1)?0:1)).normalized*.46f;
       var at=p+offset*1.55f;
-      CaveRock(r,at,CaveRand(prng,.28f,.54f),CaveRand(prng,.25f,.48f),CaveRand(prng,.22f,.65f),6,prng);
-      if(!CaveCell(x,z+1)&&prng.NextDouble()<.34){
-       var hang=p+Vector3.forward*.62f+Vector3.up*1.7f;
-       CaveHangingRock(r,hang,.22f,CaveRand(prng,.35f,.75f),prng);
+      CaveRock(r,at,CaveRand(prng,.36f,.71f),CaveRand(prng,.30f,.60f),CaveRand(prng,.30f,.92f),6,prng);
+      // Large stone columns anchor the distant ceiling silhouette, outside the walking region.
+      if(!CaveCell(x,z+1)&&prng.NextDouble()<.22){
+       var basePos=p+Vector3.forward*1.25f;float height=CaveRand(prng,2.0f,3.3f);
+       if(!CaveBlender(r,"column",basePos,.70f,.65f,height,prng))CaveRock(r,basePos,.68f,.62f,height,8,prng);
+       CaveHangingRock(r,basePos+Vector3.up*(height+.14f),.32f,CaveRand(prng,.54f,1.1f),prng);
+       CaveRock(m,basePos+Vector3.up*(height*.55f),.45f,.43f,.08f,6,prng);
+      }
+      if(!CaveCell(x,z+1)&&prng.NextDouble()<.32){
+       var hang=p+Vector3.forward*.78f+Vector3.up*2.65f;
+       CaveHangingRock(r,hang,.30f,CaveRand(prng,.55f,1.25f),prng);
       }
       if(prng.NextDouble()<.24){CaveCrystal(g,at,.17f,CaveRand(prng,.48f,1.03f),.13f);CaveCrystal(g,at+new Vector3(.19f,0,.08f),.11f,.5f,-.12f);}
       else if(prng.NextDouble()<.35){CaveMushroom(r,h,at,.32f,prng);CaveMushroom(r,h,at+new Vector3(.23f,0,.12f),.2f,prng);}
@@ -233,9 +298,7 @@ namespace Evergrove {
     CaveMesh("Continuous cave floor",f,floor);CaveMesh("Layered rock faces",w,wall);CaveMesh("Dark stone ridge",l,ledge);
     CaveMesh("Batched boulders",r,rock);CaveMesh("Batched crystal formations",g,crystal);CaveMesh("Moss patches",m,moss);CaveMesh("Luminous mushrooms",h,fungi);
    }
-   var poolRim=new CaveMeshData();var poolWater=new CaveMeshData();var poolShine=new CaveMeshData();
-   foreach(var p in pools)CavePool(poolRim,poolWater,poolShine,new Vector3(p.x-40,0,p.y-40),1.8f,1.25f);
-   CaveMesh("Pool banks",poolRim,rim);CaveMesh("Shallow underground pools",poolWater,water);CaveMesh("Water glints",poolShine,shine);
+   foreach(var lake in caveLakes)CaveMakeWater(lake,water);
    foreach(var p in caveRooms)caveLamps.Add(p);
    var marker=new CaveMeshData();var markerBase=new CaveMeshData();var exit=new Vector3(caveStart.x-40,0,caveStart.y-40);
    for(int i=-1;i<=1;i+=2){var p=exit+new Vector3(i*1.35f,0,-1.1f);CaveRock(markerBase,p,.45f,.45f,.35f,7,rng);CaveCrystal(marker,p+Vector3.up*.28f,.2f,.78f,i*.10f);}
@@ -248,15 +311,15 @@ namespace Evergrove {
    SaveRoots();caveReturn=player.position;caveReturnRot=player.rotation;HomeResetInput();CancelFishing();SelectGatherTool(0);
    caveSky=RenderSettings.ambientSkyColor;caveEquator=RenderSettings.ambientEquatorColor;caveGround=RenderSettings.ambientGroundColor;caveAmbient=RenderSettings.ambientIntensity;caveAmbientMode=RenderSettings.ambientMode;
    caveFog=RenderSettings.fog;caveFogColor=RenderSettings.fogColor;caveFogDensity=RenderSettings.fogDensity;caveFogMode=RenderSettings.fogMode;caveBackground=cam.backgroundColor;caveClear=cam.clearFlags;
-   if(RenderSettings.sun!=null){var sun=RenderSettings.sun;caveSun=sun.intensity;caveSunColor=sun.color;caveSunRotation=sun.transform.rotation;caveSunShadows=sun.shadows;sun.intensity=.72f;sun.color=C("a5b8d3");sun.transform.rotation=Quaternion.Euler(58,-32,0);sun.shadows=LightShadows.None;}
+   if(RenderSettings.sun!=null){var sun=RenderSettings.sun;caveSun=sun.intensity;caveSunColor=sun.color;caveSunRotation=sun.transform.rotation;caveSunShadows=sun.shadows;sun.intensity=.66f;sun.color=C("9dc6e5");sun.transform.rotation=Quaternion.Euler(52,-38,0);sun.shadows=LightShadows.None;}
    var audio=new[]{windSource,waterSource,rainAudio};caveVolumes=new float[audio.Length];for(int i=0;i<audio.Length;i++)if(audio[i]!=null){caveVolumes[i]=audio[i].volume;audio[i].volume=0;}
    landscape.gameObject.SetActive(false);HomeWeatherEffects(false);
-   RenderSettings.ambientMode=AmbientMode.Trilight;RenderSettings.ambientIntensity=1;RenderSettings.ambientSkyColor=C("818ca2");RenderSettings.ambientEquatorColor=C("606e83");RenderSettings.ambientGroundColor=C("424b60");
-   RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogDensity=.012f;RenderSettings.fogColor=C("202937");cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("131923");
+   RenderSettings.ambientMode=AmbientMode.Trilight;RenderSettings.ambientIntensity=1;RenderSettings.ambientSkyColor=C("7899bd");RenderSettings.ambientEquatorColor=C("506b91");RenderSettings.ambientGroundColor=C("344768");
+   RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogDensity=.020f;RenderSettings.fogColor=C("263e56");cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=C("131923");
    caveRoom=Pivot("Subterranean cave",transform,new Vector3(0,CaveY,0));CaveBuild(caveNext);player.position=CavePos(caveStart,.025f);player.rotation=Quaternion.identity;CameraPose(true);
   }
   void ExitCave(){
-   if(!CaveInside)return;caveRoom.gameObject.SetActive(false);Destroy(caveRoom.gameObject);caveRoom=null;foreach(var o in caveOwned)if(o!=null)Destroy(o);caveOwned.Clear();caveCells=null;caveRooms.Clear();caveLamps.Clear();
+   if(!CaveInside)return;caveRoom.gameObject.SetActive(false);Destroy(caveRoom.gameObject);caveRoom=null;foreach(var o in caveOwned)if(o!=null)Destroy(o);caveOwned.Clear();caveArt=null;caveLakes.Clear();caveCells=null;caveRooms.Clear();caveLamps.Clear();
    landscape.gameObject.SetActive(true);player.position=caveReturn;player.rotation=caveReturnRot;HomeWeatherEffects(true);
    RenderSettings.ambientMode=caveAmbientMode;RenderSettings.ambientIntensity=caveAmbient;RenderSettings.ambientSkyColor=caveSky;RenderSettings.ambientEquatorColor=caveEquator;RenderSettings.ambientGroundColor=caveGround;
    RenderSettings.fog=caveFog;RenderSettings.fogMode=caveFogMode;RenderSettings.fogColor=caveFogColor;RenderSettings.fogDensity=caveFogDensity;cam.clearFlags=caveClear;cam.backgroundColor=caveBackground;if(RenderSettings.sun!=null){var sun=RenderSettings.sun;sun.intensity=caveSun;sun.color=caveSunColor;sun.transform.rotation=caveSunRotation;sun.shadows=caveSunShadows;}
@@ -275,8 +338,8 @@ namespace Evergrove {
    if(!moveSeen)moveFinger=-1;if(!runSeen)runFinger=-1;
    running|=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
    var keys=new Vector2((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
-   var d=Vector2.ClampMagnitude(keys+stick,1);var dir=new Vector3(d.x,0,d.y);float dt=Mathf.Min(Time.deltaTime,.05f);var p=player.position;var delta=dir*(running?RunSpeed:WalkSpeed)*dt;var q=p+Vector3.right*delta.x;if(CaveWalk(q))p=q;q=p+Vector3.forward*delta.z;if(CaveWalk(q))p=q;
-   float moved=Vector3.Distance(player.position,p);player.position=p;if(dir.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(dir),dt*12);AnimateLivingPlayer(moved,dt);
+   var d=Vector2.ClampMagnitude(keys+stick,1);var dir=new Vector3(d.x,0,d.y);float dt=Mathf.Min(Time.deltaTime,.05f);var p=player.position;var delta=dir*(running?RunSpeed:WalkSpeed)*dt*(CaveWading(p)?.66f:1f);var q=p+Vector3.right*delta.x;if(CaveWalk(q))p=q;q=p+Vector3.forward*delta.z;if(CaveWalk(q))p=q;
+   p.y=CaveY+CaveFloorHeight(p.x+40,p.z+40)+.025f;float moved=Vector3.Distance(player.position,p);player.position=p;if(dir.sqrMagnitude>.001f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(dir),dt*12);AnimateLivingPlayer(moved,dt);
    caveLight.transform.position=p+Vector3.up*2.3f;Vector3 nearest=CavePos(caveLamps[0],2);float best=float.MaxValue;foreach(var a in caveLamps){var v=CavePos(a,2);float dist=(v-p).sqrMagnitude;if(dist<best){best=dist;nearest=v;}}caveFill.transform.position=Vector3.Lerp(caveFill.transform.position,nearest,1-Mathf.Exp(-dt*2f));
   }
   void CaveDraw(){
