@@ -18,3 +18,9 @@ Base: 030ceb033312babfe04c1aebbe3ae8aff40df7f5. Sem alterações de presets, den
 - Scheduler: distribuir tarefas não urgentes após identificar picos, preservando relógios, input e lógica determinística.
 - Addressables, atlas e compressão: revisar vida útil e formatos por plataforma; não alterar assets sem capturas equivalentes.
 - Expandir pooling, redução de GC e overdraw com medições. Não assumir ganhos de FPS antes de teste em hardware.
+
+## Segunda revisão
+
+- Pool de até três recursos coletados por tipo, fora da lista de recursos ativos e do save. Preserva rotação sorteada, posição e ordem dos drops; libera os excedentes. Não reduz a quantidade de recursos do mapa.
+- Buffers temporários de geração de grama reutilizados entre setores; mantém a geometria e a sequência de geração.
+- Marcador Evergrove.SaveRoots para identificar custo de serialização e persistência sem adiar a gravação nem alterar formato de save.

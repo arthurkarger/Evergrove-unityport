@@ -359,9 +359,11 @@ namespace Evergrove {
     }
     ProduceHoney(wasRainy);AdvancePlantedTrees();RenewNaturalResources();RefreshBiomeResources();RefreshCotton();RenewNaturalBranches();SaveRoots();
    }
+  static readonly Unity.Profiling.ProfilerMarker saveRootsMarker=new Unity.Profiling.ProfilerMarker("Evergrove.SaveRoots");
   string lastWrittenSnapshot;
   int lastWrittenSlot=-1,lastWrittenMap=-1;
    void SaveRoots(){if(worldEntryInProgress||DeveloperWorld||!rootsReady||player==null)return;
+   using(saveRootsMarker.Auto()){
    var plots=new List<FarmPlot>(farm.Values);var drops=new List<DropState>();foreach(var d in gatherDrops)if(d.root!=null)drops.Add(new DropState{kind=d.kind,position=d.point});
    var damaged=new List<NodeState>();foreach(var n in gatherNodes)if(n.root!=null&&n.hp>0&&n.hp<GatherNodeMaxHp)damaged.Add(new NodeState{key=NodeKey(n.root.position),hp=n.hp});
    SyncBag();var s=new RootsSave{nextVisitDay=nextVisitDay,lastVisitor=lastVisitor,pastVisitors=pastVisitors.ToArray(),fairCompletedWeek=fairCompletedWeek,fairOpenedDay=fairOpenedDay,fairStockWeek=fairStockWeek,fairSoldMask=fairSoldMask,fairChallengeWeek=fairChallengeWeek,fairChallengeBase=fairChallengeBase,fairRewardWeek=fairRewardWeek,fairSiteSaved=fairSiteSaved,fairCompact=fairCompact,fairSite=fairSite,reliefPoints=CaptureRelief(),channels=new List<Vector2Int>(waterways).ToArray(),lighthousePlaced=lighthousePlaced,lighthousePoint=lighthousePoint,lighthouseYaw=lighthouseYaw,goldenRuinPlaced=goldenRuinPlaced,goldenRuinPreReserved=goldenRuinPreReserved,goldenRuinClaimed=goldenRuinClaimed,goldenRuinPoint=goldenRuinPoint,goldenRuinScale=goldenRuinScale,goldenRuinTurn=goldenRuinTurn,extraFishCounts=extraFishCounts,fishRecordLength=fishRecordLength,fishRecordWeight=fishRecordWeight,fishMeanSize=fishMeanSize,requestBoardIntroDone=requestBoardIntroDone,requestBoardDay=requestBoardDay,requestBoardDone=requestBoardDone,canoeRecipe=canoeRecipe,canoeFishingUnlocked=canoeFishingUnlocked,cottonResourceDay=cottonResourceDay,pirateRecipeFlags=pirateRecipeFlags,pirateMapSaleDay=pirateMapSaleDay,treasureActive=treasureActive,treasureTarget=treasureTarget,treasureHoles=treasureHoles.ToArray(),plantedTrees=plantedTrees.ToArray(),lifetimeLogs=lifetimeLogs,lifetimeFurniture=lifetimeFurniture,netTier=netTier,apiaryHoney=apiaryHoney,bugCommissionDay=bugCommissionDay,durabilityVersion=2,toolWear=(int[])toolDurability.Clone(),biomeResourceDay=biomeResourceDay,eventDay=eventDay,eventMask=eventMask,eventPoints=eventPoints,meteorStateVersion=meteorStateVersion,meteorLandedClock=meteorLandedClock,mapId=worldMap,timeVersion=2,harvested=harvested,carrotBuff=carrotBuff,potatoBuff=potatoBuff,leaves=leaves,rodTier=rodTier,bait=fishingBait,travelerHint=travelerHint,houses=CaptureHouseLots(),npcs=CaptureNpcState(),bagIds=bagIds,bagAmounts=bagAmounts,quick=activeQuick,resources=gathered,items=extraItems,tools=rootTools,wildTools=wildTools,discoveries=discoveries,position=HomeInside?homeReturn:CanoeActive?canoeSafeShore:player.position,day=day,clock=dayClock,seed=selectedSeed,weatherSeed=weatherSeed,plots=plots.ToArray(),removed=new List<string>(removedNodes).ToArray(),benches=benchPoints.ToArray(),benchAngles=benchRotations.ToArray(),placed=placedCrafts.ToArray(),paintedPaths=CapturePaintedPaths(),drops=drops.ToArray(),damaged=damaged.ToArray()};
@@ -370,6 +372,7 @@ namespace Evergrove {
    if((lastWrittenSlot==currentWorldSlot&&lastWrittenMap==worldMap&&previous==lastWrittenSnapshot)||ParseAlphaSave(previous)?.mapId==worldMap)PlayerPrefs.SetString(AlphaBackupKey(currentWorldSlot),previous);
    PlayerPrefs.SetString(RootsSaveKey,next);PlayerPrefs.Save();
    lastWrittenSlot=currentWorldSlot;lastWrittenMap=worldMap;lastWrittenSnapshot=next;
+   }
   }
   bool LoadRoots(){rootsReady=false;try{
    if(!PlayerPrefs.HasKey(RootsSaveKey)&&!PlayerPrefs.HasKey(AlphaBackupKey(currentWorldSlot))){rootsReady=true;return true;}

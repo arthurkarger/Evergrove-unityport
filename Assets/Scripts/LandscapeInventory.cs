@@ -145,7 +145,7 @@ namespace Evergrove {
    var drop=NearbyDrop();if(drop==null)return false;
    if(!AddItem(DropItemId(drop.kind),1)){NotifyGather("Mochila cheia");return true;}
    if(DropItemId(drop.kind)==0)lifetimeLogs=Mathf.Min(1000000,lifetimeLogs+1);
-   Destroy(drop.root.gameObject);gatherDrops.Remove(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
+   gatherDrops.Remove(drop);ReleaseCollectedDrop(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
   }
   Vector2 PickupCenter()=>TouchCenter(7);
   bool ToolActionVisible()=>SelectedCanoe||SelectedSapling||pendingBench||pendingCraft>=34||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell());

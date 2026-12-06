@@ -16,6 +16,27 @@ namespace Evergrove {
   readonly List<GatherNode> movingGatherNodes=new List<GatherNode>();
   readonly List<GatherNode> gatherNodes=new List<GatherNode>();
   readonly List<GatherDrop> gatherDrops=new List<GatherDrop>();
+  // Cache only collected drops; active drops keep their original ordering and save format.
+  readonly Dictionary<int,Stack<GatherDrop>> collectedDropPool=new Dictionary<int,Stack<GatherDrop>>();
+  const int MaxCollectedDropsPerKind=3;
+  void ReleaseCollectedDrop(GatherDrop drop){
+   if(drop.root==null)return;
+   drop.root.gameObject.SetActive(false);
+   if(!collectedDropPool.TryGetValue(drop.kind,out var pool)){
+    pool=new Stack<GatherDrop>(MaxCollectedDropsPerKind);collectedDropPool.Add(drop.kind,pool);
+   }
+   if(pool.Count>=MaxCollectedDropsPerKind){Destroy(drop.root.gameObject);return;}
+   pool.Push(drop);
+  }
+  bool TryReuseCollectedDrop(int kind,Vector3 p,Quaternion rotation){
+   if(!collectedDropPool.TryGetValue(kind,out var pool))return false;
+   while(pool.Count>0){
+    var d=pool.Pop();if(d.root==null)continue;
+    d.root.localPosition=p;d.root.localRotation=rotation;
+    d.point=p;d.age=0;d.root.gameObject.SetActive(true);gatherDrops.Add(d);return true;
+   }
+   return false;
+  }
   readonly Dictionary<string,Texture2D> gatherIcons=new Dictionary<string,Texture2D>();
   readonly int[] gathered=new int[3];
   readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre","Broto de árvore","Algodão"};
@@ -131,8 +152,10 @@ namespace Evergrove {
   void SpawnGatherDrop(int kind,Vector3 p){
    if(DevCityReserved(p.x,p.z)&&(!rootsReady||kind==1||kind>=4))return;
    p.y=Ground(p.x,p.z)+.035f;
+   var rotation=Quaternion.Euler(0,UnityEngine.Random.Range(0,360),0);
+   if(TryReuseCollectedDrop(kind,p,rotation))return;
    var root=Pivot(resourceNames[kind],landscape,p);
-   root.localRotation=Quaternion.Euler(0,UnityEngine.Random.Range(0,360),0);
+   root.localRotation=rotation;
    if(kind==SaplingDrop){SaplingArt(root,0);}
    else if(kind==8){
     if(!TryCopperDrop(root)&&!FarmModel(resourceIcons[kind],root)){

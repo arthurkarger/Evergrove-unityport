@@ -257,8 +257,10 @@ namespace Evergrove {
    var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",Color.white);m.SetFloat("_GrassMode",1);m.SetFloat("_Wind",.065f);
    var rng=new System.Random(1801+worldMap*173);
    int zChunks=LargeIsland?10:7,xChunks=LargeIsland?12:8;
+   // Mesh.Set* copies data; retain scratch buffers across chunks, not the mesh data.
+   var v=new List<Vector3>(800);var u=new List<Vector2>(800);var c=new List<Color>(800);var t=new List<int>(1000);
    for(int cz=-zChunks;cz<zChunks;cz++)for(int cx=-xChunks;cx<xChunks;cx++){
-    var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
+    v.Clear();u.Clear();c.Clear();t.Clear();
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
      if(GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
