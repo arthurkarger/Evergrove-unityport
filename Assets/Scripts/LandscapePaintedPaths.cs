@@ -19,7 +19,7 @@ namespace Evergrove {
    paintedPathOffset=Mathf.CeilToInt(Extent)+2;paintedPathSize=paintedPathOffset*2+1;
    paintedPathMap=new Texture2D(paintedPathSize,paintedPathSize,TextureFormat.RGBA32,false,true){name="Painted ground cells",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
    paintedPathMap.SetPixels32(new Color32[paintedPathSize*paintedPathSize]);paintedPathMap.Apply(false,false);owned.Add(paintedPathMap);
-   Shader.SetGlobalTexture("_EvergrovePathMap",paintedPathMap);RefreshPaintPathGlobals();ClearPaintPathPreview();
+   Shader.SetGlobalTexture("_EvergrovePathMap",paintedPathMap);RefreshPaintPathGlobals();ClearPaintPathPreview();InitFarmSurface();
   }
   void RefreshPaintPathGlobals(){Shader.SetGlobalVector("_EvergrovePathParams",new Vector4(paintedPathOffset,1f/paintedPathSize,paintedPaths.Count>0?1:0,0));}
   void ClearPaintPathPreview(){Shader.SetGlobalVector("_EvergrovePathPreview",Vector4.zero);}
