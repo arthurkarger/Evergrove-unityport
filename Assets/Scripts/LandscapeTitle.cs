@@ -104,7 +104,7 @@ namespace Evergrove {
     stage="guia";InitAlphaGuide(fresh);if(DeveloperWorld){alphaGuideStage=alphaGuideTips.Length;if(!devCityActive)leaves=1000;}
     moveFinger=runFinger=-1;stick=Vector2.zero;
     stage="moradores";CheckVillageProgress();
-    stage="câmera";if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);SeedSwimmingFish();
+    stage="câmera";if(titleMusic!=null)titleMusic.Stop();cam.orthographicSize=6.15f;CameraPose(true);WorldStreamPrime();SeedSwimmingFish();
     worldEntryInProgress=false;loadingMap=false;
     SaveRoots();
     Debug.Log("Evergrove: world ready, slot "+slot+", map "+worldMap);
