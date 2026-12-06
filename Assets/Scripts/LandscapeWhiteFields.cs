@@ -67,11 +67,11 @@ namespace Evergrove {
    for(int iz=0;iz<grid;iz++)for(int ix=0;ix<grid;ix++){
     float x=key.x*WhiteChunk+(ix+WhiteRandom(rng,.12f,.88f))*step,z=key.y*WhiteChunk+(iz+WhiteRandom(rng,.12f,.88f))*step;
     float weight=WhiteFieldsWeight(x,z);
-    if(weight<.25f||Bank(x,z)<3.0f||Path(x,z)||rng.NextDouble()>weight*Mathf.Lerp(.60f,1f,Mathf.PerlinNoise(x*.20f+70,z*.20f+91)))continue;
+    if(weight<.25f||BiomeAt(x,z)==Biome.Swamp||Bank(x,z)<3.0f||Path(x,z)||rng.NextDouble()>weight*Mathf.Lerp(.60f,1f,Mathf.PerlinNoise(x*.20f+70,z*.20f+91)))continue;
     var p=new Vector3(x,Ground(x,z)+.012f,z);
     var cell=new Vector2Int(Mathf.RoundToInt(x),Mathf.RoundToInt(z));
     if(p.y<WaterY+.10f||blockers.IntersectsCircle(p,.24f)||farm.ContainsKey(cell)||PaintedPathAt(cell)!=0||CaveReserved(p,.3f)||GoldenRuinReserved(p,.3f)||LighthouseReserved(p,.3f)||BridgeReserved(p,.3f))continue;
-    WhiteTuft(v,u,c,t,p,WhiteRandom(rng,.56f,1.05f),WhiteRandom(rng,.30f,.49f),WhiteRandom(rng,0,6.28318f),rng);
+    WhiteTuft(v,u,c,t,p,WhiteRandom(rng,.56f,1.05f),WhiteRandom(rng,quality<=0?.62f:.48f,quality<=0?.85f:.72f),WhiteRandom(rng,0,6.28318f),rng);
    }
    if(v.Count==0)return new WhiteChunkView();
    var mesh=new Mesh{name="White Fields "+key};mesh.SetVertices(v);mesh.SetUVs(0,u);mesh.SetColors(c);mesh.SetTriangles(t,0);mesh.RecalculateBounds();
