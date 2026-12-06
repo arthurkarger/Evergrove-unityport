@@ -128,7 +128,7 @@ namespace Evergrove {
    new BiomeVisual("284c31","527a3d","a8cba3",2.3f,5.4f,.63f,.92f,new[]{"isle_kapok","isle_banyan","isle_tropical_tree"},new[]{"isle_jungle_fern","isle_monstera","isle_heliconia","isle_moss_rock"}),
    new BiomeVisual("966b42","d5ad5a","f4c987",3.8f,3.7f,.60f,.70f,new[]{"isle_golden_oak","isle_golden_birch"},new[]{"isle_autumn_shrub","isle_mushroom_cluster","isle_leaf_pile","isle_autumn_rock"}),
    new BiomeVisual("385f49","729578","b8d6ba",4.5f,4.0f,.49f,.06f,new[]{"isle_swamp_willow","isle_swamp_twisted","isle_swamp_mangrove"},new[]{"isle_swamp_reeds","isle_swamp_moss","isle_swamp_log","isle_swamp_fern"}),
-   new BiomeVisual("8f9d68","cbd2a2","e7e9d2",12f,2.7f,.8f,.18f,new[]{"isle_meadow_tree"},new[]{"isle_meadow_grass"})
+   new BiomeVisual("617b43","a0b66b","e7e9d2",12f,2.7f,.8f,.18f,new[]{"isle_meadow_tree"},new[]{"isle_meadow_grass"})
   };
   // Domain-warped regional fields and smooth shore/river priorities.
   static Vector2 RegionFields(float x,float z){
