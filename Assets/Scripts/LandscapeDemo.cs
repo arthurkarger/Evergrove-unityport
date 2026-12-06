@@ -288,6 +288,7 @@ namespace Evergrove {
     if(v.Count==0)continue;var mesh=new Mesh{name="Grass chunk"};mesh.SetVertices(v);mesh.SetUVs(0,u);mesh.SetColors(c);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
     var bounds=mesh.bounds;bounds.Expand(.2f);mesh.bounds=bounds;
     reliefGrass.Add(mesh);var o=MeshObject("Meadow detail",mesh,m);o.GetComponent<MeshRenderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+    RegisterStreamGrass(o,mesh,m);
    }
   }
   Material AvatarMaterial(string color){
@@ -408,6 +409,7 @@ namespace Evergrove {
    if(interiorPendingRequests.Count!=0)DrainInteriorPendingRequests();
    if(player==null||cam==null)return;
    if(DeveloperWorld&&Input.GetKeyDown(KeyCode.F8))ToggleDecorInstancing();
+   if(DeveloperWorld&&Input.GetKeyDown(KeyCode.F9))ToggleExternalStreaming();
    if(cinematicActive){UpdateCinematic();return;}
    if(WebDemo&&TouchControls&&Screen.height>Screen.width){
     stick=Vector2.zero;running=false;moveFinger=runFinger=-1;actionQueued=false;CancelBagDrag();return;
@@ -459,7 +461,7 @@ namespace Evergrove {
    using(perfLivingMarker.Auto())UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);using(perfTreeMarker.Auto())UpdateTreeLods();using(perfWaterMarker.Auto())UpdateRealWater();}using(perfResidentMarker.Auto())UpdateResidentMeshDetail();using(perfInstancingMarker.Auto())RenderDecorInstancing();using(perfUiMarker.Auto())RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);using(perfStreamingMarker.Auto())UpdateExternalStreaming();using(perfTreeMarker.Auto())UpdateTreeLods();using(perfWaterMarker.Auto())UpdateRealWater();}using(perfResidentMarker.Auto())UpdateResidentMeshDetail();using(perfInstancingMarker.Auto())RenderDecorInstancing();using(perfUiMarker.Auto())RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){ResetCinemaTouch();buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    if(cinematicActive){DrawCinemaUI();return;}

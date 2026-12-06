@@ -14,6 +14,7 @@ namespace Evergrove {
   static readonly ProfilerMarker perfWaterMarker=new ProfilerMarker("Evergrove.Water");
   static readonly ProfilerMarker perfResidentMarker=new ProfilerMarker("Evergrove.ResidentLOD");
   static readonly ProfilerMarker perfCosmeticMarker=new ProfilerMarker("Evergrove.CosmeticBudget");
+  static readonly ProfilerMarker perfStreamingMarker=new ProfilerMarker("Evergrove.ExternalStreaming");
   static readonly ProfilerMarker perfInstancingMarker=new ProfilerMarker("Evergrove.DecorInstancing");
   static readonly ProfilerMarker perfUiMarker=new ProfilerMarker("Evergrove.UI");
   bool devPerformance;
@@ -123,6 +124,7 @@ namespace Evergrove {
    int interiorCount=0;long interiorBytes=0;
    foreach(var pair in cachedHouseArt)if(pair.Key.StartsWith("InteriorArt/",System.StringComparison.Ordinal)&&pair.Value.mesh!=null){interiorCount++;interiorBytes+=UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(pair.Value.mesh);}
    perfAssets="Atlas "+iconAtlasPages+" ("+iconAtlasEntries+") • "+(iconAtlasBytes/1048576.0).ToString("F1")+" MB • Interior "+interiorCount+" / "+(interiorBytes/1048576.0).ToString("F1")+" MB";
+   if(streamRegionList.Count>0)perfObjects+=" • S "+streamResidentCount+"/"+streamObjectCount;
    if(decorInstancingRequested)perfRender+=" • I "+decorInstancedCount+"/"+decorBatches.Count;
    float charge=SystemInfo.batteryLevel;perfBattery=charge>=0?"Bateria "+Mathf.RoundToInt(charge*100)+"%  •  "+SystemInfo.batteryStatus:"Bateria N/D";
   }

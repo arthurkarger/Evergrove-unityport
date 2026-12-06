@@ -56,7 +56,7 @@ namespace Evergrove {
    UiLabel(new Rect(p.x+24,p.y+53,p.width-48,25),"ALPHA • Ilha temporária • Progresso descartado ao sair",uiSecondary);
    for(int i=0;i<6;i++)PauseButton(DevCell(p,0,i),eventLabels[i+1],EventForDay(day)==(IslandEvent)(i+1));
    PauseButton(DevCell(p,0,6),"Fragmentos de meteoros");
-   PauseButton(DevCell(p,0,7),"Evento natural");
+   PauseButton(DevStreamHalf(p,0),"Evento natural");PauseButton(DevStreamHalf(p,1),externalStreamingEnabled?"Streaming: ON":"Streaming: OFF",externalStreamingEnabled);
    // right column has paired time and weather actions to keep targets large on phone.
    for(int i=0;i<4;i++)PauseButton(DevHalf(p,i%2,i/2),devActions[i]);
    for(int i=0;i<4;i++)PauseButton(DevHalf(p,i%2,2+i/2),SeasonWeatherName(day,(WeatherKind)i),WeatherForDay(day)==(WeatherKind)i);
@@ -70,6 +70,7 @@ namespace Evergrove {
    UiLabel(new Rect(p.x+24,p.yMax-106,p.width-48,34),developerNotice==""?"Escolha uma ação; o mundo continua pausado.":developerNotice,uiSmall);
    PauseButton(DevFooter(p,0),"Opções");PauseButton(DevFooter(p,1),"Sair do teste");PauseButton(DevFooter(p,2),"Voltar ao jogo",true);
   }
+  Rect DevStreamHalf(Rect p,int i){var r=DevCell(p,0,7);float w=(r.width-8)*.5f;return new Rect(r.x+i*(w+8),r.y,w,r.height);}
   Rect DevHalf(Rect p,int i,int row){var r=DevCell(p,1,row);float w=(r.width-8)*.5f;return new Rect(r.x+i*(w+8),r.y,w,r.height);}
   void DeveloperPointer(Vector2 q){
    if(!DeveloperWorld)return;
@@ -82,7 +83,8 @@ namespace Evergrove {
    if(DevFooter(p,2).Contains(q)){ResumePause();return;}
    for(int i=0;i<6;i++)if(DevCell(p,0,i).Contains(q)){ForceDevEvent((IslandEvent)(i+1));return;}
    if(DevCell(p,0,6).Contains(q)){developerEvents[day-1]=IslandEvent.Meteors;developerEvents[day]=IslandEvent.None;RebuildDevEvent();DevClock(9);developerNotice="Fragmentos disponíveis para coleta.";return;}
-   if(DevCell(p,0,7).Contains(q)){developerEvents.Remove(day);developerEvents.Remove(day-1);RebuildDevEvent();developerNotice="Eventos naturais restaurados.";return;}
+   if(DevStreamHalf(p,1).Contains(q)){ToggleExternalStreaming();return;}
+   if(DevStreamHalf(p,0).Contains(q)){developerEvents.Remove(day);developerEvents.Remove(day-1);RebuildDevEvent();developerNotice="Eventos naturais restaurados.";return;}
    for(int i=0;i<4;i++)if(DevHalf(p,i%2,i/2).Contains(q)){DevClock(new[]{6,12,18,0}[i]);developerNotice="Horário alterado.";return;}
    for(int i=0;i<4;i++)if(DevHalf(p,i%2,2+i/2).Contains(q)){DevWeather((WeatherKind)i);developerNotice="Clima: "+SeasonWeatherName(day,(WeatherKind)i);return;}
    if(DevHalf(p,0,4).Contains(q)){developerWeather.Remove(day);lastWeatherDay=-1;UpdateWeather(0);developerNotice="Clima natural restaurado.";return;}

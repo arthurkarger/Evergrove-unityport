@@ -77,3 +77,13 @@ O teste do desempate força o caminho indexado com mais de 32 recursos e também
 
 - Handles de pré-carregamento que ultrapassam o prazo são mantidos até a operação terminar, evitando descartar requisições pendentes. O descarregamento de bytes é protegido por fallback.
 - Monitor informa quantidade de páginas/ícones de atlas, tamanho nominal das páginas RGBA32 e número/memória das malhas de interior atualmente em cache. A amostragem ocorre somente com o monitor ligado. O valor de atlas não representa o consumo total de UI ou de GPU.
+
+## Oitava revisão — streaming visual do mundo externo
+
+- Regiões de 16 unidades para chunks de grama e decoração procedural estritamente elegível: estática, sem sombras, sem colliders ativos ou componentes de comportamento. Retira GameObjects e recria a representação visual a partir de descritores persistentes, preservando hierarquia do prefab, materiais, transformações e malhas. Nenhum objeto de gameplay é retirado; a lista de ocupação não muda.
+- Pré-carregamento de regiões próximas à câmera ou jogador, faixa de retenção distinta, 4 s de histerese e até três operações opcionais por quadro. Regiões que podem aparecer são restauradas no mesmo quadro sem limite artificial, inclusive após teleporte. Bounds conservadoras incluem variação de relevo e vento.
+- Fallback à cena completa para câmera cinematográfica, construção, título, pausa, captura de reflexos de Ultra no PC, instancing experimental e transições. Modo dev: botão Streaming ON/OFF ou F9. Ativado na branch experimental; WebGL permanece no caminho original.
+- As malhas de grama continuam em memória para terraformação e os meshes/materials dos prefabs permanecem compartilhados: redução de GameObjects residentes, não descarregamento integral de texturas ou geometria. Árvores, objetos com sombras e entidades persistentes não entram nesta fase.
+- Marcador Evergrove.ExternalStreaming e contador S no monitor (residentes/total elegível); 25000 consultas sintéticas de distância conservadora (21524 rejeições) sem falsos negativos. Falta testar no Unity a reconstrução visual e desempenho, inclusive travessias, teleporte e modo cinema.
+
+Addressables continua pendente; não migramos recursos usados pelo pipeline atual sem medir dependências e testar uma build. Esta etapa não equivale a streaming completo de assets.

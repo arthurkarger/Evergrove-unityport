@@ -12,7 +12,9 @@ namespace Evergrove {
     var t=Pivot("Wetland lily pad",landscape,new Vector3(x,WaterY+.025f,z));t.localRotation=Quaternion.Euler(0,rng.Next(360),0);
     var obj=Instantiate(prefab,t,false);
     foreach(var col in obj.GetComponentsInChildren<Collider>(true))col.enabled=false;
-    foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>(true)){var ms=rr.sharedMaterials;for(int j=0;j<ms.Length;j++)ms[j]=ModelMaterial("isle_lily_pad",ms[j],j);rr.sharedMaterials=ms;rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;}
+    var renderers=obj.GetComponentsInChildren<MeshRenderer>(true);
+    foreach(var rr in renderers){var ms=rr.sharedMaterials;for(int j=0;j<ms.Length;j++)ms[j]=ModelMaterial("isle_lily_pad",ms[j],j);rr.sharedMaterials=ms;rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;}
+    RegisterStreamDecor(t,prefab,obj.transform,renderers,false);
     occupied.Add(p);n++;
    }
   }

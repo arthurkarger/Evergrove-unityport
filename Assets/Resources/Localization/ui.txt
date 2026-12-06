@@ -240,3 +240,7 @@ Instancing: OFF|Instancing: OFF|Instancing: OFF|インスタンシング: OFF|�
 Instancing indisponível neste dispositivo.|Instancing is unavailable on this device.|Instancing no disponible en este dispositivo.|この端末ではインスタンシングを利用できません。|此设备不支持实例化。
 Instancing experimental ativado.|Experimental instancing enabled.|Instancing experimental activado.|実験的インスタンシング有効。|实验性实例化已开启。
 Instancing desativado.|Instancing disabled.|Instancing desactivado.|インスタンシング無効。|实例化已关闭。
+Streaming: ON|Streaming: ON|Streaming: ON|ストリーミング: ON|流式加载: 开
+Streaming: OFF|Streaming: OFF|Streaming: OFF|ストリーミング: OFF|流式加载: 关
+Streaming de cenário ativado.|Scenery streaming enabled.|Streaming de escenario activado.|景観ストリーミング有効。|场景流式加载已开启。
+Streaming de cenário desativado.|Scenery streaming disabled.|Streaming de escenario desactivado.|景観ストリーミング無効。|场景流式加载已关闭。

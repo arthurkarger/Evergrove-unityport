@@ -32,6 +32,7 @@ namespace Evergrove {
    decorBatches.Clear();decorBatchesReady=false;decorInstancedCount=0;
   }
   void PrepareDecorBatches(){
+   for(int i=decorCandidates.Count-1;i>=0;i--)if(decorCandidates[i]==null)decorCandidates.RemoveAt(i);
    var groups=new Dictionary<(Mesh,Material,Vector2Int,int,uint,ShadowCastingMode,bool,LightProbeUsage,ReflectionProbeUsage),List<MeshRenderer>>();
    foreach(var r in decorCandidates){
     if(r==null||!r.enabled||!r.gameObject.activeInHierarchy||r.forceRenderingOff||r.HasPropertyBlock()||r.isPartOfStaticBatch||r.probeAnchor!=null)continue;
