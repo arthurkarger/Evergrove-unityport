@@ -8,11 +8,13 @@ namespace Evergrove {
    for(int i=0;i<450&&n<28;i++){
     float x=x0+((float)rng.NextDouble()*12-6)*scale,z=z0+((float)rng.NextDouble()*13-6.5f)*scale;
     if(BiomeAt(x,z)!=Biome.Swamp||Island.Coast(x,z)<5f||Island.Inland(x,z)>-.18f||Island.Inland(x,z)<-3.6f||Island.FordBlend(x,z)>.05f)continue;
-    var p=new Vector2(x,z);bool near=false;foreach(var q in occupied)if((p-q).sqrMagnitude<1.5f){near=true;break;}if(near)continue;
+    var p=new Vector2(x,z);if(occupied.AnyWithinSquared(p,1.5f))continue;
     var t=Pivot("Wetland lily pad",landscape,new Vector3(x,WaterY+.025f,z));t.localRotation=Quaternion.Euler(0,rng.Next(360),0);
     var obj=Instantiate(prefab,t,false);
     foreach(var col in obj.GetComponentsInChildren<Collider>(true))col.enabled=false;
-    foreach(var rr in obj.GetComponentsInChildren<MeshRenderer>(true)){var ms=rr.sharedMaterials;for(int j=0;j<ms.Length;j++)ms[j]=ModelMaterial("isle_lily_pad",ms[j],j);rr.sharedMaterials=ms;rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;}
+    var renderers=obj.GetComponentsInChildren<MeshRenderer>(true);
+    foreach(var rr in renderers){var ms=rr.sharedMaterials;for(int j=0;j<ms.Length;j++)ms[j]=ModelMaterial("isle_lily_pad",ms[j],j);rr.sharedMaterials=ms;rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;}
+    RegisterStreamDecor(t,prefab,obj.transform,renderers,false);
     occupied.Add(p);n++;
    }
   }

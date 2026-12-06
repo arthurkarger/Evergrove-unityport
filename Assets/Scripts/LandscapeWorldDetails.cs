@@ -16,13 +16,32 @@ namespace Evergrove {
   sealed class DetailBird {public Transform root,left,right;public GatherNode tree;public Transform structure;public Vector3 perch,from;public float clock,phase; }
   readonly DetailBird[] detailBirds=new DetailBird[4];
   float detailScan,detailMushroomScan;
+  bool detailUmbrellasPending;
+  int nextDetailMaintenance,pendingBirdPerches;
+  const double CosmeticFrameBudgetMs=.8;
   int activeMushrooms;
   int detailMushroomDay=-1;
   bool detailMushroomWet;
   Vector3 detailMushroomCenter;
   bool detailReady;
   sealed class DetailFruit {public MeshFilter filter;public Mesh[] stages;public MeshRenderer renderer;public int[] slots;public Mesh[][] lodStages;public Material[][] lodMaterials;public int[][] lodSlots;public int level;public Vector3 position;}
-  readonly List<DetailFruit> detailFruit=new List<DetailFruit>();
+  sealed class FruitLodRegion {
+   public Vector2Int key;
+   public readonly List<DetailFruit> actors=new List<DetailFruit>();
+   public int settledCount;
+   public float cleanupAt;
+  }
+  readonly Dictionary<Vector2Int,FruitLodRegion> fruitRegionIndex=new Dictionary<Vector2Int,FruitLodRegion>();
+  readonly List<FruitLodRegion> fruitRegions=new List<FruitLodRegion>();
+  static bool FruitSettled(DetailFruit f)=>f.lodStages==null||f.level==2;
+  void RemoveFruitActor(FruitLodRegion region,int i){
+   if(FruitSettled(region.actors[i]))region.settledCount--;
+   region.actors.RemoveAt(i);
+  }
+  void PruneFruitRegion(FruitLodRegion region,int i){
+   if(region.actors.Count!=0)return;
+   fruitRegionIndex.Remove(region.key);fruitRegions.RemoveAt(i);
+  }
   readonly Dictionary<Mesh,Mesh[]> detailFruitMeshes=new Dictionary<Mesh,Mesh[]>();
   int detailFruitStage=-1;
 
@@ -92,7 +111,12 @@ namespace Evergrove {
      }
     }
    }
-   detailFruit.Add(f);detailFruitStage=-1;
+   var key=TreeLodCell(f.position);
+   if(!fruitRegionIndex.TryGetValue(key,out var region)){
+    region=new FruitLodRegion{key=key};fruitRegionIndex.Add(key,region);fruitRegions.Add(region);
+   }
+   region.actors.Add(f);if(FruitSettled(f))region.settledCount++;
+   detailFruitStage=-1;
   }
   static int[] DetailFruitLodSlots(int[] original,int[] order){
    var slots=new List<int>();for(int i=0;i<order.Length;i++)if(System.Array.IndexOf(original,order[i])>=0)slots.Add(i);return slots.ToArray();
@@ -141,17 +165,31 @@ namespace Evergrove {
   }
   void UpdateFruitLods(Vector3 center,int batch,int batches){
    if(detailFruitStage<0)return;
-   for(int i=detailFruit.Count-1-batch;i>=0;i-=batches){
-    var f=detailFruit[i];if(f.filter==null||f.renderer==null){detailFruit.RemoveAt(i);continue;}
+   float near=titleQuality==3?9f:6.5f,far=titleQuality==3?17f:13f;
+   float guard=(far+1)*(far+1),now=Time.unscaledTime;
+   for(int r=fruitRegions.Count-1;r>=0;r--){
+    var region=fruitRegions[r];var actors=region.actors;
+    if(region.settledCount==actors.Count&&TreeRegionDistanceSquared(region.key,center)>guard){
+     if(now>=region.cleanupAt){
+      for(int j=actors.Count-1;j>=0;j--)if(actors[j].filter==null||actors[j].renderer==null)RemoveFruitActor(region,j);
+      region.cleanupAt=now+1.8f+Mathf.Abs((region.key.x*17+region.key.y*31)%13)*.07f;
+     }
+     PruneFruitRegion(region,r);continue;
+    }
+    for(int i=actors.Count-1-batch;i>=0;i-=batches){
+    var f=actors[i];if(f.filter==null||f.renderer==null){RemoveFruitActor(region,i);continue;}
     if(f.lodStages==null)continue;
     var delta=f.position-center;delta.y=0;float d=delta.sqrMagnitude;
-    float near=titleQuality==3?9f:6.5f,far=titleQuality==3?17f:13f;
     int level=f.level;
     if(level==0){if(d>(near+1)*(near+1))level=d>(far+1)*(far+1)?2:1;}
     else if(level==1){if(d<(near-1)*(near-1))level=0;else if(d>(far+1)*(far+1))level=2;}
     else if(d<(far-1)*(far-1))level=d<(near-1)*(near-1)?0:1;
     if(level==f.level)continue;
-    f.level=level;ApplyDetailFruit(f,detailFruitStage,true);
+    if(FruitSettled(f))region.settledCount--;
+    f.level=level;if(FruitSettled(f))region.settledCount++;
+    ApplyDetailFruit(f,detailFruitStage,true);
+    }
+    PruneFruitRegion(region,r);
    }
   }
   void DetailUpdateFruit(){
@@ -160,9 +198,13 @@ namespace Evergrove {
    int season=SeasonIndex(day);
    int stage=season==3?0:season==0?(local<8?0:1):season==1?(local<8?1:2):local<23?2:0;
    if(stage==detailFruitStage)return;detailFruitStage=stage;
-   for(int i=detailFruit.Count-1;i>=0;i--){
-    var f=detailFruit[i];if(f.filter==null||f.renderer==null){detailFruit.RemoveAt(i);continue;}
-    ApplyDetailFruit(f,stage,false);
+   for(int r=fruitRegions.Count-1;r>=0;r--){
+    var region=fruitRegions[r];var actors=region.actors;
+    for(int i=actors.Count-1;i>=0;i--){
+     var f=actors[i];if(f.filter==null||f.renderer==null){RemoveFruitActor(region,i);continue;}
+     ApplyDetailFruit(f,stage,false);
+    }
+    PruneFruitRegion(region,r);
    }
   }
   void DetailRefreshMushrooms(){
@@ -246,11 +288,12 @@ namespace Evergrove {
    bool good=weatherDaylight>.48f&&!Rainy&&weatherWind<.75f;
    for(int i=0;i<detailBirds.Length;i++){
     var b=detailBirds[i];b.clock+=dt;
-    if(!good){b.root.gameObject.SetActive(false);b.tree=null;b.structure=null;continue;}
+    if(!good){pendingBirdPerches&=~(1<<i);if(b.root.gameObject.activeSelf)b.root.gameObject.SetActive(false);b.tree=null;b.structure=null;continue;}
     if((b.structure==null&&(b.tree==null||b.tree.root==null||b.tree.hp<=0))||GatherDistance(b.perch,VillageFocus)>29f||b.clock>13+i*2){
      if(b.structure==null&&(b.tree==null||b.tree.root==null||b.tree.hp<=0))b.root.gameObject.SetActive(false);
-     if(detailScan<=0)DetailChoosePerch(b,i);continue;
+     if(detailScan<=0)pendingBirdPerches|=1<<i;continue;
     }
+    pendingBirdPerches&=~(1<<i);
     if(!b.root.gameObject.activeSelf)continue;
     float t=Mathf.Clamp01(b.clock/2.4f);
     var next=Vector3.Lerp(b.from,b.perch,Mathf.SmoothStep(0,1,t))+Vector3.up*Mathf.Sin(t*Mathf.PI)*.8f;
@@ -277,8 +320,31 @@ namespace Evergrove {
    }
    detailScan-=dt;detailMushroomScan-=dt;
    DetailUpdateBirds(dt);
-   if(detailScan<=0){detailScan=1.2f;DetailUpdateFruit();DetailUpdateUmbrellas();}
-   if(detailMushroomScan<=0){detailMushroomScan=3;DetailRefreshMushrooms();}
+   if(detailScan<=0||detailUmbrellasPending||detailMushroomScan<=0||pendingBirdPerches!=0){using(perfCosmeticMarker.Auto())RunCosmeticFrameBudget();}
+  }
+  void RunCosmeticFrameBudget(){
+   // At least one due task makes progress; additional work is allowed only
+   // while within the time budget. A running atomic task is never interrupted.
+   long start=System.Diagnostics.Stopwatch.GetTimestamp();
+   int completed=0,attempted=0;
+   for(int step=0;step<4;step++){
+    int task=(nextDetailMaintenance+step)%4;
+    bool due=task==0?detailScan<=0:task==1?detailUmbrellasPending:task==2?detailMushroomScan<=0:pendingBirdPerches!=0;
+    if(!due)continue;
+    attempted=task+1;
+    if(task==0){detailScan=1.2f;DetailUpdateFruit();detailUmbrellasPending=true;}
+    else if(task==1){detailUmbrellasPending=false;DetailUpdateUmbrellas();}
+    else if(task==2){detailMushroomScan=3;DetailRefreshMushrooms();}
+    else{
+     for(int i=0;i<detailBirds.Length;i++)if((pendingBirdPerches&(1<<i))!=0){
+      pendingBirdPerches&=~(1<<i);DetailChoosePerch(detailBirds[i],i);break;
+     }
+    }
+    completed++;
+    double elapsed=(System.Diagnostics.Stopwatch.GetTimestamp()-start)*1000.0/System.Diagnostics.Stopwatch.Frequency;
+    if(completed>=2||elapsed>=CosmeticFrameBudgetMs)break;
+   }
+   if(attempted!=0)nextDetailMaintenance=attempted%4;
   }
  }
 }

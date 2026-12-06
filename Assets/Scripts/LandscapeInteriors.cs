@@ -81,7 +81,7 @@ namespace Evergrove {
   bool HomeDoorPointer(Vector2 screen)=>HomeDoorButton().Contains(GatherGuiPoint(screen))&&TryEnterHome();
   bool TryEnterHome(){
    var lot=NearbyHome();if(lot==null||homeTransition!=0)return false;
-   homeNext=lot;homeTransition=1;homeFade=0;return true;
+   homeNext=lot;homeTransition=1;homeFade=0;BeginInteriorPrefetch(lot);return true;
   }
   void HomeResetInput(){homeDragFinger=-999;homeDragging=false;moveFinger=runFinger=-1;stick=Vector2.zero;running=false;actionQueued=false;CancelBagDrag();}
   void EnterHomeNow(HouseLotSave lot){
@@ -99,12 +99,12 @@ namespace Evergrove {
    }
    lot.interiorInitialized=true;homeEdit=false;homeMove=-1;homeTargetSet=false;homeMessage="";
    player.position=HomePosition(0,-2.6f)+Vector3.up*.025f;player.rotation=Quaternion.identity;
-   HomeRenderRoom();ShowVisitedResident();HomeCamera(true);SaveRoots();
+   try{HomeRenderRoom();ShowVisitedResident();HomeCamera(true);SaveRoots();}finally{ClearInteriorPrefetch();}
   }
   void ExitHomeNow(){
    if(!HomeInside)return;
    HideVisitedResident();HomeClearGhost();if(homeRoom!=null){homeRoom.gameObject.SetActive(false);Destroy(homeRoom.gameObject);}
-   homeRoom=null;homeGrid=null;homeLights.Clear();homeVisuals.Clear();insideHouse=null;homeEdit=false;homeMove=-1;homeTargetSet=false;
+   homeRoom=null;homeGrid=null;homeLights.Clear();homeVisuals.Clear();ReleaseInteriorAssets();insideHouse=null;homeEdit=false;homeMove=-1;homeTargetSet=false;
    landscape.gameObject.SetActive(true);HomeWeatherEffects(true);player.position=homeReturn;player.rotation=homeReturnRotation;
    RenderSettings.ambientSkyColor=homeOldSky;RenderSettings.ambientEquatorColor=homeOldEquator;RenderSettings.ambientGroundColor=homeOldGround;
    if(RenderSettings.sun!=null){var sun=RenderSettings.sun;sun.color=homeOldSunColor;sun.intensity=homeOldSunIntensity;sun.shadowStrength=homeOldShadowStrength;sun.transform.rotation=homeOldSunRotation;}
@@ -135,8 +135,7 @@ namespace Evergrove {
   }
   Transform HomeRenderItem(HomeFurnitureSave item,Transform parent){
    var t=Pivot(StackName(item.id),parent,new Vector3(item.x,0,item.z));t.localRotation=Quaternion.Euler(0,90*item.rotation,0);
-   string model=item.id==FakeChestId?"trunk":item.id==CottageFirst+1?"wardrobe":
-    item.id==70&&insideHouse.resident==CookId?"range":item.id>=66&&item.id<=71?homeArt[item.id-66].Substring(5):null;
+   string model=InteriorFurnitureModel(item.id,insideHouse.resident);
    if(model!=null&&LoadHouseMesh(t,model,"InteriorArt/")){
     if(model=="wardrobe")t.localScale=new Vector3(1,1,.80f);
     return t;
@@ -248,7 +247,7 @@ namespace Evergrove {
    if(homeTransition!=0){
     homeFade=Mathf.MoveTowards(homeFade,homeTransition==3?0:1,Time.unscaledDeltaTime*4);
     if(homeTransition==3){if(homeFade<=0)homeTransition=0;}
-    else if(homeFade>=1){if(homeTransition==1)EnterHomeNow(homeNext);else ExitHomeNow();homeTransition=3;}
+    else if(homeFade>=1){if(homeTransition==1){if(!InteriorPrefetchReady())return;EnterHomeNow(homeNext);}else ExitHomeNow();homeTransition=3;}
     return;
    }
    if(sleepStage!=0){UpdateSleepInput();return;}

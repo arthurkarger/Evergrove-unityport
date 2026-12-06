@@ -26,10 +26,10 @@ namespace Evergrove {
    foreach(var f in farm.Values)if(GatherDistance(p,new Vector3(f.x,0,f.z))<LighthouseRadius+.8f)return false;
    foreach(var c in placedCrafts)if(GatherDistance(p,c.position)<LighthouseRadius+1.4f)return false;
    foreach(var b in benchPoints)if(GatherDistance(p,b)<LighthouseRadius+.8f)return false;
-   foreach(var d in gatherDrops)if(d.root!=null&&GatherDistance(p,d.point)<LighthouseRadius+.25f)return false;
+   if(gatherDrops.AnyWithin(p,LighthouseRadius+.25f))return false;
    if(player!=null&&GatherDistance(p,player.position)<LighthouseRadius+.6f)return false;
    // Do not erase decorative rocks, palms or other existing scenery.
-   foreach(var q in occupied)if(Vector2.Distance(q,new Vector2(p.x,p.z))<LighthouseRadius+.4f)return false;
+   if(occupied.AnyWithin(new Vector2(p.x,p.z),LighthouseRadius+.4f))return false;
    return true;
   }
   bool FindLighthouse(){

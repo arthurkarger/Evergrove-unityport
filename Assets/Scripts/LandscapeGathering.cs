@@ -12,10 +12,80 @@ namespace Evergrove {
    public Transform root; public Bounds obstacle; public bool tree,iron,copper;public string modelId;public float modelHeight,modelAngle;public PlantedTree planted; public int hp=GatherNodeMaxHp;
    public Quaternion rotation; public float shake,fall; public Vector3 fallAxis;
   }
-  sealed class GatherDrop { public Transform root; public int kind; public float age; public Vector3 point; }
+  sealed class GatherDrop { public Transform root; public int kind; public float age; public Vector3 point; public long sequence; }
+  // Ordered spatial collection; save enumeration and exact nearest ties keep insertion order.
+  sealed class GatherDropIndex : System.Collections.Generic.IEnumerable<GatherDrop> {
+   const float CellSize=4f;
+   readonly List<GatherDrop> all=new List<GatherDrop>();
+   readonly Dictionary<Vector2Int,List<GatherDrop>> cells=new Dictionary<Vector2Int,List<GatherDrop>>();
+   long nextSequence;
+   static int Cell(float v)=>Mathf.FloorToInt(v/CellSize);
+   static Vector2Int Key(Vector3 p)=>new Vector2Int(Cell(p.x),Cell(p.z));
+   public int Count=>all.Count;
+   public GatherDrop this[int i]=>all[i];
+   public void Add(GatherDrop d){
+    d.sequence=nextSequence++;all.Add(d);
+    var key=Key(d.point);if(!cells.TryGetValue(key,out var bucket))cells.Add(key,bucket=new List<GatherDrop>());
+    bucket.Add(d);
+   }
+   public void Clear(){all.Clear();cells.Clear();nextSequence=0;}
+   void Unindex(GatherDrop d){
+    var key=Key(d.point);if(!cells.TryGetValue(key,out var bucket))return;
+    bucket.Remove(d);if(bucket.Count==0)cells.Remove(key);
+   }
+   public bool Remove(GatherDrop d){if(!all.Remove(d))return false;Unindex(d);return true;}
+   public void RemoveAt(int index){var d=all[index];all.RemoveAt(index);Unindex(d);}
+   public bool AnyWithin(Vector3 p,float radius,bool liveOnly=true){
+    if(radius<=0)return false;
+    if(all.Count<32){foreach(var d in all)if((!liveOnly||d.root!=null)&&GatherDistance(p,d.point)<radius)return true;return false;}
+    for(int z=Cell(p.z-radius)-1;z<=Cell(p.z+radius)+1;z++)for(int x=Cell(p.x-radius)-1;x<=Cell(p.x+radius)+1;x++){
+     if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
+     foreach(var d in bucket)if((!liveOnly||d.root!=null)&&GatherDistance(p,d.point)<radius)return true;
+    }
+    return false;
+   }
+   public GatherDrop Nearest(Vector3 p,float radius){
+    if(radius<=0)return null;
+    GatherDrop best=null;float distance=radius;
+    if(all.Count<32){foreach(var d in all){if(d.root==null)continue;float n=GatherDistance(d.point,p);if(n<distance){best=d;distance=n;}}return best;}
+    for(int z=Cell(p.z-radius)-1;z<=Cell(p.z+radius)+1;z++)for(int x=Cell(p.x-radius)-1;x<=Cell(p.x+radius)+1;x++){
+     if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
+     foreach(var d in bucket){
+      if(d.root==null)continue;
+      float n=GatherDistance(d.point,p);
+      if(n<distance||(best!=null&&n==distance&&d.sequence<best.sequence)){best=d;distance=n;}
+     }
+    }
+    return best;
+   }
+   public List<GatherDrop>.Enumerator GetEnumerator()=>all.GetEnumerator();
+   System.Collections.Generic.IEnumerator<GatherDrop> System.Collections.Generic.IEnumerable<GatherDrop>.GetEnumerator()=>all.GetEnumerator();
+   System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()=>all.GetEnumerator();
+  }
   readonly List<GatherNode> movingGatherNodes=new List<GatherNode>();
   readonly List<GatherNode> gatherNodes=new List<GatherNode>();
-  readonly List<GatherDrop> gatherDrops=new List<GatherDrop>();
+  readonly GatherDropIndex gatherDrops=new GatherDropIndex();
+  // Cache only collected drops; active drops keep their original ordering and save format.
+  readonly Dictionary<int,Stack<GatherDrop>> collectedDropPool=new Dictionary<int,Stack<GatherDrop>>();
+  const int MaxCollectedDropsPerKind=3;
+  void ReleaseCollectedDrop(GatherDrop drop){
+   if(drop.root==null)return;
+   drop.root.gameObject.SetActive(false);
+   if(!collectedDropPool.TryGetValue(drop.kind,out var pool)){
+    pool=new Stack<GatherDrop>(MaxCollectedDropsPerKind);collectedDropPool.Add(drop.kind,pool);
+   }
+   if(pool.Count>=MaxCollectedDropsPerKind){Destroy(drop.root.gameObject);return;}
+   pool.Push(drop);
+  }
+  bool TryReuseCollectedDrop(int kind,Vector3 p,Quaternion rotation){
+   if(!collectedDropPool.TryGetValue(kind,out var pool))return false;
+   while(pool.Count>0){
+    var d=pool.Pop();if(d.root==null)continue;
+    d.root.localPosition=p;d.root.localRotation=rotation;
+    d.point=p;d.age=0;d.root.gameObject.SetActive(true);gatherDrops.Add(d);return true;
+   }
+   return false;
+  }
   readonly Dictionary<string,Texture2D> gatherIcons=new Dictionary<string,Texture2D>();
   readonly int[] gathered=new int[3];
   readonly string[] resourceNames={"Troncos","Gravetos","Pedras","Minério de ferro","Coco","Madeira nobre","Erva natural","Argila","Minério de cobre","Broto de árvore","Algodão"};
@@ -52,7 +122,7 @@ namespace Evergrove {
     float angle=(float)rng.NextDouble()*Mathf.PI*2,dist=3+(float)rng.NextDouble()*12;
     Vector3 p=(HomeInside?homeReturn:player.position)+new Vector3(Mathf.Cos(angle)*dist,0,Mathf.Sin(angle)*dist);
     if(Bank(p.x,p.z)<1.6f||!Walkable(p)||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z))))continue;
-    bool close=false;foreach(var drop in gatherDrops)if(GatherDistance(p,drop.point)<1.2f){close=true;break;}
+    bool close=gatherDrops.AnyWithin(p,1.2f,false);
     if(close)continue;
     SpawnGatherDrop(1,p);count++;
    }
@@ -131,8 +201,10 @@ namespace Evergrove {
   void SpawnGatherDrop(int kind,Vector3 p){
    if(DevCityReserved(p.x,p.z)&&(!rootsReady||kind==1||kind>=4))return;
    p.y=Ground(p.x,p.z)+.035f;
+   var rotation=Quaternion.Euler(0,UnityEngine.Random.Range(0,360),0);
+   if(TryReuseCollectedDrop(kind,p,rotation))return;
    var root=Pivot(resourceNames[kind],landscape,p);
-   root.localRotation=Quaternion.Euler(0,UnityEngine.Random.Range(0,360),0);
+   root.localRotation=rotation;
    if(kind==SaplingDrop){SaplingArt(root,0);}
    else if(kind==8){
     if(!TryCopperDrop(root)&&!FarmModel(resourceIcons[kind],root)){
@@ -352,15 +424,15 @@ namespace Evergrove {
     var p=center+new Vector2((i-1.5f)*86-17,0);
     if(i>0)UiBox(new Rect(p.x-24,p.y-13,1,26),UiTileColor,0);
     GatherIcon(resourceIcons[i],p,30);
-    UiLabel(new Rect(p.x+17,p.y-14,36,28),ItemCount(i==3?IronId:i).ToString(),uiRun);
+    UiLabel(new Rect(p.x+17,p.y-14,36,28),UiNumber(ItemCount(i==3?IronId:i)),uiRun);
    }
    var first=GatherGuiPoint(GatherSlotCenter(0));
    UiBox(new Rect(first.x-38,first.y-38,436,76),new Color(.13f,.23f,.19f,.63f),15);
    for(int i=0;i<QuickSize;i++){
     var p=GatherGuiPoint(GatherSlotCenter(i));int id=bagIds[BagSize+i];bool active=i==activeQuick;
     UiTile(new Rect(p.x-32,p.y-32,64,64),active);
-    if(!TouchControls)UiLabel(new Rect(p.x-30,p.y-29,18,18),(i+1).ToString(),uiSmall);
-    if(id>=0){GatherIcon(BagIcon(id),p,37);if(IsStackItem(id))UiLabel(new Rect(p.x+7,p.y+10,24,18),bagAmounts[BagSize+i].ToString(),uiSmall);else DrawToolWear(new Rect(p.x-32,p.y-32,64,64),id);}
+    if(!TouchControls)UiLabel(new Rect(p.x-30,p.y-29,18,18),UiNumber(i+1),uiSmall);
+    if(id>=0){GatherIcon(BagIcon(id),p,37);if(IsStackItem(id))UiLabel(new Rect(p.x+7,p.y+10,24,18),UiNumber(bagAmounts[BagSize+i]),uiSmall);else DrawToolWear(new Rect(p.x-32,p.y-32,64,64),id);}
    }
    if(TouchControls){
    if(ToolActionVisible()){

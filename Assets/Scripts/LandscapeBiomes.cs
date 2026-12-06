@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
@@ -49,12 +50,21 @@ namespace Evergrove {
    }
    return b;
   }
+  readonly Dictionary<string,GameObject> biomePropPrefabs=new Dictionary<string,GameObject>();
+  GameObject BiomePropPrefab(string name){
+   if(biomePropPrefabs.TryGetValue(name,out var cached))return cached;
+   var prefab=Resources.Load<GameObject>("TreeArt/"+name);
+   if(prefab==null)prefab=Resources.Load<GameObject>("BeyondArt/"+name);
+   if(prefab==null)prefab=Resources.Load<GameObject>("BiomeArt/"+name);
+   if(prefab==null)prefab=Resources.Load<GameObject>("FarmArt/"+name);
+   biomePropPrefabs.Add(name,prefab);return prefab;
+  }
   bool BiomeProp(string name,Vector2 p,float scale,float rotation,bool solid){
    // Count skipped ornamental rocks toward their original decor quota to avoid respawn saturation.
    if((name.EndsWith("_rock")||name=="biome_rock")&&ResourceHash(new Vector3(p.x,0,p.y))%100u<50u)return true;
    string rockId=name=="isle_coastal_rock"?"rock_coastal":name=="isle_wood_rock"?"rock_wood":name=="isle_river_rock"?"rock_river":name=="isle_moss_rock"?"rock_moss":name=="biome_rock"?"rock_biome":null;
    var prefab=rockId==null?null:ArtPrefab(rockId);bool upgradedRock=prefab!=null;
-   if(prefab==null)prefab=Resources.Load<GameObject>("TreeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("BeyondArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("BiomeArt/"+name);if(prefab==null)prefab=Resources.Load<GameObject>("FarmArt/"+name);if(prefab==null)return false;
+   if(prefab==null)prefab=BiomePropPrefab(name);if(prefab==null)return false;
    bool palm=name=="biome_palm";
    if(palm&&(Coast(p.x,p.y)<2.15f||Inland(p.x,p.y)<4.2f))return false;
    var root=Pivot(name,landscape,new Vector3(p.x,Ground(p.x,p.y),p.y));
@@ -86,6 +96,7 @@ namespace Evergrove {
     rr.sharedMaterials=ms;rr.enabled=true;
    }
    if(palm)RegisterTreeLod(name,prefab,rs,root.position);
+   else if(!solid){RegisterDecorInstancingCandidates(rs);RegisterStreamDecor(root,prefab,obj.transform,rs,true);}
    if(solid)blockers.Add(new Bounds(root.position+Vector3.up*.6f,new Vector3(.7f*scale,1.2f,.7f*scale)));
    occupied.Add(p);return true;
   }
@@ -100,8 +111,7 @@ namespace Evergrove {
     if(bank<1.4f||OriginalCoast(x,z)>-.8f)continue;
     var biome=BiomeAt(x,z);int b=(int)biome;
     if(count[b]>=limits[b])continue;
-    bool near=false;foreach(var q in occupied)if((p-q).sqrMagnitude<5.3f){near=true;break;}
-    if(near||!Walkable(new Vector3(x,0,z)))continue;
+    if(occupied.AnyWithinSquared(p,5.3f)||!Walkable(new Vector3(x,0,z)))continue;
     string id=b==0?"biome_palm":b==1?"biome_fern":b==2?"biome_wildflowers":b==3?"biome_reeds":"biome_rock";
     bool solid=b==0||b==4;
     if(BiomeProp(id,p,.8f+(float)rng.NextDouble()*.45f,rng.Next(360),solid))count[b]++;
@@ -110,7 +120,7 @@ namespace Evergrove {
    for(int i=0,added=0;i<1400&&added<30;i++){
     float x=(float)rng.NextDouble()*85-42.5f,z=(float)rng.NextDouble()*85-42.5f;
     float b=Inland(x,z);if(b<1.4f||b>2.6f||Coast(x,z)<6||OriginalCoast(x,z)<0)continue;
-    var p=new Vector2(x,z);bool near=false;foreach(var q in occupied)if((p-q).sqrMagnitude<3.5f){near=true;break;}
+    var p=new Vector2(x,z);bool near=occupied.AnyWithinSquared(p,3.5f);
     if(!near&&BiomeProp("biome_reeds",p,.75f+(float)rng.NextDouble()*.45f,rng.Next(360),false))added++;
    }
    // Add removable trees to the new western woodland, without relocating legacy nodes.
@@ -132,7 +142,7 @@ namespace Evergrove {
      float x=((float)rng.NextDouble()*120-60)*IslandSizeScale,z=((float)rng.NextDouble()*112-56)*IslandSizeScale;
      var q=new Vector3(x,Ground(x,z),z);
      if((int)BiomeAt(x,z)!=b||Bank(x,z)<1.6f||!Walkable(q)||NpcNearPoint(q,1.3f))continue;
-     bool near=false;foreach(var d in gatherDrops)if(GatherDistance(q,d.point)<2.5f){near=true;break;}
+     bool near=gatherDrops.AnyWithin(q,2.5f,false);
      if(near||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(x),Mathf.RoundToInt(z))))continue;
      int before=gatherDrops.Count;SpawnGatherDrop(kind,q);if(gatherDrops.Count>before)existing++;
     }

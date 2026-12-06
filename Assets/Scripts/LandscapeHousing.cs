@@ -26,7 +26,7 @@ namespace Evergrove {
    for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++){
     Vector3 q=p+new Vector3(x,0,z);
     if(Mathf.Abs(q.x)>Extent-1||Mathf.Abs(q.z)>Extent-1||Bank(q.x,q.z)<3.3f||PathDistance(q.x,q.z)<2f||!Walkable(q)||Mathf.Abs(Ground(q.x,q.z)-height)>.55f||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(q.x),Mathf.RoundToInt(q.z)))||NpcNearPoint(q,1.1f)||GatherDistance(q,player.position)<1.1f)return false;
-    foreach(var drop in gatherDrops)if(drop.root!=null&&GatherDistance(drop.point,q)<.7f)return false;
+    if(gatherDrops.AnyWithin(q,.7f))return false;
    }
    foreach(var b in blockers)if(p.x+2.1f>b.min.x&&p.x-2.1f<b.max.x&&p.z+2.1f>b.min.z&&p.z-2.1f<b.max.z)return false;
    return true;
@@ -114,9 +114,9 @@ namespace Evergrove {
      case "new_cook_house": model=newCottageArt[1];roof="ae5e47";accent="c07754";break;
     }
    }
-   var asset=Resources.Load<TextAsset>(folder+model);if(asset==null)return false;
-   Mesh mesh=null;
    bool interior=folder=="InteriorArt/";
+   var asset=interior?GetInteriorAsset(folder+model):Resources.Load<TextAsset>(folder+model);if(asset==null)return false;
+   Mesh mesh=null;
    try{using(var bytes=new MemoryStream(asset.bytes))
    using(var reader=new BinaryReader(interior?(Stream)new BufferedStream(new System.IO.Compression.GZipStream(bytes,System.IO.Compression.CompressionMode.Decompress),32768):bytes)){
     if(reader.ReadUInt32()!=0x45564831)throw new InvalidDataException("House magic");
