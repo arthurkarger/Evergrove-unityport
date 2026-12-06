@@ -21,6 +21,11 @@ namespace Evergrove {
   readonly List<StreamWater> streamWetActive=new List<StreamWater>();
   readonly List<StreamModel> streamModels=new List<StreamModel>();
   readonly List<Vector2Int> streamGrassRemove=new List<Vector2Int>();
+  sealed class StreamTerrainJob {
+   public StreamTerrain sector;public int row;
+   public Vector3[] v,n;public Color[] c;public int[] t;
+  }
+  StreamTerrainJob streamTerrainJob;
   Material streamTerrainMaterial,streamGrassMaterial;
   float streamNext;
   int streamModelCursor;
@@ -75,6 +80,36 @@ namespace Evergrove {
     s.filter.sharedMesh=s.coarse;reliefTerrain.Remove(s.detail);owned.Remove(s.detail);Destroy(s.detail);s.detail=null;
    }
   }
+  void WorldTerrainStartJob(StreamTerrain s){
+   int count=(s.w+1)*(s.h+1);
+   streamTerrainJob=new StreamTerrainJob{sector=s,v=new Vector3[count],n=new Vector3[count],c=new Color[count],t=new int[s.w*s.h*6]};
+  }
+  void WorldTerrainAdvance(){
+   var j=streamTerrainJob;if(j==null)return;var s=j.sector;
+   float spacing=2*Extent/N;
+   var timer=System.Diagnostics.Stopwatch.StartNew();
+   int stride=s.w+1;
+   // Yield between rows; on very slow hardware a single row is the minimum job.
+   do{
+    int z=j.row;
+    for(int x=0;x<=s.w;x++){
+     float a=-Extent+(s.x+x)*spacing,b=-Extent+(s.z+z)*spacing;int i=z*stride+x;
+     j.v[i]=new Vector3(a,Ground(a,b),b);
+     j.n[i]=new Vector3(Ground(a-.1f,b)-Ground(a+.1f,b),.2f,Ground(a,b-.1f)-Ground(a,b+.1f)).normalized;
+     j.c[i]=TerrainColor(a,b);
+     if(z<s.h&&x<s.w){int k=(z*s.w+x)*6;j.t[k]=i;j.t[k+1]=i+stride;j.t[k+2]=i+1;j.t[k+3]=i+1;j.t[k+4]=i+stride;j.t[k+5]=i+stride+1;}
+    }
+    j.row++;
+   }while(j.row<=s.h&&timer.Elapsed.TotalMilliseconds<1.6);
+   if(j.row<=s.h)return;
+   if(s.detail==null&&s.filter!=null){
+    var m=new Mesh{name="Near streamed terrain"};m.vertices=j.v;m.normals=j.n;m.colors=j.c;m.triangles=j.t;m.RecalculateBounds();
+    s.detail=m;s.filter.sharedMesh=m;reliefTerrain.Add(m);owned.Add(m);
+   }
+   streamTerrainJob=null;
+  }
+  // Terrain edits invalidate in-progress geometry, preventing stale heights.
+  void WorldInvalidateTerrainJob(){streamTerrainJob=null;}
   void WorldGrassInit(){
    streamGrassMaterial=Copy("LandscapeFoliage");streamGrassMaterial.SetColor("_BaseColor",Color.white);streamGrassMaterial.SetFloat("_GrassMode",1);streamGrassMaterial.SetFloat("_Wind",.065f);
   }
@@ -154,12 +189,13 @@ namespace Evergrove {
   }
   void WorldStreamTick(){
    if(cam==null||player==null||landscape==null||!landscape.gameObject.activeInHierarchy)return;
+   if(!streamForce)WorldTerrainAdvance();else streamTerrainJob=null;
    if(!streamForce&&Time.unscaledTime<streamNext)return;streamNext=Time.unscaledTime+.10f;
    Vector3 center=cinematicActive?cam.transform.position:titleOpen?focus:buildOpen?buildFocus:player.position;
    GeometryUtility.CalculateFrustumPlanes(cam,streamPlanes);
    float radius=cinematicActive?64:Mathf.Max(24,cam.orthographicSize*cam.aspect+12);
    float far=radius+16;
-   int terrainBudget=streamForce?64:3;
+   int terrainBudget=streamForce?64:1;
    // Closest detailed terrain is prioritized; a seamless coarse mesh exists even
    // during a teleport or a cinematic camera cut.
    foreach(var s in streamTerrain){
@@ -169,7 +205,7 @@ namespace Evergrove {
    for(int i=0;i<terrainBudget;i++){
     StreamTerrain best=null;float nearest=radius*radius;
     foreach(var s in streamTerrain){if(s.detail!=null)continue;float d=WorldDistance(s.coarse.bounds,center);if(d<nearest){nearest=d;best=s;}}
-    if(best==null)break;WorldTerrainDetail(best,true);
+    if(best==null)break;if(streamForce)WorldTerrainDetail(best,true);else if(streamTerrainJob==null&&!buildOpen)WorldTerrainStartJob(best);
    }
    if(streamGrassMaterial!=null){
     int r=cinematicActive?(LightweightRendering?5:7):Mathf.CeilToInt(radius/8);
@@ -218,7 +254,7 @@ namespace Evergrove {
    streamReady=true;
   }
   void WorldStreamDispose(){
-   streamGrass.Clear();streamWetActive.Clear();streamWater.Clear();streamTerrain.Clear();streamModels.Clear();streamModelBounds.Clear();
+   streamTerrainJob=null;streamGrass.Clear();streamWetActive.Clear();streamWater.Clear();streamTerrain.Clear();streamModels.Clear();streamModelBounds.Clear();
   }
  }
 }
