@@ -87,3 +87,7 @@ O teste do desempate força o caminho indexado com mais de 32 recursos e também
 - Marcador Evergrove.ExternalStreaming e contador S no monitor (residentes/total elegível); 25000 consultas sintéticas de distância conservadora (21524 rejeições) sem falsos negativos. Falta testar no Unity a reconstrução visual e desempenho, inclusive travessias, teleporte e modo cinema.
 
 Addressables continua pendente; não migramos recursos usados pelo pipeline atual sem medir dependências e testar uma build. Esta etapa não equivale a streaming completo de assets.
+
+### Segurança adicional do streaming
+
+Prewarm precede descarregamento; tarefas opcionais limitadas a três operações e orçamento-alvo de 0,8 ms (um trabalho atômico pode ultrapassar o alvo). Regiões visíveis sempre restauradas imediatamente. Câmeras adicionais desativam streaming. O teste C# de compilação agora inclui 2.500 regiões com comparações reais de Bounds/GeometryUtility; ainda não executado. Corrigido o contador S para não acumular textos a cada amostra.

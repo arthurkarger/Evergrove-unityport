@@ -68,7 +68,7 @@ namespace Evergrove {
   }
   string perfTime="CPU/GPU: coletando amostras";
   string perfRender="Renderização: coletando amostras";
-  string perfMemory="Memória: coletando amostras",perfAssets="Assets: coletando";
+  string perfMemory="Memória: coletando amostras",perfAssets="Assets: coletando",perfStreaming="";
   string perfBattery="";
   double perfCpu,perfGpu;
   int perfCpuCount,perfGpuCount;
@@ -124,7 +124,7 @@ namespace Evergrove {
    int interiorCount=0;long interiorBytes=0;
    foreach(var pair in cachedHouseArt)if(pair.Key.StartsWith("InteriorArt/",System.StringComparison.Ordinal)&&pair.Value.mesh!=null){interiorCount++;interiorBytes+=UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(pair.Value.mesh);}
    perfAssets="Atlas "+iconAtlasPages+" ("+iconAtlasEntries+") • "+(iconAtlasBytes/1048576.0).ToString("F1")+" MB • Interior "+interiorCount+" / "+(interiorBytes/1048576.0).ToString("F1")+" MB";
-   if(streamRegionList.Count>0)perfObjects+=" • S "+streamResidentCount+"/"+streamObjectCount;
+   perfStreaming=streamRegionList.Count>0?" • S "+streamResidentCount+"/"+streamObjectCount:"";
    if(decorInstancingRequested)perfRender+=" • I "+decorInstancedCount+"/"+decorBatches.Count;
    float charge=SystemInfo.batteryLevel;perfBattery=charge>=0?"Bateria "+Mathf.RoundToInt(charge*100)+"%  •  "+SystemInfo.batteryStatus:"Bateria N/D";
   }
@@ -140,7 +140,7 @@ namespace Evergrove {
    UiLabel(new Rect(r.x+10,r.y+99,w-20,23),perfBattery+perfThermal,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+123,w-20,23),perfFrame,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+147,w-20,23),perfGc,uiSmall);
-   UiLabel(new Rect(r.x+10,r.y+171,w-20,23),perfObjects,uiSmall);
+   UiLabel(new Rect(r.x+10,r.y+171,w-20,23),perfObjects+perfStreaming,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+195,w-20,23),perfAssets,uiSmall);
   }
  }

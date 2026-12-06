@@ -10,6 +10,7 @@ namespace Evergrove {
   const float StreamCellSize=16f,StreamKeepDistance=28f,StreamReleaseDistance=40f;
   const float StreamPreloadMargin=12f,StreamReleaseMargin=22f,StreamCooldown=4f;
   const int StreamOpsPerFrame=3;
+  const double StreamOptionalBudgetMs=.8;
   bool externalStreamingEnabled=true,streamingFailed;
   int streamResidentCount,streamObjectCount,streamCursor;
   readonly Dictionary<Vector2Int,StreamRegion> streamRegions=new Dictionary<Vector2Int,StreamRegion>();
@@ -134,20 +135,58 @@ namespace Evergrove {
   void ToggleExternalStreaming(){
    if(!DeveloperWorld)return;
    externalStreamingEnabled=!externalStreamingEnabled;
-   if(!externalStreamingEnabled)RestoreAllStreamVisuals();
    developerNotice=externalStreamingEnabled?"Streaming de cenário ativado.":"Streaming de cenário desativado.";
   }
+  static bool StreamBudgetRemaining(int remaining,long start){
+   if(remaining<=0)return false;
+   // At least one optional operation can progress; never interrupt an atomic restore.
+   return remaining==StreamOpsPerFrame||(System.Diagnostics.Stopwatch.GetTimestamp()-start)*1000.0/System.Diagnostics.Stopwatch.Frequency<StreamOptionalBudgetMs;
+  }
+#if UNITY_EDITOR
+  static void ValidateStreamingBounds(){
+   var rng=new System.Random(8147);
+   // Six planes describe a closed 24 x 24 x 24 test volume.
+   var planes=new[]{
+    new Plane(Vector3.right,new Vector3(-12,0,0)),new Plane(Vector3.left,new Vector3(12,0,0)),
+    new Plane(Vector3.up,new Vector3(0,-12,0)),new Plane(Vector3.down,new Vector3(0,12,0)),
+    new Plane(Vector3.forward,new Vector3(0,0,-12)),new Plane(Vector3.back,new Vector3(0,0,12))
+   };
+   var children=new Bounds[6];
+   for(int i=0;i<2500;i++){
+    var origin=new Vector3((float)rng.NextDouble()*160-80,0,(float)rng.NextDouble()*160-80);
+    Bounds region=default;
+    for(int k=0;k<children.Length;k++){
+     var center=origin+new Vector3((float)rng.NextDouble()*16,(float)rng.NextDouble()*8-4,(float)rng.NextDouble()*16);
+     children[k]=new Bounds(center,new Vector3(1+(float)rng.NextDouble()*8,2,1+(float)rng.NextDouble()*8));
+     if(k==0)region=children[k];else region.Encapsulate(children[k]);
+    }
+    region.Expand(new Vector3(4,20,4));
+    var p=new Vector3((float)rng.NextDouble()*200-100,0,(float)rng.NextDouble()*200-100);
+    float d=StreamDistanceSquared(region,p);
+    var regionView=region;regionView.Expand(StreamReleaseMargin*2);
+    bool visible=GeometryUtility.TestPlanesAABB(planes,regionView);
+    foreach(var child in children){
+     if(d>StreamReleaseDistance*StreamReleaseDistance&&StreamDistanceSquared(child,p)<=StreamReleaseDistance*StreamReleaseDistance)
+      throw new InvalidOperationException("Streaming region distance rejected a near child");
+     var b=child;b.Expand(StreamReleaseMargin*2);
+     if(!visible&&GeometryUtility.TestPlanesAABB(planes,b))
+      throw new InvalidOperationException("Streaming region frustum rejected a visible child");
+    }
+   }
+  }
+#endif
   void UpdateExternalStreaming(){
    if(streamObjectCount==0||cam==null||player==null||HomeInside)return;
    // Cameras, capture modes, construction and instancing must see the complete
    // original scene. Restore BEFORE the water reflection probe starts.
    bool probeBusy=waterProbe!=null&&waterProbeJob>=0&&!waterProbe.IsFinishedRendering(waterProbeJob);
-   bool allowed=externalStreamingEnabled&&!streamingFailed&&!titleOpen&&!cinematicActive&&!buildOpen&&!decorInstancingRequested&&pausePage==0&&homeTransition==0&&!worldEntryInProgress&&!(!LightweightRendering&&titleQuality==3)&&!probeBusy;
+   bool allowed=externalStreamingEnabled&&!streamingFailed&&!titleOpen&&!cinematicActive&&!buildOpen&&!decorInstancingRequested&&pausePage==0&&homeTransition==0&&!worldEntryInProgress&&!(!LightweightRendering&&titleQuality==3)&&!probeBusy&&Camera.allCamerasCount<=1;
    try{
     if(!allowed){if(streamResidentCount<streamObjectCount)RestoreAllStreamVisuals();return;}
     RefreshViewPlanes();
     float now=Time.unscaledTime;Vector3 p=player.position;
     int remaining=StreamOpsPerFrame;
+    long start=System.Diagnostics.Stopwatch.GetTimestamp();
     // Visible regions are mandatory even after a teleport or a camera jump;
     // never defer these restores to the next rendered frame.
     foreach(var region in streamRegionList){
@@ -156,22 +195,28 @@ namespace Evergrove {
      foreach(var e in region.items)if(e.live==null){RestoreStreamVisual(region,e);remaining--;}
      region.outsideSince=-1;
     }
-    // Prewarm regions before they enter the view. Optional retirements use
-    // hysteresis, a four-second delay and the remaining operation budget.
+    // Preload first: optional retirement cannot consume the remaining budget
+    // ahead of a nearby region. Always maintain hysteresis even if out of budget.
     int n=streamRegionList.Count;
     for(int k=0;k<n;k++){
-     int i=(streamCursor+k)%n;var region=streamRegionList[i];
-     bool keep=StreamNear(region,p,StreamKeepDistance,StreamPreloadMargin);
-     if(keep){
-      region.outsideSince=-1;
-      if(remaining>0&&region.residentCount<region.items.Count)
-       foreach(var e in region.items)if(e.live==null){RestoreStreamVisual(region,e);if(--remaining<=0)break;}
-      continue;
+     var region=streamRegionList[(streamCursor+k)%n];
+     if(!StreamNear(region,p,StreamKeepDistance,StreamPreloadMargin))continue;
+     region.outsideSince=-1;
+     if(region.residentCount==region.items.Count||!StreamBudgetRemaining(remaining,start))continue;
+     foreach(var e in region.items)if(e.live==null){
+      RestoreStreamVisual(region,e);remaining--;
+      if(!StreamBudgetRemaining(remaining,start))break;
      }
+    }
+    for(int k=0;k<n;k++){
+     var region=streamRegionList[(streamCursor+k)%n];
      if(StreamNear(region,p,StreamReleaseDistance,StreamReleaseMargin)){region.outsideSince=-1;continue;}
      if(region.outsideSince<0){region.outsideSince=now;continue;}
-     if(remaining<=0||now-region.outsideSince<StreamCooldown||region.residentCount==0)continue;
-     foreach(var e in region.items)if(e.live!=null){RetireStreamVisual(region,e);if(--remaining<=0)break;}
+     if(now-region.outsideSince<StreamCooldown||region.residentCount==0||!StreamBudgetRemaining(remaining,start))continue;
+     foreach(var e in region.items)if(e.live!=null){
+      RetireStreamVisual(region,e);remaining--;
+      if(!StreamBudgetRemaining(remaining,start))break;
+     }
     }
     streamCursor=(streamCursor+1)%n;
    }catch(Exception e){
