@@ -8,7 +8,7 @@ namespace Evergrove {
   const float OceanExtent=256f;const float WaterY=.115f;
   readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
   readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
-  readonly List<Vector2> occupied=new List<Vector2>();
+  readonly OccupiedPositions occupied=new OccupiedPositions();
   Camera cam;Transform landscape,player,avatar,leftLeg,rightLeg,leftArm,rightArm;
   readonly SpatialBlockers blockers=new SpatialBlockers();
   Vector3 focus;float gait, fps;int moveFinger=-1,runFinger=-1;Vector2 stick;bool running;
@@ -211,7 +211,7 @@ namespace Evergrove {
    }
    return true;
   }
-  bool Free(Vector2 p,float radius){if(DevCityReserved(p.x,p.y,radius*.5f))return false;if(GoldenRuinReserved(new Vector3(p.x,0,p.y),radius*.45f))return false;if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;foreach(var o in occupied)if(Vector2.Distance(o,p)<radius)return false;return true;}
+  bool Free(Vector2 p,float radius){if(DevCityReserved(p.x,p.y,radius*.5f))return false;if(GoldenRuinReserved(new Vector3(p.x,0,p.y),radius*.45f))return false;if(Bank(p.x,p.y)<3||Path(p.x,p.y))return false;return !occupied.AnyWithin(p,radius);}
   void Populate(){
    if(ProceduralIsland){PopulateProceduralIsland();return;}
    var rng=new System.Random(731+worldMap*173);
@@ -262,7 +262,7 @@ namespace Evergrove {
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
      if(GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
-     var p=new Vector2(x,z);bool near=false;foreach(var q in occupied){if((q-p).sqrMagnitude<.8f){near=true;break;}}if(near)continue;
+     var p=new Vector2(x,z);if(occupied.AnyWithinSquared(p,.8f))continue;
      for(int blade=0;blade<3;blade++){
       float a=(float)rng.NextDouble()*Mathf.PI*2,w=.028f+(float)rng.NextDouble()*.025f,h=.11f+(float)rng.NextDouble()*.20f;
       float bx=x+((float)rng.NextDouble()-.5f)*.22f,bz=z+((float)rng.NextDouble()-.5f)*.22f;
@@ -446,11 +446,17 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);if(CanoeActive||sleepStage!=0||homeTransition!=0||requestBoardOpen)return;UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
-   UpdateLivingWorld(dt);
+   using(perfGatheringMarker.Auto())UpdateGathering(dt);
+   if(CanoeActive||sleepStage!=0||homeTransition!=0||requestBoardOpen)return;
+   using(perfWeatherMarker.Auto())UpdateWeather(dt);
+   using(perfRootsMarker.Auto())UpdateRoots(dt);if(demoFinished)return;
+   using(perfEventsMarker.Auto())UpdateEvents(dt);
+   using(perfWildlifeMarker.Auto())UpdateWildlife(dt);
+   using(perfNpcsMarker.Auto())UpdateNpcs(dt);
+   using(perfLivingMarker.Auto())UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}UpdateResidentMeshDetail();RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);using(perfTreeMarker.Auto())UpdateTreeLods();using(perfWaterMarker.Auto())UpdateRealWater();}using(perfResidentMarker.Auto())UpdateResidentMeshDetail();using(perfUiMarker.Auto())RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){ResetCinemaTouch();buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    if(cinematicActive){DrawCinemaUI();return;}

@@ -29,7 +29,7 @@ namespace Evergrove {
    foreach(var d in gatherDrops)if(d.root!=null&&GatherDistance(p,d.point)<LighthouseRadius+.25f)return false;
    if(player!=null&&GatherDistance(p,player.position)<LighthouseRadius+.6f)return false;
    // Do not erase decorative rocks, palms or other existing scenery.
-   foreach(var q in occupied)if(Vector2.Distance(q,new Vector2(p.x,p.z))<LighthouseRadius+.4f)return false;
+   if(occupied.AnyWithin(new Vector2(p.x,p.z),LighthouseRadius+.4f))return false;
    return true;
   }
   bool FindLighthouse(){

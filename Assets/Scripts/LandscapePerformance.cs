@@ -2,6 +2,18 @@ using UnityEngine;
 using Unity.Profiling;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
+  // Stable subsystem markers for CPU Timeline captures, without allocating samples.
+  static readonly ProfilerMarker perfGatheringMarker=new ProfilerMarker("Evergrove.Gathering");
+  static readonly ProfilerMarker perfWeatherMarker=new ProfilerMarker("Evergrove.Weather");
+  static readonly ProfilerMarker perfRootsMarker=new ProfilerMarker("Evergrove.Roots");
+  static readonly ProfilerMarker perfEventsMarker=new ProfilerMarker("Evergrove.Events");
+  static readonly ProfilerMarker perfWildlifeMarker=new ProfilerMarker("Evergrove.Wildlife");
+  static readonly ProfilerMarker perfNpcsMarker=new ProfilerMarker("Evergrove.NPCs");
+  static readonly ProfilerMarker perfLivingMarker=new ProfilerMarker("Evergrove.LivingWorld");
+  static readonly ProfilerMarker perfTreeMarker=new ProfilerMarker("Evergrove.TreeLOD");
+  static readonly ProfilerMarker perfWaterMarker=new ProfilerMarker("Evergrove.Water");
+  static readonly ProfilerMarker perfResidentMarker=new ProfilerMarker("Evergrove.ResidentLOD");
+  static readonly ProfilerMarker perfUiMarker=new ProfilerMarker("Evergrove.UI");
   bool devPerformance;
   ProfilerRecorder perfDrawCalls,perfBatches,perfSetPass,perfTriangles;
   readonly FrameTiming[] perfFrames=new FrameTiming[4];

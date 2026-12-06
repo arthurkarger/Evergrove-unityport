@@ -107,7 +107,7 @@ Shader "Evergrove/Water" {
   UNITY_BRANCH if(dot(hullDistance,hullDistance)>196)return;
   float strength=_EverCanoeMotion.x;
   UNITY_BRANCH if(_EverCanoeMotion.y>.5){
-   float2 d=p-_EverCanoeHull.xy;
+   float2 d=hullDistance;
    UNITY_BRANCH if(dot(d,d)<49){
     float2 f=_EverCanoeHull.zw,side=float2(-f.y,f.x);
     float x=dot(d,side),z=dot(d,f);
@@ -188,7 +188,8 @@ Shader "Evergrove/Water" {
   float3 surfaceNormal=normalize(lerp(i.normal,float3(0,1,0),night*.40));
   float3 N=normalize(surfaceNormal+float3(-slope.x,0,-slope.y));
   float NoV=saturate(dot(N,Vw));
-  float fresnel=.0204+.9796*pow(1-NoV,5);
+  float grazing=1-NoV,grazing2=grazing*grazing;
+  float fresnel=.0204+.9796*grazing2*grazing2*grazing;
   float3 extinction=lerp(float3(.76,.32,.20),float3(.93,.29,.095),sea);
   float3 T=exp(-extinction*min(thickness,30));
   float day=saturate(_EvergroveWeather.z);

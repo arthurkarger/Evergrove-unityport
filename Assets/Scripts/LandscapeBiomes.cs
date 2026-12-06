@@ -100,8 +100,7 @@ namespace Evergrove {
     if(bank<1.4f||OriginalCoast(x,z)>-.8f)continue;
     var biome=BiomeAt(x,z);int b=(int)biome;
     if(count[b]>=limits[b])continue;
-    bool near=false;foreach(var q in occupied)if((p-q).sqrMagnitude<5.3f){near=true;break;}
-    if(near||!Walkable(new Vector3(x,0,z)))continue;
+    if(occupied.AnyWithinSquared(p,5.3f)||!Walkable(new Vector3(x,0,z)))continue;
     string id=b==0?"biome_palm":b==1?"biome_fern":b==2?"biome_wildflowers":b==3?"biome_reeds":"biome_rock";
     bool solid=b==0||b==4;
     if(BiomeProp(id,p,.8f+(float)rng.NextDouble()*.45f,rng.Next(360),solid))count[b]++;
@@ -110,7 +109,7 @@ namespace Evergrove {
    for(int i=0,added=0;i<1400&&added<30;i++){
     float x=(float)rng.NextDouble()*85-42.5f,z=(float)rng.NextDouble()*85-42.5f;
     float b=Inland(x,z);if(b<1.4f||b>2.6f||Coast(x,z)<6||OriginalCoast(x,z)<0)continue;
-    var p=new Vector2(x,z);bool near=false;foreach(var q in occupied)if((p-q).sqrMagnitude<3.5f){near=true;break;}
+    var p=new Vector2(x,z);bool near=occupied.AnyWithinSquared(p,3.5f);
     if(!near&&BiomeProp("biome_reeds",p,.75f+(float)rng.NextDouble()*.45f,rng.Next(360),false))added++;
    }
    // Add removable trees to the new western woodland, without relocating legacy nodes.
