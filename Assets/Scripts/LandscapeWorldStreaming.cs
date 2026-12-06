@@ -13,7 +13,7 @@ namespace Evergrove {
   sealed class StreamWater {public Material mat;public float x,z,x1,z1;public int nx,nz;public GameObject go;public Mesh mesh;public Renderer renderer;}
   sealed class StreamModel {
    public Transform root,content;public GameObject prefab;public string artId,id;
-   public Vector3 position,scale;public Quaternion rotation;
+   public Vector3 position,scale;public Quaternion rotation,orientation;public bool biome,upgradedRock,palm;
   }
   readonly List<StreamTerrain> streamTerrain=new List<StreamTerrain>();
   readonly Dictionary<Vector2Int,StreamGrass> streamGrass=new Dictionary<Vector2Int,StreamGrass>();
@@ -122,6 +122,9 @@ namespace Evergrove {
    if(root==null||content==null||prefab==null)return;
    streamModels.Add(new StreamModel{root=root,content=content,prefab=prefab,artId=artId,id=id,position=content.localPosition,scale=content.localScale,rotation=content.localRotation});
   }
+  void WorldRegisterBiomeModel(Transform root,Transform fit,Transform orientation,string name,string rockId,GameObject prefab,bool upgradedRock,bool palm){
+   streamModels.Add(new StreamModel{root=root,content=fit,prefab=prefab,artId=rockId,id=name,position=fit.localPosition,scale=fit.localScale,rotation=fit.localRotation,orientation=orientation.localRotation,biome=true,upgradedRock=upgradedRock,palm=palm});
+  }
   void WorldModelUnload(StreamModel a){
    if(a.content==null)return;
    // Remove registrations before destroying Unity objects so LOD processing
@@ -133,12 +136,17 @@ namespace Evergrove {
   void WorldModelLoad(StreamModel a){
    if(a.root==null||a.content!=null)return;
    var content=Pivot("Streamed model",a.root,a.position);content.localScale=a.scale;content.localRotation=a.rotation;
-   var imported=Instantiate(a.prefab,content,false);var renderers=imported.GetComponentsInChildren<MeshRenderer>(true);
+   var mount=content;if(a.biome){mount=Pivot("Imported orientation",content,Vector3.zero);mount.localRotation=a.orientation;}
+   var imported=Instantiate(a.prefab,mount,false);var renderers=imported.GetComponentsInChildren<MeshRenderer>(true);
+   if(a.biome)foreach(var col in imported.GetComponentsInChildren<Collider>(true))col.enabled=false;
    foreach(var r in renderers){
-    var old=r.sharedMaterials;var replacement=new Material[old.Length];for(int i=0;i<old.Length;i++)replacement[i]=ModelMaterial(a.artId,old[i],i);
+    var old=r.sharedMaterials;var replacement=new Material[old.Length];for(int i=0;i<old.Length;i++){
+     if(!a.biome||a.upgradedRock)replacement[i]=ModelMaterial(a.artId,old[i],i);
+     else{string raw=old[i]!=null?old[i].name:"";string hex=raw.Length>=7&&raw[0]=='C'?raw.Substring(1,6):"739b50";replacement[i]=raw.StartsWith("FLeaf_")||raw.StartsWith("FWood_")||raw.StartsWith("FFruit_")?TreeSurfaceMaterial(raw):AvatarMaterial(hex);}
+    }
     r.sharedMaterials=replacement;r.enabled=true;if(a.id=="fruit_tree")DetailRegisterFruit(r,old);
    }
-   if(a.id=="tree"||a.id=="tree_alt"||a.id=="pine")RegisterTreeLod(a.artId,a.prefab,renderers,a.root.position);
+   if(a.palm||a.id=="tree"||a.id=="tree_alt"||a.id=="pine")RegisterTreeLod(a.palm?a.id:a.artId,a.prefab,renderers,a.root.position);
    a.content=content;
   }
   void WorldStreamPrime(){
