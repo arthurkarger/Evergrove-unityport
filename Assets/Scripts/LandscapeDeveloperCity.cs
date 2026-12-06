@@ -64,7 +64,11 @@ namespace Evergrove {
       if(FindBridge(new Vector2Int(x+dx,z),1,out var bridge))crossing=bridge;
     }
    }
-   if(crossing!=null)PlaceWoodenBridge(crossing);
+   if(crossing!=null){
+    PlaceWoodenBridge(crossing);
+    var end=new Vector2(crossing.start.x-DevCityX,crossing.start.z-DevCityZ);
+    VillageLane(new Vector2(20,2),new Vector2(end.x*.8f,2),end,1.05f,1);
+   }else Debug.LogWarning("Dev village: no valid bridge site for this seed.");
    WoodenBridge pier=null;
    // West-facing harbour, on the same side of the river as the village.
    for(int ring=24;ring<=125&&pier==null;ring+=2){
@@ -76,7 +80,12 @@ namespace Evergrove {
      for(int r=0;r<4&&pier==null;r++)if(FindPier(new Vector2Int(x,z),r,out var candidate))pier=candidate;
     }
    }
-   if(pier!=null)PlaceWoodenBridge(pier);
+   if(pier!=null){
+    PlaceWoodenBridge(pier);
+    var end=new Vector2(pier.start.x-DevCityX,pier.start.z-DevCityZ);
+    var gate=new Vector2(-19,1);
+    VillageLane(gate,new Vector2((gate.x+end.x)*.5f,gate.y),end,1.1f,1);
+   }
    else Debug.LogWarning("Dev harbour: no valid pier site for this seed.");
   }
   // Keep interiors functional, not a showroom full of loose props.
@@ -108,6 +117,8 @@ namespace Evergrove {
    for(int i=0;i<extraFishCounts.Length;i++)extraFishCounts[i]=5;
    ApplyRodUpgrade();SyncBag();
    requestBoardIntroDone=true;apiaryHoney=8;
+   // Grant usable equipment through the ordinary inventory API (capacity still applies).
+   AddItem(CanoeId,1);AddItem(WeatherRadioId,1);AddItem(StoneSwordId,1);
    EnsurePaintPathArt();
    // Town plan: civic square, west market, northern housing, eastern gardens,
    // southern farms and woodland. Curved lanes connect each district.
