@@ -23,4 +23,24 @@ float EverDirtCoverage(float2 p,float2 cell,float style){
  return smoothstep(.30,.70,field+ripple);
 }
 bool EverPathsActive(){return _EvergrovePathParams.z>.5||_EvergrovePathPreview.w>.5;}
+// Farm data uses the same world cell coordinates, but an independent state map.
+TEXTURE2D(_EvergroveFarmMap); SAMPLER(sampler_EvergroveFarmMap);
+float4 _EvergroveFarmParams;
+bool EverFarmActive(){return _EvergroveFarmParams.z>.5;}
+float2 EverFarmState(float2 cell){
+ float2 uv=(cell+_EvergroveFarmParams.x+.5)*_EvergroveFarmParams.y;
+ if(any(uv<=0)||any(uv>=1))return 0;
+ return SAMPLE_TEXTURE2D_LOD(_EvergroveFarmMap,sampler_EvergroveFarmMap,uv,0).rg;
+}
+float EverFarmCoverage(float2 p,float2 cell,float2 state){
+ if(state.x<.15)return 0;
+ // Square beds with softened corners; contiguous beds do not expose seams.
+ float2 f=p-cell+.5;
+ float2 dir=step(.5,f)*2-1;
+ float2 dist=.5-abs(f-.5);
+ float edge=1;
+ if(EverFarmState(cell+float2(dir.x,0)).x<.15)edge=min(edge,smoothstep(.015,.07,dist.x));
+ if(EverFarmState(cell+float2(0,dir.y)).x<.15)edge=min(edge,smoothstep(.015,.07,dist.y));
+ return edge;
+}
 #endif
