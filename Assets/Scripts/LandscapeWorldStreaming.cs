@@ -101,6 +101,23 @@ namespace Evergrove {
    lastVisibleWaterSector=-1;w.go.SetActive(false);Destroy(w.go);owned.Remove(w.mesh);Destroy(w.mesh);
    w.go=null;w.renderer=null;w.mesh=null;
   }
+  readonly Dictionary<GameObject,Bounds> streamModelBounds=new Dictionary<GameObject,Bounds>();
+  static bool WorldNaturalId(string id)=>id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree"||id=="mineable_rock"||id=="copper_rock"||id=="river_stones"||id=="wildflowers"||id=="shrub";
+  void WorldCacheModelBounds(GameObject prefab,Bounds bounds){if(!streamModelBounds.ContainsKey(prefab))streamModelBounds.Add(prefab,bounds);}
+  bool WorldDeferInitialModel(string id,string artId,GameObject prefab,Vector2 p,float height,float angle,bool bakedOre,bool? forcedIron){
+   // The first instance validates the imported bounds. Subsequent distant
+   // instances need only their lightweight anchor, not a prefab hierarchy.
+   if(rootsReady||!WorldNaturalId(id)||(p-new Vector2(-3,-1)).sqrMagnitude<34*34||!streamModelBounds.TryGetValue(prefab,out Bounds bounds))return false;
+   var root=Pivot(id,landscape,new Vector3(p.x,Ground(p.x,p.y),p.y));root.rotation=Quaternion.Euler(0,angle,0);
+   float factor=height/bounds.size.y;var bottom=new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
+   if(id=="tree"||id=="tree_alt"||id=="pine"||id=="fruit_tree"){
+    var obstacle=new Bounds(root.position+Vector3.up,new Vector3(.65f,2,.65f));blockers.Add(obstacle);RegisterGatherNode(root,obstacle,true,false,id,height,angle);
+   }else if(id=="mineable_rock"||id=="copper_rock"){
+    var obstacle=new Bounds(root.position+Vector3.up*.4f,new Vector3(.90f,.80f,.90f));blockers.Add(obstacle);RegisterGatherNode(root,obstacle,false,bakedOre,id,height,angle,forcedIron);
+   }else if(id=="river_stones")blockers.Add(new Bounds(root.position,new Vector3(.55f,.4f,.55f)));
+   streamModels.Add(new StreamModel{root=root,prefab=prefab,artId=artId,id=id,position=-bottom*factor,scale=Vector3.one*factor,rotation=Quaternion.identity});
+   return true;
+  }
   void WorldRegisterModel(Transform root,Transform content,string artId,string id,GameObject prefab){
    if(root==null||content==null||prefab==null)return;
    streamModels.Add(new StreamModel{root=root,content=content,prefab=prefab,artId=artId,id=id,position=content.localPosition,scale=content.localScale,rotation=content.localRotation});
@@ -193,7 +210,7 @@ namespace Evergrove {
    streamReady=true;
   }
   void WorldStreamDispose(){
-   streamGrass.Clear();streamWetActive.Clear();streamWater.Clear();streamTerrain.Clear();streamModels.Clear();
+   streamGrass.Clear();streamWetActive.Clear();streamWater.Clear();streamTerrain.Clear();streamModels.Clear();streamModelBounds.Clear();
   }
  }
 }
