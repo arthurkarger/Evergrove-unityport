@@ -76,6 +76,7 @@ namespace Evergrove {
    }
   }
   void RefreshRelief(Vector2 center,bool all){
+   WorldInvalidateTerrainJob();
    foreach(var mesh in reliefTerrain){
     var bounds=mesh.bounds;if(!all&&(bounds.max.x<center.x-3||bounds.min.x>center.x+3||bounds.max.z<center.y-3||bounds.min.z>center.y+3))continue;
     var v=mesh.vertices;var normals=mesh.normals;var colors=mesh.colors;
