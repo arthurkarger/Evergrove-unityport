@@ -34,3 +34,12 @@ Base: 030ceb033312babfe04c1aebbe3ae8aff40df7f5. Sem alterações de presets, den
 - Verificação sintética em JavaScript: 30000 casos LOD (29215 rejeições seguras) e 20000 casos de suporte de bounds contra um plano, sem falsos negativos. Não é teste do código C# ou da Unity.
 
 **Limite desta etapa:** chunks de processamento e culling hierárquico não são streaming de assets. A desativação/descarregamento de árvores, decorações e colliders ainda depende da separação e validação da representação do mundo. Não introduzimos remoção por distância, nem mudanças de iluminação/sombras. Compilação Unity e comparação em hardware continuam pendentes.
+
+## Quarta revisão — paralelismo e renderização experimental
+
+- Burst 1.8.26 (Unity 6000.0) e IJobParallelFor executam a topologia inteira da malha de terreno por linhas enquanto a thread principal calcula as alturas e cores originais. WebGL e ausência de workers usam a versão serial. Buffers nativos são liberados no finally. A topologia de setores usa o mesmo método serial, sem mudar triângulos ou normais.
+- Teste sintético JavaScript: 4,828,806 índices comparados, incluindo todos os tamanhos de terreno e setores retangulares, sem divergências. Não executa C#/Burst.
+- Instancing experimental, exclusivamente na ilha de testes: Modo desenvolvedor → Instancing ON/OFF (ou F8 no PC). Grupos por malha, material, região de 16 unidades e parâmetros de renderização; máximo 128 por chamada, matrizes reutilizadas. Somente decoração não sólida, opaca, elegível e de uma submalha. Os renderizadores originais são restaurados ao desativar, editar, entrar em interiores, abrir menus, usar cinema ou em caso de erro. Desativado por padrão; não muda saves e não é aplicado ao mundo normal. O monitor indica instâncias/lotes (I).
+- Manutenção cosmética com round-robin entre tarefas prontas, evitando starvation sem adiar input, relógio ou saves. Ajustes locais no shader de água preservam a fórmula e os efeitos.
+
+**Validação pendente:** resolução do pacote, compilação, comparação visual e profiling A/B no Unity. A geometria em jobs é uma primeira aplicação, não uma migração integral do jogo. Instancing experimental não equivale a streaming, nem prova redução de draw calls. Zero-GC absoluto e otimização de shader completa não são alegados.

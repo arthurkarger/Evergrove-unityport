@@ -13,6 +13,7 @@ namespace Evergrove {
   static readonly ProfilerMarker perfTreeMarker=new ProfilerMarker("Evergrove.TreeLOD");
   static readonly ProfilerMarker perfWaterMarker=new ProfilerMarker("Evergrove.Water");
   static readonly ProfilerMarker perfResidentMarker=new ProfilerMarker("Evergrove.ResidentLOD");
+  static readonly ProfilerMarker perfInstancingMarker=new ProfilerMarker("Evergrove.DecorInstancing");
   static readonly ProfilerMarker perfUiMarker=new ProfilerMarker("Evergrove.UI");
   bool devPerformance;
   ProfilerRecorder perfDrawCalls,perfBatches,perfSetPass,perfTriangles;
@@ -108,6 +109,7 @@ namespace Evergrove {
    perfMemory="Triângulos "+PerfCounter(perfTriangles)+"  •  "+(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576)+" MB";
    int lod0=0,lod1=0,lod2=0;foreach(var region in treeLodRegions)foreach(var tree in region.actors){if(tree.filter==null)continue;if(tree.level==0)lod0++;else if(tree.level==1)lod1++;else lod2++;}
    perfMemory+="  •  LOD "+lod0+"/"+lod1+"/"+lod2+" • R "+treeLodRegions.Count;
+   if(decorInstancingRequested)perfRender+=" • I "+decorInstancedCount+"/"+decorBatches.Count;
    float charge=SystemInfo.batteryLevel;perfBattery=charge>=0?"Bateria "+Mathf.RoundToInt(charge*100)+"%  •  "+SystemInfo.batteryStatus:"Bateria N/D";
   }
   void DrawDevPerformance(){

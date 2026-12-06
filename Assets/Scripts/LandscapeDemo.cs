@@ -99,9 +99,8 @@ namespace Evergrove {
    var sun=new GameObject("Warm morning sun").AddComponent<Light>();sun.type=LightType.Directional;sun.color=C("fff2de");sun.intensity=1.20f;sun.shadows=LightShadows.Soft;sun.shadowStrength=.78f;sun.shadowBias=.03f;sun.shadowNormalBias=.19f;sun.transform.rotation=Quaternion.Euler(43,-34,0);RenderSettings.sun=sun;
   }
   GameObject MeshObject(string name,Mesh mesh,Material mat){owned.Add(mesh);var o=new GameObject(name);o.transform.SetParent(landscape,false);o.AddComponent<MeshFilter>().sharedMesh=mesh;var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=mat;return o;}
-  void Terrain(){var verts=new Vector3[(N+1)*(N+1)];var colors=new Color[verts.Length];var indices=new int[N*N*6];int k=0;
-   for(int z=0;z<=N;z++)for(int x=0;x<=N;x++){float a=-Extent+2*Extent*x/N,b=-Extent+2*Extent*z/N;int i=z*(N+1)+x;verts[i]=new Vector3(a,Ground(a,b),b);colors[i]=TerrainColor(a,b);}
-   for(int z=0;z<N;z++)for(int x=0;x<N;x++){int i=z*(N+1)+x,j=i+N+1;indices[k++]=i;indices[k++]=j;indices[k++]=i+1;indices[k++]=i+1;indices[k++]=j;indices[k++]=j+1;}
+  void Terrain(){int width=N;var verts=new Vector3[(width+1)*(width+1)];var colors=new Color[verts.Length];var indices=new int[width*width*6];
+   SampleTerrainGrid(verts,colors,indices,width);
    // Calculate normals on the original grid before partitioning. Copy them
    // verbatim to preserve seamless lighting across chunk borders.
    var source=new Mesh{name="Terrain normal source",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
@@ -115,7 +114,7 @@ namespace Evergrove {
     for(int z=0;z<=h;z++)for(int x=0;x<=w;x++){
      int src=(z0+z)*(N+1)+x0+x,dst=z*stride+x;cv[dst]=verts[src];cn[dst]=normals[src];cc[dst]=colors[src];
     }
-    int n=0;for(int z=0;z<h;z++)for(int x=0;x<w;x++){int i=z*stride+x,j=i+stride;ci[n++]=i;ci[n++]=j;ci[n++]=i+1;ci[n++]=i+1;ci[n++]=j;ci[n++]=j+1;}
+    FillGridIndices(ci,w,h);
     var sector=new Mesh{name="Terrain render sector "+x0+","+z0};sector.vertices=cv;sector.normals=cn;sector.colors=cc;sector.triangles=ci;sector.RecalculateBounds();
     // Unity independently culls sectors in camera and shadow passes.
     reliefTerrain.Add(sector);MeshObject("Island terrain sector",sector,m);
@@ -407,6 +406,7 @@ namespace Evergrove {
   }
   void Update(){
    if(player==null||cam==null)return;
+   if(DeveloperWorld&&Input.GetKeyDown(KeyCode.F8))ToggleDecorInstancing();
    if(cinematicActive){UpdateCinematic();return;}
    if(WebDemo&&TouchControls&&Screen.height>Screen.width){
     stick=Vector2.zero;running=false;moveFinger=runFinger=-1;actionQueued=false;CancelBagDrag();return;
@@ -458,7 +458,7 @@ namespace Evergrove {
    using(perfLivingMarker.Auto())UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);using(perfTreeMarker.Auto())UpdateTreeLods();using(perfWaterMarker.Auto())UpdateRealWater();}using(perfResidentMarker.Auto())UpdateResidentMeshDetail();using(perfUiMarker.Auto())RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);using(perfTreeMarker.Auto())UpdateTreeLods();using(perfWaterMarker.Auto())UpdateRealWater();}using(perfResidentMarker.Auto())UpdateResidentMeshDetail();using(perfInstancingMarker.Auto())RenderDecorInstancing();using(perfUiMarker.Auto())RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){ResetCinemaTouch();buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    if(cinematicActive){DrawCinemaUI();return;}
@@ -741,6 +741,6 @@ namespace Evergrove {
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
-  void OnDestroy(){if(cinematicActive){cinematicActive=false;EndCinemaGraphics();}DisposePerformance();RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
+  void OnDestroy(){if(cinematicActive){cinematicActive=false;EndCinemaGraphics();}RestoreDecorRenderers();DisposePerformance();RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
 }

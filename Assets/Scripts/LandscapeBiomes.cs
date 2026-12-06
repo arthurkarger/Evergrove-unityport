@@ -96,6 +96,7 @@ namespace Evergrove {
     rr.sharedMaterials=ms;rr.enabled=true;
    }
    if(palm)RegisterTreeLod(name,prefab,rs,root.position);
+   else if(!solid)RegisterDecorInstancingCandidates(rs);
    if(solid)blockers.Add(new Bounds(root.position+Vector3.up*.6f,new Vector3(.7f*scale,1.2f,.7f*scale)));
    occupied.Add(p);return true;
   }

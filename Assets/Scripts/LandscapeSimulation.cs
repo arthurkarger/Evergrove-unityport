@@ -1,8 +1,56 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.Jobs;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
+  // Integer topology only: no Unity objects or procedural RNG are accessed in worker jobs.
+  [BurstCompile]
+  struct TerrainGridRows : IJobParallelFor {
+   public int width;
+   [WriteOnly,NativeDisableParallelForRestriction] public NativeArray<int> indices;
+   public void Execute(int z){
+    int stride=width+1,k=z*width*6;
+    for(int x=0;x<width;x++){
+     int i=z*stride+x,j=i+stride;
+     indices[k++]=i;indices[k++]=j;indices[k++]=i+1;
+     indices[k++]=i+1;indices[k++]=j;indices[k++]=j+1;
+    }
+   }
+  }
+  static void FillGridIndices(int[] output,int width,int height){
+   int stride=width+1,k=0;
+   for(int z=0;z<height;z++)for(int x=0;x<width;x++){
+    int i=z*stride+x,j=i+stride;
+    output[k++]=i;output[k++]=j;output[k++]=i+1;
+    output[k++]=i+1;output[k++]=j;output[k++]=j+1;
+   }
+  }
+  void SampleTerrainGrid(Vector3[] vertices,Color[] colors,int[] indices,int width){
+   // Schedule topology while the main thread samples the original terrain functions.
+   // WebGL uses the identical serial implementation, without requiring worker threads.
+   NativeArray<int> native=default;JobHandle handle=default;bool scheduled=false;
+   try{
+#if !UNITY_WEBGL || UNITY_EDITOR
+    if(Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount>0){
+     native=new NativeArray<int>(indices.Length,Allocator.TempJob,NativeArrayOptions.UninitializedMemory);
+     handle=new TerrainGridRows{width=width,indices=native}.Schedule(width,8);
+     scheduled=true;JobHandle.ScheduleBatchedJobs();
+    }
+#endif
+    for(int z=0;z<=width;z++)for(int x=0;x<=width;x++){
+     float a=-Extent+2*Extent*x/width,b=-Extent+2*Extent*z/width;
+     int i=z*(width+1)+x;vertices[i]=new Vector3(a,Ground(a,b),b);colors[i]=TerrainColor(a,b);
+    }
+    if(scheduled){handle.Complete();native.CopyTo(indices);}else FillGridIndices(indices,width,width);
+   }finally{
+    if(scheduled)handle.Complete();
+    if(native.IsCreated)native.Dispose();
+   }
+  }
   // Generation occupancy is independent of gameplay blockers. Keep the exact
   // float distance predicate (including strict boundary) and original list order.
   sealed class OccupiedPositions : IEnumerable<Vector2> {

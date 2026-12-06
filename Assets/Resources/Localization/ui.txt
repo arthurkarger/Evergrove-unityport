@@ -235,3 +235,8 @@ Mordeu! Puxe na faixa verde|A bite! Reel in on the green zone|¡Picó! Recoge en
 Puxe na faixa verde|Reel in on the green zone|Recoge en la zona verde|緑の範囲で引こう|在绿色区域收线
 Puxar a linha|Reel in|Recoger el sedal|引き上げる|收线
 Espaço / clique • Puxar a linha|Space / click • Reel in|Espacio / clic • Recoger|Space / クリック • 引く|空格 / 点击 • 收线
+Instancing: ON|Instancing: ON|Instancing: ON|インスタンシング: ON|实例化: 开
+Instancing: OFF|Instancing: OFF|Instancing: OFF|インスタンシング: OFF|实例化: 关
+Instancing indisponível neste dispositivo.|Instancing is unavailable on this device.|Instancing no disponible en este dispositivo.|この端末ではインスタンシングを利用できません。|此设备不支持实例化。
+Instancing experimental ativado.|Experimental instancing enabled.|Instancing experimental activado.|実験的インスタンシング有効。|实验性实例化已开启。
+Instancing desativado.|Instancing disabled.|Instancing desactivado.|インスタンシング無効。|实例化已关闭。

@@ -63,7 +63,7 @@ namespace Evergrove {
    PauseButton(DevHalf(p,0,4),"Clima natural");
    PauseButton(DevHalf(p,1,4),"Estações");
    PauseButton(DevCell(p,1,5),devActions[8]);
-   PauseButton(DevCell(p,1,6),devActions[9]);
+   PauseButton(DevHalf(p,0,6),devActions[9]);PauseButton(DevHalf(p,1,6),decorInstancingRequested?"Instancing: ON":"Instancing: OFF",decorInstancingRequested);
    PauseButton(DevHalf(p,0,7),"Ir até evento");PauseButton(DevHalf(p,1,7),devPerformance?"Monitor: ON":"Monitor: OFF",devPerformance);
    PauseButton(DevCinemaButton(p),"Câmera cinema • NPCs",true);
    PauseButton(DevCityButton(p),devCityActive?"Recriar cidade":"Cidade completa");
@@ -88,7 +88,8 @@ namespace Evergrove {
    if(DevHalf(p,0,4).Contains(q)){developerWeather.Remove(day);lastWeatherDay=-1;UpdateWeather(0);developerNotice="Clima natural restaurado.";return;}
    if(DevHalf(p,1,4).Contains(q)){developerSeasonPage=true;developerNotice="";return;}
    if(DevCell(p,1,5).Contains(q)){AdvanceWorldDay(0);lastWeatherDay=-1;UpdateWeather(0);RebuildDevEvent(false);developerNotice="Dia "+day+" iniciado.";return;}
-   if(DevCell(p,1,6).Contains(q)){GrantDevResources();return;}
+   if(DevHalf(p,0,6).Contains(q)){GrantDevResources();return;}
+   if(DevHalf(p,1,6).Contains(q)){ToggleDecorInstancing();return;}
    if(DevHalf(p,0,7).Contains(q)){TeleportDevEvent();return;}
    if(DevHalf(p,1,7).Contains(q)){SetDevPerformance(!devPerformance);developerNotice=devPerformance?"Monitor ativo ao voltar ao jogo.":"Monitor desativado.";return;}
   }

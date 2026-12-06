@@ -17,6 +17,7 @@ namespace Evergrove {
   readonly DetailBird[] detailBirds=new DetailBird[4];
   float detailScan,detailMushroomScan;
   bool detailUmbrellasPending;
+  int nextDetailMaintenance;
   int activeMushrooms;
   int detailMushroomDay=-1;
   bool detailMushroomWet;
@@ -278,11 +279,18 @@ namespace Evergrove {
    }
    detailScan-=dt;detailMushroomScan-=dt;
    DetailUpdateBirds(dt);
-   // Cosmetic maintenance has a one-task-per-frame budget. Neither player
-   // input, NPC decisions, world clocks nor persistence is deferred here.
-   if(detailScan<=0){detailScan=1.2f;DetailUpdateFruit();detailUmbrellasPending=true;}
-   else if(detailUmbrellasPending){detailUmbrellasPending=false;DetailUpdateUmbrellas();}
-   else if(detailMushroomScan<=0){detailMushroomScan=3;DetailRefreshMushrooms();}
+   // Round-robin due work: no cosmetic task can starve even during a low-FPS spike.
+   // Fruit/pole-selection cadence stays unchanged; visible transforms still update every frame.
+   for(int step=0;step<3;step++){
+    int task=(nextDetailMaintenance+step)%3;
+    bool due=task==0?detailScan<=0:task==1?detailUmbrellasPending:detailMushroomScan<=0;
+    if(!due)continue;
+    nextDetailMaintenance=(task+1)%3;
+    if(task==0){detailScan=1.2f;DetailUpdateFruit();detailUmbrellasPending=true;}
+    else if(task==1){detailUmbrellasPending=false;DetailUpdateUmbrellas();}
+    else{detailMushroomScan=3;DetailRefreshMushrooms();}
+    break;
+   }
   }
  }
 }

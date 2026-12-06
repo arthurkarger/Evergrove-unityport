@@ -59,7 +59,11 @@ Shader "Evergrove/Water" {
  float2 BankData(float2 p){
   float2 b=clamp(p,-_MapExtent,_MapExtent);
   float2 data=SAMPLE_TEXTURE2D(_BankTex,sampler_BankTex,b/(2*_MapExtent)+.5).rg;
-  return float2((data.r-.5)*16-length(p-b),data.g);
+  // The normal in-island case has zero displacement from the clamped point.
+  float2 outside=p-b;
+  float edgeDistance=0;
+  UNITY_BRANCH if(any(outside!=0))edgeDistance=length(outside);
+  return float2((data.r-.5)*16-edgeDistance,data.g);
  }
  bool SceneBottom(float2 uv,out float3 world){
   float raw=SampleSceneDepth(uv);
@@ -106,9 +110,9 @@ Shader "Evergrove/Water" {
   float2 hullDistance=p-_EverCanoeHull.xy;
   UNITY_BRANCH if(dot(hullDistance,hullDistance)>196)return;
   float strength=_EverCanoeMotion.x;
-  UNITY_BRANCH if(_EverCanoeMotion.y>.5){
+  {
    float2 d=hullDistance;
-   UNITY_BRANCH if(dot(d,d)<49){
+   UNITY_BRANCH if(_EverCanoeMotion.y>.5&&dot(d,d)<49){
     float2 f=_EverCanoeHull.zw,side=float2(-f.y,f.x);
     float x=dot(d,side),z=dot(d,f);
     float bowShape=abs(x)-(.18+.36*saturate((1.40-z)/1.15));
