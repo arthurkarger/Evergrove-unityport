@@ -59,8 +59,12 @@ namespace Evergrove.Editor {
    if(target!=BuildTarget.Android&&target!=BuildTarget.StandaloneWindows64&&target!=BuildTarget.WebGL)throw new Exception("Unsupported target: "+target);
    string path=target==BuildTarget.Android?"build/Android/Evergrove.apk":target==BuildTarget.WebGL?"build/WebGL":"build/StandaloneWindows64/Evergrove.exe";
    Directory.CreateDirectory(Path.GetDirectoryName(path));
-   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=path,target=target,options=BuildOptions.None,extraScriptingDefines=target==BuildTarget.WebGL?new[]{"EVERGROVE_WEB_DEMO"}:new string[0]});
+   bool diagnostic=Array.IndexOf(Environment.GetCommandLineArgs(),"-evergroveDevelopment")>=0;
+   var options=diagnostic?BuildOptions.Development:BuildOptions.None;
+   Debug.Log("Evergrove build profile: "+(diagnostic?"Development (Profiler enabled)":"Release"));
+   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=path,target=target,options=options,extraScriptingDefines=target==BuildTarget.WebGL?new[]{"EVERGROVE_WEB_DEMO"}:new string[0]});
    if(report.summary.result!=BuildResult.Succeeded)throw new Exception("Build failed: "+report.summary.result);
+   Debug.Log("Evergrove build verified: "+report.summary.totalSize+" bytes; warnings="+report.summary.totalWarnings+"; errors="+report.summary.totalErrors);
   }
  }
 }

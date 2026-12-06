@@ -91,3 +91,11 @@ Addressables continua pendente; não migramos recursos usados pelo pipeline atua
 ### Segurança adicional do streaming
 
 Prewarm precede descarregamento; tarefas opcionais limitadas a três operações e orçamento-alvo de 0,8 ms (um trabalho atômico pode ultrapassar o alvo). Regiões visíveis sempre restauradas imediatamente. Câmeras adicionais desativam streaming. O teste C# de compilação agora inclui 2.500 regiões com comparações reais de Bounds/GeometryUtility; ainda não executado. Corrigido o contador S para não acumular textos a cada amostra.
+
+## Nona revisão — validação antes da publicação
+
+- Unity 6.0 LTS: Burst 1.8.26 e APIs RenderMeshInstanced/RenderParams conferidas na documentação oficial. Isso não substitui compilação.
+- Atlas: o código de cópia/padding e conversão de UV é compartilhado com um teste C# que verifica texels originais, bordas, recorte e upload RGBA32 no Editor. O teste é executado junto aos checks de topologia, índices espaciais e bounds antes de BuildPlayer.
+- Streaming externo passa a ficar desligado por padrão até comparação visual e profiling. Ativável na ilha de testes por Streaming ON/OFF ou F9. Evita impor reconstrução de GameObjects não validada ao jogador.
+- Workflow Android aceita development=true; a opção produz um Development Build compatível com Unity Profiler, sem mudar pacote, certificado ou saves. Um push que modifique o workflow exclusivamente na branch performance-engine-overhaul pode disparar o diagnóstico Android; não há trigger automático para commits comuns. Artefato de diagnóstico distinto, não destinado à publicação. A opção manual permanece disponível. Builds release continuam padrão para execução manual.
+- Roteiro de validação: comparar mesma ilha, mesma semente, posição, horário, clima, preset, limite de FPS e estado térmico. Medir p95/p99, CPU/GPU, GC, draw calls e memória por no mínimo 60 s em praia, floresta, cidade, interior e travessia. Comparar Streaming OFF/ON e Instancing OFF/ON separadamente; testar entrada/saída de casas, construção, pesca, coleta, saves existentes, teleporte e cinema. Não publicar o APK de diagnóstico; verificar backups de saves antes de instalar (mesmo identificador de pacote).

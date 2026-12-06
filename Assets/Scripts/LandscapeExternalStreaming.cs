@@ -11,7 +11,8 @@ namespace Evergrove {
   const float StreamPreloadMargin=12f,StreamReleaseMargin=22f,StreamCooldown=4f;
   const int StreamOpsPerFrame=3;
   const double StreamOptionalBudgetMs=.8;
-  bool externalStreamingEnabled=true,streamingFailed;
+  // Experimental until device profiling and visual regression checks pass.
+  bool externalStreamingEnabled=false,streamingFailed;
   int streamResidentCount,streamObjectCount,streamCursor;
   readonly Dictionary<Vector2Int,StreamRegion> streamRegions=new Dictionary<Vector2Int,StreamRegion>();
   readonly List<StreamRegion> streamRegionList=new List<StreamRegion>();

@@ -94,7 +94,8 @@ namespace Evergrove {
     if(drops.Count!=0||drops.AnyWithin(Vector3.zero,100)||occupiedTest.AnyWithin(Vector2.zero,100))throw new System.InvalidOperationException("Evergrove spatial clear mismatch");
    }finally{UnityEngine.Object.DestroyImmediate(root);}
    ValidateStreamingBounds();
-   Debug.Log("Evergrove performance algorithm validation passed (terrain topology, 1000 spatial queries, pickup order, 2500 streaming regions).");
+   ValidateInventoryAtlas();
+   Debug.Log("Evergrove performance algorithm validation passed (terrain topology, 1000 spatial queries, pickup order, 2500 streaming regions, atlas pixel/UV parity).");
   }
 #endif
   // Generation occupancy is independent of gameplay blockers. Keep the exact

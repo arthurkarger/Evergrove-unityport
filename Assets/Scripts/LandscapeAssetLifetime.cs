@@ -122,6 +122,42 @@ namespace Evergrove {
    foreach(var t in gatherIcons.Values)retired.Remove(t);
    foreach(var t in retired)if(t!=null&&owned.Remove(t))Destroy(t);
   }
+  static void CopyIconWithPadding(Color32[] target,int width,Color32[] source,int sw,int sh,int x,int y){
+   for(int py=-IconPadding;py<sh+IconPadding;py++)for(int px=-IconPadding;px<sw+IconPadding;px++){
+    target[(y+py)*width+x+px]=source[Mathf.Clamp(py,0,sh-1)*sw+Mathf.Clamp(px,0,sw-1)];
+   }
+  }
+  static Rect AtlasCrop(Rect crop,int sw,int sh,int x,int y,int width,int height)=>
+   new Rect((x+crop.x*sw)/width,(y+crop.y*sh)/height,crop.width*sw/width,crop.height*sh/height);
+#if UNITY_EDITOR
+  static void ValidateInventoryAtlas(){
+   const int width=128,height=96;
+   var pixels=new Color32[width*height];
+   var src=new Color32[31*27];
+   for(int i=0;i<src.Length;i++)src[i]=new Color32((byte)(i%251),(byte)(i*7%255),(byte)(i*13%253),(byte)(i%256));
+   CopyIconWithPadding(pixels,width,src,31,27,2,2);
+   CopyIconWithPadding(pixels,width,src,31,27,72,53);
+   foreach(var origin in new[]{new Vector2Int(2,2),new Vector2Int(72,53)}){
+    for(int y=-IconPadding;y<27+IconPadding;y++)for(int x=-IconPadding;x<31+IconPadding;x++){
+     var expected=src[Mathf.Clamp(y,0,26)*31+Mathf.Clamp(x,0,30)];
+     if(!pixels[(origin.y+y)*width+origin.x+x].Equals(expected))
+      throw new InvalidOperationException("Inventory atlas pixel or padding mismatch");
+    }
+    var original=new Rect(3f/31,4f/27,23f/31,19f/27);
+    var uv=AtlasCrop(original,31,27,origin.x,origin.y,width,height);
+    if(Mathf.Abs(uv.x*width-origin.x-3)>1e-4f||Mathf.Abs(uv.y*height-origin.y-4)>1e-4f||
+       Mathf.Abs(uv.width*width-23)>1e-4f||Mathf.Abs(uv.height*height-19)>1e-4f)
+     throw new InvalidOperationException("Inventory atlas crop or resolution mismatch");
+   }
+   var texture=new Texture2D(width,height,TextureFormat.RGBA32,false);
+   try{
+    texture.SetPixels32(pixels);texture.Apply(false,false);
+    var actual=texture.GetPixels32();
+    for(int i=0;i<pixels.Length;i++)if(!actual[i].Equals(pixels[i]))
+     throw new InvalidOperationException("Inventory atlas texture upload mismatch");
+   }finally{UnityEngine.Object.DestroyImmediate(texture);}
+  }
+#endif
   void CommitIconAtlasPage(List<InventoryAtlasEntry> page,int width,int height,HashSet<Texture2D> retired){
    if(page.Count<2||width<1||height<1)return;
    long sourceArea=0;foreach(var e in page)sourceArea+=(long)e.source.width*e.source.height;
@@ -132,10 +168,7 @@ namespace Evergrove {
     var pixels=new Color32[width*height];
     foreach(var e in page){
      var src=e.source.GetPixels32();int sw=e.source.width,sh=e.source.height;
-     for(int py=-IconPadding;py<sh+IconPadding;py++)for(int px=-IconPadding;px<sw+IconPadding;px++){
-      int i=(e.y+py)*width+e.x+px;
-      pixels[i]=src[Mathf.Clamp(py,0,sh-1)*sw+Mathf.Clamp(px,0,sw-1)];
-     }
+     CopyIconWithPadding(pixels,width,src,sw,sh,e.x,e.y);
     }
     atlas=new Texture2D(width,height,TextureFormat.RGBA32,false){name="Evergrove inventory atlas",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
     atlas.SetPixels32(pixels);atlas.Apply(false,true);
@@ -146,7 +179,7 @@ namespace Evergrove {
    owned.Add(atlas);iconAtlasPages++;iconAtlasEntries+=page.Count;iconAtlasBytes+=(long)width*height*4;
    foreach(var e in page){
     var crop=e.crop;var source=e.source;
-    iconUV[e.key]=new Rect((e.x+crop.x*source.width)/width,(e.y+crop.y*source.height)/height,crop.width*source.width/width,crop.height*source.height/height);
+    iconUV[e.key]=AtlasCrop(crop,source.width,source.height,e.x,e.y,width,height);
     gatherIcons[e.key]=atlas;retired.Add(source);
    }
   }
