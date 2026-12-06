@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender
-        run: sudo apt-get update -q && sudo apt-get install -y blender
+        run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
       - name: Generate and validate meshes
         run: |
           python3 -m py_compile tools/blender_cave_entrances.py

@@ -112,7 +112,7 @@ namespace Evergrove {
    foreach(var p in caveMouths){
     if(GatherDistance(p,player.position)>1.8f)continue;
     var r=RequestPrompt(p+Vector3.up*.7f);if(r.width<=0)return;
-    UiBox(r,UiPanelColor,10);UiLabel(r,Localize("Caverna"),uiSmall);return;
+    UiTile(CaveButton(),true);UiLabel(CaveButton(),"Entrar na caverna",uiDarkCenter);return;
    }
   }
  }

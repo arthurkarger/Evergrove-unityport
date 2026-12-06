@@ -1,0 +1,3 @@
+Caverna|Cave|Cueva|洞窟|洞穴
+Entrar na caverna|Enter cave|Entrar en la cueva|洞窟に入る|进入洞穴
+Sair da caverna|Leave cave|Salir de la cueva|洞窟を出る|离开洞穴

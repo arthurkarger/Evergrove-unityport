@@ -16,7 +16,7 @@ namespace Evergrove {
   int objectCount;
   // Walk only the current island/room, a bounded slice at a time, while the developer panel is visible.
   void SampleObjects(){
-   Transform root=HomeInside?homeRoom:landscape;
+   Transform root=CaveInside?caveRoom:HomeInside?homeRoom:landscape;
    if(root==null)return;
    if(objectRoot!=root){objectStack.Clear();objectRoot=root;nextObjectScan=0;perfObjects="Objetos ativos: coletando";}
    if(objectStack.Count==0){

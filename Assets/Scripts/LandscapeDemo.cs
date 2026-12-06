@@ -415,6 +415,7 @@ namespace Evergrove {
    if(Input.GetKeyDown(KeyCode.H))SetGameHudHidden(!gameHudHidden);
    if(treasureReceiptOpen){UpdateTreasureReceipt();return;}
    if(CanoeActive){if(!UpdatePauseInput())UpdateCanoe();return;}
+   if(CaveInside||caveTransition!=0){CaveTick();return;}
    if(HomeInside||homeTransition!=0){HomeTick();return;}
    if(requestBoardOpen){UpdateRequestBoard();return;}
    if(SpecialistOpen){UpdateSpecialist();return;}
@@ -428,7 +429,7 @@ namespace Evergrove {
    UpdateAlphaGuide();
    if(buildOpen){UpdateBuildInput();float step=Mathf.Min(Time.deltaTime,.05f);AnimateLivingPlayer(0,step);UpdateWeather(step);UpdateRoots(step);if(demoFinished)return;UpdateEvents(step);UpdateLivingWorld(step);UpdateNpcs(step);return;}
    ReadTouch();
-    if(homeTransition!=0)return;
+    if(homeTransition!=0||caveTransition!=0)return;
     if(sleepStage!=0)return;
    if(npcDialogue!=null||fishingShopOpen||requestBoardOpen)return;
    if(Input.GetKeyDown(KeyCode.B)&&!inventoryOpen&&!craftOpen&&!journalOpen&&fishingState==0){if(!buildOpen)OpenBuild();return;}
@@ -446,11 +447,11 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);if(CanoeActive||sleepStage!=0||homeTransition!=0||requestBoardOpen)return;UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
+   UpdateGathering(dt);if(caveTransition!=0)return;if(CanoeActive||sleepStage!=0||homeTransition!=0||requestBoardOpen)return;UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}UpdateResidentMeshDetail();RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(CaveInside){if(pausePage==0)CameraPose(false);RenderToolkit();return;}if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}UpdateResidentMeshDetail();RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){ResetCinemaTouch();buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    if(cinematicActive){DrawCinemaUI();return;}
@@ -459,6 +460,7 @@ namespace Evergrove {
    if(titleOpen){DrawTitle();return;}
    if(treasureReceiptOpen){DrawTreasureReceipt();return;}
     if(pausePage!=0){DrawPauseUI();return;}
+    if(CaveInside){CaveDraw();return;}
     if(CanoeActive){DrawCanoeHUD();return;}
     if(sleepStage!=0){DrawSleepUI();return;}
    if(requestBoardOpen){DrawRequestBoard();return;}

@@ -292,6 +292,7 @@ namespace Evergrove {
    if(craftOpen)return RootsPointer(p);
    if(WildPointer(p))return true;
    if(RootsPointer(p))return true;
+   if(CavePointer(p))return true;
    if(HomeDoorPointer(p))return true;
    if(SleepPointer(p))return true;
     if(NpcPointer(p))return true;
@@ -315,8 +316,8 @@ namespace Evergrove {
    SyncBag();if(!inventoryOpen&&dragFinger!=-999)CancelBagDrag();
    if(!TouchControls){if(Input.GetMouseButtonDown(0)){if(!BagTouch(-10,Input.mousePosition,TouchPhase.Began)&&!GatherPointer(Input.mousePosition)&&!inventoryOpen&&!craftOpen&&!journalOpen)actionQueued=true;}else if(Input.GetMouseButtonUp(0))BagTouch(-10,Input.mousePosition,TouchPhase.Ended);else if(Input.GetMouseButton(0))BagTouch(-10,Input.mousePosition,TouchPhase.Moved);}
    if(Input.GetKeyDown(KeyCode.E)&&SelectedCanoe){actionQueued=true;}
-   else if(Input.GetKeyDown(KeyCode.E)&&!TryEnterHome()&&!PickupNearby()&&!InteractBench()&&!TryOpenSleep()&&!TryTalkToNpc()&&!OpenRequestBoard()&&!OpenGoldenRuinChest()&&!TryEventAction()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
-   if(homeTransition!=0||npcDialogue!=null||fishingShopOpen||eventShopOpen||requestBoardOpen||sleepStage!=0){actionQueued=false;return;}
+   else if(Input.GetKeyDown(KeyCode.E)&&!TryEnterCave()&&!TryEnterHome()&&!PickupNearby()&&!InteractBench()&&!TryOpenSleep()&&!TryTalkToNpc()&&!OpenRequestBoard()&&!OpenGoldenRuinChest()&&!TryEventAction()||Input.GetKeyDown(KeyCode.Space))actionQueued=true;
+   if(caveTransition!=0||homeTransition!=0||npcDialogue!=null||fishingShopOpen||eventShopOpen||requestBoardOpen||sleepStage!=0){actionQueued=false;return;}
    if(actionQueued){actionQueued=false;GatherAction();}
    if(swingClock>0){
     swingClock=Mathf.Max(0,swingClock-dt);
