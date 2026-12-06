@@ -1,8 +1,15 @@
 #ifndef EVERGROVE_PAINTED_PATHS_INCLUDED
 #define EVERGROVE_PAINTED_PATHS_INCLUDED
 TEXTURE2D(_EvergrovePathMap); SAMPLER(sampler_EvergrovePathMap);
-float4 _EvergrovePathParams; // integer offset, inverse size, any painted cells, reserved
+float4 _EvergrovePathParams; // integer offset, inverse size, any painted paths, any farmland
 float4 _EvergrovePathPreview; // x,z, style, enabled
+float2 EverGroundUV(float2 cell){return (cell+_EvergrovePathParams.x+.5)*_EvergrovePathParams.y;}
+bool EverFarmActive(){return _EvergrovePathParams.w>.5;}
+float2 EverFarmState(float2 cell){
+ float2 uv=EverGroundUV(cell);
+ if(any(uv<=0)||any(uv>=1))return 0;
+ return SAMPLE_TEXTURE2D(_EvergrovePathMap,sampler_EvergrovePathMap,uv).gb;
+}
 float EverPathStyle(float2 cell){
  if(_EvergrovePathPreview.w>.5 && distance(cell,_EvergrovePathPreview.xy)<=_EvergrovePathPreview.w-.99)return _EvergrovePathPreview.z;
  float2 uv=(cell+_EvergrovePathParams.x+.5)*_EvergrovePathParams.y;
