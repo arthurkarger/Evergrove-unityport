@@ -431,11 +431,17 @@ namespace Evergrove {
    float moved=new Vector2(pos.x-start.x,pos.z-start.z).magnitude;
    if(Input.GetKeyDown(KeyCode.M))ToggleSound();
    AnimateLivingPlayer(moved,dt);
-   UpdateGathering(dt);if(caveTransition!=0)return;if(CanoeActive||sleepStage!=0||homeTransition!=0||requestBoardOpen)return;UpdateWeather(dt);UpdateRoots(dt);if(demoFinished)return;UpdateEvents(dt);UpdateWildlife(dt);UpdateNpcs(dt);
-   UpdateLivingWorld(dt);
+   using(perfGatheringMarker.Auto())UpdateGathering(dt);if(caveTransition!=0)return;
+   if(CanoeActive||sleepStage!=0||homeTransition!=0||requestBoardOpen)return;
+   using(perfWeatherMarker.Auto())UpdateWeather(dt);
+   using(perfRootsMarker.Auto())UpdateRoots(dt);if(demoFinished)return;
+   using(perfEventsMarker.Auto())UpdateEvents(dt);
+   using(perfWildlifeMarker.Auto())UpdateWildlife(dt);
+   using(perfNpcsMarker.Auto())UpdateNpcs(dt);
+   using(perfLivingMarker.Auto())UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){FlushFarmSurface();if(player!=null&&cam!=null){if(CaveInside){if(pausePage==0)CameraPose(false);RenderToolkit();return;}if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);WorldStreamTick();UpdateTreeLods();UpdateRealWater();WhiteFieldsTick();}UpdateResidentMeshDetail();RenderToolkit();}}
+  void LateUpdate(){FlushFarmSurface();if(player!=null&&cam!=null){if(CaveInside){if(pausePage==0)CameraPose(false);RenderToolkit();return;}if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);using(perfStreamingMarker.Auto())WorldStreamTick();using(perfTreeMarker.Auto())UpdateTreeLods();using(perfWaterMarker.Auto())UpdateRealWater();WhiteFieldsTick();}using(perfResidentMarker.Auto())UpdateResidentMeshDetail();using(perfUiMarker.Auto())RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){ResetCinemaTouch();buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    if(cinematicActive){DrawCinemaUI();return;}
