@@ -96,6 +96,7 @@ namespace Evergrove {
    perfMemory="Triângulos "+PerfCounter(perfTriangles)+"  •  "+(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576)+" MB";
    int lod0=0,lod1=0,lod2=0;foreach(var tree in treeLodActors){if(tree.filter==null)continue;if(tree.level==0)lod0++;else if(tree.level==1)lod1++;else lod2++;}
    perfMemory+="  •  LOD "+lod0+"/"+lod1+"/"+lod2;
+   perfMemory+=" • Atlas "+iconAtlasPages+"/"+iconAtlasEntries+" ("+(iconAtlasBytes/1048576.0).ToString("F1")+" MB)";
    int fine=0,models=0,grassActive=0;foreach(var s in streamTerrain)if(s.detail!=null)fine++;foreach(var m in streamModels)if(m.content!=null)models++;foreach(var g in streamGrass.Values)if(g.mesh!=null)grassActive++;
    perfStream="Setores: "+fine+"/"+streamTerrain.Count+" • grama "+grassActive+" • água "+streamWetActive.Count+" • modelos "+models+"/"+streamModels.Count;
    float charge=SystemInfo.batteryLevel;perfBattery=charge>=0?"Bateria "+Mathf.RoundToInt(charge*100)+"%  •  "+SystemInfo.batteryStatus:"Bateria N/D";

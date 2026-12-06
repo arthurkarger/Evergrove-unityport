@@ -115,9 +115,9 @@ namespace Evergrove {
      case "new_cook_house": model=newCottageArt[1];roof="ae5e47";accent="c07754";break;
     }
    }
-   var asset=Resources.Load<TextAsset>(folder+model);if(asset==null)return false;
-   Mesh mesh=null;
    bool interior=folder=="InteriorArt/";
+   var asset=interior?GetInteriorAsset(folder+model):Resources.Load<TextAsset>(folder+model);if(asset==null)return false;
+   Mesh mesh=null;
    try{using(var bytes=new MemoryStream(asset.bytes))
    using(var reader=new BinaryReader(interior?(Stream)new BufferedStream(new System.IO.Compression.GZipStream(bytes,System.IO.Compression.CompressionMode.Decompress),32768):bytes)){
     if(reader.ReadUInt32()!=0x45564831)throw new InvalidDataException("House magic");

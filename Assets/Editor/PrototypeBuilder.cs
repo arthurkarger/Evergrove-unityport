@@ -58,7 +58,10 @@ namespace Evergrove.Editor {
    if(target!=BuildTarget.Android&&target!=BuildTarget.StandaloneWindows64&&target!=BuildTarget.WebGL)throw new Exception("Unsupported target: "+target);
    string path=target==BuildTarget.Android?"build/Android/Evergrove.apk":target==BuildTarget.WebGL?"build/WebGL":"build/StandaloneWindows64/Evergrove.exe";
    Directory.CreateDirectory(Path.GetDirectoryName(path));
-   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=path,target=target,options=BuildOptions.None,extraScriptingDefines=target==BuildTarget.WebGL?new[]{"EVERGROVE_WEB_DEMO"}:new string[0]});
+   bool diagnostic=Array.IndexOf(Environment.GetCommandLineArgs(),"-evergroveDevelopment")>=0;
+   Debug.Log("Evergrove build profile: "+(diagnostic?"Development":"Release"));
+   LandscapeDemo.ValidateIntegratedPerformance();
+   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=path,target=target,options=diagnostic?BuildOptions.Development:BuildOptions.None,extraScriptingDefines=target==BuildTarget.WebGL?new[]{"EVERGROVE_WEB_DEMO"}:new string[0]});
    if(report.summary.result!=BuildResult.Succeeded)throw new Exception("Build failed: "+report.summary.result);
   }
  }

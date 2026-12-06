@@ -387,6 +387,7 @@ namespace Evergrove {
    cam.transform.rotation=Quaternion.LookRotation(focus-cam.transform.position,Vector3.up);
   }
   void Update(){
+   if(interiorPendingRequests.Count!=0)DrainInteriorPendingRequests();
    if(player==null||cam==null)return;
    if(cinematicActive){UpdateCinematic();return;}
    if(WebDemo&&TouchControls&&Screen.height>Screen.width){
@@ -720,6 +721,6 @@ namespace Evergrove {
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
-  void OnDestroy(){WorldStreamDispose();WhiteClear();if(cinematicActive){cinematicActive=false;EndCinemaGraphics();}DisposePerformance();RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
+  void OnDestroy(){WorldStreamDispose();WhiteClear();if(cinematicActive){cinematicActive=false;EndCinemaGraphics();}ClearInteriorPrefetch();ReleaseInteriorAssets();DisposePerformance();RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
 }

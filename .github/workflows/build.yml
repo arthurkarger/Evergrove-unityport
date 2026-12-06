@@ -11,6 +11,11 @@ on:
           - WebGL
         default: Android
         required: true
+      development:
+        description: Development build for Unity Profiler (not for publishing)
+        type: boolean
+        default: false
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -305,7 +310,7 @@ jobs:
           versioning: None
           allowDirtyBuild: true
           androidExportType: androidPackage
-          customParameters: -evergroveBuildNumber ${{ github.run_number }}
+          customParameters: -evergroveBuildNumber ${{ github.run_number }} ${{ inputs.development && '-evergroveDevelopment' || '' }}
       - name: Restore Android build output ownership
         if: inputs.target == 'Android'
         shell: bash
@@ -367,7 +372,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Evergrove-${{ inputs.target }}
+          name: Evergrove-${{ inputs.target }}${{ inputs.development && '-diagnostic' || '' }}
           path: build/${{ inputs.target }}/
           if-no-files-found: error
           retention-days: 7
