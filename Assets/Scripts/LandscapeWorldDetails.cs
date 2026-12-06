@@ -172,7 +172,7 @@ namespace Evergrove {
     if(region.settledCount==actors.Count&&TreeRegionDistanceSquared(region.key,center)>guard){
      if(now>=region.cleanupAt){
       for(int j=actors.Count-1;j>=0;j--)if(actors[j].filter==null||actors[j].renderer==null)RemoveFruitActor(region,j);
-      region.cleanupAt=now+1.8f;
+      region.cleanupAt=now+1.8f+Mathf.Abs((region.key.x*17+region.key.y*31)%13)*.07f;
      }
      PruneFruitRegion(region,r);continue;
     }
@@ -320,7 +320,7 @@ namespace Evergrove {
    }
    detailScan-=dt;detailMushroomScan-=dt;
    DetailUpdateBirds(dt);
-   RunCosmeticFrameBudget();
+   if(detailScan<=0||detailUmbrellasPending||detailMushroomScan<=0||pendingBirdPerches!=0){using(perfCosmeticMarker.Auto())RunCosmeticFrameBudget();}
   }
   void RunCosmeticFrameBudget(){
    // At least one due task makes progress; additional work is allowed only

@@ -59,3 +59,7 @@ Base: 030ceb033312babfe04c1aebbe3ae8aff40df7f5. Sem alterações de presets, den
 - Cache limitado de números do HUD e inventário e reutilização da lista de construção. O índice de drops usa a busca linear original quando há menos de 32 elementos.
 - O shader da água ignora o loop dos seis peixes apenas fora da união conservadora de suas áreas de influência. O formato, as ondas, reflexos e todos os cálculos de peixe permanecem iguais; foram comparados 40000 pontos sintéticos (35583 fora dos limites) sem falso negativo. Retirada a ramificação especulativa de BankData da revisão anterior.
 - Nenhuma alteração em modelos, texturas, densidade, resolução, sombras ou formato do save. Validação em Unity e em hardware continua obrigatória.
+
+### Revisão de robustez
+
+O teste do desempate força o caminho indexado com mais de 32 recursos e também verifica o predicado de distância quadrática. A geração usa fallback serial se a criação/agendamento do Job falhar; a manutenção cosmética tem marcador de profiling próprio e só inicia o relógio do orçamento quando há trabalho pendente. Limpeza de regiões de frutíferas é escalonada por célula.

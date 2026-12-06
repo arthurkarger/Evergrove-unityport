@@ -13,6 +13,7 @@ namespace Evergrove {
   static readonly ProfilerMarker perfTreeMarker=new ProfilerMarker("Evergrove.TreeLOD");
   static readonly ProfilerMarker perfWaterMarker=new ProfilerMarker("Evergrove.Water");
   static readonly ProfilerMarker perfResidentMarker=new ProfilerMarker("Evergrove.ResidentLOD");
+  static readonly ProfilerMarker perfCosmeticMarker=new ProfilerMarker("Evergrove.CosmeticBudget");
   static readonly ProfilerMarker perfInstancingMarker=new ProfilerMarker("Evergrove.DecorInstancing");
   static readonly ProfilerMarker perfUiMarker=new ProfilerMarker("Evergrove.UI");
   bool devPerformance;

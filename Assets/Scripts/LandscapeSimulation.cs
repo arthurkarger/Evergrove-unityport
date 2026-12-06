@@ -36,9 +36,15 @@ namespace Evergrove {
    try{
 #if !UNITY_WEBGL || UNITY_EDITOR
     if(Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount>0){
-     native=new NativeArray<int>(indices.Length,Allocator.TempJob,NativeArrayOptions.UninitializedMemory);
-     handle=new TerrainGridRows{width=width,indices=native}.Schedule(width,8);
-     scheduled=true;JobHandle.ScheduleBatchedJobs();
+     try{
+      native=new NativeArray<int>(indices.Length,Allocator.TempJob,NativeArrayOptions.UninitializedMemory);
+      handle=new TerrainGridRows{width=width,indices=native}.Schedule(width,8);
+      scheduled=true;JobHandle.ScheduleBatchedJobs();
+     }catch(System.Exception e){
+      if(scheduled)handle.Complete();
+      scheduled=false;if(native.IsCreated)native.Dispose();native=default;
+      Debug.LogWarning("Evergrove terrain Job fallback: "+e.Message);
+     }
     }
 #endif
     for(int z=0;z<=width;z++)for(int x=0;x<=width;x++){
@@ -70,13 +76,16 @@ namespace Evergrove {
     var a=new GatherDrop{root=root.transform,point=new Vector3(-.5f,0,0)};
     var b=new GatherDrop{root=root.transform,point=new Vector3(.5f,0,0)};
     var tie=new GatherDropIndex();tie.Add(b);tie.Add(a);
+    // Force the indexed path rather than its small-collection fallback.
+    for(int i=0;i<40;i++)tie.Add(new GatherDrop{root=root.transform,point=new Vector3(40+i,0,40)});
     if(tie.Nearest(Vector3.zero,1)!=b||tie.Nearest(Vector3.zero,.5f)!=null)throw new System.InvalidOperationException("Evergrove pickup ordering mismatch");
     tie.Remove(b);if(tie.Nearest(Vector3.zero,1)!=a)throw new System.InvalidOperationException("Evergrove pickup removal mismatch");
     for(int i=0;i<1000;i++){
      var p=new Vector2((float)rng.NextDouble()*170-85,(float)rng.NextDouble()*170-85);
      float radius=i%3==0?.8f:i%3==1?2.5f:7.3f;
-     bool found=false;foreach(var q in points)if(Vector2.Distance(p,q)<radius){found=true;break;}
-     if(occupiedTest.AnyWithin(p,radius)!=found||drops.AnyWithin(new Vector3(p.x,0,p.y),radius)!=found)throw new System.InvalidOperationException("Evergrove spatial query mismatch");
+     bool found=false,foundSquared=false;
+     foreach(var q in points){if(Vector2.Distance(p,q)<radius)found=true;if((p-q).sqrMagnitude<radius*radius)foundSquared=true;if(found&&foundSquared)break;}
+     if(occupiedTest.AnyWithin(p,radius)!=found||occupiedTest.AnyWithinSquared(p,radius*radius)!=foundSquared||drops.AnyWithin(new Vector3(p.x,0,p.y),radius)!=found)throw new System.InvalidOperationException("Evergrove spatial query mismatch");
      GatherDrop best=null;float distance=radius;var world=new Vector3(p.x,0,p.y);
      foreach(var d in drops){float dist=GatherDistance(d.point,world);if(dist<distance){distance=dist;best=d;}}
      if(drops.Nearest(world,radius)!=best)throw new System.InvalidOperationException("Evergrove nearest drop mismatch");
