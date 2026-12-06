@@ -91,7 +91,7 @@ namespace Evergrove {
    Add(66,-2.55f,1.65f);Add(71,-2.85f,-1.95f);
    Add(68,2.25f,1.65f);Add(67,2.25f,.05f,2);
    // Role-specific accents, with footprint tests and a clear middle aisle.
-   string key=lot.resident==FisherId?"market_crate":lot.resident==GardenerId?"bonsai_bloom":lot.resident==CarpenterId?"bookshelf":lot.resident==CookId?"cupboard":lot.resident==EntomologistId?"birdhouse":lot.resident==PirateId?"books":lot.resident==DevMerchantId?"cash_register":"tea_table";
+   string key=lot.resident==FisherId?"market_crate":lot.resident==GardenerId?"cherry_bonsai":lot.resident==CarpenterId?"bookcase":lot.resident==CookId?"cupboard":lot.resident==EntomologistId?"birdhouse":lot.resident==PirateId?"books":lot.resident==DevMerchantId?"counter":"tea_table";
    int index=System.Array.IndexOf(CottageKeys,"cottage_"+key);
    if(index>=0)Add(CottageFirst+index,-2.5f,-.2f);
    Add(69,2.35f,-1.85f);
@@ -112,7 +112,7 @@ namespace Evergrove {
    // Town plan: civic square, west market, northern housing, eastern gardens,
    // southern farms and woodland. Curved lanes connect each district.
    StampVillageRoad(Vector2.zero,4.6f,3);
-   VillageLane(new Vector2(0,-23),new Vector2(2,-9),Vector2.zero,1.55f,2);
+   VillageLane(new Vector2(0,-21),new Vector2(0,-9),Vector2.zero,1.55f,2);
    VillageLane(Vector2.zero,new Vector2(-8,1),new Vector2(-19,1),1.5f,3);
    VillageLane(Vector2.zero,new Vector2(8,-1),new Vector2(20,2),1.5f,2);
    VillageLane(Vector2.zero,new Vector2(0,8),new Vector2(-1,20),1.4f,1);
@@ -197,7 +197,7 @@ namespace Evergrove {
    DevCityDecor(PirateFlagId,20,-11);DevCityDecor(FakeChestId,20,-14);
    DevCityUtility(11,-14,-13);DevCityUtility(11,-13,-16);
    // Farm rows have every crop, staggered growth, a usable apiary and paths.
-   VillageLane(new Vector2(0,-20),new Vector2(8,-20),new Vector2(20,-20),1.05f,1);
+   VillageLane(new Vector2(0,-18),new Vector2(8,-18),new Vector2(20,-18),1.05f,1);
    for(int crop=0;crop<7;crop++)for(int row=0;row<3;row++)
     DevCityCrop(5+crop*2,-22+row,crop,row==0?1:CropDays(crop));
    DevCityUtility(ApiaryId,21,-18);DevCityUtility(ApiaryId,21,-15);
