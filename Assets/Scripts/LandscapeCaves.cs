@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
+  // Temporary release feature switch. Keep cave assets and saved sites intact.
+  static readonly bool CavesEnabled=false;
   const float CaveRadius=3.3f;
   Vector3[] caveSites;
   readonly List<Vector3> activeCaveSites=new List<Vector3>();
@@ -85,13 +87,14 @@ namespace Evergrove {
    return true;
   }
   void SpawnCaveEntrances(){
-   if(WebDemo||devCityActive||activeCaveSites.Count>0)return;
+   if(!CavesEnabled||WebDemo||devCityActive||activeCaveSites.Count>0)return;
    var prefabs=new GameObject[3,2];
    for(int v=0;v<3;v++)for(int l=0;l<2;l++){
     prefabs[v,l]=Resources.Load<GameObject>("CaveArt/cave_"+v+"_lod"+l);
     if(prefabs[v,l]==null)return; // Never write incomplete cave state if art isn't published yet.
    }
-   if(caveSites!=null){
+   // Saves created while caves are disabled may deserialize an empty array.
+   if(caveSites!=null&&caveSites.Length>0){
     foreach(var p in caveSites)if(activeCaveSites.Count<5&&CaveSiteClear(p,true))SpawnCave(p,prefabs);
     return;
    }
@@ -108,7 +111,7 @@ namespace Evergrove {
    caveSites=chosen.ToArray();
   }
   void DrawCavePrompt(){
-   if(player==null||HomeInside||CanoeActive||buildOpen||NearbyNpc()!=null)return;
+   if(!CavesEnabled||player==null||HomeInside||CanoeActive||buildOpen||NearbyNpc()!=null)return;
    foreach(var p in caveMouths){
     if(GatherDistance(p,player.position)>1.8f)continue;
     var r=RequestPrompt(p+Vector3.up*.7f);if(r.width<=0)return;
