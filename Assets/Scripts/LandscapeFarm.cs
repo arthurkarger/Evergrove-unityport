@@ -123,7 +123,7 @@ namespace Evergrove {
      c=Add(root+d*length*.48f+Vector3.up*(rise*.55f+width*.32f),hi),
      e=Add(root+d*length*.43f-side*width+Vector3.up*rise*.4f,lo),
      tip=Add(root+d*length+Vector3.up*rise,hi);
-    Tri(a,c,b);Tri(b,c,tip);Tri(a,e,c);Tri(c,e,tip);
+    Tri(a,b,c);Tri(b,tip,c);Tri(a,c,e);Tri(c,tip,e);
    }
    public void Fruit(Vector3 center,Vector3 size,string dark,string light,int sides=7,float taper=1){
     int k=vertices.Count;var lo=Tint(dark);var hi=Tint(light);
