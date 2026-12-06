@@ -95,7 +95,7 @@ namespace Evergrove {
    foreach(var lot in houseLots)if(GatherDistance(HouseDoor(lot),p)<5)return false;
    foreach(var craft in placedCrafts)if(GatherDistance(craft.position,p)<4)return false;
    for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)if(PaintedPathAt(new Vector2Int(node.x*2+x,node.y*2+z))!=0)return false;
-   foreach(var drop in gatherDrops)if(drop.root!=null&&GatherDistance(drop.point,p)<3.4f)return false;
+   if(gatherDrops.AnyWithin(p,3.4f))return false;
    foreach(var plot in farm.Keys)if((new Vector2(plot.x-p.x,plot.y-p.z)).sqrMagnitude<12)return false;
    return true;
   }

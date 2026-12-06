@@ -142,7 +142,7 @@ namespace Evergrove {
      float x=((float)rng.NextDouble()*120-60)*IslandSizeScale,z=((float)rng.NextDouble()*112-56)*IslandSizeScale;
      var q=new Vector3(x,Ground(x,z),z);
      if((int)BiomeAt(x,z)!=b||Bank(x,z)<1.6f||!Walkable(q)||NpcNearPoint(q,1.3f))continue;
-     bool near=false;foreach(var d in gatherDrops)if(GatherDistance(q,d.point)<2.5f){near=true;break;}
+     bool near=gatherDrops.AnyWithin(q,2.5f,false);
      if(near||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(x),Mathf.RoundToInt(z))))continue;
      int before=gatherDrops.Count;SpawnGatherDrop(kind,q);if(gatherDrops.Count>before)existing++;
     }

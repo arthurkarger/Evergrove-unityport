@@ -8,7 +8,7 @@ namespace Evergrove {
    for(int j=-1;j<=1;j++){
     Vector3 q=p+axis*(j*.65f);var cell=new Vector2Int(Mathf.RoundToInt(q.x),Mathf.RoundToInt(q.z));
     if(!SoilValid(cell)||farm.ContainsKey(cell)||Mathf.Abs(Ground(q.x,q.z)-p.y)>.23f||!Walkable(q))return false;
-    foreach(var drop in gatherDrops)if(drop.root!=null&&GatherDistance(q,drop.point)<.8f)return false;
+    if(gatherDrops.AnyWithin(q,.8f))return false;
    }return true;
   }
   void PlaceSleepingBag(Vector3 p,int rotation){

@@ -51,6 +51,42 @@ namespace Evergrove {
     if(native.IsCreated)native.Dispose();
    }
   }
+#if UNITY_EDITOR
+  public static void ValidatePerformanceAlgorithms(){
+   const int width=37;
+   var expected=new int[width*width*6];FillGridIndices(expected,width,width);
+   using(var native=new NativeArray<int>(expected.Length,Allocator.TempJob,NativeArrayOptions.UninitializedMemory)){
+    var job=new TerrainGridRows{width=width,indices=native}.Schedule(width,4);job.Complete();
+    for(int i=0;i<expected.Length;i++)if(native[i]!=expected[i])throw new System.InvalidOperationException("Evergrove terrain topology mismatch: "+i);
+   }
+   var rng=new System.Random(731);var occupiedTest=new OccupiedPositions();
+   var points=new List<Vector2>();var drops=new GatherDropIndex();
+   var root=new GameObject("Temporary performance test");
+   try{
+    for(int i=0;i<800;i++){
+     var p=new Vector2((float)rng.NextDouble()*160-80,(float)rng.NextDouble()*160-80);
+     points.Add(p);occupiedTest.Add(p);drops.Add(new GatherDrop{root=root.transform,point=new Vector3(p.x,0,p.y)});
+    }
+    var a=new GatherDrop{root=root.transform,point=new Vector3(-.5f,0,0)};
+    var b=new GatherDrop{root=root.transform,point=new Vector3(.5f,0,0)};
+    var tie=new GatherDropIndex();tie.Add(b);tie.Add(a);
+    if(tie.Nearest(Vector3.zero,1)!=b||tie.Nearest(Vector3.zero,.5f)!=null)throw new System.InvalidOperationException("Evergrove pickup ordering mismatch");
+    tie.Remove(b);if(tie.Nearest(Vector3.zero,1)!=a)throw new System.InvalidOperationException("Evergrove pickup removal mismatch");
+    for(int i=0;i<1000;i++){
+     var p=new Vector2((float)rng.NextDouble()*170-85,(float)rng.NextDouble()*170-85);
+     float radius=i%3==0?.8f:i%3==1?2.5f:7.3f;
+     bool found=false;foreach(var q in points)if(Vector2.Distance(p,q)<radius){found=true;break;}
+     if(occupiedTest.AnyWithin(p,radius)!=found||drops.AnyWithin(new Vector3(p.x,0,p.y),radius)!=found)throw new System.InvalidOperationException("Evergrove spatial query mismatch");
+     GatherDrop best=null;float distance=radius;var world=new Vector3(p.x,0,p.y);
+     foreach(var d in drops){float dist=GatherDistance(d.point,world);if(dist<distance){distance=dist;best=d;}}
+     if(drops.Nearest(world,radius)!=best)throw new System.InvalidOperationException("Evergrove nearest drop mismatch");
+    }
+    drops.Clear();occupiedTest.Clear();
+    if(drops.Count!=0||drops.AnyWithin(Vector3.zero,100)||occupiedTest.AnyWithin(Vector2.zero,100))throw new System.InvalidOperationException("Evergrove spatial clear mismatch");
+   }finally{UnityEngine.Object.DestroyImmediate(root);}
+   Debug.Log("Evergrove performance algorithm validation passed (terrain topology, 1000 spatial queries and pickup order).");
+  }
+#endif
   // Generation occupancy is independent of gameplay blockers. Keep the exact
   // float distance predicate (including strict boundary) and original list order.
   sealed class OccupiedPositions : IEnumerable<Vector2> {

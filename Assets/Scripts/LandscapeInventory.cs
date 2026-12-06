@@ -139,7 +139,7 @@ namespace Evergrove {
     DrawBagSlot(new Rect(dragPoint.x-src.width/2,dragPoint.y-src.height/2,src.width,src.height),dragSlot,true);
    }
   }
-  GatherDrop NearbyDrop(){GatherDrop best=null;float dist=PickupRange;foreach(var d in gatherDrops){if(d.root==null)continue;float n=GatherDistance(d.point,player.position);if(n<dist){dist=n;best=d;}}return best;}
+  GatherDrop NearbyDrop()=>gatherDrops.Nearest(player.position,PickupRange);
   bool PickupNearby(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return false;
    var drop=NearbyDrop();if(drop==null)return false;

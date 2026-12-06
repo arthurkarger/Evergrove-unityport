@@ -43,3 +43,12 @@ Base: 030ceb033312babfe04c1aebbe3ae8aff40df7f5. Sem alterações de presets, den
 - Manutenção cosmética com round-robin entre tarefas prontas, evitando starvation sem adiar input, relógio ou saves. Ajustes locais no shader de água preservam a fórmula e os efeitos.
 
 **Validação pendente:** resolução do pacote, compilação, comparação visual e profiling A/B no Unity. A geometria em jobs é uma primeira aplicação, não uma migração integral do jogo. Instancing experimental não equivale a streaming, nem prova redução de draw calls. Zero-GC absoluto e otimização de shader completa não são alegados.
+
+## Quinta revisão — consultas de gameplay e medição de GC
+
+- Índice de drops ativo com células de 4 unidades; preserva a ordem de inserção para saves e desempate de coleta. Colocação de construções, casas, ruínas, camas e regeneração consultam apenas células próximas. Pooling e carregamento usam a mesma coleção indexada.
+- LOD regional de frutíferas mantém os estágios sazonais e aplica rejeição conservadora quando todos os elementos da região já estão distantes ou não têm LOD. Nenhum objeto é ocultado.
+- Monitor inclui alocação GC por quadro, pico, coletas e p99.
+- Teste C# integrado à compilação Unity: valida topologia real em Job, 1.000 consultas e a ordem de coleta (incluindo empate, limite estrito, remoção e limpeza). Será executado pelo PrototypeBuilder antes de BuildPlayer. Não foi executado nesta sessão.
+
+**Status:** não alegamos Zero-GC global, culling integral ou ausência de regressão antes da compilação e profiling. O sistema de streaming de assets e a migração para Addressables/atlas continuam fora desta revisão.

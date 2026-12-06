@@ -19,7 +19,7 @@ namespace Evergrove {
     float x=((float)rng.NextDouble()*120-60)*IslandSizeScale,z=((float)rng.NextDouble()*112-56)*IslandSizeScale;
     var p=new Vector3(x,Ground(x,z),z);var biome=BiomeAt(x,z);
     if(!ValidSavedPoint(p)||(biome!=Biome.Meadow&&biome!=Biome.Forest&&biome!=Biome.Golden)||Bank(x,z)<2.0f||!Walkable(p)||NpcNearPoint(p,1.3f)||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(x),Mathf.RoundToInt(z))))continue;
-    bool near=false;foreach(var d in gatherDrops)if(GatherDistance(p,d.point)<2.5f){near=true;break;}if(near)continue;
+    bool near=gatherDrops.AnyWithin(p,2.5f,false);if(near)continue;
     int before=gatherDrops.Count;SpawnGatherDrop(CottonDrop,p);if(gatherDrops.Count>before)count++;
    }
    cottonResourceDay=day;

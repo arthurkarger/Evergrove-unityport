@@ -16,7 +16,10 @@ namespace Evergrove {
   static readonly ProfilerMarker perfInstancingMarker=new ProfilerMarker("Evergrove.DecorInstancing");
   static readonly ProfilerMarker perfUiMarker=new ProfilerMarker("Evergrove.UI");
   bool devPerformance;
-  ProfilerRecorder perfDrawCalls,perfBatches,perfSetPass,perfTriangles;
+  ProfilerRecorder perfDrawCalls,perfBatches,perfSetPass,perfTriangles,perfGcAlloc;
+  long perfGcBytes,perfGcPeak;
+  int perfGcSamples,perfGcCollections;
+  string perfGc="GC: coletando";
   readonly FrameTiming[] perfFrames=new FrameTiming[4];
   float perfSampleClock;
   readonly float[] sampleDurations=new float[256];
@@ -77,6 +80,8 @@ namespace Evergrove {
    durationCount=perfCpuCount=perfGpuCount=0;perfCpu=perfGpu=0;objectStack.Clear();nextObjectScan=0;
    perfDrawCalls=TryPerfCounter("Draw Calls Count");perfBatches=TryPerfCounter("Batches Count");
    perfSetPass=TryPerfCounter("SetPass Calls Count");perfTriangles=TryPerfCounter("Triangles Count");
+   try{perfGcAlloc=ProfilerRecorder.StartNew(ProfilerCategory.Memory,"GC Allocated In Frame",1);}catch(System.Exception){perfGcAlloc=default;}
+   perfGcBytes=perfGcPeak=0;perfGcSamples=0;perfGcCollections=System.GC.CollectionCount(0);perfGc="GC: coletando";
    perfSampleClock=0;perfTime="CPU/GPU: coletando amostras";perfRender="Renderização: coletando amostras";
   }
   void DisposePerformance(){
@@ -84,6 +89,7 @@ namespace Evergrove {
    if(perfBatches.Valid)perfBatches.Dispose();
    if(perfSetPass.Valid)perfSetPass.Dispose();
    if(perfTriangles.Valid)perfTriangles.Dispose();
+   if(perfGcAlloc.Valid)perfGcAlloc.Dispose();perfGcAlloc=default;
    perfDrawCalls=default;perfBatches=default;perfSetPass=default;perfTriangles=default;
    devPerformance=false;
   }
@@ -91,6 +97,7 @@ namespace Evergrove {
   void UpdateDevPerformance(){
    if(!devPerformance||titleOpen||pausePage!=0)return;
    SampleObjects();SampleThermal();
+   if(perfGcAlloc.Valid&&perfGcAlloc.Count>0){long value=perfGcAlloc.LastValue;perfGcBytes+=value;perfGcPeak=System.Math.Max(perfGcPeak,value);perfGcSamples++;}
    if(durationCount<sampleDurations.Length)sampleDurations[durationCount++]=Time.unscaledDeltaTime*1000;
    if(FrameTimingManager.IsFeatureEnabled()){
     FrameTimingManager.CaptureFrameTimings();
@@ -99,7 +106,10 @@ namespace Evergrove {
    }
    perfSampleClock+=Time.unscaledDeltaTime;if(perfSampleClock<1f)return;perfSampleClock=0;
    System.Array.Sort(sampleDurations,0,durationCount);
-   perfFrame="Quadro p95 "+sampleDurations[Mathf.CeilToInt(durationCount*.95f)-1].ToString("F1")+" ms • pior "+sampleDurations[durationCount-1].ToString("F1")+" ms";
+   perfFrame="p95 "+sampleDurations[Mathf.CeilToInt(durationCount*.95f)-1].ToString("F1")+" • p99 "+sampleDurations[Mathf.CeilToInt(durationCount*.99f)-1].ToString("F1")+" • máx "+sampleDurations[durationCount-1].ToString("F1")+" ms";
+   int gcNow=System.GC.CollectionCount(0);
+   perfGc=perfGcSamples>0?"GC "+(perfGcBytes/(double)perfGcSamples/1024).ToString("F1")+" KB/quadro • pico "+(perfGcPeak/1024.0).ToString("F1")+" • coletas "+(gcNow-perfGcCollections):"GC N/D • coletas "+(gcNow-perfGcCollections);
+   perfGcBytes=perfGcPeak=0;perfGcSamples=0;perfGcCollections=gcNow;
    durationCount=0;
    string cpu=perfCpuCount>0?(perfCpu/perfCpuCount).ToString("F1")+" ms":"N/D";
    string gpu=perfGpuCount>0?(perfGpu/perfGpuCount).ToString("F1")+" ms":"N/D";
@@ -115,7 +125,7 @@ namespace Evergrove {
   void DrawDevPerformance(){
    if(!devPerformance||titleOpen||pausePage!=0)return;
    Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(460,safe.width/k-32);
-   var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,174);
+   var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,198);
    UiBox(r,new Color(.10f,.18f,.16f,.92f),12);
    UiLabel(new Rect(r.x+10,r.y+3,w-20,23),"PERF • "+Mathf.RoundToInt(fps)+" FPS / "+Application.targetFrameRate+" FPS",uiHeading);
    UiLabel(new Rect(r.x+10,r.y+27,w-20,23),perfTime,uiSmall);
@@ -123,7 +133,8 @@ namespace Evergrove {
    UiLabel(new Rect(r.x+10,r.y+75,w-20,23),perfMemory,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+99,w-20,23),perfBattery+perfThermal,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+123,w-20,23),perfFrame,uiSmall);
-   UiLabel(new Rect(r.x+10,r.y+147,w-20,23),perfObjects,uiSmall);
+   UiLabel(new Rect(r.x+10,r.y+147,w-20,23),perfGc,uiSmall);
+   UiLabel(new Rect(r.x+10,r.y+171,w-20,23),perfObjects,uiSmall);
   }
  }
 }

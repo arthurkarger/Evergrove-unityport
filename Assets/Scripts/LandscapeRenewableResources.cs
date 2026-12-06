@@ -41,7 +41,7 @@ namespace Evergrove {
    Vector3 user=HomeInside?homeReturn:player.position;
    if(GatherDistance(user,p)<(planting?.65f:1.4f))return false;
    foreach(var f in farm.Values)if(GatherDistance(new Vector3(f.x,0,f.z),p)<radius+.6f)return false;
-   if(!ignoreLooseDrops)foreach(var d in gatherDrops)if(d.root!=null&&GatherDistance(d.point,p)<radius+.2f)return false;
+   if(!ignoreLooseDrops&&gatherDrops.AnyWithin(p,radius+.2f))return false;
    foreach(var c in placedCrafts)if(GatherDistance(c.position,p)<radius+.65f)return false;
    foreach(var b in benchPoints)if(GatherDistance(b,p)<radius+.6f)return false;
    return true;
@@ -71,7 +71,7 @@ namespace Evergrove {
    foreach(var p in naturalBranches){
     if(count>=cap)break;
     if(!TreeGroundFree(p,.35f,false))continue;
-    bool near=false;foreach(var d in gatherDrops)if(d.root!=null&&GatherDistance(p,d.point)<1.0f){near=true;break;}
+    bool near=gatherDrops.AnyWithin(p,1.0f);
     if(near)continue;SpawnGatherDrop(1,p);count++;
    }
   }

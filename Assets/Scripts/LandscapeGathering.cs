@@ -12,10 +12,57 @@ namespace Evergrove {
    public Transform root; public Bounds obstacle; public bool tree,iron,copper;public string modelId;public float modelHeight,modelAngle;public PlantedTree planted; public int hp=GatherNodeMaxHp;
    public Quaternion rotation; public float shake,fall; public Vector3 fallAxis;
   }
-  sealed class GatherDrop { public Transform root; public int kind; public float age; public Vector3 point; }
+  sealed class GatherDrop { public Transform root; public int kind; public float age; public Vector3 point; public long sequence; }
+  // Ordered spatial collection; save enumeration and exact nearest ties keep insertion order.
+  sealed class GatherDropIndex : System.Collections.Generic.IEnumerable<GatherDrop> {
+   const float CellSize=4f;
+   readonly List<GatherDrop> all=new List<GatherDrop>();
+   readonly Dictionary<Vector2Int,List<GatherDrop>> cells=new Dictionary<Vector2Int,List<GatherDrop>>();
+   long nextSequence;
+   static int Cell(float v)=>Mathf.FloorToInt(v/CellSize);
+   static Vector2Int Key(Vector3 p)=>new Vector2Int(Cell(p.x),Cell(p.z));
+   public int Count=>all.Count;
+   public GatherDrop this[int i]=>all[i];
+   public void Add(GatherDrop d){
+    d.sequence=nextSequence++;all.Add(d);
+    var key=Key(d.point);if(!cells.TryGetValue(key,out var bucket))cells.Add(key,bucket=new List<GatherDrop>());
+    bucket.Add(d);
+   }
+   public void Clear(){all.Clear();cells.Clear();nextSequence=0;}
+   void Unindex(GatherDrop d){
+    var key=Key(d.point);if(!cells.TryGetValue(key,out var bucket))return;
+    bucket.Remove(d);if(bucket.Count==0)cells.Remove(key);
+   }
+   public bool Remove(GatherDrop d){if(!all.Remove(d))return false;Unindex(d);return true;}
+   public void RemoveAt(int index){var d=all[index];all.RemoveAt(index);Unindex(d);}
+   public bool AnyWithin(Vector3 p,float radius,bool liveOnly=true){
+    if(radius<=0)return false;
+    for(int z=Cell(p.z-radius)-1;z<=Cell(p.z+radius)+1;z++)for(int x=Cell(p.x-radius)-1;x<=Cell(p.x+radius)+1;x++){
+     if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
+     foreach(var d in bucket)if((!liveOnly||d.root!=null)&&GatherDistance(p,d.point)<radius)return true;
+    }
+    return false;
+   }
+   public GatherDrop Nearest(Vector3 p,float radius){
+    if(radius<=0)return null;
+    GatherDrop best=null;float distance=radius;
+    for(int z=Cell(p.z-radius)-1;z<=Cell(p.z+radius)+1;z++)for(int x=Cell(p.x-radius)-1;x<=Cell(p.x+radius)+1;x++){
+     if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
+     foreach(var d in bucket){
+      if(d.root==null)continue;
+      float n=GatherDistance(d.point,p);
+      if(n<distance||(best!=null&&n==distance&&d.sequence<best.sequence)){best=d;distance=n;}
+     }
+    }
+    return best;
+   }
+   public List<GatherDrop>.Enumerator GetEnumerator()=>all.GetEnumerator();
+   System.Collections.Generic.IEnumerator<GatherDrop> System.Collections.Generic.IEnumerable<GatherDrop>.GetEnumerator()=>all.GetEnumerator();
+   System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()=>all.GetEnumerator();
+  }
   readonly List<GatherNode> movingGatherNodes=new List<GatherNode>();
   readonly List<GatherNode> gatherNodes=new List<GatherNode>();
-  readonly List<GatherDrop> gatherDrops=new List<GatherDrop>();
+  readonly GatherDropIndex gatherDrops=new GatherDropIndex();
   // Cache only collected drops; active drops keep their original ordering and save format.
   readonly Dictionary<int,Stack<GatherDrop>> collectedDropPool=new Dictionary<int,Stack<GatherDrop>>();
   const int MaxCollectedDropsPerKind=3;
@@ -73,7 +120,7 @@ namespace Evergrove {
     float angle=(float)rng.NextDouble()*Mathf.PI*2,dist=3+(float)rng.NextDouble()*12;
     Vector3 p=(HomeInside?homeReturn:player.position)+new Vector3(Mathf.Cos(angle)*dist,0,Mathf.Sin(angle)*dist);
     if(Bank(p.x,p.z)<1.6f||!Walkable(p)||farm.ContainsKey(new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z))))continue;
-    bool close=false;foreach(var drop in gatherDrops)if(GatherDistance(p,drop.point)<1.2f){close=true;break;}
+    bool close=gatherDrops.AnyWithin(p,1.2f,false);
     if(close)continue;
     SpawnGatherDrop(1,p);count++;
    }

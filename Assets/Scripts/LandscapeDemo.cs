@@ -640,7 +640,7 @@ namespace Evergrove {
     if(buildSelected==SleepingBagId)return SleepingBagValid(p,buildRotation);
    if(VillageDecor(buildSelected))return VillageDecorValid(buildSelected,p,buildRotation);
    if(GatherDistance(p,player.position)<1.05f||NpcNearPoint(p,1.05f))return false;
-   foreach(var obj in gatherDrops)if(obj.root!=null&&GatherDistance(p,obj.point)<.8f)return false;
+   if(gatherDrops.AnyWithin(p,.8f))return false;
    return true;
   }
   void ConfirmBuild(){
