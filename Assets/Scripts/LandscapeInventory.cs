@@ -148,7 +148,7 @@ namespace Evergrove {
    Destroy(drop.root.gameObject);gatherDrops.Remove(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
   }
   Vector2 PickupCenter()=>TouchCenter(7);
-  bool ToolActionVisible()=>SelectedCanoe||SelectedSapling||pendingBench||pendingCraft>=34||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell());
+  bool ToolActionVisible()=>SelectedCanoe||SelectedSapling||pendingBench||pendingCraft>=34||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell())||farm.ContainsKey(FeetCell());
   void PickupHUD(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return;
    var drop=NearbyDrop();if(drop==null)return;
