@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Evergrove {
+ public sealed partial class LandscapeDemo {
+  // Runtime render payloads are disposable. The original deterministic world, collision
+  // registry and persistent gameplay records remain authoritative.
+  const int WorldTerrainStep=40;
+  sealed class StreamTerrain {public int x,z,w,h;public Mesh coarse,detail;public GameObject go;public MeshFilter filter;}
+  sealed class StreamGrass {public GameObject go;public Mesh mesh;}
+  sealed class StreamWater {public Material mat;public float x,z,x1,z1;public int nx,nz;public GameObject go;public Mesh mesh;public Renderer renderer;}
+  sealed class StreamModel {
+   public Transform root,content;public GameObject prefab;public string artId,id;
+   public Vector3 position,scale;public Quaternion rotation;
+  }
+  readonly List<StreamTerrain> streamTerrain=new List<StreamTerrain>();
+  readonly Dictionary<Vector2Int,StreamGrass> streamGrass=new Dictionary<Vector2Int,StreamGrass>();
+  readonly Dictionary<Vector2Int,StreamWater> streamWater=new Dictionary<Vector2Int,StreamWater>();
+  readonly List<StreamWater> streamWetActive=new List<StreamWater>();
+  readonly List<StreamModel> streamModels=new List<StreamModel>();
+  readonly List<Vector2Int> streamGrassRemove=new List<Vector2Int>();
+  Material streamTerrainMaterial,streamGrassMaterial;
+  float streamNext;
+  int streamModelCursor;
+  bool streamReady,streamForce;
+  readonly Plane[] streamPlanes=new Plane[6];
+  void WorldTerrainInit(){
+   streamTerrainMaterial=Copy("LandscapeTerrain");streamTerrainMaterial.SetFloat("_ShowPath",ProceduralIsland||devCityActive?0:1);
+   streamTerrainMaterial.SetTexture("_BankTex",shorelineMap);streamTerrainMaterial.SetFloat("_MapExtent",Extent);
+   var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)streamTerrainMaterial.SetTexture("_GrassTex",grass);
+   for(int z=0;z<N;z+=WorldTerrainStep)for(int x=0;x<N;x+=WorldTerrainStep){
+    var sector=new StreamTerrain{x=x,z=z,w=Mathf.Min(WorldTerrainStep,N-x),h=Mathf.Min(WorldTerrainStep,N-z)};
+    sector.coarse=WorldTerrainMesh(sector,false);sector.go=MeshObject("Streamed terrain sector",sector.coarse,streamTerrainMaterial);
+    sector.filter=sector.go.GetComponent<MeshFilter>();reliefTerrain.Add(sector.coarse);streamTerrain.Add(sector);
+   }
+  }
+  Mesh WorldTerrainMesh(StreamTerrain s,bool detail){
+   // Coarse interiors keep the exact fine-grid boundary vertices: adjacent LODs
+   // share identical edges, including after relief edits. No skirts or holes.
+   int step=detail?1:4;float spacing=2*Extent/N;
+   var v=new List<Vector3>();var normals=new List<Vector3>();var colors=new List<Color>();var tri=new List<int>();
+   var lookup=new Dictionary<Vector2Int,int>();
+   int Vert(int x,int z){
+    var key=new Vector2Int(x,z);if(lookup.TryGetValue(key,out int idx))return idx;
+    float a=-Extent+(s.x+x)*spacing,b=-Extent+(s.z+z)*spacing;
+    idx=v.Count;lookup.Add(key,idx);v.Add(new Vector3(a,Ground(a,b),b));
+    normals.Add(new Vector3(Ground(a-.1f,b)-Ground(a+.1f,b),.2f,Ground(a,b-.1f)-Ground(a,b+.1f)).normalized);
+    colors.Add(TerrainColor(a,b));return idx;
+   }
+   void T(int a,int b,int c){tri.Add(a);tri.Add(b);tri.Add(c);}
+   var edge=new List<int>(20);
+   for(int z=0;z<s.h;z+=step)for(int x=0;x<s.w;x+=step){
+    int xx=Mathf.Min(s.w,x+step),zz=Mathf.Min(s.h,z+step);
+    int a=Vert(x,z),b=Vert(x,zz),c=Vert(xx,zz),d=Vert(xx,z);
+    if(step==1||x>0&&z>0&&xx<s.w&&zz<s.h||xx-x<2||zz-z<2){T(a,b,d);T(d,b,c);continue;}
+    edge.Clear();edge.Add(a);
+    if(x==0)for(int j=z+1;j<zz;j++)edge.Add(Vert(x,j));
+    edge.Add(b);if(zz==s.h)for(int i=x+1;i<xx;i++)edge.Add(Vert(i,zz));
+    edge.Add(c);if(xx==s.w)for(int j=zz-1;j>z;j--)edge.Add(Vert(xx,j));
+    edge.Add(d);if(z==0)for(int i=xx-1;i>x;i--)edge.Add(Vert(i,z));
+    int center=Vert((x+xx)/2,(z+zz)/2);
+    for(int i=0;i<edge.Count;i++)T(center,edge[i],edge[(i+1)%edge.Count]);
+   }
+   var m=new Mesh{name=detail?"Near terrain":"Distant terrain"};m.SetVertices(v);m.SetNormals(normals);m.SetColors(colors);m.SetTriangles(tri,0);m.RecalculateBounds();return m;
+  }
+  static float WorldDistance(Bounds b,Vector3 p){
+   float dx=Mathf.Max(0,Mathf.Abs(p.x-b.center.x)-b.extents.x),dz=Mathf.Max(0,Mathf.Abs(p.z-b.center.z)-b.extents.z);return dx*dx+dz*dz;
+  }
+  void WorldTerrainDetail(StreamTerrain s,bool wanted){
+   if(wanted&&s.detail==null){
+    s.detail=WorldTerrainMesh(s,true);s.filter.sharedMesh=s.detail;reliefTerrain.Add(s.detail);owned.Add(s.detail);
+   }else if(!wanted&&s.detail!=null){
+    s.filter.sharedMesh=s.coarse;reliefTerrain.Remove(s.detail);owned.Remove(s.detail);Destroy(s.detail);s.detail=null;
+   }
+  }
+  void WorldGrassInit(){
+   streamGrassMaterial=Copy("LandscapeFoliage");streamGrassMaterial.SetColor("_BaseColor",Color.white);streamGrassMaterial.SetFloat("_GrassMode",1);streamGrassMaterial.SetFloat("_Wind",.065f);
+  }
+  void WorldGrassAttach(int x,int z,GameObject go,Mesh m){streamGrass[new Vector2Int(x,z)]=new StreamGrass{go=go,mesh=m};}
+  void WorldGrassDrop(Vector2Int k){
+   var g=streamGrass[k];if(g.go!=null){g.go.SetActive(false);Destroy(g.go);}
+   if(g.mesh!=null){reliefGrass.Remove(g.mesh);owned.Remove(g.mesh);Destroy(g.mesh);}streamGrass.Remove(k);
+  }
+  void WorldWaterRegister(Material mat,float x,float z,float x1,float z1,int nx,int nz){
+   var k=new Vector2Int(Mathf.RoundToInt(x),Mathf.RoundToInt(z));
+   if(streamWater.ContainsKey(k))return;
+   streamWater.Add(k,new StreamWater{mat=mat,x=x,z=z,x1=x1,z1=z1,nx=nx,nz=nz});
+   // Registered origin is persistent even when its render payload is absent.
+   waterTileOrigins.Add(k);
+  }
+  void WorldWaterLoad(StreamWater w){
+   if(w.go!=null)return;int i=waterSectors.Count;
+   WorldWaterMesh(w.mat,w.x,w.z,w.x1,w.z1,w.nx,w.nz,true);
+   if(waterSectors.Count<=i)return;
+   w.renderer=waterSectors[i].renderer;w.go=w.renderer.gameObject;w.mesh=w.go.GetComponent<MeshFilter>().sharedMesh;streamWetActive.Add(w);
+  }
+  void WorldWaterDrop(StreamWater w){
+   if(w.go==null)return;for(int i=waterSectors.Count-1;i>=0;i--)if(waterSectors[i].renderer==w.renderer)waterSectors.RemoveAt(i);
+   lastVisibleWaterSector=-1;w.go.SetActive(false);Destroy(w.go);owned.Remove(w.mesh);Destroy(w.mesh);
+   w.go=null;w.renderer=null;w.mesh=null;
+  }
+  void WorldRegisterModel(Transform root,Transform content,string artId,string id,GameObject prefab){
+   if(root==null||content==null||prefab==null)return;
+   streamModels.Add(new StreamModel{root=root,content=content,prefab=prefab,artId=artId,id=id,position=content.localPosition,scale=content.localScale,rotation=content.localRotation});
+  }
+  void WorldModelUnload(StreamModel a){
+   if(a.content==null)return;
+   // Remove registrations before destroying Unity objects so LOD processing
+   // cannot hold dead renderers for a frame. The gathering anchor is unchanged.
+   for(int i=treeLodActors.Count-1;i>=0;i--)if(treeLodActors[i].renderer==null||treeLodActors[i].renderer.transform.IsChildOf(a.content))treeLodActors.RemoveAt(i);
+   for(int i=detailFruit.Count-1;i>=0;i--)if(detailFruit[i].renderer==null||detailFruit[i].renderer.transform.IsChildOf(a.content))detailFruit.RemoveAt(i);
+   a.content.gameObject.SetActive(false);Destroy(a.content.gameObject);a.content=null;
+  }
+  void WorldModelLoad(StreamModel a){
+   if(a.root==null||a.content!=null)return;
+   var content=Pivot("Streamed model",a.root,a.position);content.localScale=a.scale;content.localRotation=a.rotation;
+   var imported=Instantiate(a.prefab,content,false);var renderers=imported.GetComponentsInChildren<MeshRenderer>(true);
+   foreach(var r in renderers){
+    var old=r.sharedMaterials;var replacement=new Material[old.Length];for(int i=0;i<old.Length;i++)replacement[i]=ModelMaterial(a.artId,old[i],i);
+    r.sharedMaterials=replacement;r.enabled=true;if(a.id=="fruit_tree")DetailRegisterFruit(r,old);
+   }
+   if(a.id=="tree"||a.id=="tree_alt"||a.id=="pine")RegisterTreeLod(a.artId,a.prefab,renderers,a.root.position);
+   a.content=content;
+  }
+  void WorldStreamPrime(){
+   if(cam==null||player==null)return;streamForce=true;WorldStreamTick();streamForce=false;
+  }
+  void WorldStreamTick(){
+   if(cam==null||player==null||landscape==null||!landscape.gameObject.activeInHierarchy)return;
+   if(!streamForce&&Time.unscaledTime<streamNext)return;streamNext=Time.unscaledTime+.10f;
+   Vector3 center=cinematicActive?cam.transform.position:titleOpen?focus:buildOpen?buildFocus:player.position;
+   GeometryUtility.CalculateFrustumPlanes(cam,streamPlanes);
+   float radius=cinematicActive?64:Mathf.Max(24,cam.orthographicSize*cam.aspect+12);
+   float far=radius+16;
+   int terrainBudget=streamForce?64:3;
+   // Closest detailed terrain is prioritized; a seamless coarse mesh exists even
+   // during a teleport or a cinematic camera cut.
+   foreach(var s in streamTerrain){
+    float distance=WorldDistance(s.coarse.bounds,center);
+    if(s.detail!=null&&distance>far*far)WorldTerrainDetail(s,false);
+   }
+   for(int i=0;i<terrainBudget;i++){
+    StreamTerrain best=null;float nearest=radius*radius;
+    foreach(var s in streamTerrain){if(s.detail!=null)continue;float d=WorldDistance(s.coarse.bounds,center);if(d<nearest){nearest=d;best=s;}}
+    if(best==null)break;WorldTerrainDetail(best,true);
+   }
+   if(streamGrassMaterial!=null){
+    int r=cinematicActive?(LightweightRendering?5:7):Mathf.CeilToInt(radius/8);
+    int gx=Mathf.FloorToInt(center.x/8),gz=Mathf.FloorToInt(center.z/8);
+    streamGrassRemove.Clear();foreach(var kv in streamGrass)if(Mathf.Abs(kv.Key.x-gx)>r+1||Mathf.Abs(kv.Key.y-gz)>r+1)streamGrassRemove.Add(kv.Key);
+    foreach(var k in streamGrassRemove)WorldGrassDrop(k);
+    int budget=streamForce?64:3;
+    int xMax=WhiteFieldsIsland?15:LargeIsland?12:8,zMax=WhiteFieldsIsland?13:LargeIsland?10:7;
+    for(int ring=0;ring<=r&&budget>0;ring++)for(int dz=-ring;dz<=ring&&budget>0;dz++)for(int dx=-ring;dx<=ring&&budget>0;dx++){
+     if(Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))!=ring)continue;int x=gx+dx,z=gz+dz;if(x< -xMax||x>=xMax||z< -zMax||z>=zMax)continue;
+     var k=new Vector2Int(x,z);if(streamGrass.ContainsKey(k))continue;
+     streamGrass.Add(k,new StreamGrass());WorldGrassSector(x,z,streamGrassMaterial);budget--;
+    }
+   }
+   // Water tiles have a prefetch margin around the view and the player.
+   // A channel added by terraforming registers a new tile through the same path.
+   float wetRadius=cinematicActive?100:radius+12;
+   for(int i=streamWetActive.Count-1;i>=0;i--){
+    var w=streamWetActive[i];var bounds=new Bounds(new Vector3((w.x+w.x1)*.5f,WaterY,(w.z+w.z1)*.5f),new Vector3(w.x1-w.x,3,w.z1-w.z));
+    if(WorldDistance(bounds,center)>(wetRadius+16)*(wetRadius+16)&&!GeometryUtility.TestPlanesAABB(streamPlanes,bounds)){WorldWaterDrop(w);streamWetActive.RemoveAt(i);}
+   }
+   int wetBudget=streamForce?128:6;
+   for(int i=0;i<wetBudget;i++){
+    StreamWater best=null;float score=float.PositiveInfinity;
+    foreach(var w in streamWater.Values){
+     if(w.go!=null)continue;
+     var b=new Bounds(new Vector3((w.x+w.x1)*.5f,WaterY,(w.z+w.z1)*.5f),new Vector3(w.x1-w.x,3,w.z1-w.z));
+     float d=WorldDistance(b,center);bool visible=GeometryUtility.TestPlanesAABB(streamPlanes,b);
+     if(d>wetRadius*wetRadius&&!visible)continue;
+     float rank=d+(visible?0:10000);if(rank<score){best=w;score=rank;}
+    }
+    if(best==null)break;WorldWaterLoad(best);
+   }
+   // Keep natural-resource anchors live for saves, collisions, renewal and NPC
+   // queries. Only the expensive imported visual hierarchy is destroyed/rebuilt.
+   float modelRadius=cinematicActive?90:radius+4;int scan=streamForce?streamModels.Count:Mathf.Min(96,streamModels.Count),load=streamForce?128:8;
+   for(int n=0;n<scan&&streamModels.Count>0;n++){
+    if(streamModelCursor>=streamModels.Count)streamModelCursor=0;
+    var a=streamModels[streamModelCursor];
+    if(a.root==null){streamModels.RemoveAt(streamModelCursor);continue;}
+    streamModelCursor++;if(!a.root.gameObject.activeSelf)continue;
+    var p=a.root.position;float dx=p.x-center.x,dz=p.z-center.z;float d=dx*dx+dz*dz;
+    if(a.content!=null&&d>(modelRadius+12)*(modelRadius+12))WorldModelUnload(a);
+    else if(a.content==null&&d<modelRadius*modelRadius&&load>0){WorldModelLoad(a);load--;}
+   }
+   streamReady=true;
+  }
+  void WorldStreamDispose(){
+   streamGrass.Clear();streamWetActive.Clear();streamWater.Clear();streamTerrain.Clear();streamModels.Clear();
+  }
+ }
+}
