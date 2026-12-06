@@ -63,3 +63,12 @@ Base: 030ceb033312babfe04c1aebbe3ae8aff40df7f5. Sem alterações de presets, den
 ### Revisão de robustez
 
 O teste do desempate força o caminho indexado com mais de 32 recursos e também verifica o predicado de distância quadrática. A geração usa fallback serial se a criação/agendamento do Job falhar; a manutenção cosmética tem marcador de profiling próprio e só inicia o relógio do orçamento quando há trabalho pendente. Limpeza de regiões de frutíferas é escalonada por célula.
+
+## Sétima revisão — memória e carregamento de interiores
+
+- Pré-carregamento assíncrono dos TextAssets de interiores (até 12 arquivos por entrada), aproveitando o fade existente. Espera limitada a 1,5 s com fallback ao carregamento original. Não altera layout, geometria ou dados de save.
+- Liberação de malhas decodificadas de InteriorArt, bytes de TextAsset e mesh de grid ao sair do interior; o cache de exteriores, materiais compartilhados, ferramentas e estado do mundo é preservado. O catálogo de cores continua compartilhado. Não há chamada global a UnloadUnusedAssets durante gameplay.
+- Atlas de ícones em resolução nativa, com padding de 2 texels, UVs recalculados, sem reamostragem ou compressão. Páginas com desperdício excessivo, assets incompatíveis e falhas mantêm as texturas originais. Libera cópias individuais geradas após troca de referências.
+- Validação sintética: 15000 retângulos em 397 páginas de atlas sem sobreposição ou saída dos limites. Ainda não houve teste de renderização do UI Toolkit.
+
+**Escopo:** streaming de recursos de interiores é implementado via Resources.LoadAsync, não via pacote Addressables. Não é streaming integral dos chunks externos. Os chunks de mundo lógico existentes continuam residentes para preservar saves, colisões, reflexos e rotinas. Compilação e perfil de memória/FPS ainda pendentes.

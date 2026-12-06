@@ -106,8 +106,10 @@ namespace Evergrove {
     int width=t.width,height=t.height,left=width,bottom=height,right=-1,top=-1;
     for(int y=0;y<height;y++)for(int x=0;x<width;x++)if(px[y*width+x].a>18){left=Mathf.Min(left,x);right=Mathf.Max(right,x);bottom=Mathf.Min(bottom,y);top=Mathf.Max(top,y);}
     if(right>=left)iconUV[entry.Key]=new Rect((float)left/t.width,(float)bottom/t.height,(float)(right-left+1)/t.width,(float)(top-bottom+1)/t.height);
-    t.Apply(false,true); // Release CPU copy after measuring alpha; pixels and UVs are unchanged.
    }
+   BuildInventoryAtlases();
+   // Release the remaining standalone CPU copies after atlas construction.
+   foreach(var t in gatherIcons.Values)if(t!=null&&t.isReadable)t.Apply(false,true);
    for(int i=0;i<3;i++){
     var t=Pivot("Equipped "+recipeIcons[i],rightArm,new Vector3(0,-.32f,.055f));rootToolModels[i]=t;
     string id=i==0?"hoe":i==1?"water":"shovel";
