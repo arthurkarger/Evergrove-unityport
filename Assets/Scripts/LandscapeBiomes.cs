@@ -2,9 +2,9 @@ using System;
 using UnityEngine;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
-  enum Biome { Beach,Forest,Meadow,River,Highland,Golden,Swamp }
+  enum Biome { Beach,Forest,Meadow,River,Highland,Golden,Swamp,WhiteFields }
   int biomeResourceDay;
-  readonly string[] biomeNames={"Praia costeira","Floresta densa","Planícies verdes","Região fluvial","Terras altas","Bosque Dourado","Pântano Esmeralda"};
+  readonly string[] biomeNames={"Praia costeira","Floresta densa","Planícies verdes","Região fluvial","Terras altas","Bosque Dourado","Pântano Esmeralda","Campos Brancos"};
   // Smooth fields, not rigid square borders. Preserve the original village clearing.
   static float ForestField(float x,float z){
    float a=worldMap*.73f;
