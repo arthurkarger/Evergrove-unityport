@@ -82,7 +82,10 @@ namespace Evergrove {
    return true;
   }
   void WaterTile(Material mat,float x0,float z0,float x1,float z1,int nx,int nz,bool displaced){
-   if(displaced&&WaterSectorDry(x0,z0,x1,z1))return;
+   if(displaced){if(!WaterSectorDry(x0,z0,x1,z1))WorldWaterRegister(mat,x0,z0,x1,z1,nx,nz);return;}
+   WorldWaterMesh(mat,x0,z0,x1,z1,nx,nz,false);
+  }
+  void WorldWaterMesh(Material mat,float x0,float z0,float x1,float z1,int nx,int nz,bool displaced){
    if(displaced)waterTileOrigins.Add(new Vector2Int(Mathf.RoundToInt(x0),Mathf.RoundToInt(z0)));
    int stride=nx+1;var v=new Vector3[stride*(nz+1)];var c=new Color[v.Length];var indices=new int[nx*nz*6];
    for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
