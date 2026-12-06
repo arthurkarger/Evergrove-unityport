@@ -13,6 +13,8 @@ namespace Evergrove {
   Texture2D paintedPathMap;
   int paintedPathOffset,paintedPathSize;
   bool paintedPathArtReady;
+  bool farmGroundDirty;
+  // R = path style; G = dry/wet soil; B = fertilizer. No extra terrain texture.
   int PaintedPathAt(Vector2Int cell)=>paintedPaths.TryGetValue(cell,out int style)?style:0;
   bool PaintCellInBounds(Vector2Int cell)=>Mathf.Abs(cell.x)<paintedPathOffset-1&&Mathf.Abs(cell.y)<paintedPathOffset-1&&Mathf.Abs(cell.x)+.5f<=Extent&&Mathf.Abs(cell.y)+.5f<=Extent;
   void InitPaintPathMap(){
@@ -21,7 +23,7 @@ namespace Evergrove {
    paintedPathMap.SetPixels32(new Color32[paintedPathSize*paintedPathSize]);paintedPathMap.Apply(false,false);owned.Add(paintedPathMap);
    Shader.SetGlobalTexture("_EvergrovePathMap",paintedPathMap);RefreshPaintPathGlobals();ClearPaintPathPreview();
   }
-  void RefreshPaintPathGlobals(){Shader.SetGlobalVector("_EvergrovePathParams",new Vector4(paintedPathOffset,1f/paintedPathSize,paintedPaths.Count>0?1:0,0));}
+  void RefreshPaintPathGlobals(){Shader.SetGlobalVector("_EvergrovePathParams",new Vector4(paintedPathOffset,1f/paintedPathSize,paintedPaths.Count>0?1:0,farm.Count>0?1:0));}
   void ClearPaintPathPreview(){Shader.SetGlobalVector("_EvergrovePathPreview",Vector4.zero);}
   int pathRadius;
   int BrushCost(int id,Vector2Int center){
@@ -52,8 +54,19 @@ namespace Evergrove {
   void SetPaintPathCell(Vector2Int cell,int style,bool upload){
    if(!PaintCellInBounds(cell))return;
    if(style==0)paintedPaths.Remove(cell);else paintedPaths[cell]=style;
-   paintedPathMap.SetPixel(cell.x+paintedPathOffset,cell.y+paintedPathOffset,new Color32((byte)(style*85),0,0,255));
+   WriteGroundCell(cell);
    if(upload){paintedPathMap.Apply(false,false);RefreshPaintPathGlobals();}
+  }
+  void WriteGroundCell(Vector2Int cell){
+   if(paintedPathMap==null||!PaintCellInBounds(cell))return;
+   farm.TryGetValue(cell,out var plot);
+   byte soil=plot==null?(byte)0:plot.wet?(byte)255:(byte)128;
+   paintedPathMap.SetPixel(cell.x+paintedPathOffset,cell.y+paintedPathOffset,new Color32((byte)(PaintedPathAt(cell)*85),soil,plot!=null&&plot.fertilized?(byte)255:(byte)0,255));
+  }
+  void MarkFarmGround(Vector2Int cell){WriteGroundCell(cell);farmGroundDirty=true;}
+  void FlushFarmGround(){
+   if(!farmGroundDirty||paintedPathMap==null)return;
+   farmGroundDirty=false;paintedPathMap.Apply(false,false);RefreshPaintPathGlobals();
   }
   void CommitPaintPath(int id,Vector2Int cell){
    int cost=BrushCost(id,cell);if(cost==0)return;
