@@ -54,7 +54,7 @@ namespace Evergrove {
    mat.SetTexture("_BankTex",shorelineMap);mat.SetFloat("_MapExtent",Extent);
    // Fine, shared-edge grids near the playable island. Distant strips are flat and meet
    // the inner grid where displacement fades to zero. No per-frame mesh allocations.
-   float tile=LightweightRendering?8f:16f;int tiles=(LargeIsland?14:10)*(LightweightRendering?2:1);float half=tiles*tile*.5f;
+   float tile=LightweightRendering?8f:16f;int tiles=(WhiteFieldsIsland?18:LargeIsland?14:10)*(LightweightRendering?2:1);float half=tiles*tile*.5f;
    for(int z=0;z<tiles;z++)for(int x=0;x<tiles;x++){
     float x0=-half+x*tile,z0=-half+z*tile;
     int resolution=LightweightRendering?12:32;
