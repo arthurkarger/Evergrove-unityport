@@ -18,6 +18,7 @@ Shader "Evergrove/Terrain" {
 #include "WaterCommon.hlsl"
  #include "PaintedPaths.hlsl"
  TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
+ TEXTURE2D(_EvergroveFarmSoil); SAMPLER(sampler_EvergroveFarmSoil);
  TEXTURE2D(_BankTex); SAMPLER(sampler_BankTex);
  TEXTURE2D(_EvergrovePathAlbedo1); SAMPLER(sampler_EvergrovePathAlbedo1);
  TEXTURE2D(_EvergrovePathAlbedo2); SAMPLER(sampler_EvergrovePathAlbedo2);
@@ -135,6 +136,23 @@ Shader "Evergrove/Terrain" {
     EverPaintPath(p,style,edge,ground,baseColor,n,path);
    }
   }
+  half farmCoverage=0;
+  UNITY_BRANCH if(EverFarmActive()&&normal.y>.45){
+   float2 cell=floor(p+.5),state=EverFarmState(cell);
+   UNITY_BRANCH if(state.x>.15){
+    farmCoverage=EverFarmCoverage(p,cell,state);
+    half3 soil=SAMPLE_TEXTURE2D(_EvergroveFarmSoil,sampler_EvergroveFarmSoil,p+.5).rgb;
+    // Keep wet soil visibly darker, with small pale fertilizer grains when applied.
+    soil*=lerp(1,.63,step(.5,state.x));
+    UNITY_BRANCH if(state.y>.5){
+     float2 g=frac(p*9)-.5;
+     float speck=(1-smoothstep(.08,.18,length(g)))*step(.74,hash21(floor(p*9)));
+     soil=lerp(soil,half3(.65,.43,.19),speck*.8);
+    }
+    baseColor=lerp(baseColor,soil,farmCoverage);
+    path=max(path,farmCoverage);
+   }
+  }
   UNITY_BRANCH if(grass>0&&path<1){
   float2 cell=floor(p*5.4),f=frac(p*5.4)-.5;
   float r=hash21(cell);
@@ -147,7 +165,7 @@ Shader "Evergrove/Terrain" {
   half4 seasons=_EvergroveSeason;
   half3 detail=0;
   UNITY_BRANCH if(seasons.z>0||_EvergroveSeasonClimate.x>0)detail=SAMPLE_TEXTURE2D(_SeasonGround,sampler_SeasonGround,p*.44).rgb;
-  half vegetation=grass*(1-path*.65);
+  half vegetation=grass*(1-path*.65)*(1-farmCoverage);
   baseColor=lerp(baseColor,baseColor*half3(.93,1.15,.84),seasons.x*vegetation*.55);
   baseColor=lerp(baseColor,baseColor*half3(1.10,.83,.61),seasons.y*vegetation*.40);
   half autumnMask=vegetation*seasons.z;
