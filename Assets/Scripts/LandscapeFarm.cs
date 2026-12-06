@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using UnityEngine;
 namespace Evergrove {
@@ -92,6 +93,123 @@ namespace Evergrove {
     UiLabel(new Rect(r.xMax-180,r.y,85,r.height),price+" folhas",uiSmall);
     var a=GardenAction(r);UiTile(a,true);UiLabel(a,fishingShopTab==0?"Vender":"Comprar",uiDarkCenter);}
    UiLabel(new Rect(p.x+16,p.yMax-34,p.width-32,26),fishingShopMessage,uiSmall);
+  }
+  // Shared, vertex-coloured crop meshes: seven species, four growth stages.
+  // Leaves are folded silhouettes, not scaled spheres. Each plot uses one renderer.
+  readonly Mesh[,] cropMeshes=new Mesh[7,4];
+  Material cropMaterial;
+  sealed class CropMeshBuilder {
+   readonly List<Vector3> vertices=new List<Vector3>();
+   readonly List<Color> colors=new List<Color>();
+   readonly List<Vector2> uv=new List<Vector2>();
+   readonly List<int> tris=new List<int>();
+   static Color Tint(string hex){var c=C(hex);return QualitySettings.activeColorSpace==ColorSpace.Linear?c.linear:c;}
+   int Add(Vector3 p,Color color){int i=vertices.Count;vertices.Add(p);colors.Add(color);uv.Add(new Vector2(0,Mathf.Clamp01(p.y/.75f)));return i;}
+   void Tri(int a,int b,int c){tris.Add(a);tris.Add(b);tris.Add(c);}
+   void Quad(int a,int b,int c,int d){Tri(a,b,c);Tri(a,c,d);}
+   static Vector3 Dir(float a)=>new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+   public void Stem(Vector3 start,Vector3 end,float radius,string hex){
+    Vector3 axis=(end-start).normalized;
+    Vector3 side=Vector3.Cross(axis,Mathf.Abs(axis.y)>.9f?Vector3.right:Vector3.up).normalized;
+    Vector3 up=Vector3.Cross(axis,side);var col=Tint(hex);int k=vertices.Count;
+    for(int j=0;j<2;j++)for(int i=0;i<5;i++){float a=i*Mathf.PI*2/5;Add((j==0?start:end)+(side*Mathf.Cos(a)+up*Mathf.Sin(a))*radius*(j==0?1:.62f),col);}
+    for(int i=0;i<5;i++){int n=(i+1)%5;Quad(k+i,k+n,k+5+n,k+5+i);}
+    Tri(k,k+2,k+1);Tri(k,k+3,k+2);Tri(k,k+4,k+3);
+    Tri(k+5,k+6,k+7);Tri(k+5,k+7,k+8);Tri(k+5,k+8,k+9);
+   }
+   public void Leaf(Vector3 root,float angle,float length,float width,float rise,string dark,string light){
+    var d=Dir(angle);var side=new Vector3(-d.z,0,d.x);var lo=Tint(dark);var hi=Tint(light);
+    int a=Add(root,lo),b=Add(root+d*length*.43f+side*width+Vector3.up*rise*.4f,lo),
+     c=Add(root+d*length*.48f+Vector3.up*(rise*.55f+width*.32f),hi),
+     e=Add(root+d*length*.43f-side*width+Vector3.up*rise*.4f,lo),
+     tip=Add(root+d*length+Vector3.up*rise,hi);
+    Tri(a,c,b);Tri(b,c,tip);Tri(a,e,c);Tri(c,e,tip);
+   }
+   public void Fruit(Vector3 center,Vector3 size,string dark,string light,int sides=7,float taper=1){
+    int k=vertices.Count;var lo=Tint(dark);var hi=Tint(light);
+    int bottom=Add(center-Vector3.up*size.y,lo);
+    for(int r=0;r<2;r++)for(int i=0;i<sides;i++){
+     float angle=i*Mathf.PI*2/sides;float width=r==0?.73f*taper:1;
+     var p=center+new Vector3(Mathf.Cos(angle)*size.x*width,(r==0?-.40f:.35f)*size.y,Mathf.Sin(angle)*size.z*width);
+     Add(p,Color.Lerp(lo,hi,(r==0?.28f:.72f)+.18f*Mathf.Cos(angle)));
+    }
+    int top=Add(center+Vector3.up*size.y,hi);
+    for(int i=0;i<sides;i++){int n=(i+1)%sides;Tri(bottom,k+1+i,k+1+n);Quad(k+1+i,k+1+sides+i,k+1+sides+n,k+1+n);Tri(top,k+1+sides+n,k+1+sides+i);}
+   }
+   public Mesh Build(string name){
+    var m=new Mesh{name=name};m.SetVertices(vertices);m.SetColors(colors);m.SetUVs(0,uv);m.SetTriangles(tris,0);m.RecalculateNormals();m.RecalculateBounds();
+    var bounds=m.bounds;bounds.Expand(.08f);m.bounds=bounds;m.UploadMeshData(true);return m;
+   }
+  }
+  Mesh CropMesh(int crop,int stage){
+   if(cropMeshes[crop,stage]!=null)return cropMeshes[crop,stage];
+   var m=new CropMeshBuilder();float scale=new[]{.35f,.62f,.83f,1f}[stage];bool ripe=stage==3;
+   Vector3 P(float x,float y,float z)=>new Vector3(x,y,z)*scale;
+   void Leaf(Vector3 p,float a,float l,float w,float h,string dark="387344",string light="83ad52")=>m.Leaf(p,a,l*scale,w*scale,h*scale,dark,light);
+   void Fruit(Vector3 p,float x,float y,float z,string dark,string light,int sides=7,float taper=1)=>m.Fruit(p,new Vector3(x,y,z)*scale,dark,light,sides,taper);
+   void Stem(Vector3 a,Vector3 b,float r=.014f,string col="578542")=>m.Stem(a,b,r*scale,col);
+   float Ang(int i,int n)=>i*Mathf.PI*2/n+.28f;
+   // 0 carrot: divided feathery tops and visible orange shoulders.
+   if(crop==0){
+    for(int j=0;j<3;j++){float a=Ang(j,3);var root=P(.19f*Mathf.Cos(a),.025f,.19f*Mathf.Sin(a));
+     if(ripe)Fruit(root,.065f,.065f,.065f,"b95825","f2a34a",6,.55f);
+     for(int i=0;i<4;i++){float b=Ang(i,4)+a;Leaf(root,b,.19f,.045f,.25f,"397940","8bb653");Leaf(root+P(0,.09f,0),b+.42f,.105f,.026f,.12f);}
+    }
+   // 1 wheat: slender stalks, long blades and golden paired grain heads.
+   }else if(crop==1){
+    for(int i=0;i<5;i++){float a=Ang(i,5);var root=P(Mathf.Cos(a)*.18f,0,Mathf.Sin(a)*.18f);var top=root+P(.025f*Mathf.Cos(a),.56f+(i%3)*.035f,.025f*Mathf.Sin(a));
+     Stem(root,top,.012f,ripe?"b39243":"578542");
+     Leaf(root+P(0,.08f,0),a,.19f,.024f,.23f,"6b9044","a1bc58");
+     Leaf(root+P(0,.22f,0),a+2.5f,.13f,.022f,.18f,"6b9044","a1bc58");
+     if(ripe)for(int k=0;k<3;k++){float b=a+k*2.4f;var p=top-P(0,k*.047f,0);Fruit(p+P(.022f*Mathf.Cos(b),0,.022f*Mathf.Sin(b)),.036f,.047f,.034f,"b68a33","edca6d",5,.64f);}
+    }
+   // 2 potato: rounded leafy mound; small flowers before maturity.
+   }else if(crop==2){
+    for(int j=0;j<3;j++){float a=Ang(j,3);var root=P(.12f*Mathf.Cos(a),0,.12f*Mathf.Sin(a));var top=root+P(.05f*Mathf.Cos(a),.29f,.05f*Mathf.Sin(a));Stem(root,top);
+     for(int k=0;k<5;k++)Leaf(root+P(0,.075f+k*.035f,0),a+k*2.4f,.20f,.067f,.09f,"397647","79a65a");
+     if(stage>=2){Fruit(top,.042f,.026f,.042f,"b3a6db","f1e5f5",5);Fruit(top+P(0,.021f,0),.018f,.012f,.018f,"b89139","f1ce64",5);}
+    }
+   // 3 tomato: branching stems, red fruit clusters and green calyx.
+   }else if(crop==3){
+    var top=P(0,.62f,0);Stem(Vector3.zero,top,.023f);
+    for(int i=0;i<5;i++){float a=Ang(i,5);var root=P(0,.14f+i*.075f,0);var end=root+P(.16f*Mathf.Cos(a),.06f,.16f*Mathf.Sin(a));Stem(root,end,.010f);
+     Leaf(end,a,.19f,.062f,.07f);Leaf(end,a+1.6f,.12f,.040f,.08f);
+     if(ripe&&i<4){var p=end-P(0,.075f,0);Fruit(p,.078f,.072f,.078f,"a93c35","e66c4c");for(int j=0;j<4;j++)Leaf(p+P(0,.058f,0),Ang(j,4),.063f,.015f,.004f);}
+    }
+   // 4 corn: tall central stalks, broad folded leaves and golden ears.
+   }else if(crop==4){
+    for(int j=0;j<2;j++){float a=Ang(j,2);var root=P(.15f*Mathf.Cos(a),0,.15f*Mathf.Sin(a));var top=root+P(0,.75f,0);Stem(root,top,.024f);
+     for(int i=0;i<5;i++)Leaf(root+P(0,.10f+i*.11f,0),a+i*2.5f,.25f,.048f,.16f,"427e42","9dbb5c");
+     if(ripe){var p=root+P(.095f*Mathf.Cos(a),.44f,.095f*Mathf.Sin(a));Fruit(p,.063f,.15f,.063f,"bc8e31","f1cc5b",8,.76f);Leaf(p-P(0,.12f,0),a+.5f,.10f,.041f,.25f);Leaf(p-P(0,.10f,0),a+2.7f,.09f,.036f,.20f);
+      for(int i=0;i<4;i++)Leaf(top,a+i*1.55f,.065f,.014f,.085f,"aa9246","e5c66e");}
+    }
+   // 5 strawberry: low rosette, hanging tapered berries and contrasting seeds.
+   }else if(crop==5){
+    for(int j=0;j<3;j++){float a=Ang(j,3);var root=P(.13f*Mathf.Cos(a),0,.13f*Mathf.Sin(a));var top=root+P(0,.18f,0);Stem(root,top,.012f);
+     for(int k=0;k<3;k++){float b=a+k*2.1f;Leaf(top,b,.17f,.063f,.08f,"397b45","83af59");Leaf(top,b+.52f,.11f,.037f,.03f);}
+     if(ripe){var p=top+P(.10f*Mathf.Cos(a),-.075f,.10f*Mathf.Sin(a));Fruit(p,.073f,.09f,.073f,"b82f42","ee5d61",7,.40f);for(int k=0;k<4;k++)Leaf(p+P(0,.066f,0),Ang(k,4),.052f,.014f,.004f);for(int k=0;k<5;k++){float b=Ang(k,5);Fruit(p+P(.064f*Mathf.Cos(b),.015f,.064f*Mathf.Sin(b)),.007f,.009f,.007f,"ddba71","fae5ae",4);}}
+    }
+   // 6 flower: distinct cream petals and golden centers, not generic foliage.
+   }else{
+    for(int j=0;j<3;j++){float a=Ang(j,3);var root=P(.15f*Mathf.Cos(a),0,.15f*Mathf.Sin(a));var top=root+P(0,.32f+j*.045f,0);Stem(root,top,.012f);
+     Leaf(root+P(0,.075f,0),a,.15f,.035f,.12f);Leaf(root+P(0,.15f,0),a+2.3f,.13f,.032f,.09f);
+     if(stage>=2){for(int i=0;i<6;i++)Leaf(top,Ang(i,6),.095f,.041f,.014f,"d9c49b","fff2cb");Fruit(top+P(0,.018f,0),.039f,.024f,.039f,"bd8e38","f4cc64",7);}
+    }
+   }
+   var mesh=m.Build("Crop "+crop+" stage "+stage);cropMeshes[crop,stage]=mesh;owned.Add(mesh);return mesh;
+  }
+  void RenderCropMesh(FarmPlot f,int stage){
+   if(cropMaterial==null){
+    cropMaterial=Copy("LandscapeFoliage");cropMaterial.SetColor("_BaseColor",Color.white);cropMaterial.SetFloat("_GrassMode",0);cropMaterial.SetFloat("_WhiteBaseMap",1);cropMaterial.SetFloat("_CropMode",1);cropMaterial.SetFloat("_Wind",.023f);cropMaterial.enableInstancing=true;
+   }
+   if(f.visual==null){
+    f.visual=Pivot("Crop",landscape,CellPoint(new Vector2Int(f.x,f.z)));
+    f.visual.localRotation=Quaternion.Euler(0,Mathf.Abs((f.x*31+f.z*17)%4)*90,0);
+    f.visual.gameObject.AddComponent<MeshFilter>();
+    var r=f.visual.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=cropMaterial;r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=true;
+   }
+   f.visual.position=CellPoint(new Vector2Int(f.x,f.z));
+   var filter=f.visual.GetComponent<MeshFilter>();var mesh=CropMesh(f.crop,stage);if(filter.sharedMesh!=mesh)filter.sharedMesh=mesh;
   }
   bool FarmModel(string id,Transform parent){
    var prefab=Resources.Load<GameObject>((id=="iron_axe"||id=="iron_pick"||id=="iron_hoe"?"IronArt/":"FarmArt/")+id);if(prefab==null)return false;
