@@ -3,6 +3,37 @@ using System.Collections.Generic;
 using System.Collections;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
+  // Generation occupancy is independent of gameplay blockers. Keep the exact
+  // float distance predicate (including strict boundary) and original list order.
+  sealed class OccupiedPositions : IEnumerable<Vector2> {
+   const float CellSize=4f;
+   readonly List<Vector2> all=new List<Vector2>();
+   readonly Dictionary<Vector2Int,List<Vector2>> cells=new Dictionary<Vector2Int,List<Vector2>>();
+   static int Cell(float v)=>Mathf.FloorToInt(v/CellSize);
+   public void Add(Vector2 p){
+    all.Add(p);var key=new Vector2Int(Cell(p.x),Cell(p.y));
+    if(!cells.TryGetValue(key,out var bucket)){bucket=new List<Vector2>();cells.Add(key,bucket);}
+    bucket.Add(p);
+   }
+   public void Clear(){all.Clear();cells.Clear();}
+   public int Count=>all.Count;
+   public Vector2 this[int i]=>all[i];
+   public bool AnyWithin(Vector2 p,float radius)=>Any(p,radius*radius,radius,true);
+   public bool AnyWithinSquared(Vector2 p,float radiusSquared)=>Any(p,radiusSquared,Mathf.Sqrt(radiusSquared),false);
+   bool Any(Vector2 p,float radiusSquared,float radius,bool distance){
+    if(radius<=0)return false;
+    // One-cell conservative margin also covers rounding at a float boundary.
+    for(int y=Cell(p.y-radius)-1;y<=Cell(p.y+radius)+1;y++)
+    for(int x=Cell(p.x-radius)-1;x<=Cell(p.x+radius)+1;x++){
+     if(!cells.TryGetValue(new Vector2Int(x,y),out var bucket))continue;
+     foreach(var q in bucket)if(distance?Vector2.Distance(q,p)<radius:(q-p).sqrMagnitude<radiusSquared)return true;
+    }
+    return false;
+   }
+   public List<Vector2>.Enumerator GetEnumerator()=>all.GetEnumerator();
+   IEnumerator<Vector2> IEnumerable<Vector2>.GetEnumerator()=>all.GetEnumerator();
+   IEnumerator IEnumerable.GetEnumerator()=>all.GetEnumerator();
+  }
   // Exact same circle-vs-AABB collision test, restricted to nearby grid cells.
   // All construction and removal sites use the same collection; no stale index.
   sealed class SpatialBlockers : IEnumerable<Bounds> {

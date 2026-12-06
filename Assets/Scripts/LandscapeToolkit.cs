@@ -111,6 +111,17 @@ namespace Evergrove {
    if(first||old.height!=r.height)v.style.height=Mathf.Max(0,r.height);
    currentVisual.rect=r;currentVisual.positioned=true;
   }
+  // Bounded number cache for the hot HUD and inventory; lazy allocation only
+  // on first use of a value. Never truncate counts or modify localization.
+  static readonly string[] uiNumbers=new string[1000],uiStackNumbers=new string[1000];
+  static string UiNumber(int value){
+   if(value<0||value>=uiNumbers.Length)return value.ToString();
+   return uiNumbers[value]??(uiNumbers[value]=value.ToString());
+  }
+  static string UiStackNumber(int value){
+   if(value<0||value>=uiStackNumbers.Length)return "×"+value;
+   return uiStackNumbers[value]??(uiStackNumbers[value]="×"+UiNumber(value));
+  }
   void RenderToolkit(){
    InitToolkit();if(gameSurface==null)return;
    if(!Mathf.Approximately(lastUiScale,UiScale)){lastUiScale=UiScale;gamePanel.scale=lastUiScale;}

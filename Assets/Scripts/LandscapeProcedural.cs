@@ -221,8 +221,8 @@ namespace Evergrove {
     var p=new Vector2(((float)r.NextDouble()*110-55)*IslandSizeScale,((float)r.NextDouble()*100-50)*IslandSizeScale);
     if(GoldenRuinReserved(new Vector3(p.x,0,p.y),.8f)||Bank(p.x,p.y)<.9f||Vector2.Distance(p,new Vector2(-3,-1))<7f)continue;
     int b=(int)NewBiomeAt(p.x,p.y);if(counts[b]>=caps[b])continue;
-    float gap=b==4?1.05f:b==2?1.7f:1.4f;bool near=false;
-    foreach(var q in occupied)if((q-p).sqrMagnitude<gap*gap){near=true;break;}if(near)continue;
+    float gap=b==4?1.05f:b==2?1.7f:1.4f;
+    if(occupied.AnyWithinSquared(p,gap*gap))continue;
     var props=islandBiomes[b].props;string id=props[r.Next(props.Length)];
     if(BiomeProp(id,p,.75f+(float)r.NextDouble()*.55f,r.Next(360),false))counts[b]++;
    }

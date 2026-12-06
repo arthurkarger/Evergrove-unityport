@@ -117,7 +117,7 @@ namespace Evergrove {
    if(IsStackItem(id)){
     var count=new Rect(r.xMax-26,r.yMax-19,23,17);
     UiBox(count,new Color(.13f,.23f,.19f,.88f),5);
-    UiLabel(count,bagAmounts[i].ToString(),uiSmall);
+    UiLabel(count,UiNumber(bagAmounts[i]),uiSmall);
    }else DrawToolWear(r,id);
   }
   void BagHUD(){
@@ -139,13 +139,13 @@ namespace Evergrove {
     DrawBagSlot(new Rect(dragPoint.x-src.width/2,dragPoint.y-src.height/2,src.width,src.height),dragSlot,true);
    }
   }
-  GatherDrop NearbyDrop(){GatherDrop best=null;float dist=PickupRange;foreach(var d in gatherDrops){if(d.root==null)continue;float n=GatherDistance(d.point,player.position);if(n<dist){dist=n;best=d;}}return best;}
+  GatherDrop NearbyDrop()=>gatherDrops.Nearest(player.position,PickupRange);
   bool PickupNearby(){
    if(inventoryOpen||craftOpen||journalOpen||fishingState>0)return false;
    var drop=NearbyDrop();if(drop==null)return false;
    if(!AddItem(DropItemId(drop.kind),1)){NotifyGather("Mochila cheia");return true;}
    if(DropItemId(drop.kind)==0)lifetimeLogs=Mathf.Min(1000000,lifetimeLogs+1);
-   Destroy(drop.root.gameObject);gatherDrops.Remove(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
+   gatherDrops.Remove(drop);ReleaseCollectedDrop(drop);PlayGather(pickupClip);NotifyGather("+1 "+resourceNames[drop.kind]);SaveRoots();return true;
   }
   Vector2 PickupCenter()=>TouchCenter(7);
   bool ToolActionVisible()=>SelectedCanoe||SelectedSapling||pendingBench||pendingCraft>=34||gatherTool!=GatherTool.Hand||farm.ContainsKey(TargetCell())||farm.ContainsKey(FeetCell());

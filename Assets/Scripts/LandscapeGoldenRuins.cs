@@ -21,8 +21,8 @@ namespace Evergrove {
   bool GoldenRuinClear(Vector3 p,float scale){
    if(!GoldenRuinTerrain(p,scale)||blockers.IntersectsCircle(p,3.45f*scale))return false;
    foreach(var f in farm.Values)if(GatherDistance(p,new Vector3(f.x,0,f.z))<3.65f*scale+.7f)return false;
-   foreach(var d in gatherDrops)if(d.root!=null&&GatherDistance(p,d.point)<3.65f*scale+.2f)return false;
-   foreach(var q in occupied)if(Vector2.Distance(q,new Vector2(p.x,p.z))<3.3f*scale)return false;
+   if(gatherDrops.AnyWithin(p,3.65f*scale+.2f))return false;
+   if(occupied.AnyWithin(new Vector2(p.x,p.z),3.3f*scale))return false;
    if(player!=null&&GatherDistance(p,player.position)<3.7f*scale)return false;
    return true;
   }
