@@ -20,18 +20,23 @@ Shader "Evergrove/WhiteFields" {
    V vert(A a) {
     V o;float3 p=TransformObjectToWorld(a.pos.xyz);float w=a.uv.y*a.uv.y;
     float wind=_EvergroveWeather.y;
-    float phase=p.x*.48+p.z*.31+_Time.y*(1.4+wind*1.7);
-    p.xz+=float2(sin(phase),cos(phase*.71))*w*(.08+wind*.20);
+    float phase=p.x*.33+p.z*.21+_Time.y*(1.05+wind*1.25);
+    float gust=sin(phase)*.70+sin(phase*.46-.8)*.30;
+    p.xz+=float2(gust+.15*wind,gust*.44)*w*(.075+wind*.19);
     float2 d=p.xz-_EvergroveWhitePlayer.xz;float dist2=dot(d,d);
     float bend=saturate(1-dist2*.95)*w*_EvergroveWhitePlayer.w;
     p.xz+=d*rsqrt(max(.04,dist2))*bend*.40;p.y-=bend*.19;
-    o.pos=TransformWorldToHClip(p);o.fog=ComputeFogFactor(o.pos.z);o.color=a.color;return o;
+    o.pos=TransformWorldToHClip(p);o.fog=ComputeFogFactor(o.pos.z);o.color=a.color;
+    #if !defined(UNITY_COLORSPACE_GAMMA)
+    o.color.rgb=SRGBToLinear(o.color.rgb);
+    #endif
+    return o;
    }
    half4 frag(V i):SV_Target {
     Light l=GetMainLight();half night=saturate(_EvergroveNight);
     half3 col=i.color.rgb;
-    half3 ambient=lerp(half3(.54,.59,.48),half3(.12,.19,.29),night);
-    half3 lit=ambient+l.color*.58;
+    half3 ambient=lerp(half3(.36,.40,.32),half3(.08,.13,.22),night);
+    half3 lit=min(half3(.92,.95,.92),ambient+l.color*.40);
     half green=saturate((col.g-col.r)*4);
     col=lerp(col,col*half3(1.18,.88,.68),_EvergroveSeason.z*green*.6);
     return half4(MixFog(col*lit,i.fog),1);
