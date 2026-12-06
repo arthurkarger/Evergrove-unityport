@@ -236,6 +236,7 @@ namespace Evergrove {
 
   void RefreshRootTools(){for(int i=0;i<3;i++)if(rootToolModels[i]!=null)rootToolModels[i].gameObject.SetActive((int)gatherTool==i+3);}
   Vector2Int TargetCell(){Vector3 p=player.position+player.forward*1.15f;return new Vector2Int(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.z));}
+  Vector2Int FeetCell()=>new Vector2Int(Mathf.RoundToInt(player.position.x),Mathf.RoundToInt(player.position.z));
   Vector3 CellPoint(Vector2Int c)=>new Vector3(c.x,Ground(c.x,c.y),c.y);
   bool SoilValid(Vector2Int c){Vector3 p=CellPoint(c);if(CaveReserved(p,.65f)||LighthouseReserved(p,.65f)||GoldenRuinReserved(p,.65f)||BridgeReserved(p,.55f)||Bank(p.x,p.z)<3.3f||PathDistance(p.x,p.z)<2f||!Walkable(p)||NpcNearPoint(p,.85f))return false;
    return !blockers.ContainsExpandedXZ(p,.6f);}
@@ -265,11 +266,13 @@ namespace Evergrove {
     if(plot!=null||!SoilValid(cell)){NotifyGather("Local ocupado");return true;}
     SetCount(11,ItemCount(11)-1);PlaceBench(CellPoint(cell));pendingBench=false;gatherCooldown=.35f;SaveRoots();return true;
    }
+   // Keep forward targeting, but let the player plant, water or dig the tile they just tilled.
+   if(plot==null&&(gatherTool==GatherTool.Hand||gatherTool==GatherTool.Water||gatherTool==GatherTool.Shovel)&&farm.TryGetValue(FeetCell(),out var under)){cell=FeetCell();plot=under;}
    if(gatherTool==GatherTool.Hand&&plot==null&&selectedSeed==6&&ItemCount(FarmSeedId(6))>0&&PaintedPathAt(cell)==0&&SoilValid(cell)){
     plot=new FarmPlot{x=cell.x,z=cell.y,wet=Rainy};farm.Add(cell,plot);
    }
    if(gatherTool==GatherTool.Hoe||gatherTool==GatherTool.IronHoe){
-    cell=new Vector2Int(Mathf.RoundToInt(player.position.x),Mathf.RoundToInt(player.position.z));
+    cell=FeetCell();
     farm.TryGetValue(cell,out plot);
     if(plot!=null){NotifyGather("Solo já preparado");return true;}
     if(PaintedPathAt(cell)!=0){NotifyGather("Remova o caminho antes de plantar");return true;}
