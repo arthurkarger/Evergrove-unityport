@@ -1,0 +1,51 @@
+name: Generate Blender cave interior kit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/blender_cave_interiors.py
+      - .github/workflows/blender-cave-interiors.yml
+permissions:
+  contents: write
+concurrency:
+  group: blender-cave-interiors
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update -q && sudo apt-get install -y blender
+      - name: Generate and validate Blender models
+        run: |
+          python3 -m py_compile tools/blender_cave_interiors.py
+          blender -b -t 2 --python-exit-code 1 --python tools/blender_cave_interiors.py
+          test -s Assets/Resources/CaveInteriorArt/cave_interior_kit.json
+          test -s Assets/Resources/CaveInteriorArt/cave_interior_kit.blend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evergrove-cave-interior-blender-kit
+          path: Assets/Resources/CaveInteriorArt/cave_interior_kit.*
+          if-no-files-found: error
+      - name: Publish game-ready geometry
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp Assets/Resources/CaveInteriorArt/cave_interior_kit.json "$RUNNER_TEMP/cave_interior_kit.json"
+          source_hash=$(git hash-object tools/blender_cave_interiors.py)
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            if [ "$(git hash-object tools/blender_cave_interiors.py)" != "$source_hash" ]; then exit 0; fi
+            mkdir -p Assets/Resources/CaveInteriorArt
+            cp "$RUNNER_TEMP/cave_interior_kit.json" Assets/Resources/CaveInteriorArt/
+            git add -f Assets/Resources/CaveInteriorArt/cave_interior_kit.json
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish Blender cave interior mesh library"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
