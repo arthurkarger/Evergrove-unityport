@@ -256,12 +256,12 @@ namespace Evergrove {
    // Chunked single-material geometry: no per-blade game objects, no per-frame CPU wind.
    var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",Color.white);m.SetFloat("_GrassMode",1);m.SetFloat("_Wind",.065f);
    var rng=new System.Random(1801+worldMap*173);
-   int zChunks=LargeIsland?10:7,xChunks=LargeIsland?12:8;
+   int zChunks=WhiteFieldsIsland?13:LargeIsland?10:7,xChunks=WhiteFieldsIsland?15:LargeIsland?12:8;
    for(int cz=-zChunks;cz<zChunks;cz++)for(int cx=-xChunks;cx<xChunks;cx++){
     var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color>();var t=new List<int>();
     for(int j=0;j<80;j++){
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
-     if(GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
+     if(WhiteFieldsWeight(x,z)>.32f||GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
      var p=new Vector2(x,z);bool near=false;foreach(var q in occupied){if((q-p).sqrMagnitude<.8f){near=true;break;}}if(near)continue;
      for(int blade=0;blade<3;blade++){
       float a=(float)rng.NextDouble()*Mathf.PI*2,w=.028f+(float)rng.NextDouble()*.025f,h=.11f+(float)rng.NextDouble()*.20f;
@@ -452,7 +452,7 @@ namespace Evergrove {
    UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){if(player!=null&&cam!=null){if(CaveInside){if(pausePage==0)CameraPose(false);RenderToolkit();return;}if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();}UpdateResidentMeshDetail();RenderToolkit();}}
+  void LateUpdate(){if(player!=null&&cam!=null){if(CaveInside){if(pausePage==0)CameraPose(false);RenderToolkit();return;}if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);UpdateTreeLods();UpdateRealWater();WhiteFieldsTick();}UpdateResidentMeshDetail();RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){ResetCinemaTouch();buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    if(cinematicActive){DrawCinemaUI();return;}
@@ -736,6 +736,6 @@ namespace Evergrove {
   }
   void OnApplicationPause(bool paused){if(paused&&player!=null){buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void OnApplicationQuit(){if(player!=null)SaveRoots();}
-  void OnDestroy(){if(cinematicActive){cinematicActive=false;EndCinemaGraphics();}DisposePerformance();RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
+  void OnDestroy(){WhiteClear();if(cinematicActive){cinematicActive=false;EndCinemaGraphics();}DisposePerformance();RestorePauseClock();DisposeToolkit();StopWeather();StopLivingAudio();foreach(var a in owned)if(a!=null)Destroy(a);}
  }
 }
