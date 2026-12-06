@@ -22,7 +22,7 @@ namespace Evergrove {
   Vector4 waterImpact;
   float waterImpactStart=-100f;
   static float WaterGeometryFade(float x,float z){
-   return 1-Smooth(LargeIsland?96:68,LargeIsland?112:80,Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)));
+   return 1-Smooth(WhiteFieldsIsland?128:LargeIsland?96:68,WhiteFieldsIsland?144:LargeIsland?112:80,Mathf.Max(Mathf.Abs(x),Mathf.Abs(z)));
   }
   float cachedWaterDirection=float.NaN,cachedWaterAmplitude=float.NaN,cachedWaterSpeed=float.NaN,cachedWaterSteepness=float.NaN;
   readonly Vector4[] shaderWaveRates=new Vector4[3];
