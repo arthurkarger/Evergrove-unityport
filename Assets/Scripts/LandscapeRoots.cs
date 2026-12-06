@@ -50,7 +50,7 @@ namespace Evergrove {
   float dayClock,saveClock;
   const float DaySeconds=720f; // Full 24-hour world cycle: 12 real minutes.
   string RootsSaveKey=>SlotKey(currentWorldSlot);
-  [Serializable] sealed class FarmPlot {public int x,z,crop=-1,growth;public float growthFraction;public bool wet,fertilized;[NonSerialized] public Transform visual;}
+  [Serializable] sealed class FarmPlot {public int x,z,crop=-1,growth;public float growthFraction;public bool wet,fertilized;[NonSerialized] public Transform visual;[NonSerialized] public int renderedCrop=-2,renderedStage=-1;}
   [Serializable] sealed class DropState { public int kind; public Vector3 position; }
   [Serializable] sealed class NodeState { public string key; public int hp; }
   [Serializable] sealed class RootsSave {
@@ -240,20 +240,16 @@ namespace Evergrove {
   bool SoilValid(Vector2Int c){Vector3 p=CellPoint(c);if(CaveReserved(p,.65f)||LighthouseReserved(p,.65f)||GoldenRuinReserved(p,.65f)||BridgeReserved(p,.55f)||Bank(p.x,p.z)<3.3f||PathDistance(p.x,p.z)<2f||!Walkable(p)||NpcNearPoint(p,.85f))return false;
    return !blockers.ContainsExpandedXZ(p,.6f);}
   void RenderPlot(FarmPlot f){
-   if(f.visual!=null)Destroy(f.visual.gameObject);
-   var p=CellPoint(new Vector2Int(f.x,f.z));f.visual=Pivot("Farm plot",landscape,p);
-   if(!FarmModel(f.wet?"soil_wet":"soil_dry",f.visual))GatherPrimitive(PrimitiveType.Cube,f.visual,new Vector3(0,.035f,0),new Vector3(.87f,.07f,.87f),Quaternion.identity,f.wet?"624732":"99704b");
-   if(f.fertilized)GatherPrimitive(PrimitiveType.Sphere,f.visual,new Vector3(.32f,.08f,.32f),new Vector3(.09f,.045f,.09f),Quaternion.identity,"e6c278");
-   if(f.crop<0)return;
-   if(FarmModel("crop_"+f.crop+"_"+Mathf.Min(3,Mathf.FloorToInt((f.growth+f.growthFraction)*3/CropDays(f.crop))),f.visual))return;
-   float scale=.10f+.08f*(f.growth+f.growthFraction);
-   for(int i=0;i<3;i++){float x=(i-1)*.19f;
-    GatherPrimitive(PrimitiveType.Capsule,f.visual,new Vector3(x,.10f+scale*.5f,0),new Vector3(scale,scale,scale),Quaternion.Euler(0,0,(i-1)*24),i==1?"659a48":"80ab4e");
-   }
-   if(f.growth>=CropDays(f.crop)){
-    string color=f.crop==0?"dc893c":f.crop==1?"e3bd65":f.crop==2?"bda06c":f.crop==4?"e5bf56":f.crop==6?"f6d5a0":"c75443";
-    GatherPrimitive(PrimitiveType.Sphere,f.visual,new Vector3(0,.14f,0),new Vector3(.28f,.23f,.28f),Quaternion.identity,color);
-   }
+   SetFarmSurface(new Vector2Int(f.x,f.z),f);
+   int stage=f.crop<0?0:Mathf.Clamp(Mathf.FloorToInt((f.growth+f.growthFraction)*3/CropDays(f.crop)),0,3);
+   if(f.crop>=0&&f.visual!=null&&f.renderedCrop==f.crop&&f.renderedStage==stage)return;
+   if(f.visual!=null){f.visual.gameObject.SetActive(false);Destroy(f.visual.gameObject);f.visual=null;}
+   f.renderedCrop=f.crop;f.renderedStage=stage;
+   if(f.crop<0)return; // bare tilled cells need no renderer, collider or GameObject.
+   f.visual=Pivot("Farm crop",landscape,CellPoint(new Vector2Int(f.x,f.z)));
+   if(RenderDetailedCrop(f,stage))return;
+   // Existing crop assets remain a safe fallback if the shared shader is unavailable.
+   FarmModel("crop_"+f.crop+"_"+stage,f.visual);
   }
   int CropDays(int c)=>c==0||c==6?2:c==3||c==5?4:3;
   bool RootsAction(){
@@ -273,6 +269,8 @@ namespace Evergrove {
     plot=new FarmPlot{x=cell.x,z=cell.y,wet=Rainy};farm.Add(cell,plot);
    }
    if(gatherTool==GatherTool.Hoe||gatherTool==GatherTool.IronHoe){
+    cell=new Vector2Int(Mathf.RoundToInt(player.position.x),Mathf.RoundToInt(player.position.z));
+    farm.TryGetValue(cell,out plot);
     if(plot!=null){NotifyGather("Solo já preparado");return true;}
     if(PaintedPathAt(cell)!=0){NotifyGather("Remova o caminho antes de plantar");return true;}
     if(!SoilValid(cell)){NotifyGather("Escolha uma área de grama livre");return true;}
@@ -282,7 +280,8 @@ namespace Evergrove {
    else if(gatherTool==GatherTool.Shovel){
     if(plot==null)return DigTreasureCell(cell);
     if(plot.crop>=0&&!AddItem(FarmSeedId(plot.crop),1)){NotifyGather("Mochila cheia");return true;}
-    Destroy(plot.visual.gameObject);farm.Remove(cell);NotifyGather("Grama restaurada");}
+    if(plot.visual!=null){plot.visual.gameObject.SetActive(false);Destroy(plot.visual.gameObject);}
+    farm.Remove(cell);SetFarmSurface(cell,null);NotifyGather("Grama restaurada");}
    else if(gatherTool==GatherTool.Hand&&plot!=null){
     if(plot.crop<0){
      if(ItemCount(FarmSeedId(selectedSeed))<=0){NotifyGather("Selecione e fabrique sementes");return true;}
