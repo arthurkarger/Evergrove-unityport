@@ -38,3 +38,12 @@ jobs:
           name: vegetation-geometry-report
           path: vegetation-report.txt
           if-no-files-found: ignore
+  android-build:
+    name: Build Android after vegetation validation
+    needs: geometry
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'opt/vegetation-conservative-geometry' && github.base_ref == 'main' }}
+    uses: ./.github/workflows/build.yml
+    with:
+      target: Android
+      development: false
+    secrets: inherit
