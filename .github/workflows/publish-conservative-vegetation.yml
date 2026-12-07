@@ -1,0 +1,49 @@
+name: Publish golden trees and lightweight vegetation
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/publish_conservative_vegetation.py
+      - .github/workflows/publish-conservative-vegetation.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-conservative-vegetation-main
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Install compatible Blender and NumPy
+        run: sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+      - name: Generate and validate golden trees and small vegetation
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/blender -b --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
+          /usr/bin/python3 -m py_compile tools/publish_conservative_vegetation.py
+          BLENDER=/usr/bin/blender /usr/bin/python3 tools/publish_conservative_vegetation.py 2>&1 | tee conservative-vegetation-report.txt
+      - name: Upload measured report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: conservative-vegetation-report
+          path: conservative-vegetation-report.txt
+          if-no-files-found: ignore
+      - name: Publish only validated FBXs to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "evergrove-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u -- Assets/Resources/BeyondArt Assets/Resources/BiomeArt Assets/Resources/Visual011 Assets/Resources/Visual012 Assets/Resources/FarmArt
+          git diff --cached --name-only
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish validated golden trees and conservative small vegetation meshes"
+          git push origin HEAD:main
