@@ -28,6 +28,7 @@ namespace Evergrove.Editor {
    PlayerSettings.productName="Evergrove";
    PlayerSettings.companyName="Evergrove";
    PlayerSettings.bundleVersion="0.2.0";
+   ConfigureGameIcon(target);
    if(target==BuildTarget.Android){
     PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android,"com.evergrove.unity.prototype");
     var args=Environment.GetCommandLineArgs();
@@ -50,6 +51,22 @@ namespace Evergrove.Editor {
     PlayerSettings.WebGL.template="PROJECT:Evergrove";
    }
    AssetDatabase.SaveAssets();
+  }
+  static void ConfigureGameIcon(BuildTarget target){
+   if(target!=BuildTarget.Android&&target!=BuildTarget.StandaloneWindows64)return;
+   const string source="store-art/icon.png";
+   if(!File.Exists(source)){Debug.LogWarning("Evergrove icon artwork missing: "+source);return;}
+   const string path="Assets/Branding/EvergroveIcon.png";
+   Directory.CreateDirectory("Assets/Branding");
+   File.Copy(source,path,true);
+   AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+   var icon=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+   if(icon==null)throw new Exception("Cannot import Evergrove icon");
+   var group=BuildPipeline.GetBuildTargetGroup(target);
+   var sizes=PlayerSettings.GetIconSizesForTargetGroup(group);
+   var icons=new Texture2D[sizes.Length];
+   for(int i=0;i<icons.Length;i++)icons[i]=icon;
+   PlayerSettings.SetIconsForTargetGroup(group,icons);
   }
   public static void Build(){
    Prepare();
