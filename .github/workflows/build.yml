@@ -31,7 +31,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pin the runner to the Blender 4.x-compatible Ubuntu package set.
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Check Unity license secrets
