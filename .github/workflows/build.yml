@@ -286,6 +286,14 @@ jobs:
             /usr/bin/python3 tools/run_cottagecore_batch.py
           fi
           /usr/bin/python3 tools/check_cottagecore.py
+      - name: Retessellate vegetation conservatively before Unity import
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v blender >/dev/null; then
+            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
+          fi
+          python3 tools/optimize_vegetation.py
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
