@@ -44,7 +44,7 @@ namespace Evergrove.Editor {
     PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
    }
    if(target==BuildTarget.WebGL){
-    PlayerSettings.productName="Evergrove Web Demo";
+    PlayerSettings.productName="Evergrove";
     PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
     PlayerSettings.WebGL.decompressionFallback=true;
     PlayerSettings.WebGL.dataCaching=true;
@@ -104,7 +104,7 @@ namespace Evergrove.Editor {
    bool diagnostic=Array.IndexOf(Environment.GetCommandLineArgs(),"-evergroveDevelopment")>=0;
    Debug.Log("Evergrove build profile: "+(diagnostic?"Development":"Release"));
    LandscapeDemo.ValidateIntegratedPerformance();
-   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=path,target=target,options=diagnostic?BuildOptions.Development:BuildOptions.None,extraScriptingDefines=target==BuildTarget.WebGL?new[]{"EVERGROVE_WEB_DEMO"}:new string[0]});
+   var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{ScenePath},locationPathName=path,target=target,options=diagnostic?BuildOptions.Development:BuildOptions.None,extraScriptingDefines=new string[0]});
    if(report.summary.result!=BuildResult.Succeeded)throw new Exception("Build failed: "+report.summary.result);
   }
  }
