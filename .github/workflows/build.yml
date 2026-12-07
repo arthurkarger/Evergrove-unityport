@@ -291,10 +291,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! command -v blender >/dev/null; then
-            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
-          fi
-          python3 tools/optimize_vegetation.py
+          # Blender may already be installed by earlier asset steps without NumPy.
+          sudo apt-get update -q
+          sudo apt-get install -y blender python3-numpy
+          /usr/bin/blender -b --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
+          BLENDER=/usr/bin/blender /usr/bin/python3 tools/optimize_vegetation.py
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
