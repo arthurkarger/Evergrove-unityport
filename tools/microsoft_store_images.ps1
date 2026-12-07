@@ -29,9 +29,9 @@ function Save-Image([string]$name, [int]$w, [int]$h, [int]$iconSize) {
     } finally { $g.Dispose(); $canvas.Dispose() }
 }
 try {
-    Save-Image 'StoreLogo.png' 100 100 92
-    Save-Image 'Logo.png' 150 150 138
-    Save-Image 'SmallLogo.png' 44 44 40
+    Save-Image 'StoreLogo.png' 100 100 100
+    Save-Image 'Logo.png' 150 150 150
+    Save-Image 'SmallLogo.png' 44 44 44
     $splash = Join-Path $PSScriptRoot '../store-art/splash.png'
     if (Test-Path $splash) {
         $image = [System.Drawing.Image]::FromFile((Resolve-Path $splash).Path)

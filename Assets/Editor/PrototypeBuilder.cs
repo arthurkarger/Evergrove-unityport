@@ -52,21 +52,47 @@ namespace Evergrove.Editor {
    }
    AssetDatabase.SaveAssets();
   }
-  static void ConfigureGameIcon(BuildTarget target){
-   if(target!=BuildTarget.Android&&target!=BuildTarget.StandaloneWindows64)return;
-   const string source="store-art/icon.png";
-   if(!File.Exists(source)){Debug.LogWarning("Evergrove icon artwork missing: "+source);return;}
-   const string path="Assets/Branding/EvergroveIcon.png";
+  static Texture2D ImportGameIcon(string source,string name){
+   if(!File.Exists(source))throw new Exception("Missing Evergrove icon: "+source+". Run python tools/prepare_game_icon.py");
+   string path="Assets/Branding/"+name+".png";
    Directory.CreateDirectory("Assets/Branding");
    File.Copy(source,path,true);
    AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+   var importer=AssetImporter.GetAtPath(path) as TextureImporter;
+   if(importer==null)throw new Exception("Cannot import "+path);
+   importer.mipmapEnabled=false;importer.npotScale=TextureImporterNPOTScale.None;
+   importer.textureCompression=TextureImporterCompression.Uncompressed;importer.maxTextureSize=1024;
+   importer.SaveAndReimport();
    var icon=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-   if(icon==null)throw new Exception("Cannot import Evergrove icon");
+   if(icon==null)throw new Exception("Cannot load "+path);
+   return icon;
+  }
+  static void ConfigureGameIcon(BuildTarget target){
+   if(target!=BuildTarget.Android&&target!=BuildTarget.StandaloneWindows64)return;
+   var icon=ImportGameIcon("store-art/icon.png","EvergroveIcon");
    var group=BuildPipeline.GetBuildTargetGroup(target);
    var sizes=PlayerSettings.GetIconSizesForTargetGroup(group);
    var icons=new Texture2D[sizes.Length];
    for(int i=0;i<icons.Length;i++)icons[i]=icon;
    PlayerSettings.SetIconsForTargetGroup(group,icons);
+#if UNITY_ANDROID
+   if(target==BuildTarget.Android){
+    var named=UnityEditor.Build.NamedBuildTarget.Android;
+    var adaptive=ImportGameIcon("store-art/adaptive-background.png","EvergroveAdaptiveBackground");
+    var transparent=ImportGameIcon("store-art/adaptive-foreground.png","EvergroveAdaptiveForeground");
+    foreach(var kind in PlayerSettings.GetSupportedIconKinds(named)){
+     var slots=PlayerSettings.GetPlatformIcons(named,kind);
+     foreach(var slot in slots){
+      if(kind.Equals(UnityEditor.Android.AndroidPlatformIconKind.Adaptive))
+       slot.SetTextures(adaptive,transparent);
+      else if(kind.Equals(UnityEditor.Android.AndroidPlatformIconKind.Round)||kind.Equals(UnityEditor.Android.AndroidPlatformIconKind.Legacy))
+       slot.SetTextures(icon);
+     }
+     PlayerSettings.SetPlatformIcons(named,kind,slots);
+    }
+   }
+#endif
+   Debug.Log("Evergrove official app icon configured for "+target);
   }
   public static void Build(){
    Prepare();
