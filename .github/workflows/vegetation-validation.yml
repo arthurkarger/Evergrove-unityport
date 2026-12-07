@@ -10,6 +10,7 @@ on:
       - 'tools/blender_visual_01*.py'
       - 'tools/blender_farm.py'
       - '.github/workflows/vegetation-validation.yml'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 permissions:
   contents: read
