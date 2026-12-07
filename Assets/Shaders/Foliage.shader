@@ -6,12 +6,15 @@ Shader "Evergrove/Foliage" {
  _GrassMode("Grass mode",Float)=0
  _CropMode("Crop vertex colors",Float)=0
  _WhiteBaseMap("Uniform white base map",Float)=0
+ [Enum(UnityEngine.Rendering.CullMode)] _FoliageCull("Forward face culling",Float)=0
  }
  SubShader {
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
  Cull Off
  Pass {
  Name "FoliageForward" Tags {"LightMode"="UniversalForward"}
+ // Tree blades can discard back-facing triangles. Grass, crops and vines stay double-sided.
+ Cull [_FoliageCull]
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag

@@ -29,7 +29,7 @@ namespace Evergrove {
    if(!foliage)return null;
    string cache="BeyondCanopy/"+hex;
    if(materials.TryGetValue(cache,out var existing))return existing;
-   var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",C(hex));m.SetTexture("_BaseMap",Texture2D.whiteTexture);m.SetFloat("_WhiteBaseMap",1);m.SetFloat("_Wind",.045f);m.SetFloat("_GrassMode",0);m.enableInstancing=true;materials[cache]=m;return m;
+   var m=Copy("LandscapeFoliage");m.SetColor("_BaseColor",C(hex));m.SetTexture("_BaseMap",Texture2D.whiteTexture);m.SetFloat("_WhiteBaseMap",1);m.SetFloat("_Wind",.045f);m.SetFloat("_GrassMode",0);m.SetFloat("_FoliageCull",(float)UnityEngine.Rendering.CullMode.Back);m.enableInstancing=true;materials[cache]=m;return m;
   }
   Material TreeSurfaceMaterial(string raw){
    string cache="TreeArt/"+raw;
@@ -39,7 +39,7 @@ namespace Evergrove {
    string hex=raw.Length>=offset+6?raw.Substring(offset,6):"719650";
    var m=Copy(leaf||vine?"LandscapeFoliage":"LandscapeLit");
    m.SetColor("_BaseColor",C(hex));
-   if(leaf||vine){m.SetTexture("_BaseMap",vine?Texture2D.whiteTexture:TreeLeafSurface());m.SetFloat("_WhiteBaseMap",vine?1:0);m.SetFloat("_Wind",vine?.025f:.045f);m.SetFloat("_GrassMode",0);}
+   if(leaf||vine){m.SetTexture("_BaseMap",vine?Texture2D.whiteTexture:TreeLeafSurface());m.SetFloat("_WhiteBaseMap",vine?1:0);m.SetFloat("_Wind",vine?.025f:.045f);m.SetFloat("_GrassMode",0);m.SetFloat("_FoliageCull",leaf?(float)UnityEngine.Rendering.CullMode.Back:(float)UnityEngine.Rendering.CullMode.Off);}
    else{if(wood)m.SetTexture("_BaseMap",SurfaceTexture("Wood"));m.SetFloat("_Smoothness",wood?.20f:.36f);m.SetFloat("_Metallic",0);}
    m.enableInstancing=true;materials[cache]=m;return m;
   }
