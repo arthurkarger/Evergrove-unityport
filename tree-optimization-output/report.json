@@ -1,0 +1,186 @@
+[
+  {
+    "asset": "TreeArt/tree.fbx",
+    "before": 24368,
+    "after": 18480,
+    "medium": 12592,
+    "far": 6704,
+    "reduction_percent": 24.16
+  },
+  {
+    "asset": "TreeArt/tree_alt.fbx",
+    "before": 24368,
+    "after": 18480,
+    "medium": 12592,
+    "far": 6704,
+    "reduction_percent": 24.16
+  },
+  {
+    "asset": "TreeArt/fruit_tree.fbx",
+    "before": 26416,
+    "after": 20528,
+    "medium": 14640,
+    "far": 8752,
+    "reduction_percent": 22.29
+  },
+  {
+    "asset": "TreeArt/isle_oak.fbx",
+    "before": 24368,
+    "after": 18480,
+    "medium": 12592,
+    "far": 6704,
+    "reduction_percent": 24.16
+  },
+  {
+    "asset": "TreeArt/isle_birch.fbx",
+    "before": 24620,
+    "after": 18732,
+    "medium": 12844,
+    "far": 6956,
+    "reduction_percent": 23.92
+  },
+  {
+    "asset": "TreeArt/isle_meadow_tree.fbx",
+    "before": 24368,
+    "after": 18480,
+    "medium": 12592,
+    "far": 6704,
+    "reduction_percent": 24.16
+  },
+  {
+    "asset": "TreeArt/isle_coastal_tree.fbx",
+    "before": 24368,
+    "after": 18480,
+    "medium": 12592,
+    "far": 6704,
+    "reduction_percent": 24.16
+  },
+  {
+    "asset": "TreeArt/isle_river_tree.fbx",
+    "before": 24368,
+    "after": 18480,
+    "medium": 12592,
+    "far": 6704,
+    "reduction_percent": 24.16
+  },
+  {
+    "asset": "TreeArt/isle_willow.fbx",
+    "before": 31280,
+    "after": 23664,
+    "medium": 16048,
+    "far": 8432,
+    "reduction_percent": 24.35
+  },
+  {
+    "asset": "TreeArt/isle_kapok.fbx",
+    "before": 36372,
+    "after": 27540,
+    "medium": 18708,
+    "far": 9876,
+    "reduction_percent": 24.28
+  },
+  {
+    "asset": "TreeArt/isle_banyan.fbx",
+    "before": 36812,
+    "after": 27980,
+    "medium": 19148,
+    "far": 10316,
+    "reduction_percent": 23.99
+  },
+  {
+    "asset": "TreeArt/isle_tropical_tree.fbx",
+    "before": 36372,
+    "after": 27540,
+    "medium": 18708,
+    "far": 9876,
+    "reduction_percent": 24.28
+  },
+  {
+    "asset": "TreeArt/pine.fbx",
+    "before": 28736,
+    "after": 21696,
+    "medium": 14656,
+    "far": 7616,
+    "reduction_percent": 24.5
+  },
+  {
+    "asset": "TreeArt/isle_pine.fbx",
+    "before": 28736,
+    "after": 21696,
+    "medium": 14656,
+    "far": 7616,
+    "reduction_percent": 24.5
+  },
+  {
+    "asset": "TreeArt/isle_palm.fbx",
+    "before": 22468,
+    "after": 17684,
+    "medium": 12900,
+    "far": 8116,
+    "reduction_percent": 21.29
+  },
+  {
+    "asset": "TreeArt/biome_palm.fbx",
+    "before": 22468,
+    "after": 17684,
+    "medium": 12900,
+    "far": 8116,
+    "reduction_percent": 21.29
+  },
+  {
+    "asset": "TreeArt/isle_swamp_willow.fbx",
+    "before": 30116,
+    "after": 23268,
+    "medium": 15564,
+    "far": 7860,
+    "reduction_percent": 22.74
+  },
+  {
+    "asset": "TreeArt/isle_swamp_twisted.fbx",
+    "before": 31496,
+    "after": 24408,
+    "medium": 16434,
+    "far": 8460,
+    "reduction_percent": 22.5
+  },
+  {
+    "asset": "TreeArt/isle_swamp_mangrove.fbx",
+    "before": 32876,
+    "after": 25548,
+    "medium": 17304,
+    "far": 9060,
+    "reduction_percent": 22.29
+  },
+  {
+    "asset": "BeyondArt/isle_golden_oak.fbx",
+    "before": 28600,
+    "after": 15340,
+    "medium": 13300,
+    "far": 7180,
+    "reduction_percent": 46.36
+  },
+  {
+    "asset": "BeyondArt/isle_golden_birch.fbx",
+    "before": 28600,
+    "after": 15340,
+    "medium": 13300,
+    "far": 7180,
+    "reduction_percent": 46.36
+  },
+  {
+    "asset": "BeyondArt/isle_swamp_willow.fbx",
+    "before": 28600,
+    "after": 15340,
+    "medium": 13300,
+    "far": 7180,
+    "reduction_percent": 46.36
+  },
+  {
+    "asset": "BeyondArt/isle_swamp_twisted.fbx",
+    "before": 28600,
+    "after": 15340,
+    "medium": 13300,
+    "far": 7180,
+    "reduction_percent": 46.36
+  }
+]
