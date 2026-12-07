@@ -31,7 +31,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pin the runner to the Blender 4.x-compatible Ubuntu package set.
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Check Unity license secrets
@@ -286,6 +287,15 @@ jobs:
             /usr/bin/python3 tools/run_cottagecore_batch.py
           fi
           /usr/bin/python3 tools/check_cottagecore.py
+      - name: Retessellate vegetation conservatively before Unity import
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Blender may already be installed by earlier asset steps without NumPy.
+          sudo apt-get update -q
+          sudo apt-get install -y blender python3-numpy
+          /usr/bin/blender -b --python-exit-code 1 --python-expr 'import numpy; print(numpy.__version__)'
+          BLENDER=/usr/bin/blender /usr/bin/python3 tools/optimize_vegetation.py
       - name: Check Android signing configuration
         if: inputs.target == 'Android'
         shell: bash
