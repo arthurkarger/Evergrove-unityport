@@ -130,7 +130,7 @@ namespace Evergrove {
    Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(460,safe.width/k-32);
    var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,246);
    UiBox(r,new Color(.10f,.18f,.16f,.92f),12);
-   UiLabel(new Rect(r.x+10,r.y+3,w-20,23),"PERF • "+Mathf.RoundToInt(fps)+" FPS / "+Application.targetFrameRate+" FPS",uiHeading);
+   UiLabel(new Rect(r.x+10,r.y+3,w-20,23),"PERF • "+Mathf.RoundToInt(fps)+" FPS / "+(alphaFrameMode==3?Localize("Ilimitado"):Application.targetFrameRate+" FPS"),uiHeading);
    UiLabel(new Rect(r.x+10,r.y+27,w-20,23),perfTime,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+51,w-20,23),perfRender,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+75,w-20,23),perfMemory,uiSmall);
