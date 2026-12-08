@@ -21,6 +21,7 @@ Shader "Evergrove/Foliage" {
  #pragma multi_compile_fog
  #pragma target 3.0
  #pragma multi_compile _ _ADDITIONAL_LIGHTS
+ #pragma multi_compile _ _FORWARD_PLUS
  #pragma multi_compile_instancing
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
@@ -82,11 +83,20 @@ Shader "Evergrove/Foliage" {
   half3 light=ambient+l.color*(diff*.68+trans)*lerp(.43,1,l.shadowAttenuation);
   // Real URP point lights: the same moving sources also illuminate Lit meshes.
   #if defined(_ADDITIONAL_LIGHTS)
+   InputData inputData=(InputData)0;
+   inputData.positionWS=i.world;
+   inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.pos);
+   #if USE_FORWARD_PLUS
+    UNITY_LOOP for(uint lightIndex=0u;lightIndex<min(URP_FP_DIRECTIONAL_LIGHTS_COUNT,MAX_VISIBLE_LIGHTS);lightIndex++){
+     Light extra=GetAdditionalLight(lightIndex,i.world,half4(1,1,1,1));
+     light+=extra.color*extra.distanceAttenuation*lerp(saturate(dot(n,extra.direction))*.75+.20,.75,_GrassMode);
+    }
+   #endif
    uint extraCount=GetAdditionalLightsCount();
-   for(uint j=0u;j<extraCount;j++){
-    Light extra=GetAdditionalLight(j,i.world);
+   LIGHT_LOOP_BEGIN(extraCount)
+    Light extra=GetAdditionalLight(lightIndex,i.world,half4(1,1,1,1));
     light+=extra.color*extra.distanceAttenuation*lerp(saturate(dot(n,extra.direction))*.75+.20,.75,_GrassMode);
-   }
+   LIGHT_LOOP_END
   #endif
   col*=lerp(1,.79,_EvergroveSeasonClimate.z*(1-frost*.65));
   // The night tint is exactly the original expression, skipped in full daylight.
