@@ -441,7 +441,7 @@ namespace Evergrove {
    using(perfLivingMarker.Auto())UpdateLivingWorld(dt);
 
   }
-  void LateUpdate(){FlushFarmSurface();if(player!=null&&cam!=null){if(CaveInside){if(pausePage==0)CameraPose(false);RenderToolkit();return;}if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);using(perfStreamingMarker.Auto())WorldStreamTick();using(perfTreeMarker.Auto())UpdateTreeLods();using(perfWaterMarker.Auto())UpdateRealWater();WhiteFieldsTick();}using(perfResidentMarker.Auto())UpdateResidentMeshDetail();using(perfUiMarker.Auto())RenderToolkit();}}
+  void LateUpdate(){FlushFarmSurface();if(player!=null&&cam!=null){if(CaveInside){if(pausePage==0)CameraPose(false);RenderToolkit();return;}if(!CanoeActive)TickTreasure();if(demoFinished){RenderToolkit();return;}if(HomeInside){HomeCamera(false);UpdateWaterCameraCopy();}else {if(!cinematicActive&&!titleOpen&&pausePage==0)CameraPose(false);using(perfStreamingMarker.Auto())WorldStreamTick();using(perfTreeMarker.Auto())UpdateTreeLods();using(perfWaterMarker.Auto())UpdateRealWater();WhiteFieldsTick();}using(perfUiMarker.Auto())RenderToolkit();}}
   void OnApplicationFocus(bool hasFocus){if(!hasFocus){ResetCinemaTouch();buildFinger=-999;CancelBagDrag();moveFinger=runFinger=-1;stick=Vector2.zero;running=false;if(!titleOpen)SaveRoots();}}
   void DrawGameUI(){
    if(cinematicActive){DrawCinemaUI();return;}

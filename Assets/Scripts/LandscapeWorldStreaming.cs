@@ -12,7 +12,8 @@ namespace Evergrove {
   sealed class StreamGrass {public GameObject go;public Mesh mesh;}
   sealed class StreamWater {public Material mat;public float x,z,x1,z1;public int nx,nz;public GameObject go;public Mesh mesh;public Renderer renderer;public float rank;}
   sealed class StreamModel {
-   public Transform root,content;public GameObject prefab;public string artId,id;
+   public Transform root,content,cached;public GameObject prefab;public string artId,id;
+   public LinkedListNode<StreamModel> cacheNode;public float cachedAt;public List<TreeLodActor> cachedLods;
    public Vector3 position,scale;public Quaternion rotation,orientation;public bool biome,upgradedRock,palm;
   }
   readonly List<StreamTerrain> streamTerrain=new List<StreamTerrain>();
@@ -32,7 +33,29 @@ namespace Evergrove {
   float streamNext;
   int streamModelCursor;
   bool streamForce;
-  readonly Plane[] streamPlanes=new Plane[6];
+  // A bounded same-anchor visual cache: no gameplay state is pooled or moved.
+  readonly LinkedList<StreamModel> streamVisualCache=new LinkedList<StreamModel>();
+  Transform streamCacheRoot;
+  int streamCacheHits,streamCacheMisses,streamCacheEvictions;
+  int WorldVisualCacheLimit=>SystemInfo.systemMemorySize<5000?16:LightweightRendering?48:96;
+  const float WorldVisualCacheSeconds=20f;
+  void WorldEvictCached(StreamModel a){
+   if(a.cacheNode!=null){streamVisualCache.Remove(a.cacheNode);a.cacheNode=null;}
+   if(a.cached!=null){Destroy(a.cached.gameObject);streamCacheEvictions++;}
+   a.cached=null;a.cachedLods?.Clear();
+  }
+  void WorldTrimVisualCache(){
+   while(streamVisualCache.First!=null){
+    var a=streamVisualCache.First.Value;
+    if(streamVisualCache.Count<=WorldVisualCacheLimit&&Time.unscaledTime-a.cachedAt<WorldVisualCacheSeconds)break;
+    WorldEvictCached(a);
+   }
+  }
+  bool WorldCacheable(StreamModel a){
+   // Fruit stage, mined rocks and other stateful visuals keep the existing rebuild path.
+   if(a.id=="fruit_tree"||a.id=="mineable_rock"||a.id=="copper_rock"||a.upgradedRock)return false;
+   return a.biome||a.id=="tree"||a.id=="tree_alt"||a.id=="pine"||a.id=="wildflowers"||a.id=="shrub";
+  }
   void WorldTerrainInit(){
    streamTerrainMaterial=Copy("LandscapeTerrain");streamTerrainMaterial.SetFloat("_ShowPath",ProceduralIsland||devCityActive?0:1);
    streamTerrainMaterial.SetTexture("_BankTex",shorelineMap);streamTerrainMaterial.SetFloat("_MapExtent",Extent);
@@ -171,14 +194,37 @@ namespace Evergrove {
   }
   void WorldModelUnload(StreamModel a){
    if(a.content==null)return;
-   // Remove registrations before destroying Unity objects so LOD processing
-   // cannot hold dead renderers for a frame. The gathering anchor is unchanged.
-   for(int i=treeLodActors.Count-1;i>=0;i--)if(treeLodActors[i].renderer==null||treeLodActors[i].renderer.transform.IsChildOf(a.content))treeLodActors.RemoveAt(i);
-   for(int i=detailFruit.Count-1;i>=0;i--)if(detailFruit[i].renderer==null||detailFruit[i].renderer.transform.IsChildOf(a.content))detailFruit.RemoveAt(i);
-   a.content.gameObject.SetActive(false);Destroy(a.content.gameObject);a.content=null;
+   bool cache=!streamForce&&WorldCacheable(a)&&a.root!=null;
+   // Seasonal fruit must rebuild against the current day, not a cached stage.
+   for(int i=detailFruit.Count-1;i>=0;i--){
+    var fruit=detailFruit[i];if(fruit.renderer==null){detailFruit.RemoveAt(i);continue;}
+    if(fruit.renderer.transform.IsChildOf(a.content)){cache=false;detailFruit.RemoveAt(i);}
+   }
+   for(int i=treeLodActors.Count-1;i>=0;i--){
+    var tree=treeLodActors[i];if(tree.renderer==null){treeLodActors.RemoveAt(i);continue;}
+    if(!tree.renderer.transform.IsChildOf(a.content))continue;
+    if(cache){if(a.cachedLods==null)a.cachedLods=new List<TreeLodActor>(1);a.cachedLods.Add(tree);}
+    treeLodActors.RemoveAt(i);
+   }
+   a.content.gameObject.SetActive(false);
+   if(cache){
+    if(streamCacheRoot==null){streamCacheRoot=Pivot("Inactive vegetation cache",landscape,Vector3.zero);streamCacheRoot.gameObject.SetActive(false);}
+    a.cached=a.content;a.cached.SetParent(streamCacheRoot,false);a.cachedAt=Time.unscaledTime;
+    a.cacheNode=streamVisualCache.AddLast(a);WorldTrimVisualCache();
+   }else Destroy(a.content.gameObject);
+   a.content=null;
   }
   void WorldModelLoad(StreamModel a){
    if(a.root==null||a.content!=null)return;
+   if(a.cached!=null){
+    if(a.cacheNode!=null){streamVisualCache.Remove(a.cacheNode);a.cacheNode=null;}
+    a.content=a.cached;a.cached=null;
+    a.content.SetParent(a.root,false);a.content.localPosition=a.position;a.content.localScale=a.scale;a.content.localRotation=a.rotation;
+    if(a.cachedLods!=null){foreach(var tree in a.cachedLods){if(tree.renderer==null)continue;tree.position=a.root.position;treeLodActors.Add(tree);}a.cachedLods.Clear();}
+    a.content.gameObject.SetActive(true);streamCacheHits++;return;
+   }
+   if(a.cacheNode!=null){streamVisualCache.Remove(a.cacheNode);a.cacheNode=null;a.cachedLods?.Clear();}
+   streamCacheMisses++;
    var content=Pivot("Streamed model",a.root,a.position);content.localScale=a.scale;content.localRotation=a.rotation;
    var mount=content;if(a.biome){mount=Pivot("Imported orientation",content,Vector3.zero);mount.localRotation=a.orientation;}
    var imported=Instantiate(a.prefab,mount,false);var renderers=imported.GetComponentsInChildren<MeshRenderer>(true);
@@ -201,7 +247,7 @@ namespace Evergrove {
    if(!streamForce)WorldTerrainAdvance();else streamTerrainJob=null;
    if(!streamForce&&Time.unscaledTime<streamNext)return;streamNext=Time.unscaledTime+.10f;
    Vector3 center=cinematicActive?cam.transform.position:titleOpen?focus:buildOpen?buildFocus:player.position;
-   GeometryUtility.CalculateFrustumPlanes(cam,streamPlanes);
+   RefreshViewPlanes();WorldTrimVisualCache();
    float radius=cinematicActive?64:Mathf.Max(24,cam.orthographicSize*cam.aspect+12);
    float far=radius+16;
    int terrainBudget=streamForce?64:1;
@@ -211,12 +257,12 @@ namespace Evergrove {
     float distance=WorldDistance(s.coarse.bounds,center);
     if(s.detail!=null&&distance>far*far)WorldTerrainDetail(s,false);
    }
-   for(int i=0;i<terrainBudget;i++){
+   for(int i=0;i<terrainBudget&&(streamForce||streamTerrainJob==null&&!buildOpen);i++){
     StreamTerrain best=null;float nearest=float.PositiveInfinity;
     foreach(var s in streamTerrain){
      if(s.detail!=null)continue;var bounds=s.coarse.bounds;float d=WorldDistance(bounds,center);
      if(d>=radius*radius)continue;
-     bounds.Expand(12f);float rank=d+(GeometryUtility.TestPlanesAABB(streamPlanes,bounds)?0:radius*radius);
+     bounds.Expand(12f);float rank=d+(GeometryUtility.TestPlanesAABB(worldViewPlanes,bounds)?0:radius*radius);
      if(rank<nearest){nearest=rank;best=s;}
     }
     if(best==null)break;if(streamForce)WorldTerrainDetail(best,true);else if(streamTerrainJob==null&&!buildOpen)WorldTerrainStartJob(best);
@@ -235,7 +281,7 @@ namespace Evergrove {
     for(int ring=0;ring<=r&&budget>0;ring++)for(int dz=-ring;dz<=ring&&budget>0;dz++)for(int dx=-ring;dx<=ring&&budget>0;dx++){
      if(Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))!=ring)continue;int x=gx+dx,z=gz+dz;if(x< -xMax||x>=xMax||z< -zMax||z>=zMax)continue;
      var k=new Vector2Int(x,z);if(streamGrass.ContainsKey(k))continue;
-     bool nearView=ring<=1||WorldVegetationNearView(x,z,8,center.y,streamPlanes);
+     bool nearView=ring<=1||WorldVegetationNearView(x,z,8,center.y,worldViewPlanes);
      if(nearView!=(pass==0))continue;
      streamGrass.Add(k,new StreamGrass());WorldGrassSector(x,z,streamGrassMaterial);budget--;
     }
@@ -245,14 +291,14 @@ namespace Evergrove {
    float wetRadius=cinematicActive?100:radius+12;
    for(int i=streamWetActive.Count-1;i>=0;i--){
     var w=streamWetActive[i];var bounds=new Bounds(new Vector3((w.x+w.x1)*.5f,WaterY,(w.z+w.z1)*.5f),new Vector3(w.x1-w.x,3,w.z1-w.z));
-    if(WorldDistance(bounds,center)>(wetRadius+16)*(wetRadius+16)&&!GeometryUtility.TestPlanesAABB(streamPlanes,bounds)){WorldWaterDrop(w);streamWetActive.RemoveAt(i);}
+    if(WorldDistance(bounds,center)>(wetRadius+16)*(wetRadius+16)&&!GeometryUtility.TestPlanesAABB(worldViewPlanes,bounds)){WorldWaterDrop(w);streamWetActive.RemoveAt(i);}
    }
    int wetBudget=streamForce?128:4;
    streamWetCandidates.Clear();
    foreach(var w in streamWater.Values){
     if(w.go!=null)continue;
     var b=new Bounds(new Vector3((w.x+w.x1)*.5f,WaterY,(w.z+w.z1)*.5f),new Vector3(w.x1-w.x,3,w.z1-w.z));
-    float d=WorldDistance(b,center);bool visible=GeometryUtility.TestPlanesAABB(streamPlanes,b);
+    float d=WorldDistance(b,center);bool visible=GeometryUtility.TestPlanesAABB(worldViewPlanes,b);
     if(d>wetRadius*wetRadius&&!visible)continue;
     w.rank=d+(visible?0:10000);streamWetCandidates.Add(w);
    }
@@ -264,7 +310,7 @@ namespace Evergrove {
    for(int n=0;n<scan&&streamModels.Count>0;n++){
     if(streamModelCursor>=streamModels.Count)streamModelCursor=0;
     var a=streamModels[streamModelCursor];
-    if(a.root==null){streamModels.RemoveAt(streamModelCursor);continue;}
+    if(a.root==null){WorldEvictCached(a);streamModels.RemoveAt(streamModelCursor);continue;}
     streamModelCursor++;if(!a.root.gameObject.activeSelf)continue;
     var p=a.root.position;float dx=p.x-center.x,dz=p.z-center.z;float d=dx*dx+dz*dz;
     if(a.content!=null&&d>(modelRadius+12)*(modelRadius+12)&&unload>0){WorldModelUnload(a);unload--;}
@@ -272,6 +318,8 @@ namespace Evergrove {
    }
   }
   void WorldStreamDispose(){
+   while(streamVisualCache.First!=null)WorldEvictCached(streamVisualCache.First.Value);
+   if(streamCacheRoot!=null)Destroy(streamCacheRoot.gameObject);streamCacheRoot=null;
    streamTerrainJob=null;streamGrass.Clear();streamWetActive.Clear();streamWetCandidates.Clear();streamWater.Clear();streamTerrain.Clear();streamModels.Clear();streamModelBounds.Clear();
   }
  }

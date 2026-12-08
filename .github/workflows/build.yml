@@ -8,6 +8,9 @@ on:
       development:
         type: boolean
         default: false
+      gpu_occlusion:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       target:
@@ -24,10 +27,15 @@ on:
         type: boolean
         default: false
         required: false
+      gpu_occlusion:
+        description: Experimental Forward+ and GPU occlusion (A/B test, not recommended for publishing)
+        type: boolean
+        default: false
+        required: false
 permissions:
   contents: read
 concurrency:
-  group: evergrove-build-${{ github.ref }}-${{ inputs.target }}
+  group: evergrove-build-${{ github.ref }}-${{ inputs.target }}-${{ inputs.gpu_occlusion }}
   cancel-in-progress: false
 jobs:
   build:
@@ -247,19 +255,6 @@ jobs:
             blender -b -t 4 --python-exit-code 1 --python tools/blender_player_optimize.py
           fi
           python3 tools/blender_player_optimize.py --check
-      - name: Ensure offscreen Blender resident meshes
-        shell: bash
-        run: |
-          set -euo pipefail
-          missing=false
-          for role in traveler fisher gardener carpenter cook entomologist pirate merchant; do
-            if [[ ! -s "Assets/Resources/ResidentOffscreenLOD/$role.bytes" ]]; then missing=true; fi
-          done
-          if [[ "$missing" == true ]]; then
-            sudo apt-get update -q && sudo apt-get install -y blender python3-numpy
-            blender -b -t 4 --python-exit-code 1 --python tools/blender_resident_offscreen_lod.py
-          fi
-          for role in traveler fisher gardener carpenter cook entomologist pirate merchant; do test -s "Assets/Resources/ResidentOffscreenLOD/$role.bytes"; done
       - name: Ensure detailed Blender mangrove trees
         shell: bash
         run: |
@@ -328,7 +323,7 @@ jobs:
           versioning: None
           allowDirtyBuild: true
           androidExportType: androidPackage
-          customParameters: -evergroveBuildNumber ${{ github.run_number }} ${{ inputs.development && '-evergroveDevelopment' || '' }}
+          customParameters: -evergroveBuildNumber ${{ github.run_number }} ${{ inputs.development && '-evergroveDevelopment' || '' }} ${{ inputs.gpu_occlusion && '-evergroveGpuOcclusion' || '' }}
       - name: Restore Android build output ownership
         if: inputs.target == 'Android'
         shell: bash
@@ -390,7 +385,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Evergrove-${{ inputs.target }}${{ inputs.development && '-diagnostic' || '' }}
+          name: Evergrove-${{ inputs.target }}${{ inputs.development && '-diagnostic' || '' }}${{ inputs.gpu_occlusion && '-gpu-occlusion' || '' }}
           path: build/${{ inputs.target }}/
           if-no-files-found: error
           retention-days: 7

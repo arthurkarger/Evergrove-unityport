@@ -60,7 +60,10 @@ namespace Evergrove.Editor {
    var mode=rd.FindProperty("m_RenderingMode");
    var cd=cinema!=null?new SerializedObject(cinema):null;
    var cm=cd?.FindProperty("m_RenderingMode");
-   bool enabled=native&&resident!=null&&occlusion!=null&&mode!=null&&(cinema==null||cm!=null);
+   // A/B diagnostic build: stable Forward is the default, GPU mode is opt-in.
+   // Android GLES compatibility is retained in the baseline APK.
+   bool requested=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-evergroveGpuOcclusion")>=0;
+   bool enabled=requested&&native&&resident!=null&&occlusion!=null&&mode!=null&&(cinema==null||cm!=null);
    if(enabled){
     // Render Graph is the default in Unity 6. Clear compatibility mode if
     // a migrated editor project enabled it. Use reflection for setter access.
@@ -83,7 +86,7 @@ namespace Evergrove.Editor {
    if(cd!=null){cd.ApplyModifiedPropertiesWithoutUndo();cinema.SetDirty();EditorUtility.SetDirty(cinema);}
 
    EditorUtility.SetDirty(pipeline);
-   if(native&&!enabled)Debug.LogWarning("Evergrove GPU occlusion unavailable; retaining Forward rendering.");
+   if(requested&&native&&!enabled)Debug.LogWarning("Evergrove GPU occlusion unavailable; retaining Forward rendering.");
    else Debug.Log("Evergrove GPU occlusion configured: "+enabled+" ("+target+")");
   }
   // EditorGraphicsSettings exposes a read-only getter in Unity 6000.0.

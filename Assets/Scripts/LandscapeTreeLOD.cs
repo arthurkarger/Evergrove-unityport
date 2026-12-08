@@ -67,24 +67,24 @@ namespace Evergrove {
    if(filter==null||filter.sharedMesh!=asset.high)return;
    var materials=renderer.sharedMaterials;if(materials.Length!=asset.mediumOrder.Length)return;
    var actor=new TreeLodActor{filter=filter,renderer=renderer,asset=asset,highMaterials=materials,mediumMaterials=OrderedTreeMaterials(materials,asset.mediumOrder),farMaterials=OrderedTreeMaterials(materials,asset.farOrder),position=position,originalShadow=renderer.shadowCastingMode};
-   // Use only on mobile and only for regular opaque shadow casters. The child
-   // follows the original transform during wind-independent shakes and felling.
-   if(LightweightRendering&&actor.originalShadow==ShadowCastingMode.On){
-    var proxy=new GameObject("Tree shadow LOD");proxy.layer=renderer.gameObject.layer;proxy.transform.SetParent(renderer.transform,false);
-    actor.shadowFilter=proxy.AddComponent<MeshFilter>();actor.shadowFilter.sharedMesh=asset.medium;
-    actor.shadowRenderer=proxy.AddComponent<MeshRenderer>();actor.shadowRenderer.sharedMaterials=actor.mediumMaterials;
-    actor.shadowRenderer.shadowCastingMode=ShadowCastingMode.ShadowsOnly;actor.shadowRenderer.receiveShadows=false;
-    actor.shadowRenderer.lightProbeUsage=LightProbeUsage.Off;actor.shadowRenderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
-    actor.shadowRenderer.enabled=false;
-   }
    treeLodActors.Add(actor);
    UpdateTreeShadow(actor);
   }
   void UpdateTreeShadow(TreeLodActor tree){
-   if(tree.shadowRenderer==null||tree.shadowFilter==null)return;
+   if(!LightweightRendering||tree.originalShadow!=ShadowCastingMode.On||tree.renderer==null)return;
    // The Ultra preset keeps original shadows; Low has no sun shadows.
    // Far visible LODs already use the cheap mesh and need no second renderer.
    bool useProxy=tree.renderer.enabled&&titleQuality>0&&(titleQuality<3||(cinematicActive&&tree.level==1))&&tree.level<2;
+   // Do not allocate shadow-only hierarchy in Low or for far trees.
+   if(useProxy&&tree.shadowRenderer==null){
+    var proxy=new GameObject("Tree shadow LOD");proxy.layer=tree.renderer.gameObject.layer;proxy.transform.SetParent(tree.renderer.transform,false);
+    tree.shadowFilter=proxy.AddComponent<MeshFilter>();
+    tree.shadowRenderer=proxy.AddComponent<MeshRenderer>();
+    tree.shadowRenderer.shadowCastingMode=ShadowCastingMode.ShadowsOnly;tree.shadowRenderer.receiveShadows=false;
+    tree.shadowRenderer.lightProbeUsage=LightProbeUsage.Off;tree.shadowRenderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
+    tree.shadowRenderer.enabled=false;tree.shadowLevel=-2;
+   }
+   if(tree.shadowRenderer==null||tree.shadowFilter==null)return;
    int shadowLevel=useProxy?tree.level:-1;
    if(tree.shadowLevel==shadowLevel)return;
    tree.shadowLevel=shadowLevel;

@@ -12,10 +12,8 @@ namespace Evergrove {
   static readonly ProfilerMarker perfLivingMarker=new ProfilerMarker("Evergrove.LivingWorld");
   static readonly ProfilerMarker perfTreeMarker=new ProfilerMarker("Evergrove.TreeLOD");
   static readonly ProfilerMarker perfWaterMarker=new ProfilerMarker("Evergrove.Water");
-  static readonly ProfilerMarker perfResidentMarker=new ProfilerMarker("Evergrove.ResidentLOD");
   static readonly ProfilerMarker perfCosmeticMarker=new ProfilerMarker("Evergrove.CosmeticBudget");
   static readonly ProfilerMarker perfStreamingMarker=new ProfilerMarker("Evergrove.ExternalStreaming");
-  static readonly ProfilerMarker perfInstancingMarker=new ProfilerMarker("Evergrove.DecorInstancing");
   static readonly ProfilerMarker perfUiMarker=new ProfilerMarker("Evergrove.UI");
   bool devPerformance;
   ProfilerRecorder perfDrawCalls,perfBatches,perfSetPass,perfTriangles,perfGcAlloc;
@@ -69,7 +67,7 @@ namespace Evergrove {
   string perfTime="CPU/GPU: coletando amostras";
   string perfRender="Renderização: coletando amostras";
   string perfMemory="Memória: coletando amostras";
-  string perfBattery="",perfStream="Streaming: --";
+  string perfBattery="",perfStream="Streaming: --",perfCache="Cache: --";
   double perfCpu,perfGpu;
   int perfCpuCount,perfGpuCount;
   static ProfilerRecorder TryPerfCounter(string name){
@@ -124,12 +122,13 @@ namespace Evergrove {
    perfMemory+=" • Atlas "+iconAtlasPages+"/"+iconAtlasEntries+" ("+(iconAtlasBytes/1048576.0).ToString("F1")+" MB)";
    int fine=0,models=0,grassActive=0;foreach(var s in streamTerrain)if(s.detail!=null)fine++;foreach(var m in streamModels)if(m.content!=null)models++;foreach(var g in streamGrass.Values)if(g.mesh!=null)grassActive++;
    perfStream="Setores: "+fine+"/"+streamTerrain.Count+" • grama "+grassActive+" • água "+streamWetActive.Count+" • modelos "+models+"/"+streamModels.Count;
+   perfCache="Cache "+streamVisualCache.Count+" • H/M/E "+streamCacheHits+"/"+streamCacheMisses+"/"+streamCacheEvictions+" • "+SystemInfo.graphicsDeviceType;
    float charge=SystemInfo.batteryLevel;perfBattery=charge>=0?"Bateria "+Mathf.RoundToInt(charge*100)+"%  •  "+SystemInfo.batteryStatus:"Bateria N/D";
   }
   void DrawDevPerformance(){
    if(!devPerformance||titleOpen||pausePage!=0)return;
    Rect safe=Screen.safeArea;float k=UiScale,w=Mathf.Min(460,safe.width/k-32);
-   var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,222);
+   var r=new Rect(safe.xMin/k+16,(Screen.height-safe.yMax)/k+196,w,246);
    UiBox(r,new Color(.10f,.18f,.16f,.92f),12);
    UiLabel(new Rect(r.x+10,r.y+3,w-20,23),"PERF • "+Mathf.RoundToInt(fps)+" FPS / "+Application.targetFrameRate+" FPS",uiHeading);
    UiLabel(new Rect(r.x+10,r.y+27,w-20,23),perfTime,uiSmall);
@@ -139,7 +138,8 @@ namespace Evergrove {
    UiLabel(new Rect(r.x+10,r.y+123,w-20,23),perfFrame,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+147,w-20,23),perfObjects,uiSmall);
    UiLabel(new Rect(r.x+10,r.y+171,w-20,23),perfStream,uiSmall,false);
-   UiLabel(new Rect(r.x+10,r.y+195,w-20,23),perfGc,uiSmall);
+   UiLabel(new Rect(r.x+10,r.y+195,w-20,23),perfCache,uiSmall);
+   UiLabel(new Rect(r.x+10,r.y+219,w-20,23),perfGc,uiSmall);
   }
  }
 }

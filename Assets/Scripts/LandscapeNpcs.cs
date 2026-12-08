@@ -21,7 +21,7 @@ namespace Evergrove {
    public int travelerAdviceMask;public string travelerLastAdvice;public bool travelerFisherHintGiven;public int travelerAdviceDay,travelerCasualTalks;
   }
   sealed class NpcActor {
-   public Transform visitorProp,netProp; public Bounds stallBounds; public float disembarkTime; public Mesh bodyMesh,bodyLod;
+   public Transform visitorProp,netProp; public Bounds stallBounds; public float disembarkTime; public Mesh bodyMesh;
    public NpcSave data; public Transform root,visual,leftLeg,rightLeg,leftArm,rightArm;
    public bool travelerWaking;public float travelerWakeTime;public Quaternion travelerWakeYaw,travelerWakeTarget;
    public bool moving; public Vector3 destination; public float speed,gait;
@@ -163,7 +163,6 @@ namespace Evergrove {
    if(npcDialogue==a)CloseNpcDialogue();
    ClearVisitorProp(a);
    if(a.bodyMesh!=null){owned.Remove(a.bodyMesh);Destroy(a.bodyMesh);}
-   if(a.bodyLod!=null){owned.Remove(a.bodyLod);Destroy(a.bodyLod);}
    npcActors.Remove(id);if(a.root!=null){a.root.gameObject.SetActive(false);Destroy(a.root.gameObject);}
    SaveRoots();return true;
   }
