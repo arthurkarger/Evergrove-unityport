@@ -114,11 +114,16 @@ namespace Evergrove {
    var key=new Vector2Int(Mathf.FloorToInt(center.x/WhiteChunk),Mathf.FloorToInt(center.z/WhiteChunk));
    whiteRemove.Clear();foreach(var p in whiteChunks)if(Mathf.Abs(p.Key.x-key.x)>radius+1||Mathf.Abs(p.Key.y-key.y)>radius+1)whiteRemove.Add(p.Key);
    foreach(var k in whiteRemove){var a=whiteChunks[k];if(a.go!=null){a.go.SetActive(false);Destroy(a.go);}if(a.mesh!=null)Destroy(a.mesh);whiteChunks.Remove(k);}
-   // Bounded sector creation, closest-first; no objects per individual plant.
+   // Prioritize camera-facing sectors, preserving density and seeded placement.
+   RefreshViewPlanes();
+   bool limit=WorldLimitOffscreenVegetation;
    int budget=2;
+   for(int pass=0;pass<(limit?1:2)&&budget>0;pass++)
    for(int ring=0;ring<=radius&&budget>0;ring++)for(int z=-ring;z<=ring&&budget>0;z++)for(int x=-ring;x<=ring&&budget>0;x++){
     if(Mathf.Max(Mathf.Abs(x),Mathf.Abs(z))!=ring)continue;var k=key+new Vector2Int(x,z);
     if(whiteChunks.ContainsKey(k))continue;
+    bool nearView=ring<=1||WorldVegetationNearView(k.x,k.y,WhiteChunk,center.y,worldViewPlanes);
+    if(nearView!=(pass==0))continue;
     var a=WhiteBuildChunk(k,quality);whiteChunks.Add(k,a);if(a.go!=null)budget--;
    }
   }
