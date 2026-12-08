@@ -115,7 +115,7 @@ namespace Evergrove {
   // Padded ground-sector bounds for prefetch only; never suppress a renderer
   // that may contribute to shadows, reflections or a secondary camera.
   static bool WorldVegetationNearView(int x,int z,float size,float y,Plane[] planes){
-   var bounds=new Bounds(new Vector3((x+.5f)*size,y,(z+.5f)*size),new Vector3(size+20f,160f,size+20f));
+   var bounds=new Bounds(new Vector3((x+.5f)*size,Mathf.Clamp(y,0f,8f),(z+.5f)*size),new Vector3(size+20f,36f,size+20f));
    return GeometryUtility.TestPlanesAABB(planes,bounds);
   }
   bool WorldLimitOffscreenVegetation=>LightweightRendering&&titleQuality<=1&&!cinematicActive&&!titleOpen&&!buildOpen;
