@@ -27,7 +27,7 @@ namespace Evergrove {
   void InitTitle(bool playMenuMusic=true){
    titleError=pendingTitleError;pendingTitleError="";
    titleQuality=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.quality",WebDemo?1:2),0,WebDemo?1:3);
-   alphaFrameMode=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.alpha.fps",0),0,2);
+   alphaFrameMode=Mathf.Clamp(PlayerPrefs.GetInt("evergrove.alpha.fps",0),0,3);
    masterVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("evergrove.master",.8f));
    titleVolume=Mathf.Clamp01(PlayerPrefs.GetFloat("evergrove.titlemusic",.45f));
    titleWash=new Texture2D(128,1,TextureFormat.RGBA32,false);titleWash.wrapMode=TextureWrapMode.Clamp;titleWash.filterMode=FilterMode.Bilinear;
@@ -160,7 +160,7 @@ namespace Evergrove {
     if(LanguageEntry(r,true).Contains(p)){titlePage=6;return;}
     if(!WebDemo&&DevTitleButton(r).Contains(p)){titlePage=5;return;}
     for(int i=0;i<(WebDemo?2:4);i++)if(OptionsQuality(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
-    for(int i=0;i<3;i++)if(AlphaFpsButton(r,i).Contains(p)){alphaFrameMode=i;SaveTitleSettings();return;}
+    for(int i=0;i<alphaFpsNames.Length;i++)if(AlphaFpsButton(r,i).Contains(p)){alphaFrameMode=i;SaveTitleSettings();return;}
     for(int i=0;i<2;i++){Rect v=OptionsVolume(r,i);if(new Rect(v.x,v.y-8,v.width,v.height+16).Contains(p)){float value=Mathf.Clamp01((p.x-v.x)/v.width);if(i==0)masterVolume=value;else titleVolume=value;SaveTitleSettings();return;}}
     if(DevTitleBack(r).Contains(p))titlePage=0;
    }else if(titlePage==5){
@@ -235,10 +235,10 @@ namespace Evergrove {
    titleLogo=new UiTextStyle(titleHeading){fontSize=70};try{var f=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Noto Serif","Droid Serif","serif"},70);if(f!=null){titleLogo.font=f;owned.Add(f);}}catch{}
    titleButton=new UiTextStyle(titleText){fontSize=21,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
   }
-  void TitleBtn(Rect r,string s,bool primary=false){
+  void TitleBtn(Rect r,string s,bool primary=false,int fontSize=21){
    UiBox(new Rect(r.x,r.y+3,r.width,r.height),new Color(.03f,.08f,.06f,.28f),14);
    UiBox(r,primary?C("f1dfae"):C("395747"),14);
-   titleButton.color=primary?C("203b30"):C("f5eddb");UiLabel(r,s,titleButton);
+   titleButton.fontSize=fontSize;titleButton.color=primary?C("203b30"):C("f5eddb");UiLabel(r,s,titleButton);
   }
   void DrawTitle(){
    InitTitleStyles();Rect a=TitleArea(),p=TitleContent();
@@ -263,7 +263,7 @@ namespace Evergrove {
    else if(titlePage==2){
     UiLabel(new Rect(p.x,p.y,p.width*.55f,52),"Opções",titleHeading);TitleBtn(LanguageEntry(p,true),LanguageEntryLabel());UiLabel(new Rect(p.x,p.y+56,p.width,32),"Qualidade gráfica",titleText);
     for(int i=0;i<(WebDemo?2:4);i++)TitleBtn(OptionsQuality(p,i),qualityNames[i],titleQuality==i);
-    for(int i=0;i<3;i++)TitleBtn(AlphaFpsButton(p,i),alphaFpsNames[i],alphaFrameMode==i);
+    for(int i=0;i<alphaFpsNames.Length;i++)TitleBtn(AlphaFpsButton(p,i),alphaFpsNames[i],alphaFrameMode==i,16);
     for(int i=0;i<2;i++){Rect v=OptionsVolume(p,i);float value=i==0?masterVolume:titleVolume;UiLabel(new Rect(v.x,v.y-34,v.width,28),(i==0?"Volume geral":"Música do menu")+"  "+Mathf.RoundToInt(value*100)+"%",titleText);UiBox(new Rect(v.x,v.center.y-6,v.width,12),UiTileColor,6);if(value>0)UiBox(new Rect(v.x,v.center.y-6,v.width*value,12),UiAccentColor,6);Circle(new Vector2(v.x+value*v.width,v.center.y),10,UiAccentColor);}
     if(!WebDemo)TitleBtn(DevTitleButton(p),"Modo dev");TitleBtn(DevTitleBack(p),"Voltar");
    }else if(titlePage==5){
@@ -284,7 +284,7 @@ namespace Evergrove {
 
   // Alpha readiness: keep the chosen URP profile intact; adapt frame pacing, not art.
   int alphaFrameMode;
-  readonly string[] alphaFpsNames={"Auto FPS","30 FPS","60 FPS"};
+  readonly string[] alphaFpsNames={"Auto FPS","30 FPS","60 FPS","Ilimitado"};
   string alphaMetrics="-- FPS";
   float alphaMetricsClock,alphaGuideClock;
   int alphaGuideStage=6;
@@ -302,8 +302,13 @@ namespace Evergrove {
    return backup;
   }
   void ApplyAlphaFrameRate(){
+   QualitySettings.vSyncCount=0;
    int target=60;
-   if(alphaFrameMode==1)target=30;
+   if(alphaFrameMode==3){
+    // -1 is a 30 FPS default on mobile, not unlimited. Request the display rate instead.
+    target=Application.isMobilePlatform?Mathf.Max(60,Mathf.CeilToInt((float)Screen.currentResolution.refreshRateRatio.value)):-1;
+   }
+   else if(alphaFrameMode==1)target=30;
    else if(alphaFrameMode==0&&LightweightRendering){
     string gpu=(SystemInfo.graphicsDeviceName??"").ToLowerInvariant();
     // Conservative first-run target for known entry/midrange Adreno and low RAM.
@@ -311,7 +316,7 @@ namespace Evergrove {
    }
    Application.targetFrameRate=target;
   }
-  Rect AlphaFpsButton(Rect p,int i){float w=(p.width-12)/3;return new Rect(p.x+i*(w+6),p.y+203,w,29);}
+  Rect AlphaFpsButton(Rect p,int i){float w=(p.width-6*(alphaFpsNames.Length-1))/alphaFpsNames.Length;return new Rect(p.x+i*(w+6),p.y+203,w,29);}
   void UpdateAlphaMetrics(){
    float dt=Time.unscaledDeltaTime;
    if(dt>0)fps=fps<=0?1f/dt:Mathf.Lerp(fps,1f/dt,1-Mathf.Exp(-dt*3));
