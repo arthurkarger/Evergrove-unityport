@@ -235,3 +235,5 @@ Mordeu! Puxe na faixa verde|A bite! Reel in on the green zone|¡Picó! Recoge en
 Puxe na faixa verde|Reel in on the green zone|Recoge en la zona verde|緑の範囲で引こう|在绿色区域收线
 Puxar a linha|Reel in|Recoger el sedal|引き上げる|收线
 Espaço / clique • Puxar a linha|Space / click • Reel in|Espacio / clic • Recoger|Space / クリック • 引く|空格 / 点击 • 收线
+Auto FPS|Auto FPS|FPS auto|自動 FPS|自动帧率
+Ilimitado|Unlimited|Sin límite|無制限|不限帧率
