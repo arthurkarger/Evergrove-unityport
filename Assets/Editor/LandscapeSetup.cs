@@ -49,7 +49,8 @@ namespace Evergrove.Editor {
    AssetDatabase.SaveAssets();
   }
   // Unity 6 native depth-based occlusion for runtime-generated worlds.
-  // WebGL keeps the existing Forward path; never force a graphics API change.
+  // Native builds enable GPU occlusion automatically when URP prerequisites pass.
+  // WebGL keeps Forward; Android retains GLES3 as a fallback to Vulkan.
   static void ConfigureGpuOcclusion(BuildTarget target,UniversalRendererData renderer,UniversalRenderPipelineAsset pipeline){
    bool native=target==BuildTarget.Android||target==BuildTarget.StandaloneWindows||target==BuildTarget.StandaloneWindows64||target==BuildTarget.StandaloneLinux64||target==BuildTarget.StandaloneOSX;
    var data=new SerializedObject(pipeline);
@@ -60,10 +61,8 @@ namespace Evergrove.Editor {
    var mode=rd.FindProperty("m_RenderingMode");
    var cd=cinema!=null?new SerializedObject(cinema):null;
    var cm=cd?.FindProperty("m_RenderingMode");
-   // A/B diagnostic build: stable Forward is the default, GPU mode is opt-in.
-   // Android GLES compatibility is retained in the baseline APK.
-   bool requested=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-evergroveGpuOcclusion")>=0;
-   bool enabled=requested&&native&&resident!=null&&occlusion!=null&&mode!=null&&(cinema==null||cm!=null);
+   // No workflow flag: use the optimized path in every compatible native build.
+   bool enabled=native&&resident!=null&&occlusion!=null&&mode!=null&&(cinema==null||cm!=null);
    if(enabled){
     // Render Graph is the default in Unity 6. Clear compatibility mode if
     // a migrated editor project enabled it. Use reflection for setter access.
@@ -77,6 +76,12 @@ namespace Evergrove.Editor {
     }else enabled=false;
    }
    if(enabled)enabled=TryKeepBatchRendererVariants();
+   if(enabled&&target==BuildTarget.Android){
+    // Unity selects a supported API at startup. GPU Resident Drawer is not
+    // supported on GLES; URP falls back to conventional rendering on that API.
+    PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android,false);
+    PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,new[]{GraphicsDeviceType.Vulkan,GraphicsDeviceType.OpenGLES3});
+   }
    if(resident!=null)resident.intValue=enabled?1:0;
    if(occlusion!=null)occlusion.boolValue=enabled;
    if(mode!=null)mode.intValue=enabled?2:0; // URP RenderingMode.ForwardPlus / Forward
@@ -86,7 +91,7 @@ namespace Evergrove.Editor {
    if(cd!=null){cd.ApplyModifiedPropertiesWithoutUndo();cinema.SetDirty();EditorUtility.SetDirty(cinema);}
 
    EditorUtility.SetDirty(pipeline);
-   if(requested&&native&&!enabled)Debug.LogWarning("Evergrove GPU occlusion unavailable; retaining Forward rendering.");
+   if(native&&!enabled)Debug.LogWarning("Evergrove GPU occlusion unavailable; retaining Forward rendering.");
    else Debug.Log("Evergrove GPU occlusion configured: "+enabled+" ("+target+")");
   }
   // EditorGraphicsSettings exposes a read-only getter in Unity 6000.0.
