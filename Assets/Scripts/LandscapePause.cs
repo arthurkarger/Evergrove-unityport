@@ -54,7 +54,8 @@ namespace Evergrove {
   Rect PausePanel(float w,float h){var a=TitleArea();w=Mathf.Min(w,a.width-24);h=Mathf.Min(h,a.height-24);return new Rect(a.center.x-w/2,a.center.y-h/2,w,h);}
   Rect PauseMain(Rect p,int i)=>new Rect(p.x+40,p.y+171+i*72,p.width-80,58);
   Rect PauseBack(Rect p)=>new Rect(p.center.x-165,p.yMax-74,330,50);
-  Rect QualityChoice(Rect p,int i){float w=(p.width-110)/4;return new Rect(p.x+40+i*(w+10),p.y+140,w,52);}
+  Rect QualityChoice(Rect p,int i){float w=(p.width-110)/4;return new Rect(p.x+40+i*(w+10),p.y+110,w,40);}
+  Rect PauseFpsChoice(Rect p,int i){float w=(p.width-80-10*(alphaFpsNames.Length-1))/alphaFpsNames.Length;return new Rect(p.x+40+i*(w+10),p.y+157,w,38);}
   Rect HudVisibilityButton(Rect p)=>new Rect(p.x+40,p.y+202,p.width-80,43);
   Rect EditLayoutButton(Rect p)=>new Rect(p.x+40,p.y+280,p.width-80,39);
   Rect StickChoice(Rect p,int i){float w=(p.width-90)/2;return new Rect(p.x+40+i*(w+10),p.y+369,w,48);}
@@ -97,6 +98,7 @@ namespace Evergrove {
     var r=PausePanel(760,590);
     if(LanguageEntry(r,false).Contains(p)){pausePage=7;return;}
     for(int i=0;i<(WebDemo?2:4);i++)if(QualityChoice(r,i).Contains(p)){titleQuality=i;SaveTitleSettings();return;}
+    for(int i=0;i<alphaFpsNames.Length;i++)if(PauseFpsChoice(r,i).Contains(p)){alphaFrameMode=i;SaveTitleSettings();return;}
     if(HudVisibilityButton(r).Contains(p)){SetGameHudHidden(!gameHudHidden);return;}
     if(TouchControls){
      if(EditLayoutButton(r).Contains(p)){BeginLayout();return;}
@@ -138,8 +140,9 @@ namespace Evergrove {
    }else if(pausePage==2){
     var r=PausePanel(760,590);UiPanel(r);
     UiLabel(new Rect(r.x+40,r.y+25,r.width-265,45),"Opções",new UiTextStyle(uiHeading){fontSize=34});PauseButton(LanguageEntry(r,false),LanguageEntryLabel());
-    UiLabel(new Rect(r.x+40,r.y+94,r.width-80,34),"Gráficos",uiHeading);
+    UiLabel(new Rect(r.x+40,r.y+76,r.width-80,30),"Gráficos",uiHeading);
     for(int i=0;i<(WebDemo?2:4);i++)PauseButton(QualityChoice(r,i),qualityNames[i],i==titleQuality);
+    for(int i=0;i<alphaFpsNames.Length;i++)PauseButton(PauseFpsChoice(r,i),alphaFpsNames[i],i==alphaFrameMode);
     PauseButton(HudVisibilityButton(r),gameHudHidden?"HUD: oculto • Mostrar":"HUD: visível • Ocultar",gameHudHidden);
     if(TouchControls){
      UiLabel(new Rect(r.x+40,r.y+249,r.width-80,28),"Personalizar botões",uiHeading);PauseButton(EditLayoutButton(r),"Editar posição dos controles  ›");
