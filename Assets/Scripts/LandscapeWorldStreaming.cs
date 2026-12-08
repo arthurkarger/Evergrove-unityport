@@ -112,6 +112,13 @@ namespace Evergrove {
   }
   // Terrain edits invalidate in-progress geometry, preventing stale heights.
   void WorldInvalidateTerrainJob(){streamTerrainJob=null;}
+  // Padded ground-sector bounds for prefetch only; never suppress a renderer
+  // that may contribute to shadows, reflections or a secondary camera.
+  static bool WorldVegetationNearView(int x,int z,float size,float y,Plane[] planes){
+   var bounds=new Bounds(new Vector3((x+.5f)*size,y,(z+.5f)*size),new Vector3(size+20f,160f,size+20f));
+   return GeometryUtility.TestPlanesAABB(planes,bounds);
+  }
+  bool WorldLimitOffscreenVegetation=>LightweightRendering&&titleQuality<=1&&!cinematicActive&&!titleOpen&&!buildOpen;
   void WorldGrassInit(){
    streamGrassMaterial=Copy("LandscapeFoliage");streamGrassMaterial.SetColor("_BaseColor",Color.white);streamGrassMaterial.SetFloat("_GrassMode",1);streamGrassMaterial.SetFloat("_Wind",.065f);
   }
@@ -205,8 +212,13 @@ namespace Evergrove {
     if(s.detail!=null&&distance>far*far)WorldTerrainDetail(s,false);
    }
    for(int i=0;i<terrainBudget;i++){
-    StreamTerrain best=null;float nearest=radius*radius;
-    foreach(var s in streamTerrain){if(s.detail!=null)continue;float d=WorldDistance(s.coarse.bounds,center);if(d<nearest){nearest=d;best=s;}}
+    StreamTerrain best=null;float nearest=float.PositiveInfinity;
+    foreach(var s in streamTerrain){
+     if(s.detail!=null)continue;var bounds=s.coarse.bounds;float d=WorldDistance(bounds,center);
+     if(d>=radius*radius)continue;
+     bounds.Expand(12f);float rank=d+(GeometryUtility.TestPlanesAABB(streamPlanes,bounds)?0:radius*radius);
+     if(rank<nearest){nearest=rank;best=s;}
+    }
     if(best==null)break;if(streamForce)WorldTerrainDetail(best,true);else if(streamTerrainJob==null&&!buildOpen)WorldTerrainStartJob(best);
    }
    if(streamGrassMaterial!=null){
@@ -216,9 +228,15 @@ namespace Evergrove {
     foreach(var k in streamGrassRemove)WorldGrassDrop(k);
     int budget=streamForce?64:3;
     int xMax=WhiteFieldsIsland?15:LargeIsland?12:8,zMax=WhiteFieldsIsland?13:LargeIsland?10:7;
+    // Keep existing retention and immediate neighborhood; defer distant
+    // offscreen decorative geometry on low/medium mobile presets only.
+    bool limit=WorldLimitOffscreenVegetation&&!streamForce;
+    for(int pass=0;pass<(limit?1:2)&&budget>0;pass++)
     for(int ring=0;ring<=r&&budget>0;ring++)for(int dz=-ring;dz<=ring&&budget>0;dz++)for(int dx=-ring;dx<=ring&&budget>0;dx++){
      if(Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))!=ring)continue;int x=gx+dx,z=gz+dz;if(x< -xMax||x>=xMax||z< -zMax||z>=zMax)continue;
      var k=new Vector2Int(x,z);if(streamGrass.ContainsKey(k))continue;
+     bool nearView=ring<=1||WorldVegetationNearView(x,z,8,center.y,streamPlanes);
+     if(nearView!=(pass==0))continue;
      streamGrass.Add(k,new StreamGrass());WorldGrassSector(x,z,streamGrassMaterial);budget--;
     }
    }
