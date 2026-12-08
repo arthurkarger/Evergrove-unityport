@@ -8,9 +8,6 @@ on:
       development:
         type: boolean
         default: false
-      gpu_occlusion:
-        type: boolean
-        default: false
   workflow_dispatch:
     inputs:
       target:
@@ -27,15 +24,10 @@ on:
         type: boolean
         default: false
         required: false
-      gpu_occlusion:
-        description: Experimental Forward+ and GPU occlusion (A/B test, not recommended for publishing)
-        type: boolean
-        default: false
-        required: false
 permissions:
   contents: read
 concurrency:
-  group: evergrove-build-${{ github.ref }}-${{ inputs.target }}-${{ inputs.gpu_occlusion }}
+  group: evergrove-build-${{ github.ref }}-${{ inputs.target }}
   cancel-in-progress: false
 jobs:
   build:
@@ -323,7 +315,7 @@ jobs:
           versioning: None
           allowDirtyBuild: true
           androidExportType: androidPackage
-          customParameters: -evergroveBuildNumber ${{ github.run_number }} ${{ inputs.development && '-evergroveDevelopment' || '' }} ${{ inputs.gpu_occlusion && '-evergroveGpuOcclusion' || '' }}
+          customParameters: -evergroveBuildNumber ${{ github.run_number }} ${{ inputs.development && '-evergroveDevelopment' || '' }}
       - name: Restore Android build output ownership
         if: inputs.target == 'Android'
         shell: bash
@@ -385,7 +377,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: Evergrove-${{ inputs.target }}${{ inputs.development && '-diagnostic' || '' }}${{ inputs.gpu_occlusion && '-gpu-occlusion' || '' }}
+          name: Evergrove-${{ inputs.target }}${{ inputs.development && '-diagnostic' || '' }}
           path: build/${{ inputs.target }}/
           if-no-files-found: error
           retention-days: 7
