@@ -73,6 +73,7 @@ namespace Evergrove.Editor {
      }catch(System.Exception e){Debug.LogWarning("GPU occlusion Render Graph setup: "+e.Message);enabled=false;}
     }else enabled=false;
    }
+   if(enabled)enabled=TryKeepBatchRendererVariants();
    if(resident!=null)resident.intValue=enabled?1:0;
    if(occlusion!=null)occlusion.boolValue=enabled;
    if(mode!=null)mode.intValue=enabled?2:0; // URP RenderingMode.ForwardPlus / Forward
@@ -80,10 +81,32 @@ namespace Evergrove.Editor {
    data.ApplyModifiedPropertiesWithoutUndo();rd.ApplyModifiedPropertiesWithoutUndo();
    renderer.SetDirty();EditorUtility.SetDirty(renderer);
    if(cd!=null){cd.ApplyModifiedPropertiesWithoutUndo();cinema.SetDirty();EditorUtility.SetDirty(cinema);}
-   if(enabled)UnityEditor.Rendering.EditorGraphicsSettings.batchRendererGroupShaderStrippingMode=UnityEditor.Rendering.BatchRendererGroupStrippingMode.KeepAll;
+
    EditorUtility.SetDirty(pipeline);
    if(native&&!enabled)Debug.LogWarning("Evergrove GPU occlusion unavailable; retaining Forward rendering.");
    else Debug.Log("Evergrove GPU occlusion configured: "+enabled+" ("+target+")");
+  }
+  // EditorGraphicsSettings exposes a read-only getter in Unity 6000.0.
+  // Modify the same serialized setting used by the Graphics inspector instead.
+  static bool TryKeepBatchRendererVariants(){
+   var keep=UnityEditor.Rendering.BatchRendererGroupStrippingMode.KeepAll;
+   if(UnityEditor.Rendering.EditorGraphicsSettings.batchRendererGroupShaderStrippingMode==keep)return true;
+   try{
+    var assets=AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+    foreach(var asset in assets){
+     if(asset==null)continue;
+     var data=new SerializedObject(asset);
+     var stripping=data.FindProperty("m_BrgStripping");
+     if(stripping==null)continue;
+     stripping.intValue=(int)keep;
+     data.ApplyModifiedPropertiesWithoutUndo();
+     EditorUtility.SetDirty(asset);
+     AssetDatabase.SaveAssets();
+     break;
+    }
+   }catch(System.Exception e){Debug.LogWarning("Evergrove BRG shader variants: "+e.Message);}
+   // Never enable resident drawing if its required variants may be stripped.
+   return UnityEditor.Rendering.EditorGraphicsSettings.batchRendererGroupShaderStrippingMode==keep;
   }
   // The second renderer is only selected by the cinematic camera. Keeping the
   // feature active in its own asset also preserves SSAO shader variants in builds.
