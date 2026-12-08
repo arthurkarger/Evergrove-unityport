@@ -12,10 +12,8 @@ namespace Evergrove {
   static readonly ProfilerMarker perfLivingMarker=new ProfilerMarker("Evergrove.LivingWorld");
   static readonly ProfilerMarker perfTreeMarker=new ProfilerMarker("Evergrove.TreeLOD");
   static readonly ProfilerMarker perfWaterMarker=new ProfilerMarker("Evergrove.Water");
-  static readonly ProfilerMarker perfResidentMarker=new ProfilerMarker("Evergrove.ResidentLOD");
   static readonly ProfilerMarker perfCosmeticMarker=new ProfilerMarker("Evergrove.CosmeticBudget");
   static readonly ProfilerMarker perfStreamingMarker=new ProfilerMarker("Evergrove.ExternalStreaming");
-  static readonly ProfilerMarker perfInstancingMarker=new ProfilerMarker("Evergrove.DecorInstancing");
   static readonly ProfilerMarker perfUiMarker=new ProfilerMarker("Evergrove.UI");
   bool devPerformance;
   ProfilerRecorder perfDrawCalls,perfBatches,perfSetPass,perfTriangles,perfGcAlloc;
@@ -123,7 +121,7 @@ namespace Evergrove {
    perfMemory+="  •  LOD "+lod0+"/"+lod1+"/"+lod2;
    perfMemory+=" • Atlas "+iconAtlasPages+"/"+iconAtlasEntries+" ("+(iconAtlasBytes/1048576.0).ToString("F1")+" MB)";
    int fine=0,models=0,grassActive=0;foreach(var s in streamTerrain)if(s.detail!=null)fine++;foreach(var m in streamModels)if(m.content!=null)models++;foreach(var g in streamGrass.Values)if(g.mesh!=null)grassActive++;
-   perfStream="Setores: "+fine+"/"+streamTerrain.Count+" • grama "+grassActive+" • água "+streamWetActive.Count+" • modelos "+models+"/"+streamModels.Count;
+   perfStream="Setores: "+fine+"/"+streamTerrain.Count+" • grama "+grassActive+" • água "+streamWetActive.Count+" • modelos "+models+"/"+streamModels.Count+" • cache "+streamVisualCache.Count+" H/M/E "+streamCacheHits+"/"+streamCacheMisses+"/"+streamCacheEvictions;
    float charge=SystemInfo.batteryLevel;perfBattery=charge>=0?"Bateria "+Mathf.RoundToInt(charge*100)+"%  •  "+SystemInfo.batteryStatus:"Bateria N/D";
   }
   void DrawDevPerformance(){
