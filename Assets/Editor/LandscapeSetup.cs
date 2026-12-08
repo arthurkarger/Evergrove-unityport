@@ -10,8 +10,9 @@ namespace Evergrove.Editor {
   const string Dir="Assets/Settings";
   static LandscapeSetup(){EditorApplication.delayCall+=Ensure;}
   public int callbackOrder=>-10000;
-  public void OnPreprocessBuild(BuildReport report){Ensure();}
-  public static void Ensure(){
+  public void OnPreprocessBuild(BuildReport report){EnsureForTarget(report.summary.platform);}
+  public static void Ensure(){EnsureForTarget(EditorUserBuildSettings.activeBuildTarget);}
+  static void EnsureForTarget(BuildTarget target){
    if(EditorApplication.isCompiling)return;
    // Unity 6: disable the engine splash for Android and PC builds.
    PlayerSettings.SplashScreen.showUnityLogo=false;
@@ -37,6 +38,7 @@ namespace Evergrove.Editor {
    var extraShadows=settings.FindProperty("m_AdditionalLightShadowsSupported");if(extraShadows!=null)extraShadows.boolValue=false;
    settings.ApplyModifiedPropertiesWithoutUndo();EnsureCinemaRenderer(renderer,pipeline);QualitySettings.shadows=UnityEngine.ShadowQuality.All;
    GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;
+   ConfigureGpuOcclusion(target,renderer,pipeline);
    EditorUtility.SetDirty(pipeline);PlayerSettings.colorSpace=ColorSpace.Linear;
    EnsureMaterial("LandscapeLit","Universal Render Pipeline/Lit");
    EnsureMaterial("LandscapeTerrain","Evergrove/Terrain");
@@ -45,6 +47,43 @@ namespace Evergrove.Editor {
    EnsureMaterial("LandscapeMote","Evergrove/Mote");
    EnsureMaterial("LandscapeRain","Evergrove/Rain");
    AssetDatabase.SaveAssets();
+  }
+  // Unity 6 native depth-based occlusion for runtime-generated worlds.
+  // WebGL keeps the existing Forward path; never force a graphics API change.
+  static void ConfigureGpuOcclusion(BuildTarget target,UniversalRendererData renderer,UniversalRenderPipelineAsset pipeline){
+   bool native=target==BuildTarget.Android||target==BuildTarget.StandaloneWindows||target==BuildTarget.StandaloneWindows64||target==BuildTarget.StandaloneLinux64||target==BuildTarget.StandaloneOSX;
+   var data=new SerializedObject(pipeline);
+   var resident=data.FindProperty("m_GPUResidentDrawerMode");
+   var occlusion=data.FindProperty("m_GPUResidentDrawerEnableOcclusionCullingInCameras");
+   var cinema=AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Resources/EvergroveCinemaRenderer.asset");
+   var rd=new SerializedObject(renderer);
+   var mode=rd.FindProperty("m_RenderingMode");
+   var cd=cinema!=null?new SerializedObject(cinema):null;
+   var cm=cd?.FindProperty("m_RenderingMode");
+   bool enabled=native&&resident!=null&&occlusion!=null&&mode!=null&&(cinema==null||cm!=null);
+   if(enabled){
+    // Render Graph is the default in Unity 6. Clear compatibility mode if
+    // a migrated editor project enabled it. Use reflection for setter access.
+    if(GraphicsSettings.TryGetRenderPipelineSettings<RenderGraphSettings>(out var graph)){
+     var prop=typeof(RenderGraphSettings).GetProperty("enableRenderCompatibilityMode");
+     try{
+      if(graph.enableRenderCompatibilityMode&&prop!=null&&prop.GetSetMethod(true)!=null)
+       prop.SetValue(graph,false);
+      enabled=!graph.enableRenderCompatibilityMode;
+     }catch(System.Exception e){Debug.LogWarning("GPU occlusion Render Graph setup: "+e.Message);enabled=false;}
+    }else enabled=false;
+   }
+   if(resident!=null)resident.intValue=enabled?1:0;
+   if(occlusion!=null)occlusion.boolValue=enabled;
+   if(mode!=null)mode.intValue=enabled?2:0; // URP RenderingMode.ForwardPlus / Forward
+   if(cm!=null)cm.intValue=enabled?2:0;
+   data.ApplyModifiedPropertiesWithoutUndo();rd.ApplyModifiedPropertiesWithoutUndo();
+   renderer.SetDirty();EditorUtility.SetDirty(renderer);
+   if(cd!=null){cd.ApplyModifiedPropertiesWithoutUndo();cinema.SetDirty();EditorUtility.SetDirty(cinema);}
+   if(enabled)UnityEditor.Rendering.EditorGraphicsSettings.batchRendererGroupShaderStrippingMode=UnityEditor.Rendering.BatchRendererGroupStrippingMode.KeepAll;
+   EditorUtility.SetDirty(pipeline);
+   if(native&&!enabled)Debug.LogWarning("Evergrove GPU occlusion unavailable; retaining Forward rendering.");
+   else Debug.Log("Evergrove GPU occlusion configured: "+enabled+" ("+target+")");
   }
   // The second renderer is only selected by the cinematic camera. Keeping the
   // feature active in its own asset also preserves SSAO shader variants in builds.
