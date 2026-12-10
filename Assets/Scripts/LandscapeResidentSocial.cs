@@ -12,6 +12,8 @@ namespace Evergrove {
   }
   ResidentChat residentChat;
   float residentSocialScan=2f;
+  double residentSocialTime;
+  readonly System.Collections.Generic.List<NpcActor> chatCandidates=new System.Collections.Generic.List<NpcActor>();
   readonly System.Random residentSocialRandom=new System.Random();
   AudioSource residentSocialVoice;
   string[] lastResidentChat;
@@ -33,7 +35,7 @@ namespace Evergrove {
    if(cinematicActive&&a!=null&&cinemaStaged.Contains(a.data.id))return false;
    if(!ResidentOutdoor(a)||a==npcDialogue||TravelerSleeping(a)||TravelerWaking(a)||a.returningHome||ResidentWantsHouse(a))return false;
    if(!IsLivingResident(a.data.id)&&a.data.id!=PirateId)return false;
-   if(a.socialCooldown>0||a.moving)return false;
+   if(residentSocialTime<a.nextSocialTime||a.moving)return false;
    string task=a.activity;
    return task==null||task=="idle"||task=="social"||task=="fountain"||task=="explore"||task=="shore"||task=="party"||task=="rest";
   }
@@ -47,7 +49,7 @@ namespace Evergrove {
    if(residentSocialVoice!=null)residentSocialVoice.Stop();
    foreach(var a in new[]{c.a,c.b}){
     if(a==null)continue;
-    a.socialPartner=null;a.socialCooldown=completed?30f+(float)residentSocialRandom.NextDouble()*30f:9f;
+    a.socialPartner=null;a.nextSocialTime=residentSocialTime+(completed?30+residentSocialRandom.NextDouble()*30:9);
     a.moving=false;a.route=null;a.scheduleGoalSet=false;a.fountainTarget=null;a.scheduleRetry=.7f;
     a.arrivedTime=0;a.lastPose=null;
     if(completed&&a.data.lastSocialDay!=day){a.data.lastSocialDay=day;a.data.socialBond=Mathf.Min(10,a.data.socialBond+1);}
@@ -105,7 +107,7 @@ namespace Evergrove {
    residentSocialVoice.PlayOneShot(dialogueSyllables[syllable],fade*.85f);
   }
   void TickResidentSocial(float dt){
-   foreach(var a in npcActors.Values)a.socialCooldown=Mathf.Max(0,a.socialCooldown-dt);
+   residentSocialTime+=dt;
    var c=residentChat;
    if(c!=null){
     if(!ResidentChatValid(c.a)||!ResidentChatValid(c.b)||Stormy||ResidentHour>=21||ResidentHour<7){ClearResidentChat(false);return;}
@@ -125,17 +127,21 @@ namespace Evergrove {
    residentSocialScan-=dt;if(residentSocialScan>0)return;residentSocialScan=2.5f+(float)residentSocialRandom.NextDouble()*2f;
    if(Stormy||ResidentHour<7||ResidentHour>=21||npcDialogue!=null||HomeInside)return;
    NpcActor first=null,second=null;float nearest=4.8f;
-   foreach(var a in npcActors.Values)if(ResidentChatAvailable(a))
-    foreach(var b in npcActors.Values)if(a!=b&&ResidentChatAvailable(b)){
+   chatCandidates.Clear();
+   foreach(var actor in npcActors.Values)if(ResidentChatAvailable(actor))chatCandidates.Add(actor);
+   for(int i=0;i<chatCandidates.Count;i++)
+    for(int j=i+1;j<chatCandidates.Count;j++){
+     var a=chatCandidates[i];var b=chatCandidates[j];
      float d=GatherDistance(a.root.position,b.root.position);
      if(d>.95f&&d<nearest){first=a;second=b;nearest=d;}
     }
+   chatCandidates.Clear();
    if(first==null)return;
    if(nearest<=2.1f){BeginResidentChat(first,second,false);return;}
    var dir=first.root.position-second.root.position;dir.y=0;
    var target=second.root.position+dir.normalized*1.65f;
    if(ResidentStartMove(first,target,1.05f))BeginResidentChat(first,second,true);
-   else {first.socialCooldown=5;second.socialCooldown=5;}
+   else {first.nextSocialTime=second.nextSocialTime=residentSocialTime+5;}
   }
   void DrawResidentSocial(){
    var c=residentChat;if(c==null||c.approaching||cam==null||player==null||inventoryOpen||craftOpen||journalOpen||npcDialogue!=null)return;

@@ -6,7 +6,10 @@ namespace Evergrove {
   float ResidentHomeClock=>(day-1)*DaySeconds+dayClock;
   bool ResidentWantsHouse(NpcActor a){
    if(ReadyHouse(a.data.id)==null)return false;
-   RoutineSlot(a,ResidentHour,out string task);
+   RoutineSlot(a,true,out string task);
+   return IndoorRoutine(task);
+  }
+  static bool IndoorRoutine(string task){
    return task=="home"||task=="rest"||task=="lunch"||task=="cook";
   }
   bool ResidentOutdoor(NpcActor a)=>a!=null&&a.root!=null&&!a.data.atHome&&a.homeDoorPhase==0&&a.root.gameObject.activeSelf;
@@ -36,9 +39,8 @@ namespace Evergrove {
    a.root.SetParent(landscape,true);a.root.position=ResidentThreshold(lot);
    a.root.rotation=Quaternion.Euler(0,90*lot.rotation,0);a.root.gameObject.SetActive(true);
   }
-  bool TickResidentHouse(NpcActor a,float dt){
+  bool TickResidentHouse(NpcActor a,HouseLotSave lot,string task,float dt){
    if(a.data.visitUntil!=0)return false;
-   var lot=ReadyHouse(a.data.id);
    if(lot==null){
     if(a.data.atHome){a.data.atHome=false;a.root.gameObject.SetActive(true);}
     a.homeDoorPhase=0;return false;
@@ -56,7 +58,7 @@ namespace Evergrove {
     }
     return true;
    }
-   bool wants=ResidentWantsHouse(a);
+   bool wants=IndoorRoutine(task);
    if(a.data.atHome){
     if(!wants&&(FairAttendance||ResidentHomeClock>=a.data.homeUntil)&&ResidentExitClear(a,lot))ResidentBeginExit(a,lot);
     return true;

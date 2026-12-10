@@ -27,6 +27,7 @@ namespace Evergrove {
     if(stop.root==null||!stop.root.gameObject.activeInHierarchy||stop==a.previousStop)continue;
     if(task=="party"&&FairAttendance&&!stop.root.IsChildOf(fairRoot))continue;
     string kind=stop.action;
+    if(task=="picnic"&&kind!="picnic"&&kind!="sit"||task=="market"&&kind!="shop")continue;
     if(task=="garden"&&kind!="tend"||task=="inspect"&&kind!="admire"||task=="fountain"&&kind!="basin"&&kind!="sit")continue;
     if(Rainy&&kind!="shop"||kind=="tend"&&a.data.id!=GardenerId||kind=="picnic"&&ResidentHour<10)continue;
     var approach=stop.root.TransformPoint(stop.approach);
@@ -34,7 +35,7 @@ namespace Evergrove {
     bool claimed=false;foreach(var other in npcActors.Values)if(other!=a&&!other.data.atHome&&other.visit==stop&&other.scheduleGoalSet){claimed=true;break;}
     if(claimed||!NpcValidPoint(approach,a,true)||!ResidentPlotClear(approach))continue;
     float score=UnityEngine.Random.value*6-distance*.22f;
-    if(task=="lunch"&&kind=="picnic"||task=="garden"&&kind=="tend"||task=="inspect"&&kind=="admire"||kind=="shop"&&a.data.id==CookId||task=="party"&&fairRoot!=null&&stop.root.IsChildOf(fairRoot))score+=7;
+    if(task=="picnic"&&kind=="picnic"||task=="garden"&&kind=="tend"||task=="inspect"&&kind=="admire"||kind=="shop"&&a.data.id==CookId||task=="party"&&fairRoot!=null&&stop.root.IsChildOf(fairRoot))score+=7;
     if(score>high){high=score;best=stop;}
    }
    if(best==null){a.previousStop=null;return false;}

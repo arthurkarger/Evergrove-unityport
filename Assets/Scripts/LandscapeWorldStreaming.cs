@@ -254,8 +254,7 @@ namespace Evergrove {
    // Closest detailed terrain is prioritized; a seamless coarse mesh exists even
    // during a teleport or a cinematic camera cut.
    foreach(var s in streamTerrain){
-    float distance=WorldDistance(s.coarse.bounds,center);
-    if(s.detail!=null&&distance>far*far)WorldTerrainDetail(s,false);
+    if(s.detail!=null&&WorldDistance(s.coarse.bounds,center)>far*far)WorldTerrainDetail(s,false);
    }
    for(int i=0;i<terrainBudget&&(streamForce||streamTerrainJob==null&&!buildOpen);i++){
     StreamTerrain best=null;float nearest=float.PositiveInfinity;
@@ -278,12 +277,16 @@ namespace Evergrove {
     // offscreen decorative geometry on low/medium mobile presets only.
     bool limit=WorldLimitOffscreenVegetation&&!streamForce;
     for(int pass=0;pass<(limit?1:2)&&budget>0;pass++)
-    for(int ring=0;ring<=r&&budget>0;ring++)for(int dz=-ring;dz<=ring&&budget>0;dz++)for(int dx=-ring;dx<=ring&&budget>0;dx++){
-     if(Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))!=ring)continue;int x=gx+dx,z=gz+dz;if(x< -xMax||x>=xMax||z< -zMax||z>=zMax)continue;
-     var k=new Vector2Int(x,z);if(streamGrass.ContainsKey(k))continue;
-     bool nearView=ring<=1||WorldVegetationNearView(x,z,8,center.y,worldViewPlanes);
-     if(nearView!=(pass==0))continue;
-     streamGrass.Add(k,new StreamGrass());WorldGrassSector(x,z,streamGrassMaterial);budget--;
+    for(int ring=0;ring<=r&&budget>0;ring++)for(int dz=-ring;dz<=ring&&budget>0;dz++){
+     // Top and bottom rows are full. Interior rows only have two edge cells.
+     int stride=Mathf.Abs(dz)==ring?1:2*ring;
+     for(int dx=-ring;dx<=ring&&budget>0;dx+=stride){
+      int x=gx+dx,z=gz+dz;if(x< -xMax||x>=xMax||z< -zMax||z>=zMax)continue;
+      var k=new Vector2Int(x,z);if(streamGrass.ContainsKey(k))continue;
+      bool nearView=ring<=1||WorldVegetationNearView(x,z,8,center.y,worldViewPlanes);
+      if(nearView!=(pass==0))continue;
+      streamGrass.Add(k,new StreamGrass());WorldGrassSector(x,z,streamGrassMaterial);budget--;
+     }
     }
    }
    // Water tiles have a prefetch margin around the view and the player.

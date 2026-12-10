@@ -180,7 +180,7 @@ namespace Evergrove {
     var lot=ReadyHouse(pair.Key);if(lot==null)continue;
     var actor=pair.Value;var door=HouseDoor(lot);door.y=Ground(door.x,door.z)+.025f;
     if(!Walkable(door))continue;
-    if(!actor.data.routineHomeSet||GatherDistance(actor.data.routineHome,door)>.3f){actor.data.routineHome=door;actor.data.routineHomeSet=true;actor.routineTimer=0;actor.scheduleSlot=-1;}
+    if(!actor.data.routineHomeSet||GatherDistance(actor.data.routineHome,door)>.3f){actor.data.routineHome=door;actor.data.routineHomeSet=true;actor.scheduleSlot=-1;}
    }
   }
   HouseLotSave[] CaptureHouseLots()=>houseLots.ToArray();
