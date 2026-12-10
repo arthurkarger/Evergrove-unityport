@@ -42,6 +42,7 @@ namespace Evergrove {
    public Transform head,eyeL,eyeR,rodProp,waterProp,npcFloat;
    public LineRenderer npcLine;
    public LineRenderer[] wateringStreams;
+   public bool fishingEffectVisible,wateringEffectVisible;
    public float motionBlend,actualSpeed,idleTime,actionTime,blinkTime=3f,arrivedTime,blockedTime;
    public int activityStep,failedRoutes;
    public bool scheduleFallback;
@@ -290,7 +291,7 @@ namespace Evergrove {
     if(!walking)a.actualSpeed=Mathf.MoveTowards(a.actualSpeed,0,stepTime*4.2f);
     a.motionBlend=Mathf.MoveTowards(a.motionBlend,walking?1:0,stepTime*5);
     a.idleTime+=stepTime;
-    if(!detailed){HideNpcWorkEffects(a);continue;}
+    if(!detailed){SetNpcWorkEffects(a,false,false);continue;}
     AnimateResidentActivity(a,walking,stepTime);
    }
   }
@@ -534,10 +535,15 @@ namespace Evergrove {
    Vector3 look=target-a.root.position;look.y=0;
    if(look.sqrMagnitude>.01f)a.root.rotation=Quaternion.Slerp(a.root.rotation,Quaternion.LookRotation(look),1-Mathf.Exp(-dt*3.5f));
   }
-  void HideNpcWorkEffects(NpcActor a){
-   if(a.npcLine!=null)a.npcLine.enabled=false;
-   if(a.npcFloat!=null)a.npcFloat.gameObject.SetActive(false);
-   if(a.wateringStreams!=null)foreach(var l in a.wateringStreams)l.enabled=false;
+  readonly Vector3[] fishingLinePoints=new Vector3[10],wateringLinePoints=new Vector3[9];
+  void SetNpcWorkEffects(NpcActor a,bool fishing,bool watering){
+   if(a.fishingEffectVisible!=fishing&&a.npcLine!=null){
+    a.npcLine.enabled=fishing;a.npcFloat.gameObject.SetActive(fishing);a.fishingEffectVisible=fishing;
+   }
+   if(a.wateringEffectVisible!=watering&&a.wateringStreams!=null){
+    foreach(var line in a.wateringStreams)line.enabled=watering;
+    a.wateringEffectVisible=watering;
+   }
   }
   void SetNpcWorkProp(NpcActor a,string prop){
    if(a.rodProp==null&&prop=="rod"){
@@ -546,6 +552,7 @@ namespace Evergrove {
     a.npcFloat=Pivot("Resident bobber",a.root,Vector3.zero);
     GatherPrimitive(PrimitiveType.Sphere,a.npcFloat,Vector3.zero,new Vector3(.10f,.13f,.10f),Quaternion.identity,"cf5540");
     a.npcLine=FountainLine(a.root,"Resident fishing line",10,.011f,false);a.npcLine.useWorldSpace=true;
+    a.npcFloat.gameObject.SetActive(false);a.npcLine.enabled=false;
     a.npcLine.startColor=a.npcLine.endColor=new Color(.90f,.92f,.86f,.85f);
    }
    if(prop=="net"&&a.netProp==null){
@@ -556,7 +563,7 @@ namespace Evergrove {
     a.waterProp=Pivot("Resident watering can",a.rightArm,new Vector3(0,-.32f,.055f));
     if(!DetailedToolModel("water",a.waterProp)&&!FarmModel("water",a.waterProp))GatherPrimitive(PrimitiveType.Cube,a.waterProp,new Vector3(0,0,.18f),new Vector3(.22f,.20f,.28f),Quaternion.identity,"91afb2");
     a.wateringStreams=new LineRenderer[3];
-    for(int j=0;j<3;j++){var l=FountainLine(a.root,"Resident watering stream",9,.018f,false);l.useWorldSpace=true;l.startColor=new Color(.75f,.92f,1,.8f);l.endColor=new Color(.60f,.85f,1,.25f);a.wateringStreams[j]=l;}
+    for(int j=0;j<3;j++){var l=FountainLine(a.root,"Resident watering stream",9,.018f,false);l.useWorldSpace=true;l.enabled=false;l.startColor=new Color(.75f,.92f,1,.8f);l.endColor=new Color(.60f,.85f,1,.25f);a.wateringStreams[j]=l;}
    }
    if(a.rodProp!=null)a.rodProp.gameObject.SetActive(prop=="rod");
    if(a.waterProp!=null)a.waterProp.gameObject.SetActive(prop=="water");
@@ -630,16 +637,20 @@ namespace Evergrove {
    a.blinkTime-=dt;if(a.blinkTime<-.16f)a.blinkTime=2.4f+UnityEngine.Random.value*3.6f;
    float open=a.blinkTime>0?1:Mathf.Max(.07f,1-Mathf.Sin(Mathf.Clamp01(-a.blinkTime/.16f)*Mathf.PI));
    if(a.eyeL!=null)a.eyeL.localScale=new Vector3(1,open,1);if(a.eyeR!=null)a.eyeR.localScale=new Vector3(1,open,1);
-   if(a.npcLine!=null){
-    a.npcLine.enabled=castLine;a.npcFloat.gameObject.SetActive(castLine);
-    if(castLine){Vector3 tip=a.rodProp.TransformPoint(new Vector3(0,0,1.05f));Vector3 end=a.scheduleLook;end.y=WaterSurfaceHeight(end.x,end.z)+.07f+Mathf.Sin(t*4)*.025f;a.npcFloat.position=end;
-     for(int i=0;i<10;i++){float u=i/9f;Vector3 p=Vector3.Lerp(tip,end,u);p.y-=Mathf.Sin(u*Mathf.PI)*.09f;a.npcLine.SetPosition(i,p);}
-    }
+   SetNpcWorkEffects(a,castLine,waterFlow);
+   if(castLine&&a.npcLine!=null){
+    Vector3 tip=a.rodProp.TransformPoint(new Vector3(0,0,1.05f));Vector3 end=a.scheduleLook;
+    end.y=WaterSurfaceHeight(end.x,end.z)+.07f+Mathf.Sin(t*4)*.025f;a.npcFloat.position=end;
+    for(int i=0;i<10;i++){float u=i/9f;Vector3 p=Vector3.Lerp(tip,end,u);p.y-=Mathf.Sin(u*Mathf.PI)*.09f;fishingLinePoints[i]=p;}
+    a.npcLine.SetPositions(fishingLinePoints);
    }
-   if(a.wateringStreams!=null)for(int j=0;j<3;j++){
-    var line=a.wateringStreams[j];line.enabled=waterFlow;
-    if(waterFlow){Vector3 start=a.waterProp.TransformPoint(new Vector3(0,0,.40f)),end=a.scheduleLook+ a.root.right*((j-1)*.13f);end.y=Ground(end.x,end.z)+.06f;
-     for(int i=0;i<9;i++){float u=i/8f;Vector3 p=Vector3.Lerp(start,end,u);p.y+=Mathf.Sin(u*Mathf.PI)*(.12f+Mathf.Sin(t*12+j)*.015f);line.SetPosition(i,p);}
+   if(waterFlow&&a.wateringStreams!=null){
+    Vector3 start=a.waterProp.TransformPoint(new Vector3(0,0,.40f));
+    for(int j=0;j<a.wateringStreams.Length;j++){
+     Vector3 end=a.scheduleLook+a.root.right*((j-1)*.13f);end.y=Ground(end.x,end.z)+.06f;
+     float arc=.12f+Mathf.Sin(t*12+j)*.015f;
+     for(int i=0;i<9;i++){float u=i/8f;Vector3 p=Vector3.Lerp(start,end,u);p.y+=Mathf.Sin(u*Mathf.PI)*arc;wateringLinePoints[i]=p;}
+     a.wateringStreams[j].SetPositions(wateringLinePoints);
     }
    }
   }

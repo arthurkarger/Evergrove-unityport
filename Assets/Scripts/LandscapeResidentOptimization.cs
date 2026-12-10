@@ -5,7 +5,7 @@ namespace Evergrove {
   readonly Plane[] worldViewPlanes=new Plane[6];
   Matrix4x4 lastViewProjection;
   void RefreshViewPlanes(){
-   var matrix=cam.projectionMatrix*cam.worldToCameraMatrix;
+   var matrix=cam.cullingMatrix;
    if(matrix.Equals(lastViewProjection))return;
    lastViewProjection=matrix;GeometryUtility.CalculateFrustumPlanes(matrix,worldViewPlanes);
   }

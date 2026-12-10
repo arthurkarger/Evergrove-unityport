@@ -150,6 +150,8 @@ namespace Evergrove {
   readonly Dictionary<Material,Material> villageLampGlass=new Dictionary<Material,Material>();
   readonly List<Light> selectedVillageLamps=new List<Light>(8);
   readonly List<float> selectedVillageLampDistances=new List<float>(8);
+  readonly List<Light> previouslyLitLamps=new List<Light>(8);
+  float lastLampNight=-1f;
   static readonly Color VillageLampColor=new Color(1f,.81f,.52f);
   float VillageLampNight {
    get {
@@ -191,9 +193,16 @@ namespace Evergrove {
    if(player==null||Time.unscaledTime<nextLampUpdate)return;
    nextLampUpdate=Time.unscaledTime+(cinematicActive?.05f:.12f);
    float night=VillageLampNight;
-   foreach(var pane in villageWindowGlass)pane.SetColor("_EmissionColor",VillageLampColor*(night*2.4f));
    UpdateVillageAtmosphere(night);
-   foreach(var glass in villageLampGlass.Values)if(glass!=null)glass.SetColor("_EmissionColor",VillageLampColor*(night*1.65f));
+   if(night!=lastLampNight){
+    foreach(var pane in villageWindowGlass)pane.SetColor("_EmissionColor",VillageLampColor*(night*2.4f));
+    foreach(var glass in villageLampGlass.Values)if(glass!=null)glass.SetColor("_EmissionColor",VillageLampColor*(night*1.65f));
+    lastLampNight=night;
+   }
+   if(night<=.001f){
+    foreach(var lamp in previouslyLitLamps)if(lamp!=null)lamp.enabled=false;
+    previouslyLitLamps.Clear();return;
+   }
    Vector3 focus=buildOpen?buildFocus:player.position;
    if(cinematicActive&&cam!=null){
     var ray=cam.ViewportPointToRay(new Vector3(.5f,.5f,0));
@@ -206,7 +215,7 @@ namespace Evergrove {
    selectedVillageLamps.Clear();selectedVillageLampDistances.Clear();
    for(int i=villageLamps.Count-1;i>=0;i--){
     var lamp=villageLamps[i];if(lamp==null){villageLamps.RemoveAt(i);continue;}
-    if(night<=.001f||!lamp.gameObject.activeInHierarchy)continue;
+    if(!lamp.gameObject.activeInHierarchy)continue;
     var delta=lamp.transform.position-focus;delta.y=0;
     float d=delta.sqrMagnitude;
     if(d>radius*radius)continue;
@@ -215,10 +224,12 @@ namespace Evergrove {
     selectedVillageLamps.Insert(index,lamp);selectedVillageLampDistances.Insert(index,d);
     if(selectedVillageLamps.Count>budget){selectedVillageLamps.RemoveAt(budget);selectedVillageLampDistances.RemoveAt(budget);}
    }
-   foreach(var lamp in villageLamps){
-    bool active=selectedVillageLamps.Contains(lamp);
-    if(active)lamp.intensity=night*5.0f;
-    if(lamp.enabled!=active)lamp.enabled=active;
+   foreach(var lamp in previouslyLitLamps)if(lamp!=null&&!selectedVillageLamps.Contains(lamp))lamp.enabled=false;
+   previouslyLitLamps.Clear();
+   foreach(var lamp in selectedVillageLamps){
+    lamp.intensity=night*5f;
+    if(!lamp.enabled)lamp.enabled=true;
+    previouslyLitLamps.Add(lamp);
    }
   }
   void RenderVillageDecor(int id,Transform t){

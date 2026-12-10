@@ -47,9 +47,16 @@ namespace Evergrove {
    float freq=440*Mathf.Pow(2,(note-69)/12f);int start=Mathf.RoundToInt(offset*AudioRate);
    for(int i=0;i<duration*AudioRate;i++){float t=i/(float)AudioRate,env=Mathf.Min(t/.025f,1)*Mathf.Exp(-t*3.5f)*Mathf.Clamp01((duration-t)/.12f);buffer[(start+i)%buffer.Length]+=(Mathf.Sin(t*freq*2*Mathf.PI)+.22f*Mathf.Sin(t*freq*4*Mathf.PI))*env*volume;}
   }
+  int appliedQuality=-1,appliedFrameMode=-1;
+  static readonly float[] presetScale={.65f,.82f,1f,1.1f};
+  static readonly float[] presetShadowDistance={0f,20f,36f,48f};
   void ApplyTitleSettings(){
    if(WebDemo)titleQuality=Mathf.Clamp(titleQuality,0,1);
-   ApplyAlphaFrameRate();
+   AudioListener.volume=masterVolume;
+   if(titleMusic!=null)titleMusic.volume=titleVolume*.65f;
+   if(appliedFrameMode!=alphaFrameMode){ApplyAlphaFrameRate();appliedFrameMode=alphaFrameMode;}
+   if(appliedQuality==titleQuality)return;
+   appliedQuality=titleQuality;nextTreeLod=0;
    // Four mutually exclusive water shader variants; low/medium compile out refraction.
    Shader.DisableKeyword("EVERGROVE_WATER_MEDIUM");
    Shader.DisableKeyword("EVERGROVE_WATER_HIGH");
@@ -57,10 +64,10 @@ namespace Evergrove {
    if(titleQuality==1)Shader.EnableKeyword("EVERGROVE_WATER_MEDIUM");
    else if(titleQuality==2)Shader.EnableKeyword("EVERGROVE_WATER_HIGH");
    else if(titleQuality==3)Shader.EnableKeyword("EVERGROVE_WATER_ULTRA");
-   AudioListener.volume=masterVolume;
-   if(titleMusic!=null)titleMusic.volume=titleVolume*.65f;
-   if(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipe){pipe.supportsCameraDepthTexture=true;pipe.supportsCameraOpaqueTexture=titleQuality>=2;pipe.renderScale=new[]{.65f,.82f,1f,1.1f}[titleQuality];pipe.msaaSampleCount=titleQuality==3?4:titleQuality==2?2:1;pipe.shadowDistance=new[]{0f,20f,36f,48f}[titleQuality];}
-   if(RenderSettings.sun!=null)RenderSettings.sun.shadows=titleQuality==0?LightShadows.None:LightShadows.Soft;
+   if(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipe){pipe.supportsCameraDepthTexture=true;pipe.supportsCameraOpaqueTexture=titleQuality>=2;pipe.renderScale=presetScale[titleQuality];pipe.msaaSampleCount=titleQuality==3?4:titleQuality==2?2:1;pipe.shadowDistance=presetShadowDistance[titleQuality];}
+   var outdoorShadows=titleQuality==0?LightShadows.None:LightShadows.Soft;
+   if(CaveInside)caveSunShadows=outdoorShadows;
+   else if(RenderSettings.sun!=null)RenderSettings.sun.shadows=outdoorShadows;
   }
   void SaveTitleSettings(){
    PlayerPrefs.SetInt("evergrove.alpha.fps",alphaFrameMode);

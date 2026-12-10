@@ -9,8 +9,8 @@ namespace Evergrove {
   // registry and persistent gameplay records remain authoritative.
   const int WorldTerrainStep=40;
   sealed class StreamTerrain {public int x,z,w,h;public Mesh coarse,detail;public GameObject go;public MeshFilter filter;}
-  sealed class StreamGrass {public GameObject go;public Mesh mesh;}
-  sealed class StreamWater {public Material mat;public float x,z,x1,z1;public int nx,nz;public GameObject go;public Mesh mesh;public Renderer renderer;public float rank;}
+  struct StreamGrass {public GameObject go;public Mesh mesh;}
+  sealed class StreamWater {public Material mat;public float x,z,x1,z1;public int nx,nz;public GameObject go;public Mesh mesh;public Renderer renderer;public float rank;public Bounds bounds;}
   sealed class StreamModel {
    public Transform root,content,cached;public GameObject prefab;public string artId,id;
    public LinkedListNode<StreamModel> cacheNode;public float cachedAt;public List<TreeLodActor> cachedLods;
@@ -25,10 +25,12 @@ namespace Evergrove {
   readonly List<StreamModel> streamModels=new List<StreamModel>();
   readonly List<Vector2Int> streamGrassRemove=new List<Vector2Int>();
   sealed class StreamTerrainJob {
-   public StreamTerrain sector;public int row;
+   public StreamTerrain sector;public int row,columns,rows;
    public Vector3[] v,n;public Color[] c;public int[] t;
   }
   StreamTerrainJob streamTerrainJob;
+  // A single main-thread builder owns the scratch geometry. Unity copies it on upload.
+  readonly StreamTerrainJob terrainScratch=new StreamTerrainJob();
   Material streamTerrainMaterial,streamGrassMaterial;
   float streamNext;
   int streamModelCursor;
@@ -40,14 +42,16 @@ namespace Evergrove {
   int WorldVisualCacheLimit=>SystemInfo.systemMemorySize<5000?16:LightweightRendering?48:96;
   const float WorldVisualCacheSeconds=20f;
   void WorldEvictCached(StreamModel a){
-   if(a.cacheNode!=null){streamVisualCache.Remove(a.cacheNode);a.cacheNode=null;}
+   if(a.cacheNode?.List!=null)streamVisualCache.Remove(a.cacheNode);
    if(a.cached!=null){Destroy(a.cached.gameObject);streamCacheEvictions++;}
    a.cached=null;a.cachedLods?.Clear();
   }
   void WorldTrimVisualCache(){
+   if(streamVisualCache.First==null)return;
+   int limit=WorldVisualCacheLimit;float now=Time.unscaledTime;
    while(streamVisualCache.First!=null){
     var a=streamVisualCache.First.Value;
-    if(streamVisualCache.Count<=WorldVisualCacheLimit&&Time.unscaledTime-a.cachedAt<WorldVisualCacheSeconds)break;
+    if(streamVisualCache.Count<=limit&&now-a.cachedAt<WorldVisualCacheSeconds)break;
     WorldEvictCached(a);
    }
   }
@@ -62,14 +66,14 @@ namespace Evergrove {
    var grass=Resources.Load<Texture2D>("Original/grass");if(grass!=null)streamTerrainMaterial.SetTexture("_GrassTex",grass);
    for(int z=0;z<N;z+=WorldTerrainStep)for(int x=0;x<N;x+=WorldTerrainStep){
     var sector=new StreamTerrain{x=x,z=z,w=Mathf.Min(WorldTerrainStep,N-x),h=Mathf.Min(WorldTerrainStep,N-z)};
-    sector.coarse=WorldTerrainMesh(sector,false);sector.go=MeshObject("Streamed terrain sector",sector.coarse,streamTerrainMaterial);
+    sector.coarse=WorldCoarseTerrainMesh(sector);sector.go=MeshObject("Streamed terrain sector",sector.coarse,streamTerrainMaterial);
     sector.filter=sector.go.GetComponent<MeshFilter>();reliefTerrain.Add(sector.coarse);streamTerrain.Add(sector);
    }
   }
-  Mesh WorldTerrainMesh(StreamTerrain s,bool detail){
+  Mesh WorldCoarseTerrainMesh(StreamTerrain s){
    // Coarse interiors keep the exact fine-grid boundary vertices: adjacent LODs
    // share identical edges, including after relief edits. No skirts or holes.
-   int step=detail?1:4;float spacing=2*Extent/N;
+   const int step=4;float spacing=2*Extent/N;
    var v=new List<Vector3>();var normals=new List<Vector3>();var colors=new List<Color>();var tri=new List<int>();
    var lookup=new Dictionary<Vector2Int,int>();
    int Vert(int x,int z){
@@ -84,7 +88,7 @@ namespace Evergrove {
    for(int z=0;z<s.h;z+=step)for(int x=0;x<s.w;x+=step){
     int xx=Mathf.Min(s.w,x+step),zz=Mathf.Min(s.h,z+step);
     int a=Vert(x,z),b=Vert(x,zz),c=Vert(xx,zz),d=Vert(xx,z);
-    if(step==1||x>0&&z>0&&xx<s.w&&zz<s.h||xx-x<2||zz-z<2){T(a,b,d);T(d,b,c);continue;}
+    if(x>0&&z>0&&xx<s.w&&zz<s.h||xx-x<2||zz-z<2){T(a,b,d);T(d,b,c);continue;}
     edge.Clear();edge.Add(a);
     if(x==0)for(int j=z+1;j<zz;j++)edge.Add(Vert(x,j));
     edge.Add(b);if(zz==s.h)for(int i=x+1;i<xx;i++)edge.Add(Vert(i,zz));
@@ -93,21 +97,33 @@ namespace Evergrove {
     int center=Vert((x+xx)/2,(z+zz)/2);
     for(int i=0;i<edge.Count;i++)T(center,edge[i],edge[(i+1)%edge.Count]);
    }
-   var m=new Mesh{name=detail?"Near terrain":"Distant terrain"};m.SetVertices(v);m.SetNormals(normals);m.SetColors(colors);m.SetTriangles(tri,0);m.RecalculateBounds();return m;
+   var m=new Mesh{name="Distant terrain"};m.SetVertices(v);m.SetNormals(normals);m.SetColors(colors);m.SetTriangles(tri,0);return m;
   }
   static float WorldDistance(Bounds b,Vector3 p){
    float dx=Mathf.Max(0,Mathf.Abs(p.x-b.center.x)-b.extents.x),dz=Mathf.Max(0,Mathf.Abs(p.z-b.center.z)-b.extents.z);return dx*dx+dz*dz;
   }
-  void WorldTerrainDetail(StreamTerrain s,bool wanted){
-   if(wanted&&s.detail==null){
-    s.detail=WorldTerrainMesh(s,true);s.filter.sharedMesh=s.detail;reliefTerrain.Add(s.detail);owned.Add(s.detail);
-   }else if(!wanted&&s.detail!=null){
-    s.filter.sharedMesh=s.coarse;reliefTerrain.Remove(s.detail);owned.Remove(s.detail);Destroy(s.detail);s.detail=null;
+  void WorldDropTerrainDetail(StreamTerrain s){
+   s.filter.sharedMesh=s.coarse;reliefTerrain.Remove(s.detail);owned.Remove(s.detail);Destroy(s.detail);s.detail=null;
+  }
+  static int[] WorldGridTriangles(int columns,int rows){
+   var indices=new int[columns*rows*6];int k=0,stride=columns+1;
+   for(int z=0;z<rows;z++)for(int x=0;x<columns;x++){
+    int a=z*stride+x,b=a+stride;
+    indices[k++]=a;indices[k++]=b;indices[k++]=a+1;
+    indices[k++]=a+1;indices[k++]=b;indices[k++]=b+1;
    }
+   return indices;
   }
   void WorldTerrainStartJob(StreamTerrain s){
    int count=(s.w+1)*(s.h+1);
-   streamTerrainJob=new StreamTerrainJob{sector=s,v=new Vector3[count],n=new Vector3[count],c=new Color[count],t=new int[s.w*s.h*6]};
+   var j=terrainScratch;
+   if(j.v==null||j.v.Length!=count){
+    j.v=new Vector3[count];j.n=new Vector3[count];j.c=new Color[count];
+   }
+   if(j.columns!=s.w||j.rows!=s.h){
+    j.columns=s.w;j.rows=s.h;j.t=WorldGridTriangles(s.w,s.h);
+   }
+   j.sector=s;j.row=0;streamTerrainJob=j;
   }
   void WorldTerrainAdvance(){
    var j=streamTerrainJob;if(j==null)return;var s=j.sector;
@@ -122,13 +138,12 @@ namespace Evergrove {
      j.v[i]=new Vector3(a,Ground(a,b),b);
      j.n[i]=new Vector3(Ground(a-.1f,b)-Ground(a+.1f,b),.2f,Ground(a,b-.1f)-Ground(a,b+.1f)).normalized;
      j.c[i]=TerrainColor(a,b);
-     if(z<s.h&&x<s.w){int k=(z*s.w+x)*6;j.t[k]=i;j.t[k+1]=i+stride;j.t[k+2]=i+1;j.t[k+3]=i+1;j.t[k+4]=i+stride;j.t[k+5]=i+stride+1;}
     }
     j.row++;
-   }while(j.row<=s.h&&Time.realtimeSinceStartupAsDouble-started<.0016);
+   }while(j.row<=s.h&&(streamForce||Time.realtimeSinceStartupAsDouble-started<.0016));
    if(j.row<=s.h)return;
    if(s.detail==null&&s.filter!=null){
-    var m=new Mesh{name="Near streamed terrain"};m.vertices=j.v;m.normals=j.n;m.colors=j.c;m.triangles=j.t;m.RecalculateBounds();
+    var m=new Mesh{name="Near streamed terrain"};m.vertices=j.v;m.normals=j.n;m.colors=j.c;m.triangles=j.t;
     s.detail=m;s.filter.sharedMesh=m;reliefTerrain.Add(m);owned.Add(m);
    }
    streamTerrainJob=null;
@@ -153,7 +168,8 @@ namespace Evergrove {
   void WorldWaterRegister(Material mat,float x,float z,float x1,float z1,int nx,int nz){
    var k=new Vector2Int(Mathf.RoundToInt(x),Mathf.RoundToInt(z));
    if(streamWater.ContainsKey(k))return;
-   streamWater.Add(k,new StreamWater{mat=mat,x=x,z=z,x1=x1,z1=z1,nx=nx,nz=nz});
+   var bounds=new Bounds(new Vector3((x+x1)*.5f,WaterY,(z+z1)*.5f),new Vector3(x1-x,3,z1-z));
+   streamWater.Add(k,new StreamWater{bounds=bounds,mat=mat,x=x,z=z,x1=x1,z1=z1,nx=nx,nz=nz});
    // Registered origin is persistent even when its render payload is absent.
    waterTileOrigins.Add(k);
   }
@@ -162,6 +178,18 @@ namespace Evergrove {
    WorldWaterMesh(w.mat,w.x,w.z,w.x1,w.z1,w.nx,w.nz,true);
    if(waterSectors.Count<=i)return;
    w.renderer=waterSectors[i].renderer;w.go=w.renderer.gameObject;w.mesh=w.go.GetComponent<MeshFilter>().sharedMesh;streamWetActive.Add(w);
+  }
+  // Only the nearest four eligible tiles are consumed on an ordinary tick.
+  static void OfferWaterSector(List<StreamWater> candidates,StreamWater sector,int limit){
+   int i=candidates.Count;
+   if(i==limit){
+    if(sector.rank>=candidates[i-1].rank)return;
+    i--;
+   }else candidates.Add(sector);
+   while(i>0&&sector.rank<candidates[i-1].rank){
+    candidates[i]=candidates[i-1];i--;
+   }
+   candidates[i]=sector;
   }
   void WorldWaterDrop(StreamWater w){
    if(w.go==null)return;for(int i=waterSectors.Count-1;i>=0;i--)if(waterSectors[i].renderer==w.renderer)waterSectors.RemoveAt(i);
@@ -210,20 +238,20 @@ namespace Evergrove {
    if(cache){
     if(streamCacheRoot==null){streamCacheRoot=Pivot("Inactive vegetation cache",landscape,Vector3.zero);streamCacheRoot.gameObject.SetActive(false);}
     a.cached=a.content;a.cached.SetParent(streamCacheRoot,false);a.cachedAt=Time.unscaledTime;
-    a.cacheNode=streamVisualCache.AddLast(a);WorldTrimVisualCache();
+    a.cacheNode??=new LinkedListNode<StreamModel>(a);streamVisualCache.AddLast(a.cacheNode);WorldTrimVisualCache();
    }else Destroy(a.content.gameObject);
    a.content=null;
   }
   void WorldModelLoad(StreamModel a){
    if(a.root==null||a.content!=null)return;
    if(a.cached!=null){
-    if(a.cacheNode!=null){streamVisualCache.Remove(a.cacheNode);a.cacheNode=null;}
+    if(a.cacheNode?.List!=null)streamVisualCache.Remove(a.cacheNode);
     a.content=a.cached;a.cached=null;
     a.content.SetParent(a.root,false);a.content.localPosition=a.position;a.content.localScale=a.scale;a.content.localRotation=a.rotation;
     if(a.cachedLods!=null){foreach(var tree in a.cachedLods){if(tree.renderer==null)continue;tree.position=a.root.position;treeLodActors.Add(tree);}a.cachedLods.Clear();}
     a.content.gameObject.SetActive(true);streamCacheHits++;return;
    }
-   if(a.cacheNode!=null){streamVisualCache.Remove(a.cacheNode);a.cacheNode=null;a.cachedLods?.Clear();}
+   if(a.cacheNode?.List!=null){streamVisualCache.Remove(a.cacheNode);a.cachedLods?.Clear();}
    streamCacheMisses++;
    var content=Pivot("Streamed model",a.root,a.position);content.localScale=a.scale;content.localRotation=a.rotation;
    var mount=content;if(a.biome){mount=Pivot("Imported orientation",content,Vector3.zero);mount.localRotation=a.orientation;}
@@ -254,7 +282,7 @@ namespace Evergrove {
    // Closest detailed terrain is prioritized; a seamless coarse mesh exists even
    // during a teleport or a cinematic camera cut.
    foreach(var s in streamTerrain){
-    if(s.detail!=null&&WorldDistance(s.coarse.bounds,center)>far*far)WorldTerrainDetail(s,false);
+    if(s.detail!=null&&WorldDistance(s.coarse.bounds,center)>far*far)WorldDropTerrainDetail(s);
    }
    for(int i=0;i<terrainBudget&&(streamForce||streamTerrainJob==null&&!buildOpen);i++){
     StreamTerrain best=null;float nearest=float.PositiveInfinity;
@@ -264,7 +292,8 @@ namespace Evergrove {
      bounds.Expand(12f);float rank=d+(GeometryUtility.TestPlanesAABB(worldViewPlanes,bounds)?0:radius*radius);
      if(rank<nearest){nearest=rank;best=s;}
     }
-    if(best==null)break;if(streamForce)WorldTerrainDetail(best,true);else if(streamTerrainJob==null&&!buildOpen)WorldTerrainStartJob(best);
+    if(best==null)break;
+    WorldTerrainStartJob(best);if(streamForce)WorldTerrainAdvance();
    }
    if(streamGrassMaterial!=null){
     int r=cinematicActive?(LightweightRendering?5:7):Mathf.CeilToInt(radius/8);
@@ -293,19 +322,21 @@ namespace Evergrove {
    // A channel added by terraforming registers a new tile through the same path.
    float wetRadius=cinematicActive?100:radius+12;
    for(int i=streamWetActive.Count-1;i>=0;i--){
-    var w=streamWetActive[i];var bounds=new Bounds(new Vector3((w.x+w.x1)*.5f,WaterY,(w.z+w.z1)*.5f),new Vector3(w.x1-w.x,3,w.z1-w.z));
+    var w=streamWetActive[i];var bounds=w.bounds;
     if(WorldDistance(bounds,center)>(wetRadius+16)*(wetRadius+16)&&!GeometryUtility.TestPlanesAABB(worldViewPlanes,bounds)){WorldWaterDrop(w);streamWetActive.RemoveAt(i);}
    }
    int wetBudget=streamForce?128:4;
    streamWetCandidates.Clear();
    foreach(var w in streamWater.Values){
     if(w.go!=null)continue;
-    var b=new Bounds(new Vector3((w.x+w.x1)*.5f,WaterY,(w.z+w.z1)*.5f),new Vector3(w.x1-w.x,3,w.z1-w.z));
+    var b=w.bounds;
     float d=WorldDistance(b,center);bool visible=GeometryUtility.TestPlanesAABB(worldViewPlanes,b);
     if(d>wetRadius*wetRadius&&!visible)continue;
-    w.rank=d+(visible?0:10000);streamWetCandidates.Add(w);
+    w.rank=d+(visible?0:10000);
+    if(streamForce)streamWetCandidates.Add(w);
+    else OfferWaterSector(streamWetCandidates,w,wetBudget);
    }
-   streamWetCandidates.Sort(streamWetCompare);
+   if(streamForce)streamWetCandidates.Sort(streamWetCompare);
    for(int i=0;i<Mathf.Min(wetBudget,streamWetCandidates.Count);i++)WorldWaterLoad(streamWetCandidates[i]);
    // Keep natural-resource anchors live for saves, collisions, renewal and NPC
    // queries. Only the expensive imported visual hierarchy is destroyed/rebuilt.

@@ -8,7 +8,7 @@ namespace Evergrove {
   // are not unloaded, and shared exterior/cottage assets remain untouched.
   readonly Dictionary<string,ResourceRequest> interiorPrefetch=new Dictionary<string,ResourceRequest>();
   readonly HashSet<TextAsset> interiorRawAssets=new HashSet<TextAsset>();
-  readonly List<ResourceRequest> interiorPendingRequests=new List<ResourceRequest>();
+  readonly List<KeyValuePair<string,ResourceRequest>> interiorPendingRequests=new List<KeyValuePair<string,ResourceRequest>>();
   int iconAtlasPages,iconAtlasEntries;
   long iconAtlasBytes;
   readonly List<string> interiorEvictionKeys=new List<string>();
@@ -20,6 +20,10 @@ namespace Evergrove {
    if(string.IsNullOrEmpty(name)||interiorPrefetch.Count>=MaxInteriorPrefetch)return;
    string path=InteriorModelPath(name);
    if(cachedHouseArt.ContainsKey(path)||interiorPrefetch.ContainsKey(path))return;
+   for(int i=0;i<interiorPendingRequests.Count;i++){
+    if(interiorPendingRequests[i].Key!=path)continue;
+    interiorPrefetch.Add(path,interiorPendingRequests[i].Value);interiorPendingRequests.RemoveAt(i);return;
+   }
    try{interiorPrefetch.Add(path,Resources.LoadAsync<TextAsset>(path));}
    catch(Exception e){Debug.LogWarning("Interior prefetch fallback: "+e.Message);}
   }
@@ -41,14 +45,15 @@ namespace Evergrove {
   TextAsset GetInteriorAsset(string path){
    TextAsset asset=null;
    if(interiorPrefetch.TryGetValue(path,out var request)&&request!=null&&request.isDone)asset=request.asset as TextAsset;
-   if(asset==null)asset=Resources.Load<TextAsset>(path);
+   else asset=Resources.Load<TextAsset>(path);
    if(asset!=null)interiorRawAssets.Add(asset);
    return asset;
   }
   void ClearInteriorPrefetch(){
-   foreach(var request in interiorPrefetch.Values){
+   foreach(var pair in interiorPrefetch){
+    var request=pair.Value;
     if(request==null)continue;
-    if(!request.isDone){interiorPendingRequests.Add(request);continue;}
+    if(!request.isDone){interiorPendingRequests.Add(pair);continue;}
     if(request.asset is TextAsset asset)interiorRawAssets.Add(asset);
    }
    interiorPrefetch.Clear();
@@ -63,7 +68,7 @@ namespace Evergrove {
    // Requests cannot be cancelled. Retain unfinished handles after the fade
    // deadline, then release only when no active or incoming room needs them.
    for(int i=interiorPendingRequests.Count-1;i>=0;i--){
-    var request=interiorPendingRequests[i];if(!request.isDone)continue;
+    var request=interiorPendingRequests[i].Value;if(!request.isDone)continue;
     if(request.asset is TextAsset asset){
      if(HomeInside||homeTransition==1)interiorRawAssets.Add(asset);
      else RetireInteriorRawAsset(asset);
@@ -159,7 +164,34 @@ namespace Evergrove {
   }
 #endif
 #if UNITY_EDITOR
+  static void ValidateLodAndWaterSelection(){
+   // Equality at either edge keeps the existing LOD. Teleports can skip a level.
+   if(TreeLevel(0,49,6,13)!=0||TreeLevel(1,25,6,13)!=1||TreeLevel(2,144,6,13)!=2||
+      TreeLevel(1,196,6,13)!=1||TreeLevel(0,225,6,13)!=2||TreeLevel(2,16,6,13)!=0)
+    throw new InvalidOperationException("Tree LOD hysteresis mismatch");
+   var grid=WorldGridTriangles(2,1);
+   int[] expected={0,3,1,1,3,4,1,4,2,2,4,5};
+   if(grid.Length!=expected.Length)throw new InvalidOperationException("Streaming index count mismatch");
+   for(int i=0;i<grid.Length;i++)if(grid[i]!=expected[i])throw new InvalidOperationException("Streaming triangle winding mismatch");
+   var rng=new System.Random(710);
+   var nearest=new List<StreamWater>(4);var reference=new List<StreamWater>();
+   for(int tick=0;tick<32;tick++){
+    nearest.Clear();reference.Clear();
+    for(int i=0;i<tick*8;i++){
+     var water=new StreamWater{rank=rng.Next(50)};
+     reference.Add(water);OfferWaterSector(nearest,water,4);
+    }
+    if(nearest.Count!=Math.Min(4,reference.Count))throw new InvalidOperationException("Water budget mismatch");
+    foreach(var chosen in nearest){
+     int first=0;
+     for(int i=1;i<reference.Count;i++)if(reference[i].rank<reference[first].rank)first=i;
+     if(reference[first]!=chosen)throw new InvalidOperationException("Water streaming priority mismatch");
+     reference.RemoveAt(first);
+    }
+   }
+  }
   public static void ValidateIntegratedPerformance(){
+   ValidateLodAndWaterSelection();
    ValidateInventoryAtlas();
    var rng=new System.Random(731);var index=new OccupiedPositions();var points=new List<Vector2>();
    var drops=new GatherDropIndex();var root=new GameObject("Temporary spatial index validation");

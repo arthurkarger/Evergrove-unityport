@@ -7,7 +7,7 @@ namespace Evergrove {
   static float Extent=>65f*IslandSizeScale;
   const float OceanExtent=256f;const float WaterY=.115f;
   readonly Dictionary<string,Material> materials=new Dictionary<string,Material>();
-  readonly List<UnityEngine.Object> owned=new List<UnityEngine.Object>();
+  readonly HashSet<UnityEngine.Object> owned=new HashSet<UnityEngine.Object>();
   readonly OccupiedPositions occupied=new OccupiedPositions();
   Camera cam;Transform landscape,player,avatar,leftLeg,rightLeg,leftArm,rightArm;
   readonly SpatialBlockers blockers=new SpatialBlockers();
@@ -246,13 +246,14 @@ namespace Evergrove {
      float x=(cx+(float)rng.NextDouble())*8,z=(cz+(float)rng.NextDouble())*8;
      if(WhiteFieldsWeight(x,z)>.32f||GoldenRuinReserved(new Vector3(x,0,z))||Bank(x,z)<2.7f||BeachGrass(x,z)<.80f||PathDistance(x,z)<1.3f||Mathf.PerlinNoise(x*.29f+80,z*.29f+80)<(ProceduralIsland?GrassThreshold(x,z):.39f))continue;
      var p=new Vector2(x,z);if(occupied.AnyWithinSquared(p,.8f))continue;
+     var rootColor=(Color.Lerp(BiomeTerrainColor(x,z,.12f),C("879b61"),.18f)*.76f).linear;
      for(int blade=0;blade<3;blade++){
       float a=(float)rng.NextDouble()*Mathf.PI*2,w=.028f+(float)rng.NextDouble()*.025f,h=.11f+(float)rng.NextDouble()*.20f;
       float bx=x+((float)rng.NextDouble()-.5f)*.22f,bz=z+((float)rng.NextDouble()-.5f)*.22f;
       float y=Ground(bx,bz)+.016f;var basePos=new Vector3(bx,y,bz);var right=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*w;var bend=new Vector3(-right.z,0,right.x)*1.4f;
       int k=v.Count;v.Add(basePos-right);v.Add(basePos+right);v.Add(basePos+Vector3.up*h+bend);
       u.Add(Vector2.zero);u.Add(Vector2.right);u.Add(new Vector2(.5f,1));
-      var root=(Color.Lerp(BiomeTerrainColor(x,z,.12f),C("879b61"),.18f)*.76f).linear;var tip=Color.Lerp(BiomeTerrainColor(x,z,.65f+(float)rng.NextDouble()*.35f),C("bbc68b"),.22f).linear;c.Add(root);c.Add(root);c.Add(tip);
+      var tip=Color.Lerp(BiomeTerrainColor(x,z,.65f+(float)rng.NextDouble()*.35f),C("bbc68b"),.22f).linear;c.Add(rootColor);c.Add(rootColor);c.Add(tip);
       t.Add(k);t.Add(k+2);t.Add(k+1);
       // Sparse meadow blooms share the grass chunk, wind and seasonal shading.
       if(blade==0&&j%13==0&&Mathf.PerlinNoise(x*.18f,z*.18f)>.53f){

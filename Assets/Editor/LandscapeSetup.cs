@@ -44,7 +44,7 @@ namespace Evergrove.Editor {
    EnsureMaterial("LandscapeTerrain","Evergrove/Terrain");
    EnsureMaterial("LandscapeWater","Evergrove/Water");
    EnsureMaterial("LandscapeFoliage","Evergrove/Foliage");
-   EnsureMaterial("LandscapeMote","Evergrove/Mote");
+   EnsureMaterial("LandscapeMote","Evergrove/Mote",true);
    EnsureMaterial("LandscapeRain","Evergrove/Rain");
    AssetDatabase.SaveAssets();
   }
@@ -53,16 +53,8 @@ namespace Evergrove.Editor {
   // WebGL keeps Forward; Android retains GLES3 as a fallback to Vulkan.
   static void ConfigureGpuOcclusion(BuildTarget target,UniversalRendererData renderer,UniversalRenderPipelineAsset pipeline){
    bool native=target==BuildTarget.Android||target==BuildTarget.StandaloneWindows||target==BuildTarget.StandaloneWindows64||target==BuildTarget.StandaloneLinux64||target==BuildTarget.StandaloneOSX;
-   var data=new SerializedObject(pipeline);
-   var resident=data.FindProperty("m_GPUResidentDrawerMode");
-   var occlusion=data.FindProperty("m_GPUResidentDrawerEnableOcclusionCullingInCameras");
    var cinema=AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Resources/EvergroveCinemaRenderer.asset");
-   var rd=new SerializedObject(renderer);
-   var mode=rd.FindProperty("m_RenderingMode");
-   var cd=cinema!=null?new SerializedObject(cinema):null;
-   var cm=cd?.FindProperty("m_RenderingMode");
-   // No workflow flag: use the optimized path in every compatible native build.
-   bool enabled=native&&resident!=null&&occlusion!=null&&mode!=null&&(cinema==null||cm!=null);
+   bool enabled=native;
    if(enabled){
     // Render Graph is the default in Unity 6. Clear compatibility mode if
     // a migrated editor project enabled it. Use reflection for setter access.
@@ -82,14 +74,11 @@ namespace Evergrove.Editor {
     PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android,false);
     PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,new[]{GraphicsDeviceType.Vulkan,GraphicsDeviceType.OpenGLES3});
    }
-   if(resident!=null)resident.intValue=enabled?1:0;
-   if(occlusion!=null)occlusion.boolValue=enabled;
-   if(mode!=null)mode.intValue=enabled?2:0; // URP RenderingMode.ForwardPlus / Forward
-   if(cm!=null)cm.intValue=enabled?2:0;
-   data.ApplyModifiedPropertiesWithoutUndo();rd.ApplyModifiedPropertiesWithoutUndo();
-   renderer.SetDirty();EditorUtility.SetDirty(renderer);
-   if(cd!=null){cd.ApplyModifiedPropertiesWithoutUndo();cinema.SetDirty();EditorUtility.SetDirty(cinema);}
-
+   var mode=enabled?RenderingMode.ForwardPlus:RenderingMode.Forward;
+   if(renderer.renderingMode!=mode){renderer.renderingMode=mode;EditorUtility.SetDirty(renderer);}
+   if(cinema!=null&&cinema.renderingMode!=mode){cinema.renderingMode=mode;EditorUtility.SetDirty(cinema);}
+   pipeline.gpuResidentDrawerMode=enabled?GPUResidentDrawerMode.InstancedDrawing:GPUResidentDrawerMode.Disabled;
+   pipeline.gpuResidentDrawerEnableOcclusionCullingInCameras=enabled;
    EditorUtility.SetDirty(pipeline);
    if(native&&!enabled)Debug.LogWarning("Evergrove GPU occlusion unavailable; retaining Forward rendering.");
    else Debug.Log("Evergrove GPU occlusion configured: "+enabled+" ("+target+")");
@@ -155,10 +144,11 @@ namespace Evergrove.Editor {
    var defaultIndex=asset.FindProperty("m_DefaultRendererIndex");if(defaultIndex!=null)defaultIndex.intValue=0;
    asset.ApplyModifiedPropertiesWithoutUndo();EditorUtility.SetDirty(pipeline);
   }
-  static void EnsureMaterial(string name,string shaderName){
+  static void EnsureMaterial(string name,string shaderName,bool instancing=false){
    var shader=Shader.Find(shaderName);if(shader==null)throw new System.Exception("Missing shader "+shaderName);
    var path="Assets/Resources/"+name+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);
    if(m==null){m=new Material(shader);AssetDatabase.CreateAsset(m,path);}else if(m.shader!=shader){m.shader=shader;EditorUtility.SetDirty(m);}
+   if(instancing&&!m.enableInstancing){m.enableInstancing=true;EditorUtility.SetDirty(m);}
   }
  }
 }

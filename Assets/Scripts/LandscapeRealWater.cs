@@ -85,9 +85,19 @@ namespace Evergrove {
    if(displaced){if(!WaterSectorDry(x0,z0,x1,z1))WorldWaterRegister(mat,x0,z0,x1,z1,nx,nz);return;}
    WorldWaterMesh(mat,x0,z0,x1,z1,nx,nz,false);
   }
+  Vector3[] waterVertices;
+  Color[] waterColors;
+  int[] waterIndices;
+  int waterGridWidth,waterGridHeight;
   void WorldWaterMesh(Material mat,float x0,float z0,float x1,float z1,int nx,int nz,bool displaced){
    if(displaced)waterTileOrigins.Add(new Vector2Int(Mathf.RoundToInt(x0),Mathf.RoundToInt(z0)));
-   int stride=nx+1;var v=new Vector3[stride*(nz+1)];var c=new Color[v.Length];var indices=new int[nx*nz*6];
+   int stride=nx+1;
+   if(nx!=waterGridWidth||nz!=waterGridHeight){
+    waterGridWidth=nx;waterGridHeight=nz;
+    waterVertices=new Vector3[stride*(nz+1)];waterColors=new Color[waterVertices.Length];
+    waterIndices=WorldGridTriangles(nx,nz);
+   }
+   var v=waterVertices;var c=waterColors;
    for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
     float px=Mathf.Lerp(x0,x1,(float)x/nx),pz=Mathf.Lerp(z0,z1,(float)z/nz);
     int j=z*stride+x;v[j]=new Vector3(px,WaterY,pz);
@@ -97,11 +107,7 @@ namespace Evergrove {
      c[j]=new Color(amplitude,1-sea,0,1);
     }else c[j]=new Color(0,0,0,1);
    }
-   int k=0;for(int z=0;z<nz;z++)for(int x=0;x<nx;x++){
-    int a=z*stride+x,b=a+stride;
-    indices[k++]=a;indices[k++]=b;indices[k++]=a+1;indices[k++]=a+1;indices[k++]=b;indices[k++]=b+1;
-   }
-   var mesh=new Mesh{name="Water grid"};mesh.vertices=v;mesh.colors=c;mesh.triangles=indices;mesh.RecalculateBounds();
+   var mesh=new Mesh{name="Water grid"};mesh.vertices=v;mesh.colors=c;mesh.triangles=waterIndices;
    var bounds=mesh.bounds;bounds.Expand(new Vector3(2,2,2));mesh.bounds=bounds;mesh.UploadMeshData(true);
    var go=MeshObject("Water render sector",mesh,mat);go.layer=4;
    var renderer=go.GetComponent<MeshRenderer>();renderer.shadowCastingMode=ShadowCastingMode.Off;
@@ -118,11 +124,11 @@ namespace Evergrove {
   bool CameraSeesWater(float margin=0){
    RefreshViewPlanes();
    if(VisibleWaterSector(lastVisibleWaterSector,margin))return true;
-   for(int i=0;i<waterSectors.Count;i++)if(VisibleWaterSector(i,margin)){lastVisibleWaterSector=i;return true;}
+   for(int i=0;i<waterSectors.Count;i++)if(i!=lastVisibleWaterSector&&VisibleWaterSector(i,margin)){lastVisibleWaterSector=i;return true;}
    lastVisibleWaterSector=-1;return false;
   }
   void UpdateWaterCameraCopy(){
-   if(cam==null||!LightweightRendering)return;
+   if(cam==null||cinematicActive||!LightweightRendering)return;
    if(waterCameraData==null)waterCameraData=cam.GetUniversalAdditionalCameraData();
    bool needsColor=false;
    if(titleQuality>=2&&!HomeInside){
@@ -139,7 +145,7 @@ namespace Evergrove {
    Shader.SetGlobalVector("_EverWaterImpact",waterImpact);
    if(CanoeActive)UpdateCanoeWaterShader();
    bool capture=(cinematicActive||(!LightweightRendering&&titleQuality==3))&&!titleOpen;
-   if(!capture){if(waterProbe!=null)waterProbe.enabled=false;Shader.SetGlobalFloat("_EverWaterProbe",0);return;}
+   if(!capture){if(waterProbe!=null&&waterProbe.enabled)waterProbe.enabled=false;Shader.SetGlobalFloat("_EverWaterProbe",0);return;}
    if(waterProbe==null){
     var go=new GameObject("Water environment probe");go.transform.SetParent(landscape,false);
     waterProbe=go.AddComponent<ReflectionProbe>();waterProbe.mode=ReflectionProbeMode.Realtime;
@@ -158,25 +164,31 @@ namespace Evergrove {
     waterProbeJob=waterProbe.RenderProbe();nextWaterProbe=Time.unscaledTime+(cinematicActive?(LightweightRendering?14:6):18);
    }
   }
-  void WaterDisplacement(Vector2 p,out Vector2 horizontal,out float height){
-   horizontal=Vector2.zero;height=0;
+  float WaterWaveScale(Vector2 p){
    float coast=Coast(p.x,p.y),inland=Inland(p.x,p.y);
    float sea=Smooth(.05f,1.4f,inland-coast);
    float ice=Smooth(.22f,.72f,seasonSnow)*seasonBlend.w*(1-sea);
-   float scale=Smooth(.10f,1.35f,-Mathf.Min(coast,inland))*Mathf.Lerp(.28f,1f,sea)*WaterGeometryFade(p.x,p.y)*waterAmplitude*(.75f+weatherWind*.85f)*(1-ice*.98f);
-   if(scale==0)return;
-   float t=Time.time*waterSpeed;
-   for(int i=0;i<3;i++){
-    var wave=waterSpectrum[i];var dir=new Vector2(wave.x,wave.y);
-    float a=wave.z*scale,phase=waveNumber[i]*Vector2.Dot(dir,p)-waveFrequency[i]*t;
-    horizontal+=dir*(waterSteepness*a*Mathf.Cos(phase));height+=a*Mathf.Sin(phase);
-   }
+   return Smooth(.10f,1.35f,-Mathf.Min(coast,inland))*Mathf.Lerp(.28f,1f,sea)*WaterGeometryFade(p.x,p.y)*waterAmplitude*(.75f+weatherWind*.85f)*(1-ice*.98f);
   }
   public float WaterSurfaceHeight(float x,float z){
-   // Undo horizontal Gerstner displacement before evaluating world-space height.
    Vector2 target=new Vector2(x,z),p=target;
-   for(int i=0;i<3;i++){WaterDisplacement(p,out var h,out _);p=target-h;}
-   WaterDisplacement(p,out _,out float y);return WaterY+y;
+   float time=Time.time*waterSpeed;
+   // Only the last evaluation needs the vertical component of the spectrum.
+   for(int pass=0;pass<4;pass++){
+    float scale=WaterWaveScale(p);
+    if(scale==0&&p.x==target.x&&p.y==target.y)return WaterY;
+    Vector2 horizontal=Vector2.zero;float height=0;
+    for(int i=0;i<3;i++){
+     var wave=waterSpectrum[i];var direction=new Vector2(wave.x,wave.y);
+     float phase=waveNumber[i]*Vector2.Dot(direction,p)-waveFrequency[i]*time;
+     float amplitude=wave.z*scale;
+     if(pass==3)height+=amplitude*Mathf.Sin(phase);
+     else horizontal+=direction*(waterSteepness*amplitude*Mathf.Cos(phase));
+    }
+    if(pass==3)return WaterY+height;
+    p=target-horizontal;
+   }
+   return WaterY;
   }
   public bool TryGetWaterSurface(Vector3 point,out float height){
    height=WaterSurfaceHeight(point.x,point.z);

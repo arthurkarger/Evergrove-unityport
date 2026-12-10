@@ -95,23 +95,27 @@ namespace Evergrove {
    }else if(tree.renderer.shadowCastingMode!=tree.originalShadow)tree.renderer.shadowCastingMode=tree.originalShadow;
    if(tree.shadowRenderer.enabled!=useProxy)tree.shadowRenderer.enabled=useProxy;
   }
+  static int TreeLevel(int previous,float squaredDistance,float near,float far){
+   float enterNear=previous==0?near+1:near-1;
+   if(previous==0?squaredDistance<=enterNear*enterNear:squaredDistance<enterNear*enterNear)return 0;
+   float enterFar=previous==2?far-1:far+1;
+   return (previous==2?squaredDistance>=enterFar*enterFar:squaredDistance>enterFar*enterFar)?2:1;
+  }
   void UpdateTreeLods(){
    if(cam==null||player==null||HomeInside||Time.unscaledTime<nextTreeLod)return;
    // Spread a dense forest's visibility and shadow work over successive frames.
-   int batches=cinematicActive||treeLodActors.Count<64?1:3;
+   int batches=treeLodActors.Count+detailFruit.Count<64?1:3;
    treeLodBatch%=batches;
    nextTreeLod=Time.unscaledTime+.12f/batches;
    Vector3 center=cinematicActive?cam.transform.position:titleOpen?focus:buildOpen?buildFocus:player.position;
+   float baseNear=cinematicActive?(LightweightRendering?13f:20f):titleQuality==3?9f:6.5f,baseFar=cinematicActive?(LightweightRendering?29f:42f):titleQuality==3?17f:13f;
    for(int i=treeLodActors.Count-1-treeLodBatch;i>=0;i-=batches){
     var tree=treeLodActors[i];if(tree.filter==null||tree.renderer==null){treeLodActors.RemoveAt(i);continue;}
     // Hysteresis prevents rapid mesh toggling while crossing a boundary.
     Vector3 delta=tree.position-center;if(!cinematicActive)delta.y=0;float d=delta.sqrMagnitude;
-    float near=cinematicActive?(LightweightRendering?13f:20f):titleQuality==3?9f:6.5f,far=cinematicActive?(LightweightRendering?29f:42f):titleQuality==3?17f:13f;
+    float near=baseNear,far=baseFar;
     if(cinematicActive){var v=cam.WorldToViewportPoint(tree.position+Vector3.up*2f);bool framed=v.z>0&&v.x>-.2f&&v.x<1.2f&&v.y>-.25f&&v.y<1.25f;if(!framed&&d>81f){near*=.60f;far*=.75f;}else if(framed&&Mathf.Abs(v.z-cinemaFocus)<5f){near+=3f;far+=5f;}}
-    int level=tree.level;
-    if(level==0){if(d>(near+1)*(near+1))level=d>(far+1)*(far+1)?2:1;}
-    else if(level==1){if(d<(near-1)*(near-1))level=0;else if(d>(far+1)*(far+1))level=2;}
-    else if(d<(far-1)*(far-1))level=d<(near-1)*(near-1)?0:1;
+    int level=TreeLevel(tree.level,d,near,far);
     if(level!=tree.level){
      tree.filter.sharedMesh=level==0?tree.asset.high:level==1?tree.asset.medium:tree.asset.far;
      tree.renderer.sharedMaterials=level==0?tree.highMaterials:level==1?tree.mediumMaterials:tree.farMaterials;

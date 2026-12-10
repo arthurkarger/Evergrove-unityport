@@ -23,8 +23,8 @@ namespace Evergrove {
    bool Any(Vector2 p,float radiusSquared,float radius,bool distance){
     if(radius<=0)return false;
     // One-cell conservative margin also covers rounding at a float boundary.
-    for(int y=Cell(p.y-radius)-1;y<=Cell(p.y+radius)+1;y++)
-    for(int x=Cell(p.x-radius)-1;x<=Cell(p.x+radius)+1;x++){
+    int x0=Cell(p.x-radius)-1,x1=Cell(p.x+radius)+1,y1=Cell(p.y+radius)+1;
+    for(int y=Cell(p.y-radius)-1;y<=y1;y++)for(int x=x0;x<=x1;x++){
      if(!cells.TryGetValue(new Vector2Int(x,y),out var bucket))continue;
      foreach(var q in bucket)if(distance?Vector2.Distance(q,p)<radius:(q-p).sqrMagnitude<radiusSquared)return true;
     }
@@ -59,7 +59,8 @@ namespace Evergrove {
    }
    public bool IntersectsCircle(Vector3 p,float radius){
     float rr=radius*radius;
-    for(int z=Cell(p.z-radius);z<=Cell(p.z+radius);z++)for(int x=Cell(p.x-radius);x<=Cell(p.x+radius);x++){
+    int x0=Cell(p.x-radius),x1=Cell(p.x+radius),z1=Cell(p.z+radius);
+    for(int z=Cell(p.z-radius);z<=z1;z++)for(int x=x0;x<=x1;x++){
      if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
      foreach(var b in bucket){
       float dx=p.x-Mathf.Clamp(p.x,b.min.x,b.max.x),dz=p.z-Mathf.Clamp(p.z,b.min.z,b.max.z);
@@ -70,7 +71,8 @@ namespace Evergrove {
    }
    // Identical inclusive expanded AABB test, limited to the intersecting spatial cells.
    public bool ContainsExpandedXZ(Vector3 p,float margin){
-    for(int z=Cell(p.z-margin);z<=Cell(p.z+margin);z++)for(int x=Cell(p.x-margin);x<=Cell(p.x+margin);x++){
+    int x0=Cell(p.x-margin),x1=Cell(p.x+margin),z1=Cell(p.z+margin);
+    for(int z=Cell(p.z-margin);z<=z1;z++)for(int x=x0;x<=x1;x++){
      if(!cells.TryGetValue(new Vector2Int(x,z),out var bucket))continue;
      foreach(var b in bucket)if(p.x>=b.min.x-margin&&p.x<=b.max.x+margin&&p.z>=b.min.z-margin&&p.z<=b.max.z+margin)return true;
     }
@@ -81,16 +83,22 @@ namespace Evergrove {
    IEnumerator IEnumerable.GetEnumerator()=>all.GetEnumerator();
   }
   // Do not disable objects, colliders or shadow casters manually.
+  int simulationViewFrame=-1;
+  Vector3 simulationCenter;
   bool NeedsFullSimulation(Vector3 position,float padding){
    if(cam==null||player==null||titleOpen||buildOpen)return true;
-   Vector3 diff=position-(cinematicActive?cam.transform.position:player.position);if(!cinematicActive)diff.y=0;
-   if(diff.sqrMagnitude<12f*12f)return true;
-   Vector3 view=cam.WorldToViewportPoint(position+Vector3.up);
-   float visibleHeight=cam.orthographic?2f*cam.orthographicSize:2f*Mathf.Max(.1f,view.z)*Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad);
-   float yMargin=padding/Mathf.Max(.01f,visibleHeight);
-   float xMargin=yMargin/Mathf.Max(.01f,cam.aspect);
-   return view.z>=cam.nearClipPlane-padding&&view.z<=cam.farClipPlane+padding&&
-    view.x>=-xMargin&&view.x<=1f+xMargin&&view.y>=-yMargin&&view.y<=1f+yMargin;
+   // All simulation consumers run in Update. LateUpdate refreshes the render
+   // planes independently after camera movement.
+   if(simulationViewFrame!=Time.frameCount){
+    RefreshViewPlanes();
+    simulationCenter=cinematicActive?cam.transform.position:player.position;
+    simulationViewFrame=Time.frameCount;
+   }
+   Vector3 diff=position-simulationCenter;if(!cinematicActive)diff.y=0;
+   if(diff.sqrMagnitude<144f)return true;
+   var center=position+Vector3.up;
+   foreach(var plane in worldViewPlanes)if(plane.GetDistanceToPoint(center)<-padding)return false;
+   return true;
   }
  }
 }

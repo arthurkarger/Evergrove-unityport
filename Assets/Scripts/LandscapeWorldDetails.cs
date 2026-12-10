@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   // Local cosmetic pools: no changes to saves, inventory, terrain collision or fishing.
-  sealed class DetailPrint { public Transform root; public float life,total; public Vector3 size; }
+  sealed class DetailPrint { public Transform root;public MeshRenderer renderer; public float life,total; public Vector3 size; }
   readonly DetailPrint[] detailPrints=new DetailPrint[40];
   int detailPrintCursor;
   Mesh detailPrintMesh,detailUmbrellaMesh;
@@ -40,7 +40,7 @@ namespace Evergrove {
     var p=Pivot("Pooled footprint",landscape,Vector3.zero);
     p.gameObject.AddComponent<MeshFilter>().sharedMesh=detailPrintMesh;
     var r=p.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=detailSandPrint;r.shadowCastingMode=ShadowCastingMode.Off;
-    p.gameObject.SetActive(false);detailPrints[i]=new DetailPrint{root=p};
+    p.gameObject.SetActive(false);detailPrints[i]=new DetailPrint{root=p,renderer=r};
    }
    for(int i=0;i<detailBirds.Length;i++){
     var root=Pivot("Perching songbird",landscape,Vector3.zero);
@@ -59,9 +59,10 @@ namespace Evergrove {
    }
   }
   void DetailStep(Vector3 p){
-   if(!detailReady||Bank(p.x,p.z)<.95f)return;
-   bool snow=seasonSnow>.32f&&Bank(p.x,p.z)>2.1f;
-   bool sand=Bank(p.x,p.z)<2.45f;
+   if(!detailReady)return;
+   float bank=Bank(p.x,p.z);if(bank<.95f)return;
+   bool snow=seasonSnow>.32f&&bank>2.1f;
+   bool sand=bank<2.45f;
    if(!sand&&!snow)return;
    var f=detailPrints[detailPrintCursor++%detailPrints.Length];
    float x=(Ground(p.x+.10f,p.z)-Ground(p.x-.10f,p.z))/.20f,z=(Ground(p.x,p.z+.10f)-Ground(p.x,p.z-.10f))/.20f;
@@ -69,7 +70,7 @@ namespace Evergrove {
    f.root.position=new Vector3(p.x,Ground(p.x,p.z),p.z)+normal*.018f;
    f.root.rotation=Quaternion.FromToRotation(Vector3.up,normal)*Quaternion.Euler(0,player.eulerAngles.y,0);
    f.size=new Vector3(.13f,1,.25f);f.root.localScale=f.size;
-   f.root.GetComponent<MeshRenderer>().sharedMaterial=snow?detailSnowPrint:detailSandPrint;
+   f.renderer.sharedMaterial=snow?detailSnowPrint:detailSandPrint;
    f.total=f.life=snow?38f:24f;f.root.gameObject.SetActive(true);
   }
   void DetailRegisterFruit(MeshRenderer renderer,Material[] original){
@@ -95,7 +96,8 @@ namespace Evergrove {
      }
     }
    }
-   detailFruit.Add(f);detailFruitStage=-1;
+   detailFruit.Add(f);
+   if(detailFruitStage>=0)ApplyDetailFruit(f,detailFruitStage,false);
   }
   static int[] DetailFruitLodSlots(int[] original,int[] order){
    var slots=new List<int>();for(int i=0;i<order.Length;i++)if(System.Array.IndexOf(original,order[i])>=0)slots.Add(i);return slots.ToArray();
@@ -105,7 +107,7 @@ namespace Evergrove {
     // Reuse the imported Blender geometry; only fruit submesh vertices are scaled.
     stages=new Mesh[3];stages[2]=mesh;
     var bare=Instantiate(mesh);bare.name=mesh.name+" dormant";
-    foreach(int slot in slots)bare.SetTriangles(new int[0],slot,false);
+    foreach(int slot in slots)bare.SetTriangles(System.Array.Empty<int>(),slot,false);
     owned.Add(bare);stages[0]=bare;
     var young=Instantiate(mesh);young.name=mesh.name+" young fruit";var vertices=mesh.vertices;
     foreach(int slot in slots){
@@ -113,12 +115,12 @@ namespace Evergrove {
      // Each fruit is a compact disconnected cluster. Group spatial neighbors,
      // using the original mesh dimensions so FBX import scale is immaterial.
      float distance=Mathf.Max(.00001f,mesh.bounds.size.y*.088f);
-     var remaining=new HashSet<int>(unique);var queue=new Queue<int>();var group=new List<int>();
+     var remaining=new HashSet<int>(unique);var queue=new Queue<int>();var group=new List<int>();var near=new List<int>();
      while(remaining.Count>0){
       int seed=-1;foreach(int index in remaining){seed=index;break;}
       remaining.Remove(seed);queue.Enqueue(seed);group.Clear();
       while(queue.Count>0){
-       int index=queue.Dequeue();group.Add(index);var near=new List<int>();
+       int index=queue.Dequeue();group.Add(index);near.Clear();
        foreach(int other in remaining)if((vertices[other]-vertices[index]).sqrMagnitude<distance*distance)near.Add(other);
        foreach(int other in near){remaining.Remove(other);queue.Enqueue(other);}
       }
@@ -149,10 +151,7 @@ namespace Evergrove {
     if(f.lodStages==null)continue;
     var delta=f.position-center;delta.y=0;float d=delta.sqrMagnitude;
     float near=titleQuality==3?9f:6.5f,far=titleQuality==3?17f:13f;
-    int level=f.level;
-    if(level==0){if(d>(near+1)*(near+1))level=d>(far+1)*(far+1)?2:1;}
-    else if(level==1){if(d<(near-1)*(near-1))level=0;else if(d>(far+1)*(far+1))level=2;}
-    else if(d<(far-1)*(far-1))level=d<(near-1)*(near-1)?0:1;
+    int level=TreeLevel(f.level,d,near,far);
     if(level==f.level)continue;
     f.level=level;ApplyDetailFruit(f,detailFruitStage,true);
    }

@@ -18,7 +18,7 @@ namespace Evergrove {
   Vector3 ResidentThreshold(HouseLotSave lot){return ResidentDoor(lot)-Quaternion.Euler(0,90*lot.rotation,0)*Vector3.forward*.86f;}
   void ResidentClearTasks(NpcActor a){
    a.visit=null;a.moving=false;a.route=null;a.scheduleGoalSet=false;a.fountainTarget=null;a.socialPartner=null;
-   a.actualSpeed=0;a.activity="home";HideNpcWorkEffects(a);SetNpcWorkProp(a,"");
+   a.actualSpeed=0;a.activity="home";SetNpcWorkEffects(a,false,false);SetNpcWorkProp(a,"");
    if(detailUmbrellas.TryGetValue(a,out var umbrella)&&umbrella!=null)umbrella.gameObject.SetActive(false);
   }
   void ResidentEnterDoor(NpcActor a,HouseLotSave lot){

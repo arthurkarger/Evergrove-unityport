@@ -4,12 +4,15 @@ using UnityEngine.Rendering;
 namespace Evergrove {
  public sealed partial class LandscapeDemo {
   const int WhiteChunk=8;
-  sealed class WhiteChunkView {public GameObject go;public Mesh mesh;}
+  struct WhiteChunkView {public int quality;public GameObject go;public Mesh mesh;}
   readonly Dictionary<Vector2Int,WhiteChunkView> whiteChunks=new Dictionary<Vector2Int,WhiteChunkView>();
   readonly List<Vector2Int> whiteRemove=new List<Vector2Int>();
   Material whiteMaterial;
   float whiteNext;
-  int whiteQuality=-1;
+  readonly List<Vector3> whiteVertices=new List<Vector3>();
+  readonly List<Vector2> whiteUV=new List<Vector2>();
+  readonly List<Color32> whiteColors=new List<Color32>();
+  readonly List<int> whiteIndices=new List<int>();
   bool whiteWasBuilding;
   int whiteFarmCount=-1,whitePlacedCount=-1;
   static readonly int WhitePlayer=Shader.PropertyToID("_EvergroveWhitePlayer");
@@ -20,19 +23,27 @@ namespace Evergrove {
   void WhiteLoadArt(){
    if(whiteArtChecked)return;whiteArtChecked=true;
    var asset=Resources.Load<TextAsset>("WhiteFieldsArt/tufts_v2");
-   if(asset!=null)try{whiteArt=JsonUtility.FromJson<WhiteArt>(asset.text);}catch(System.Exception e){Debug.LogWarning("White fields art: "+e.Message);}
+   if(asset!=null)try{
+    whiteArt=JsonUtility.FromJson<WhiteArt>(asset.text);
+    if(whiteArt?.models!=null)for(int i=0;i<whiteArt.models.Length;i++)if(!ValidWhiteShape(whiteArt.models[i]))whiteArt.models[i]=null;
+   }catch(System.Exception e){Debug.LogWarning("White fields art: "+e.Message);}
   }
   static float WhiteRandom(System.Random rng,float min,float max)=>Mathf.Lerp(min,max,(float)rng.NextDouble());
   static readonly Color32 WhiteStem=new Color32(67,99,49,255),WhiteLeaf=new Color32(132,161,78,255),WhiteBloom=new Color32(232,225,200,255),WhiteShade=new Color32(169,176,137,255);
   void WhiteTri(List<Vector3> v,List<Vector2> u,List<Color32> c,List<int> t,Vector3 a,Vector3 b,Vector3 d,float wa,float wb,float wd,Color32 ca,Color32 cb,Color32 cd){
    int k=v.Count;v.Add(a);v.Add(b);v.Add(d);u.Add(new Vector2(0,wa));u.Add(new Vector2(0,wb));u.Add(new Vector2(0,wd));c.Add(ca);c.Add(cb);c.Add(cd);t.Add(k);t.Add(k+1);t.Add(k+2);
   }
-  bool WhiteBlender(List<Vector3> v,List<Vector2> u,List<Color32> c,List<int> t,Vector3 p,float h,float width,float angle,System.Random rng){
-   if(whiteArt==null||whiteArt.models==null||whiteArt.models.Length==0)return false;
-   var a=whiteArt.models[rng.Next(whiteArt.models.Length)];
+  static bool ValidWhiteShape(WhiteShape a){
    if(a==null||a.vertices==null||a.triangles==null||a.weights==null||a.colors==null||a.vertices.Length%3!=0)return false;
    int n=a.vertices.Length/3;if(n>180||a.weights.Length!=n||a.colors.Length!=n||a.triangles.Length>180||a.triangles.Length%3!=0)return false;
    foreach(int i in a.triangles)if(i<0||i>=n)return false;
+   return true;
+  }
+  bool WhiteBlender(List<Vector3> v,List<Vector2> u,List<Color32> c,List<int> t,Vector3 p,float h,float width,float angle,System.Random rng){
+   if(whiteArt==null||whiteArt.models==null||whiteArt.models.Length==0)return false;
+   var a=whiteArt.models[rng.Next(whiteArt.models.Length)];
+   if(a==null)return false;
+   int n=a.vertices.Length/3;
    float cos=Mathf.Cos(angle),sin=Mathf.Sin(angle);int first=v.Count;
    for(int i=0;i<n;i++){
     float x=a.vertices[i*3]*width,y=a.vertices[i*3+1]*h,z=a.vertices[i*3+2]*width;
@@ -75,7 +86,8 @@ namespace Evergrove {
    float cx=(key.x+.5f)*WhiteChunk,cz=(key.y+.5f)*WhiteChunk;
    if(WhiteFieldsWeight(cx,cz)<.04f&&WhiteFieldsWeight(cx-4,cz-4)<.04f&&WhiteFieldsWeight(cx+4,cz-4)<.04f&&WhiteFieldsWeight(cx-4,cz+4)<.04f&&WhiteFieldsWeight(cx+4,cz+4)<.04f)return new WhiteChunkView();
    var rng=new System.Random(unchecked(worldMap*31+key.x*73856093+key.y*19349663));
-   var v=new List<Vector3>();var u=new List<Vector2>();var c=new List<Color32>();var t=new List<int>();
+   var v=whiteVertices;var u=whiteUV;var c=whiteColors;var t=whiteIndices;
+   v.Clear();u.Clear();c.Clear();t.Clear();
    int grid=quality<=0?8:quality==1?10:quality==2?12:13;
    float step=WhiteChunk/(float)grid;
    for(int iz=0;iz<grid;iz++)for(int ix=0;ix<grid;ix++){
@@ -90,13 +102,17 @@ namespace Evergrove {
     WhiteTuft(v,u,c,t,p,WhiteRandom(rng,.48f,.86f)*Mathf.Lerp(.82f,1.12f,patch),WhiteRandom(rng,.62f,.96f),WhiteRandom(rng,0,6.28318f),rng);
    }
    if(v.Count==0)return new WhiteChunkView();
-   var mesh=new Mesh{name="White Fields "+key};mesh.SetVertices(v);mesh.SetUVs(0,u);mesh.SetColors(c);mesh.SetTriangles(t,0);mesh.RecalculateBounds();
+   var mesh=new Mesh{name="White Fields "+key};mesh.SetVertices(v);mesh.SetUVs(0,u);mesh.SetColors(c);mesh.SetTriangles(t,0);
    var bounds=mesh.bounds;bounds.Expand(new Vector3(1,1,1));mesh.bounds=bounds;mesh.UploadMeshData(true);
    var o=new GameObject("White field sector");o.transform.SetParent(landscape,false);o.AddComponent<MeshFilter>().sharedMesh=mesh;var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=whiteMaterial;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;r.lightProbeUsage=LightProbeUsage.Off;r.reflectionProbeUsage=ReflectionProbeUsage.Off;
    return new WhiteChunkView{go=o,mesh=mesh};
   }
+  static void WhiteRelease(WhiteChunkView chunk){
+   if(chunk.go!=null){chunk.go.SetActive(false);Destroy(chunk.go);}
+   if(chunk.mesh!=null)Destroy(chunk.mesh);
+  }
   void WhiteClear(){
-   foreach(var p in whiteChunks){if(p.Value.go!=null){p.Value.go.SetActive(false);Destroy(p.Value.go);}if(p.Value.mesh!=null)Destroy(p.Value.mesh);}
+   foreach(var chunk in whiteChunks.Values)WhiteRelease(chunk);
    whiteChunks.Clear();whiteNext=0;
   }
   void WhiteFieldsTick(){
@@ -106,25 +122,36 @@ namespace Evergrove {
    if(Time.unscaledTime<whiteNext)return;
    whiteNext=Time.unscaledTime+.07f;
    int quality=Mathf.Clamp(titleQuality,0,3);
-   if(quality!=whiteQuality||whiteWasBuilding&&!buildOpen||whiteFarmCount!=farm.Count||whitePlacedCount!=placedCrafts.Count){WhiteClear();whiteQuality=quality;whiteFarmCount=farm.Count;whitePlacedCount=placedCrafts.Count;}
+   if(whiteWasBuilding&&!buildOpen||whiteFarmCount!=farm.Count||whitePlacedCount!=placedCrafts.Count){WhiteClear();whiteFarmCount=farm.Count;whitePlacedCount=placedCrafts.Count;}
    whiteWasBuilding=buildOpen;
    if(buildOpen)return;
    var center=cinematicActive?cam.transform.position:player.position;
    int radius=cinematicActive?(LightweightRendering?4:5):quality<=0?2:3;
    var key=new Vector2Int(Mathf.FloorToInt(center.x/WhiteChunk),Mathf.FloorToInt(center.z/WhiteChunk));
-   whiteRemove.Clear();foreach(var p in whiteChunks)if(Mathf.Abs(p.Key.x-key.x)>radius+1||Mathf.Abs(p.Key.y-key.y)>radius+1)whiteRemove.Add(p.Key);
-   foreach(var k in whiteRemove){var a=whiteChunks[k];if(a.go!=null){a.go.SetActive(false);Destroy(a.go);}if(a.mesh!=null)Destroy(a.mesh);whiteChunks.Remove(k);}
+   whiteRemove.Clear();
+   foreach(var pair in whiteChunks){
+    int keep=pair.Value.quality==quality?radius+1:radius;
+    if(Mathf.Abs(pair.Key.x-key.x)>keep||Mathf.Abs(pair.Key.y-key.y)>keep)whiteRemove.Add(pair.Key);
+   }
+   foreach(var k in whiteRemove){WhiteRelease(whiteChunks[k]);whiteChunks.Remove(k);}
    // Prioritize camera-facing sectors, preserving density and seeded placement.
    RefreshViewPlanes();
    bool limit=WorldLimitOffscreenVegetation;
    int budget=2;
    for(int pass=0;pass<(limit?1:2)&&budget>0;pass++)
-   for(int ring=0;ring<=radius&&budget>0;ring++)for(int z=-ring;z<=ring&&budget>0;z++)for(int x=-ring;x<=ring&&budget>0;x++){
-    if(Mathf.Max(Mathf.Abs(x),Mathf.Abs(z))!=ring)continue;var k=key+new Vector2Int(x,z);
-    if(whiteChunks.ContainsKey(k))continue;
+   for(int ring=0;ring<=radius&&budget>0;ring++)for(int z=-ring;z<=ring&&budget>0;z++)for(int x=-ring;x<=ring&&budget>0;x+=Mathf.Abs(z)==ring?1:2*ring){
+    var k=key+new Vector2Int(x,z);
+    bool existing=whiteChunks.TryGetValue(k,out var previous);
+    if(existing&&previous.quality==quality)continue;
     bool nearView=ring<=1||WorldVegetationNearView(k.x,k.y,WhiteChunk,center.y,worldViewPlanes);
+    if(limit&&!nearView&&existing){
+     // This sector was retained from a more expensive preset.
+     WhiteRelease(previous);whiteChunks.Remove(k);continue;
+    }
     if(nearView!=(pass==0))continue;
-    var a=WhiteBuildChunk(k,quality);whiteChunks.Add(k,a);if(a.go!=null)budget--;
+    var a=WhiteBuildChunk(k,quality);a.quality=quality;
+    if(existing)WhiteRelease(previous);
+    whiteChunks[k]=a;if(a.go!=null||previous.go!=null)budget--;
    }
   }
  }
