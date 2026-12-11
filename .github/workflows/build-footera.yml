@@ -27,6 +27,8 @@ jobs:
           git rev-parse HEAD
           echo "Footera revision: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           test -f ProjectSettings/ProjectVersion.txt
+          test -f Assets/Footera/Editor/GameplayChecks.cs
+          grep -F 'PlayerSettings.bundleVersion = ' Assets/Footera/Editor/ProjectSetup.cs >> "$GITHUB_STEP_SUMMARY"
       - name: Check Unity activation
         shell: bash
         env:
