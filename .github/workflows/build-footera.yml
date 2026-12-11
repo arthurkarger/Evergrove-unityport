@@ -1,0 +1,77 @@
+name: Build Footera APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-footera.yml'
+permissions:
+  contents: read
+concurrency:
+  group: footera-android-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Footera (main)
+        uses: actions/checkout@v4
+        with:
+          repository: arthurkarger/Footera
+          ref: main
+          persist-credentials: false
+      - name: Record Footera revision
+        shell: bash
+        run: |
+          git rev-parse HEAD
+          echo "Footera revision: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          test -f ProjectSettings/ProjectVersion.txt
+      - name: Check Unity activation
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          for key in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing Unity activation secret: $key"
+              exit 1
+            fi
+          done
+      - name: Build Footera with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          unityVersion: auto
+          buildMethod: Footera.Editor.ProjectSetup.Build
+          buildsPath: build
+          buildName: Footera
+          versioning: None
+          allowDirtyBuild: true
+          androidExportType: androidPackage
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo chown -R "$(id -u):$(id -g)" build/Android
+          mapfile -t apks < <(find build/Android -type f -name '*.apk' -size +0c)
+          test "${#apks[@]}" -eq 1
+          mkdir -p apk-output
+          cp "${apks[0]}" apk-output/Footera.apk
+          unzip -tq apk-output/Footera.apk
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$signer"
+          "$signer" verify apk-output/Footera.apk
+      - name: Upload Footera APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Footera-Android
+          path: apk-output/Footera.apk
+          if-no-files-found: error
