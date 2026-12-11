@@ -1,10 +1,6 @@
 name: Build Footera APK
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/build-footera.yml'
 permissions:
   contents: read
 concurrency:
@@ -29,6 +25,20 @@ jobs:
           test -f ProjectSettings/ProjectVersion.txt
           test -f Assets/Footera/Editor/GameplayChecks.cs
           grep -F 'PlayerSettings.bundleVersion = ' Assets/Footera/Editor/ProjectSetup.cs >> "$GITHUB_STEP_SUMMARY"
+      - name: Configure updateable APK
+        id: apk_version
+        shell: bash
+        env:
+          FOOTERA_SIGNING: ${{ secrets.FOOTERA_SIGNING }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$FOOTERA_SIGNING" ]]; then
+            echo "::error::Configure FOOTERA_SIGNING in repository Actions secrets before building an updateable APK."
+            exit 1
+          fi
+          code=$(( $(date +%s) / 60 ))
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Android versionCode: $code" >> "$GITHUB_STEP_SUMMARY"
       - name: Check Unity activation
         shell: bash
         env:
@@ -57,20 +67,17 @@ jobs:
           versioning: None
           allowDirtyBuild: true
           androidExportType: androidPackage
-      - name: Verify APK
+          customParameters: -footeraVersionCode ${{ steps.apk_version.outputs.code }}
+      - name: Sign and verify updateable APK
         shell: bash
+        env:
+          FOOTERA_SIGNING: ${{ secrets.FOOTERA_SIGNING }}
         run: |
           set -euo pipefail
           sudo chown -R "$(id -u):$(id -g)" build/Android
           mapfile -t apks < <(find build/Android -type f -name '*.apk' -size +0c)
           test "${#apks[@]}" -eq 1
-          mkdir -p apk-output
-          cp "${apks[0]}" apk-output/Footera.apk
-          unzip -tq apk-output/Footera.apk
-          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -x "$signer"
-          "$signer" verify apk-output/Footera.apk
+          bash ci/sign-apk.sh "${apks[0]}" apk-output/Footera.apk
       - name: Upload Footera APK
         uses: actions/upload-artifact@v4
         with:
