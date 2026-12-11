@@ -1,6 +1,10 @@
 name: Build Footera APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-footera.yml'
 permissions:
   contents: read
 concurrency:
