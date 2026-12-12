@@ -29,6 +29,8 @@ jobs:
           test -f ProjectSettings/ProjectVersion.txt
           test -f Assets/Editor/AndroidBuild.cs
           test -f Tools/build_models.py
+          python3 -m json.tool Packages/manifest.json >/dev/null
+          if grep -q 'com.unity.modules.inputlegacy' Packages/manifest.json; then exit 1; fi
       - name: Generate Blender props
         run: |
           sudo apt-get update
