@@ -32,9 +32,10 @@ jobs:
       - name: Generate Blender props
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
-          blender --version
-          blender -b -t 2 --python-exit-code 1 --python Tools/build_models.py
+          sudo apt-get install -y blender python3-numpy
+          /usr/bin/blender --version
+          /usr/bin/blender -b -t 2 --python-exit-code 1 --python-expr "import numpy; print('Blender NumPy:', numpy.__version__)"
+          /usr/bin/blender -b -t 2 --python-exit-code 1 --python Tools/build_models.py
           test -s Assets/Art/Models/Door.fbx
           test -s Assets/Art/Models/Frame.fbx
           test -s Assets/Art/Models/Cabinet.fbx
