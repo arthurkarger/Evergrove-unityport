@@ -1,0 +1,99 @@
+name: Build Some Signal APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-some-signal.yml'
+permissions:
+  contents: read
+concurrency:
+  group: some-signal-android-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Some Signal (main)
+        uses: actions/checkout@v4
+        with:
+          repository: arthurkarger/Some-Signal
+          ref: main
+          persist-credentials: false
+      - name: Record Some Signal revision
+        shell: bash
+        run: |
+          git rev-parse HEAD
+          echo "Some Signal revision: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          test -f ProjectSettings/ProjectVersion.txt
+          test -f Assets/Editor/AndroidBuild.cs
+          test -f Tools/build_models.py
+      - name: Generate Blender props
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender -b -t 2 --python-exit-code 1 --python Tools/build_models.py
+          test -s Assets/Art/Models/Door.fbx
+          test -s Assets/Art/Models/Frame.fbx
+          test -s Assets/Art/Models/Cabinet.fbx
+          test -s Assets/Art/Models/Sconce.fbx
+      - name: Configure updateable APK
+        id: apk_version
+        shell: bash
+        env:
+          FOOTERA_SIGNING: ${{ secrets.FOOTERA_SIGNING }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$FOOTERA_SIGNING" ]]; then
+            echo "::error::Configure FOOTERA_SIGNING in repository Actions secrets before building an updateable APK."
+            exit 1
+          fi
+          code=$(( $(date +%s) / 60 ))
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Android versionCode: $code" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check Unity activation
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          for key in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing Unity activation secret: $key"
+              exit 1
+            fi
+          done
+      - name: Build Some Signal with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          unityVersion: auto
+          buildMethod: SomeSignalAndroidBuild.Build
+          buildsPath: build
+          buildName: SomeSignal
+          versioning: None
+          allowDirtyBuild: true
+          androidExportType: androidPackage
+          customParameters: -someSignalVersionCode ${{ steps.apk_version.outputs.code }}
+      - name: Sign and verify updateable APK
+        shell: bash
+        env:
+          FOOTERA_SIGNING: ${{ secrets.FOOTERA_SIGNING }}
+        run: |
+          set -euo pipefail
+          sudo chown -R "$(id -u):$(id -g)" build/Android
+          mapfile -t apks < <(find build/Android -type f -name '*.apk' -size +0c)
+          test "${#apks[@]}" -eq 1
+          bash ci/sign-apk.sh "${apks[0]}" apk-output/SomeSignal.apk
+      - name: Upload Some Signal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Some-Signal-Android
+          path: apk-output/SomeSignal.apk
+          if-no-files-found: error
