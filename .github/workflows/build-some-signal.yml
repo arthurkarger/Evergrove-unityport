@@ -84,7 +84,7 @@ jobs:
           versioning: None
           allowDirtyBuild: true
           androidExportType: androidPackage
-          customParameters: -someSignalVersionCode ${{ steps.apk_version.outputs.code }}
+          customParameters: -someSignalVersionCode ${{ steps.apk_version.outputs.code }} -relayReview
       - name: Sign and verify updateable APK
         shell: bash
         env:
@@ -101,3 +101,10 @@ jobs:
           name: Some-Signal-Android
           path: apk-output/SomeSignal.apk
           if-no-files-found: error
+      - name: Upload Unity corridor stills
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Some-Signal-Review
+          path: build/Review/*.png
+          if-no-files-found: warn
