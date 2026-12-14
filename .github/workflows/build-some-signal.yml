@@ -33,6 +33,10 @@ jobs:
           for clip in StepWood1.mp3 StepWood2.mp3 InteriorAmbience.ogg CorridorAmbience.ogg; do
             test -s "Assets/Resources/Audio/$clip" || { echo "::error::Missing Some Signal audio asset: $clip"; exit 1; }
           done
+          # Preserve the authored Ouvinte model; never silently build a substitute.
+          for asset in Ouvinte.fbx Pele.png Pele_Surface.png Crepe.png Crepe_Surface.png Detalhes.png; do
+            test -s "Assets/Art/Models/Ouvinte/$asset" || { echo "::error::Missing Ouvinte asset: $asset"; exit 1; }
+          done
           python3 -m json.tool Packages/manifest.json >/dev/null
           if grep -q 'com.unity.modules.inputlegacy' Packages/manifest.json; then exit 1; fi
       - name: Generate Blender props
