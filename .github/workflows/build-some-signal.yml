@@ -1,4 +1,5 @@
 name: Build Some Signal APK
+# Build request: Some Signal 2a8a7bbb1335 (one-second Ouvinte sighting)
 on:
   workflow_dispatch:
   push:
