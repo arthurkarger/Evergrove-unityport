@@ -1,5 +1,5 @@
 name: Build Some Signal APK
-# Build request: Some Signal 06e53b4b098c (ten-second light cuts, panic breath and audible laughter)
+# Build request: Some Signal 0294a4232ef05 (all panic and laughter audio imported, ten-second flicker)
 on:
   workflow_dispatch:
   push:
@@ -31,7 +31,7 @@ jobs:
           test -f Assets/Editor/AndroidBuild.cs
           test -f Tools/build_models.py
           # Ensure required audio assets exist before starting the expensive Unity build.
-          for clip in StepWood1.mp3 StepWood2.mp3 InteriorAmbience.ogg CorridorAmbience.ogg; do
+          for clip in StepWood1.mp3 StepWood2.mp3 InteriorAmbience.ogg CorridorAmbience.ogg Ballerina.mp3 BallerinaLaugh1.ogg BallerinaLaugh2.ogg PlayerPanicBreath.ogg; do
             test -s "Assets/Resources/Audio/$clip" || { echo "::error::Missing Some Signal audio asset: $clip"; exit 1; }
           done
           # Preserve the authored Ouvinte model; never silently build a substitute.
