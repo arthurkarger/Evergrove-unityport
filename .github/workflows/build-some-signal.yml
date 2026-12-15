@@ -1,5 +1,5 @@
 name: Build Some Signal APK
-# Build request: Some Signal 2beb76a85f0e (first-sighting lighting flicker)
+# Build request: Some Signal 72349888a5b0 (Ouvinte procedural tremors and subtle breathing)
 on:
   workflow_dispatch:
   push:
