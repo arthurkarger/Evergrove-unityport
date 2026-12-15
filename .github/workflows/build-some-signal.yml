@@ -1,5 +1,5 @@
 name: Build Some Signal APK
-# Build request: Some Signal 2a8a7bbb1335 (one-second Ouvinte sighting)
+# Build request: Some Signal 2beb76a85f0e (first-sighting lighting flicker)
 on:
   workflow_dispatch:
   push:
