@@ -1,5 +1,5 @@
 name: Build Some Signal APK
-# Build request: Some Signal 14aa46d33a88 (ballerina radio and subtle child laughter)
+# Build request: Some Signal 06e53b4b098c (ten-second light cuts, panic breath and audible laughter)
 on:
   workflow_dispatch:
   push:
