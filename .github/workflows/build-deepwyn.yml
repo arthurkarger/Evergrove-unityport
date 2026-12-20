@@ -1,0 +1,77 @@
+name: Deepwyn · APK Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-deepwyn.yml']
+
+permissions:
+  contents: read
+concurrency:
+  group: deepwyn-android
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Deepwyn
+        uses: actions/checkout@v4
+        with:
+          repository: arthurkarger/Deepwyn
+          ref: b6d8e2e07b7e3783b60f189fa61f0071550fc2d6
+          persist-credentials: false
+      - name: Check Unity project and activation
+        env:
+          ACTIVATED: ${{ secrets.UNITY_LICENSE != '' && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ACTIVATED" = true ]] || { echo "::error::Unity activation settings missing"; exit 1; }
+          echo "Deepwyn revision $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          test -s Assets/Deepwyn/Valley.unity
+          test -s Assets/Deepwyn/Editor/Install.cs
+          test -s Assets/Deepwyn/Resources/Deepwyn/Art/Explorer.png
+          python3 -m json.tool Packages/manifest.json >/dev/null
+          cat ProjectSettings/ProjectVersion.txt
+
+      - name: Build Android ARM64 in Unity 6
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: auto
+          targetPlatform: Android
+          buildMethod: Deepwyn.Editor.Install.Android
+          buildsPath: Builds
+          buildName: Deepwyn
+          androidExportType: androidPackage
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Verify Unity player, ARM64 and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=Builds/Android/Deepwyn.apk
+          test -s "$apk"
+          tools="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -printf '%h\n' | sort -V | tail -1)"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.arthurkarger.deepwyn'" "$RUNNER_TEMP/badging.txt"
+          unzip -tq "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk.txt"
+          grep -Fx 'lib/arm64-v8a/libunity.so' "$RUNNER_TEMP/apk.txt"
+          grep -Fx 'lib/arm64-v8a/libil2cpp.so' "$RUNNER_TEMP/apk.txt"
+          sha256sum "$apk" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Deepwyn.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Deepwyn-Android-ARM64
+          path: Builds/Android/Deepwyn.apk
+          compression-level: 0
+          if-no-files-found: error
