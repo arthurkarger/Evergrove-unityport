@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: arthurkarger/Deepwyn
-          ref: 16ee440db26200bd6a9d77fb2904d0e3d29a7551
+          ref: d1e3d928f631ff6e62580bf89e8c8823eb0ea41d
           persist-credentials: false
       - name: Check Unity project and activation
         env:
