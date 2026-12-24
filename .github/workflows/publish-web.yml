@@ -1,4 +1,4 @@
-name: Publish Evergrove Web Demo
+name: Publish Evergrove WebGL
 on:
   workflow_dispatch:
     inputs:
@@ -7,7 +7,7 @@ on:
         required: false
         type: string
   workflow_run:
-    workflows: ["Build Evergrove (Android / PC / Web Demo)"]
+    workflows: ["Build Evergrove (Android / PC / WebGL)"]
     types: [completed]
     branches: [main]
 permissions:
