@@ -1,6 +1,9 @@
 name: Deepwyn · APK Android
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-deepwyn.yml']
 
 permissions:
   contents: read
@@ -10,6 +13,7 @@ concurrency:
 
 jobs:
   apk:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Test Deepwyn 0.7.0 Android ARM64 APK at 227776888'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -17,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: arthurkarger/Deepwyn
-          ref: b1a731096d157bcde9f1fbf762caceaab6cabb16
+          ref: 227776888d383d85ffca28ae8850736206ae42d3
           persist-credentials: false
       - name: Check Unity project and activation
         env:
